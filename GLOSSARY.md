@@ -204,7 +204,7 @@ _Avoid_: Transparency, opacity (for glass), blur
 
 ### Event status
 
-ScoreMap is mostly about events happening now (ADR-0021): an event gets a pin from shortly before it starts until shortly after it finishes, and not at all while Disrupted, but for fill-in events on a quiet globe (ADR-0029).
+ScoreMap is mostly about events happening now (ADR-0021): an event gets a pin from shortly before it starts until shortly after it finishes, and not at all while Disrupted, but for fill-in events on a quiet globe (ADR-0029). A day's Final events can be seen again in Past events.
 
 **Upcoming**:
 An event that hasn't started yet. One starting within 30 minutes is on now, so it gets a pin; one further off gets a pin only as a fill-in event.
@@ -223,8 +223,12 @@ An event that was postponed, suspended or canceled, so it won't be played or fin
 _Avoid_: Called off, halted, inactive
 
 **Final**:
-An event that finished within the last 5 minutes, so it still gets a pin, showing its final score; an event whose event panel closed itself after its celebration leaves the globe at once, in that browser.
+An event that has finished, with its final score. On the running game board it keeps its pin for 5 minutes after it finishes, but an event whose event panel closed itself after its celebration leaves the globe at once, in that browser; after that it's seen only in Past events.
 _Avoid_: Finished, completed, over, ended
+
+**Past events**:
+The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. Past events open on the latest day with a Final event, so just after midnight that's yesterday. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
+_Avoid_: Results, history, archive, finished events
 
 ### Local runs
 

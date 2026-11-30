@@ -59,6 +59,10 @@ gh variable set AZURE_CONTAINERAPP_NAME -R $repo -b scoremap
 
 If the identity is ever replaced, update `AZURE_CLIENT_ID` to its new client ID.
 
+## Crawler deterrence
+
+Update the blocked crawler and allowed link-preview User-Agent lists in [CrawlerDeterrence.cs](../server/src/ScoreMap.Server/Hosting/CrawlerDeterrence.cs). See [ADR-0035](adr/0035-discourage-crawlers-on-the-live-site.md) for the decision and its limits.
+
 ## Checking it works
 
 - Open the site and wait for pins to appear. During live events, scores should change on their own.

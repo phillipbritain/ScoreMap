@@ -12,20 +12,27 @@ public static class GameDetailsEndpoint
 {
     /// <summary>
     /// GET /api/game-details: the details of a game on the board, or with <c>demo=true</c> on the demo
-    /// board (ADR-0019), whose games' details are made up (see <see cref="ScenarioGameDetails"/>).
+    /// board (ADR-0019), whose games' details are made up (see <see cref="ScenarioGameDetails"/>). With
+    /// <c>day</c> and <c>timeZone</c> (as <see cref="PastEventsEndpoint"/> takes them), of one of that day's
+    /// Past events instead.
     /// </summary>
     public static WebApplication MapGameDetails(this WebApplication app)
     {
         var espnDirect = app.Configuration.GetValue("Highlights:EspnDirect", true);
-        app.MapGet("/api/game-details", async (string id, string league, bool? demo, RunningGameBoard board,
-            DemoBoard demos, IOptions<List<League>> leagues, CancellationToken cancellationToken) =>
+        app.MapGet("/api/game-details", async (string id, string league, bool? demo, string? day, string? timeZone,
+            RunningGameBoard board, DemoBoard demos, IOptions<List<League>> leagues, CancellationToken cancellationToken) =>
         {
             var configured = leagues.Value.FirstOrDefault(item => item.Name == league);
             var games = demo == true ? demos.Running : board;
             if (configured is null || games is null)
                 return Results.NotFound();
+            var past = day is null && timeZone is null ? null : ViewerDay.Parse(day, timeZone);
+            if (past is null && (day is not null || timeZone is not null))
+                return Results.BadRequest("Give the day as yyyy-MM-dd and the time zone by its IANA name");
 
-            var (lookup, details) = await games.FetchGameDetailsAsync(configured, id, cancellationToken);
+            var (lookup, details) = past is { } span
+                ? await games.FetchPastGameDetailsAsync(configured, id, span.From, span.To, cancellationToken)
+                : await games.FetchGameDetailsAsync(configured, id, cancellationToken);
             if (lookup == DetailsLookup.NotOnBoard) return Results.NotFound();
             if (details is null) return Results.StatusCode(StatusCodes.Status502BadGateway);
             if (espnDirect && demo != true && board.IsRealGameBoard) return Results.Ok(details);

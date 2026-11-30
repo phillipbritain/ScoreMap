@@ -10,7 +10,7 @@ import type { StreamLink } from '../games/game'
 import { useSwipeToClose } from './useSwipeToClose'
 import { boutChip, chipSizers } from './panelLines'
 import { GameDetailsPanel, WatchInfo } from './GameDetailsPanel'
-import { useGameDetails } from './useGameDetails'
+import { useGameDetails, type PastDay } from './useGameDetails'
 import { panelClock } from './panelClock'
 
 /** ESPN's red wordmark, from ESPN's own image server, as the link to a game's page on ESPN. */
@@ -40,6 +40,8 @@ interface EventPanelProps {
   onDetailsTabOpened?: () => void
   /** Whether the game is a demo's, whose details come from the demo board. */
   demo?: boolean
+  /** The day of Past events the game is one of, whose details are looked up among that day's rather than the board's. */
+  pastDay?: PastDay
   /** Whether its tabs can't be used yet: the welcome tour, until its Event details step. */
   tabsLocked?: boolean
   onZoomToVenue?: () => void
@@ -57,14 +59,14 @@ interface EventPanelProps {
  * The selected game's score and venue above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, onDetailsTabOpened, demo = false, tabsLocked = false, onZoomToVenue, onClose, leaving = false, ref }: EventPanelProps) {
+export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, onDetailsTabOpened, demo = false, pastDay, tabsLocked = false, onZoomToVenue, onClose, leaving = false, ref }: EventPanelProps) {
   // Its details open as the last panel's were left.
   const [shown, setShown] = useState({ gameId: game.id, details: detailsOpen, watch: false })
   const [videoGame, setVideoGame] = useState<string | null>(null)
   const onVideosVisibility = useCallback((visible: boolean) => setVideoGame(visible ? game.id : null), [game.id])
   if (shown.gameId !== game.id) setShown({ gameId: game.id, details: detailsOpen, watch: false })
   const showingDetails = !leaving && shown.gameId === game.id && (shown.details || shown.watch)
-  const { data: details, failed } = useGameDetails(game, showingDetails, demo, videoGame === game.id)
+  const { data: details, failed } = useGameDetails(game, showingDetails, demo, videoGame === game.id, pastDay)
   const { venue } = game
   const place = venuePlace(venue)
   // A tennis match's venue is its tournament, which its note already names, so it shows the court and city on one line.

@@ -48,6 +48,8 @@ interface RailProps {
   gamesReady: boolean
   /** Opens a game picked from the Events popover. */
   onSelectGame: (gameId: string) => void
+  /** Past events: whether the globe shows them, and going to them or back to live (see usePastEvents). */
+  pastEvents?: { showing: boolean; toggle: () => void }
   /** What the viewer is looking at, sent with their feedback (see Feedback). */
   feedbackContext: () => FeedbackContext
   /** Starts the welcome tour afresh, from More. */
@@ -58,8 +60,8 @@ interface RailProps {
 
 /**
  * The rail: a column of icon buttons at the top right of the globe, in four groups: zoom in, zoom
- * out and Home, which move the camera, with only Home on a touchscreen (see shownRailButtons); Leagues and Events
- * (with its count of games on it); Display Settings (the map type among them); and More (installing the app, sending feedback, the welcome tour again), whose Send feedback opens
+ * out and Home, which move the camera, with only Home on a touchscreen (see shownRailButtons); Leagues, Events
+ * (with its count of games on it) and Past events, which switches the globe to Past events and back to live; Display Settings (the map type among them); and More (installing the app, sending feedback, the welcome tour again), whose Send feedback opens
  * the Feedback panel in its place. Each of the last four opens a popover to the left of the rail: one at a time, closed by
  * its button, Escape or a click away from it, but not by moving or zooming the globe; on a phone, the
  * Events popover closes on picking a game too. The arrow keys
@@ -81,6 +83,7 @@ export function Rail({
   scoreCardPins,
   gamesReady,
   onSelectGame,
+  pastEvents,
   feedbackContext,
   onTourAgain,
   onInstall,
@@ -168,6 +171,14 @@ export function Rail({
               badge={gamesReady ? games.length : undefined}
               onClick={() => popoverEvent({ press: 'games' })}
             />
+            {pastEvents && (
+              <RailButton
+                label="Past events"
+                pressed={pastEvents.showing}
+                disabled={!gamesReady}
+                onClick={pastEvents.toggle}
+              />
+            )}
           </div>
           <div className="rail__group" inert={touring}>
             <RailButton label="Display Settings" popover="display" open={open} onClick={() => popoverEvent({ press: 'display' })} />
@@ -299,6 +310,7 @@ export function RailButton({
   disabled,
   popover,
   open,
+  pressed,
   badge,
   note,
   tooltipSide = 'left',
@@ -308,6 +320,8 @@ export function RailButton({
   disabled?: boolean
   popover?: string
   open?: string | null
+  /** For a button that switches something on and off (Past events): whether it's on, lit as an open popover's button is. */
+  pressed?: boolean
   badge?: number
   /** Why its corner shows a dot, as words for its name and tooltip; no dot without one. */
   note?: string
@@ -326,6 +340,7 @@ export function RailButton({
       disabled={disabled}
       aria-haspopup={popover ? 'dialog' : undefined}
       aria-expanded={popover ? open === popover : undefined}
+      aria-pressed={pressed}
       aria-controls={popover && open === popover ? `${tooltipSide === 'left' ? 'rail' : 'top-rail'}-popover` : undefined}
       data-popover-button={popover}
       // Where keyboard focus goes back to from a game (see focusGameNavigation).

@@ -20,15 +20,26 @@ function tourDetailsBody({ id, league, status, period, note, contest, tourPlay }
   })
 }
 
+/** A day of Past events, in the viewer's time zone, as the server takes it. */
+export interface PastDay {
+  day: string
+  timeZone: string
+}
+
 /**
  * The selected game's details, refreshed while it's Live or its Final Videos are open: a game on the board by its id, a demo's game
- * on the demo board, and a tour game by sending the facts its details are made from.
+ * on the demo board, one of a day's Past events (`pastDay`) among that day's, and a tour game by sending the facts its details are made from.
  */
-export function useGameDetails(game: Game, enabled: boolean, demo = false, showingVideos = false) {
+export function useGameDetails(game: Game, enabled: boolean, demo = false, showingVideos = false, pastDay?: PastDay) {
   const { id, league, status } = game
   const body = isTourGame(game) ? tourDetailsBody(game) : null
   const refreshWhileOpen = status === 'Live' || (status === 'Final' && showingVideos && !demo && body === null)
-  const key = new URLSearchParams({ id, league, ...(demo && body === null ? { demo: 'true' } : {}) }).toString()
+  const key = new URLSearchParams({
+    id,
+    league,
+    ...(demo && body === null ? { demo: 'true' } : {}),
+    ...(pastDay && body === null ? { day: pastDay.day, timeZone: pastDay.timeZone } : {}),
+  }).toString()
   const [result, setResult] = useState<{ key: string; data: GameDetails | null; failed: boolean } | null>(null)
 
   useEffect(() => {

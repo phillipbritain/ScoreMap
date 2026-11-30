@@ -40,10 +40,14 @@ public sealed partial class EspnGameFeedProvider
 
             await _summarySlots.WaitAsync();
             GameDetails? details;
+            var lifetime = DetailsLifetime;
             try
             {
                 var summary = await http.GetFromJsonAsync<Summary>($"{key.League}/summary?event={key.Game}");
-                details = summary is null ? null : ToGameDetails(summary, league, clock.GetUtcNow());
+                var now = clock.GetUtcNow();
+                details = summary is null ? null : ToGameDetails(summary, league, now);
+                if (summary is not null && FinishedBeforeYesterday(summary, now))
+                    lifetime = FinishedDayLifetime;
             }
             catch (Exception error) when (error is HttpRequestException or JsonException or OperationCanceledException)
             {
@@ -56,7 +60,7 @@ public sealed partial class EspnGameFeedProvider
 
             _detailsCache.Set(key, details, new MemoryCacheEntryOptions
             {
-                AbsoluteExpirationRelativeToNow = DetailsLifetime,
+                AbsoluteExpirationRelativeToNow = lifetime,
                 Size = 1,
             });
             return details;
@@ -66,6 +70,14 @@ public sealed partial class EspnGameFeedProvider
             _summaryWork.TryRemove(key, out _);
         }
     }
+
+    /// <summary>
+    /// Whether the summary is of a Final event that started before yesterday, as a Past event's from a
+    /// finished day is: its summary won't change, so it is kept as long as a finished day's scoreboard.
+    /// </summary>
+    private static bool FinishedBeforeYesterday(Summary summary, DateTimeOffset now) =>
+        summary.Header?.Competitions?.FirstOrDefault() is { Status.Type.Completed: true, Date: { } start }
+        && start < now.AddDays(-2);
 
     private static DateTimeOffset? ParseDate(string? value) =>
         DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture,
@@ -169,7 +181,8 @@ public sealed partial class EspnGameFeedProvider
     private sealed record Summary(SummaryHeader? Header, List<Play>? ScoringPlays, List<Play>? Plays,
         SummaryDrives? Drives, SummaryBoxscore? Boxscore, List<SummaryVideo>? Videos, List<SummaryBroadcast>? Broadcasts);
     private sealed record SummaryHeader(List<SummaryCompetition>? Competitions);
-    private sealed record SummaryCompetition(List<SummaryCompetitor>? Competitors, List<SummaryBroadcast>? Broadcasts);
+    private sealed record SummaryCompetition(List<SummaryCompetitor>? Competitors, List<SummaryBroadcast>? Broadcasts,
+        DateTimeOffset? Date = null, Status? Status = null);
     private sealed record SummaryCompetitor(string? Id, Team? Team, string? HomeAway, string? Score, List<SummaryLinescore>? Linescores);
     private sealed record SummaryLinescore(string? DisplayValue);
     private sealed record SummaryBroadcast(SummaryName? Type, SummaryName? Media, string? Name);

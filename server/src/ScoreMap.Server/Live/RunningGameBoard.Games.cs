@@ -50,6 +50,23 @@ public sealed partial class RunningGameBoard
         public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken) =>
             feed.FetchGameDetailsAsync(league, id, cancellationToken);
 
+        public Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+            League league, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+            feed.FetchFinalGamesAsync(league.Key, from, to, cancellationToken);
+
+        /// <summary>The position already known for a game's pin (see <see cref="VenueLocator.Fallback"/>).</summary>
+        public VenueLocation KnownVenue(ProviderGame game) => venues.Fallback(game.Venue, (game.Contest as ProviderSides)?.Home);
+
+        /// <summary>
+        /// A Past event as browsers are sent it, a game like any on the board. When it ended isn't known, so
+        /// it is estimated as a game first seen Final is (see <see cref="RecordSighting"/>).
+        /// </summary>
+        public Game ToPastGame(League league, ProviderGame game, VenueLocation location)
+        {
+            var past = ToGame(game, GameStatus.Final, Min(game.StartTime + league.PlannedLength, clock.GetUtcNow()), league, location);
+            return past with { StreamLinks = streams.LinksFor(past) };
+        }
+
         /// <summary>Applies basic game data without waiting for optional venue lookups.</summary>
         public IReadOnlyList<GameChange> UpdateLeague(League league, IReadOnlyList<ProviderGame> scoreboard)
         {

@@ -222,6 +222,7 @@ const railButtonWords: Record<LiveRailButtonName, string> = {
   Leagues: 'Leagues: Select which sports, leagues, and conferences you want to see',
   'Display Settings': 'Display Settings: the map, satellite or plain, and colors for each sport and league',
   Events: 'Events: find any event and go to it',
+  'Past events': "Past events: see a day's Final events, today's or an earlier day's",
   More: 'More: start Orbit, send feedback, or see this tour again',
 }
 

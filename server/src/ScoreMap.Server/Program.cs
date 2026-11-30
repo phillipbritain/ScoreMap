@@ -142,6 +142,9 @@ app.MapScenarios();
 app.MapGameList();
 app.MapGameDetails();
 
+// Past events (ADR-0034): a picked day's Final events, from the feed when a viewer asks.
+app.MapPastEvents();
+
 app.Run();
 
 /// <summary>Exposed so tests can start the server with WebApplicationFactory.</summary>

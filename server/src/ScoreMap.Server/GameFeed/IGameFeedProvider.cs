@@ -15,6 +15,14 @@ public interface IGameFeedProvider
     /// </summary>
     Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Fetches one league's Final games that started from <paramref name="from"/> up to (not including)
+    /// <paramref name="to"/>, for Past events: a span of about a day, today's or an earlier one, however long ago
+    /// the games finished.
+    /// </summary>
+    Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+        string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     /// <summary>Fetches the details of a selected event. Null signals a temporary feed failure.</summary>
     Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken) =>
         Task.FromResult<GameDetails?>(GameDetails.Empty);

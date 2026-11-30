@@ -40,6 +40,25 @@ public sealed class ScenarioGameFeedProvider : IGameFeedProvider
         }
     }
 
+    /// <summary>
+    /// The league's Final games since the scenario started that started from <paramref name="from"/> up to
+    /// <paramref name="to"/>, on the scenario clock: its Past events. It has none from before it started.
+    /// </summary>
+    public Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+        string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            var now = _clock.GetUtcNow();
+            var finals = _play is not null
+                ? _play.FinalGamesAt(now)
+                : _scenario.GamesAt(_startedAt, now).Where(game => game.Status == ProviderStatus.Final).ToList();
+            var games = _details.Fill(leagueKey, finals
+                .Where(game => game.LeagueKey == leagueKey && game.StartTime >= from && game.StartTime < to).ToList());
+            return Task.FromResult(games);
+        }
+    }
+
     /// <summary>A game's made-up details (see <see cref="ScenarioGameDetails"/>); none for a game the scenario hasn't now.</summary>
     public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)
     {

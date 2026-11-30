@@ -266,6 +266,27 @@ public sealed class FakeGameFeedProvider : IGameFeedProvider
         }
     }
 
+    private readonly List<(string LeagueKey, DateTimeOffset From, DateTimeOffset To)> _finalGamesAsked = [];
+
+    /// <summary>Every span a league's Final games were asked for in, for Past events, in order.</summary>
+    public IReadOnlyList<(string LeagueKey, DateTimeOffset From, DateTimeOffset To)> FinalGamesAsked
+    {
+        get { lock (_scoreboards) return _finalGamesAsked.ToList(); }
+    }
+
+    /// <summary>
+    /// The league's scoreboard games that are Final and started in the span, as the real feed answers for
+    /// Past events; it fails, hangs or times out as the league's scoreboard is set to.
+    /// </summary>
+    public async Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+        string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        lock (_scoreboards)
+            _finalGamesAsked.Add((leagueKey, from, to));
+        var games = await FetchScoreboardAsync(leagueKey, cancellationToken);
+        return games.Where(game => game.Status == ProviderStatus.Final && game.StartTime >= from && game.StartTime < to).ToList();
+    }
+
     private async Task<IReadOnlyList<ProviderGame>> AnswerOnceReleasedAsync(string leagueKey, Task release, CancellationToken cancellationToken)
     {
         await release.WaitAsync(cancellationToken);

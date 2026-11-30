@@ -3265,7 +3265,7 @@ body {
 
 /* Past events' bar (see pastEvents/PastEventsBar.tsx): the day picker and Back to live, over the middle of
    the globe's top as the demo's label is, and under that label in a demo. On a phone it keeps to the left
-   of the rail. */
+   of the rail, and under the local-run tools on a local run. */
 .past-events-bar {
   position: absolute;
   top: calc(3 * var(--spacing));
@@ -3359,6 +3359,11 @@ body {
 
   .past-events-bar__title {
     display: none;
+  }
+
+  /* On a local run, under the local-run tools at the top left. */
+  .globe-area:has(> .top-rail) > .past-events-bar {
+    top: calc(5 * var(--spacing) + var(--rail-size-button));
   }
 }
 

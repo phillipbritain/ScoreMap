@@ -228,6 +228,7 @@ _Avoid_: Finished, completed, over, ended
 
 **Past events**:
 The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. Past events open on the latest day with a Final event, so just after midnight that's yesterday. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
+Live is an event status too, so "live" for the running game board appears only as "back to live"; anywhere else it's the running game board.
 _Avoid_: Results, history, archive, finished events
 
 ### Local runs

@@ -11,6 +11,7 @@ import { useGameSelection } from './games/useGameSelection'
 import { pinnedCards } from './games/pinnedCards'
 import type { Camera } from './globe/camera'
 import { Globe, type GlobeHandle } from './globe/Globe'
+import { FoilPrototypeBar } from './globe/FoilPrototypeBar'
 import type { LoadingStage } from './globe/globeMap'
 import { homeCamera, startCamera } from './globe/startCamera'
 import { useFittedZoom } from './globe/useFittedZoom'
@@ -322,6 +323,8 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
           />
         )}
       </div>
+      {/* PROTOTYPE (throwaway): holographic foil hot-event indicator switcher (issue #510). */}
+      {import.meta.env.DEV && <FoilPrototypeBar />}
     </div>
   )
 }

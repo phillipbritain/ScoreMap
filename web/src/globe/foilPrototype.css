@@ -1,0 +1,717 @@
+/* PROTOTYPE (throwaway): holographic foil looks for the hot event indicator (issue #510).
+   Scoped to :root[data-foil-card="<1..8>"] so baseline 0 (no attribute) stays untouched. */
+
+@property --foil-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes foil-spin {
+  to {
+    --foil-angle: 360deg;
+  }
+}
+
+@keyframes foil-drift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes foil-bevel-sweep {
+  0%,
+  18% {
+    background-position: 130% 130%;
+  }
+  62%,
+  100% {
+    background-position: -30% -30%;
+  }
+}
+
+@keyframes foil-shine-sweep {
+  0%,
+  28% {
+    transform: translateX(-165%) skewX(-24deg);
+  }
+  72%,
+  100% {
+    transform: translateX(225%) skewX(-24deg);
+  }
+}
+
+@keyframes foil-twinkle-a {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes foil-twinkle-b {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Shared rainbow spectrum for foil card variants */
+:root[data-foil-card] {
+  --foil-c1: #ff5ec4;
+  --foil-c2: #ffd85e;
+  --foil-c3: #4df7d8;
+  --foil-c4: #5cb8ff;
+  --foil-c5: #b975ff;
+}
+
+/* ==========================================================================
+   Variant 1: Holo rim
+   A rainbow outline turning slowly, its glow shifting hue with it.
+   Border-only (interior masked out as in baseline).
+   ========================================================================== */
+:root[data-foil-card='1'] .score-card__hot-indicator {
+  --foil-rim-width: 3px;
+  --hot-indicator-reach: 16px;
+}
+
+:root[data-foil-card='1'] .score-card__hot-indicator::before {
+  inset: calc(var(--hot-indicator-reach) - 4px);
+  border-radius: calc(var(--score-card-corner) + 4px);
+  box-shadow: none;
+  background: conic-gradient(
+    from var(--foil-angle),
+    var(--foil-c1),
+    var(--foil-c2),
+    var(--foil-c3),
+    var(--foil-c4),
+    var(--foil-c5),
+    var(--foil-c1)
+  );
+  filter: blur(8px);
+  opacity: 0.78;
+  animation: foil-spin 5.6s linear infinite;
+}
+
+:root[data-foil-card='1'] .score-card__hot-indicator::after {
+  inset: calc(var(--hot-indicator-reach) - var(--foil-rim-width));
+  padding: var(--foil-rim-width);
+  border-radius: calc(var(--score-card-corner) + var(--foil-rim-width));
+  background: conic-gradient(
+    from var(--foil-angle),
+    var(--foil-c1),
+    var(--foil-c2),
+    var(--foil-c3),
+    var(--foil-c4),
+    var(--foil-c5),
+    var(--foil-c1)
+  );
+  animation: foil-spin 5.6s linear infinite;
+}
+
+/* ==========================================================================
+   Variant 2: Foil glint
+   A thin rainbow rim with a white glint running around it.
+   Border-only (interior masked out).
+   ========================================================================== */
+:root[data-foil-card='2'] .score-card__hot-indicator {
+  --foil-rim-width: 2.5px;
+  --hot-indicator-reach: 15px;
+}
+
+/* Steady thin rainbow rim sitting cleanly outside the card's 1px border */
+:root[data-foil-card='2'] .score-card__hot-indicator::before {
+  inset: calc(var(--hot-indicator-reach) - var(--foil-rim-width) - var(--shape-border-width-thin));
+  box-sizing: border-box;
+  padding: var(--foil-rim-width);
+  border-radius: calc(var(--score-card-corner) + var(--foil-rim-width));
+  box-shadow: none;
+  background: conic-gradient(
+    from 35deg,
+    var(--foil-c1),
+    var(--foil-c2),
+    var(--foil-c3),
+    var(--foil-c4),
+    var(--foil-c5),
+    var(--foil-c1)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 5px rgba(130, 215, 255, 0.6));
+  animation: none;
+}
+
+/* Bright white glint comet racing smoothly around the thin rainbow rim */
+:root[data-foil-card='2'] .score-card__hot-indicator::after {
+  inset: calc(var(--hot-indicator-reach) - var(--foil-rim-width) - var(--shape-border-width-thin) - 0.5px);
+  padding: calc(var(--foil-rim-width) + 0.5px);
+  border-radius: calc(var(--score-card-corner) + var(--foil-rim-width) + 0.5px);
+  background: conic-gradient(
+    from var(--foil-angle),
+    transparent 0deg,
+    transparent 292deg,
+    rgba(255, 255, 255, 0.35) 322deg,
+    rgba(255, 255, 255, 0.95) 344deg,
+    #ffffff 353deg,
+    rgba(255, 255, 255, 0.7) 358deg,
+    transparent 360deg
+  );
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 1));
+  animation: foil-spin 2.2s linear infinite;
+}
+
+/* ==========================================================================
+   Variant 3: Prism bevel
+   A thicker metallic rainbow edge with a diagonal shine crossing it.
+   Border-only (interior masked out).
+   ========================================================================== */
+:root[data-foil-card='3'] .score-card__hot-indicator {
+  --foil-rim-width: 4px;
+  --hot-indicator-reach: 16px;
+}
+
+/* Thicker metallic rainbow beveled border frame */
+:root[data-foil-card='3'] .score-card__hot-indicator::before {
+  inset: calc(var(--hot-indicator-reach) - var(--foil-rim-width));
+  box-sizing: border-box;
+  padding: var(--foil-rim-width);
+  border-radius: calc(var(--score-card-corner) + var(--foil-rim-width));
+  box-shadow: none;
+  background: linear-gradient(
+    132deg,
+    #fff4fb 0%,
+    var(--foil-c1) 14%,
+    #a83279 25%,
+    var(--foil-c2) 38%,
+    var(--foil-c3) 52%,
+    #1c7c9e 64%,
+    var(--foil-c4) 76%,
+    var(--foil-c5) 89%,
+    #f2e9ff 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 6px rgba(150, 200, 255, 0.5));
+  animation: none;
+}
+
+/* Diagonal metallic specular shine crossing the beveled frame */
+:root[data-foil-card='3'] .score-card__hot-indicator::after {
+  inset: calc(var(--hot-indicator-reach) - var(--foil-rim-width));
+  padding: var(--foil-rim-width);
+  border-radius: calc(var(--score-card-corner) + var(--foil-rim-width));
+  background: linear-gradient(
+    120deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.22) 43%,
+    rgba(255, 255, 255, 0.96) 50%,
+    rgba(255, 255, 255, 0.22) 57%,
+    transparent 66%
+  );
+  background-size: 280% 280%;
+  background-position: 25% 25%;
+  animation: foil-bevel-sweep 3.2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Whole-card variants (4, 5, 6, 7, 8)
+   isolation: isolate puts .score-card's navy glass background at layer 1,
+   z-index: -1 (.score-card__hot-indicator) at layer 2 (IN the glass, UNDER
+   scores & logos), and text/logos at layer 3. Variant 7 raises to z-index: 2.
+   ========================================================================== */
+:root[data-foil-card='4'] .score-card:has(> .score-card__hot-indicator),
+:root[data-foil-card='5'] .score-card:has(> .score-card__hot-indicator),
+:root[data-foil-card='6'] .score-card:has(> .score-card__hot-indicator),
+:root[data-foil-card='7'] .score-card:has(> .score-card__hot-indicator),
+:root[data-foil-card='8'] .score-card:has(> .score-card__hot-indicator) {
+  isolation: isolate;
+}
+
+:root[data-foil-card='4'] .score-card__hot-indicator,
+:root[data-foil-card='5'] .score-card__hot-indicator,
+:root[data-foil-card='6'] .score-card__hot-indicator,
+:root[data-foil-card='7'] .score-card__hot-indicator {
+  inset: 0;
+  padding: 0;
+  border-radius: calc(var(--score-card-corner) - var(--shape-border-width-thin));
+  overflow: hidden;
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* ==========================================================================
+   Variant 4: Holo glass
+   The glass tinted with a slowly drifting rainbow gradient, under the content.
+   ========================================================================== */
+:root[data-foil-card='4'] .score-card:has(> .score-card__hot-indicator) {
+  border-color: color-mix(in srgb, #b8ecff 65%, var(--card-color));
+}
+
+:root[data-foil-card='4'] .score-card__hot-indicator::before {
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: none;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 94, 196, 0.42) 0%,
+    rgba(255, 216, 94, 0.36) 11%,
+    rgba(77, 247, 216, 0.4) 22%,
+    rgba(92, 184, 255, 0.42) 33%,
+    rgba(185, 117, 255, 0.44) 44%,
+    rgba(255, 94, 196, 0.42) 55%,
+    rgba(255, 216, 94, 0.36) 66%,
+    rgba(77, 247, 216, 0.4) 77%,
+    rgba(92, 184, 255, 0.42) 88%,
+    rgba(185, 117, 255, 0.44) 100%
+  );
+  background-size: 220% 220%;
+  background-position: 20% 50%;
+  animation: foil-drift 7s ease-in-out infinite;
+}
+
+:root[data-foil-card='4'] .score-card__hot-indicator::after {
+  inset: 0;
+  padding: 0;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2) 0%, transparent 45%, rgba(160, 225, 255, 0.14) 100%);
+  -webkit-mask: none;
+  mask: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  animation: none;
+}
+
+/* ==========================================================================
+   Variant 5: Shine sweep
+   A diagonal rainbow-and-white band crossing the card every few seconds,
+   inside the glass under the content.
+   ========================================================================== */
+:root[data-foil-card='5'] .score-card:has(> .score-card__hot-indicator) {
+  border-color: color-mix(in srgb, #d4f4ff 60%, var(--card-color));
+}
+
+/* Subtle pearlescent rainbow base so the hot card reads even between sweeps */
+:root[data-foil-card='5'] .score-card__hot-indicator::before {
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  background: linear-gradient(
+    130deg,
+    rgba(255, 94, 196, 0.22) 0%,
+    rgba(255, 216, 94, 0.16) 30%,
+    rgba(77, 247, 216, 0.22) 60%,
+    rgba(185, 117, 255, 0.24) 100%
+  );
+  animation: none;
+}
+
+/* Sweeping diagonal rainbow-and-white gleam */
+:root[data-foil-card='5'] .score-card__hot-indicator::after {
+  inset: -14% 0;
+  width: 72%;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask: none;
+  mask: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(185, 117, 255, 0.45) 16%,
+    rgba(77, 247, 216, 0.62) 33%,
+    rgba(255, 255, 255, 0.88) 50%,
+    rgba(255, 216, 94, 0.58) 67%,
+    rgba(255, 94, 196, 0.45) 84%,
+    transparent 100%
+  );
+  transform: translateX(25%) skewX(-24deg);
+  animation: foil-shine-sweep 2.8s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Variant 6: Sparkle foil
+   A fine glitter texture, rainbow tinted, twinkling inside the glass under content.
+   ========================================================================== */
+:root[data-foil-card='6'] .score-card:has(> .score-card__hot-indicator) {
+  border-color: color-mix(in srgb, #e5d4ff 65%, var(--card-color));
+}
+
+:root[data-foil-card='6'] .score-card__hot-indicator {
+  background: linear-gradient(
+    130deg,
+    rgba(255, 94, 196, 0.3) 0%,
+    rgba(255, 216, 94, 0.24) 26%,
+    rgba(77, 247, 216, 0.28) 52%,
+    rgba(92, 184, 255, 0.3) 76%,
+    rgba(185, 117, 255, 0.34) 100%
+  );
+}
+
+/* Glitter layer A: crisp micro-sparkles on prime-offset grids */
+:root[data-foil-card='6'] .score-card__hot-indicator::before {
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  background-image:
+    radial-gradient(1.5px 1.5px at 4px 5px, #ffffff, transparent),
+    radial-gradient(1.6px 1.6px at 14px 11px, #4df7d8, transparent),
+    radial-gradient(1.4px 1.4px at 9px 17px, #ff8fe0, transparent),
+    radial-gradient(1.6px 1.6px at 22px 6px, #ffe680, transparent),
+    radial-gradient(1.4px 1.4px at 18px 21px, #7cc8ff, transparent),
+    radial-gradient(1.3px 1.3px at 27px 15px, #ffffff, transparent);
+  background-size:
+    17px 17px,
+    21px 19px,
+    15px 21px,
+    25px 23px,
+    23px 25px,
+    29px 25px;
+  animation: foil-twinkle-a 1.9s ease-in-out infinite;
+}
+
+/* Glitter layer B: out-of-phase rainbow speckles + tiny bright star glints */
+:root[data-foil-card='6'] .score-card__hot-indicator::after {
+  inset: 0;
+  padding: 0;
+  border-radius: inherit;
+  -webkit-mask: none;
+  mask: none;
+  background-image:
+    radial-gradient(1.7px 1.7px at 7px 9px, #ffffff, transparent),
+    radial-gradient(1.5px 1.5px at 19px 4px, #d09eff, transparent),
+    radial-gradient(1.4px 1.4px at 11px 19px, #ffd85e, transparent),
+    radial-gradient(1.6px 1.6px at 25px 13px, #4df7d8, transparent),
+    radial-gradient(1.3px 1.3px at 3px 15px, #ff5ec4, transparent),
+    radial-gradient(2.4px 0.8px at 15px 14px, #ffffff, transparent),
+    radial-gradient(0.8px 2.4px at 15px 14px, #ffffff, transparent);
+  background-size:
+    21px 21px,
+    25px 17px,
+    19px 27px,
+    29px 21px,
+    15px 17px,
+    31px 27px,
+    31px 27px;
+  animation: foil-twinkle-b 2.5s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Variant 7: Over-content foil
+   A faint holo layer over the text and logos too (z-index: 2, above content).
+   ========================================================================== */
+:root[data-foil-card='7'] .score-card:has(> .score-card__hot-indicator) {
+  border-color: color-mix(in srgb, #b8e6ff 60%, var(--card-color));
+}
+
+:root[data-foil-card='7'] .score-card__hot-indicator {
+  z-index: 2;
+}
+
+/* Faint iridescent holo laminate over logos, text, and scores */
+:root[data-foil-card='7'] .score-card__hot-indicator::before {
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  background: linear-gradient(
+    125deg,
+    rgba(255, 94, 196, 0.34) 0%,
+    rgba(255, 216, 94, 0.3) 12%,
+    rgba(77, 247, 216, 0.34) 25%,
+    rgba(92, 184, 255, 0.34) 37%,
+    rgba(185, 117, 255, 0.36) 50%,
+    rgba(255, 94, 196, 0.34) 62%,
+    rgba(255, 216, 94, 0.3) 75%,
+    rgba(77, 247, 216, 0.34) 87%,
+    rgba(185, 117, 255, 0.36) 100%
+  );
+  background-size: 220% 220%;
+  background-position: 25% 50%;
+  mix-blend-mode: screen;
+  opacity: 0.78;
+  animation: foil-drift 5.8s ease-in-out infinite;
+}
+
+/* Faint specular foil gloss sweeping over the whole card face */
+:root[data-foil-card='7'] .score-card__hot-indicator::after {
+  inset: -14% 0;
+  width: 60%;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask: none;
+  mask: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.16) 25%,
+    rgba(255, 255, 255, 0.48) 50%,
+    rgba(255, 255, 255, 0.16) 75%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(30%) skewX(-24deg);
+  animation: foil-shine-sweep 3.4s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Variant 8: Hover (holo glass + rim)
+   While hovered, the sheen's angle and specular highlight follow the pointer;
+   otherwise it runs by itself.
+   ========================================================================== */
+:root[data-foil-card='8'] .score-card__hot-indicator {
+  --foil-rim-width: 2.5px;
+  --hot-indicator-reach: 14px;
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* Holo glass inside the card, under content */
+:root[data-foil-card='8'] .score-card__hot-indicator::before {
+  inset: var(--hot-indicator-reach);
+  border-radius: calc(var(--score-card-corner) - var(--shape-border-width-thin));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  background:
+    radial-gradient(
+      circle at var(--foil-pointer-x, 50%) var(--foil-pointer-y, 35%),
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.06) 38%,
+      transparent 68%
+    ),
+    linear-gradient(
+      var(--foil-pointer-angle, var(--foil-angle)),
+      rgba(255, 94, 196, 0.34) 0%,
+      rgba(255, 216, 94, 0.28) 25%,
+      rgba(77, 247, 216, 0.34) 50%,
+      rgba(92, 184, 255, 0.34) 75%,
+      rgba(185, 117, 255, 0.34) 100%
+    );
+  animation: foil-spin 5.4s linear infinite;
+}
+
+/* Rainbow rim outside the card */
+:root[data-foil-card='8'] .score-card__hot-indicator::after {
+  inset: calc(var(--hot-indicator-reach) - var(--foil-rim-width) - var(--shape-border-width-thin));
+  padding: var(--foil-rim-width);
+  border-radius: calc(var(--score-card-corner) + var(--foil-rim-width));
+  background: conic-gradient(
+    from var(--foil-pointer-angle, var(--foil-angle)),
+    var(--foil-c1),
+    var(--foil-c2),
+    var(--foil-c3),
+    var(--foil-c4),
+    var(--foil-c5),
+    var(--foil-c1)
+  );
+  filter: drop-shadow(0 0 5px rgba(130, 210, 255, 0.55));
+  animation: foil-spin 5.4s linear infinite;
+}
+
+/* While hovered, freeze the auto-spin so pointer angle & position take over seamlessly */
+:root[data-foil-card='8'] .score-card[data-foil-hovered] > .score-card__hot-indicator::before {
+  animation: none;
+  background:
+    radial-gradient(
+      circle at var(--foil-pointer-x, 50%) var(--foil-pointer-y, 50%),
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(255, 255, 255, 0.14) 36%,
+      transparent 66%
+    ),
+    linear-gradient(
+      var(--foil-pointer-angle, 125deg),
+      rgba(255, 94, 196, 0.4) 0%,
+      rgba(255, 216, 94, 0.34) 25%,
+      rgba(77, 247, 216, 0.4) 50%,
+      rgba(92, 184, 255, 0.4) 75%,
+      rgba(185, 117, 255, 0.4) 100%
+    );
+}
+
+:root[data-foil-card='8'] .score-card[data-foil-hovered] > .score-card__hot-indicator::after {
+  animation: none;
+  filter: drop-shadow(0 0 7px rgba(175, 230, 255, 0.78));
+}
+
+/* ==========================================================================
+   Reduce motion: every foil variant stays visible and stands completely still.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-foil-card] .score-card__hot-indicator,
+  :root[data-foil-card] .score-card__hot-indicator::before,
+  :root[data-foil-card] .score-card__hot-indicator::after {
+    animation: none;
+  }
+
+  :root[data-foil-card='2'] .score-card__hot-indicator::after {
+    --foil-angle: 315deg;
+  }
+
+  :root[data-foil-card='6'] .score-card__hot-indicator::before,
+  :root[data-foil-card='6'] .score-card__hot-indicator::after {
+    opacity: 0.72;
+  }
+
+  :root[data-foil-card='8'] .score-card__hot-indicator::before,
+  :root[data-foil-card='8'] .score-card__hot-indicator::after {
+    --foil-angle: 130deg;
+  }
+}
+
+/* ==========================================================================
+   Prototype switcher bar
+   Fixed at top-center, clear of bottom sheets, top-left scenario button, and
+   right rail. Compacts to a single line at phone width (<= 640px).
+   ========================================================================== */
+.foil-proto-bar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 120px);
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #111827;
+  font: 500 12px/1.2 system-ui, -apple-system, sans-serif;
+  box-shadow:
+    0 2px 14px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.foil-proto-bar__group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.foil-proto-bar__btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #111827;
+  font: 600 14px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.foil-proto-bar__btn:hover {
+  background: #d1d5db;
+}
+
+.foil-proto-bar__btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.foil-proto-bar__label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foil-proto-bar__tag {
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.foil-proto-bar__key {
+  font-weight: 700;
+  color: #111827;
+}
+
+.foil-proto-bar__sep {
+  color: #9ca3af;
+}
+
+.foil-proto-bar__name--short {
+  display: none;
+}
+
+.foil-proto-bar__kbd {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font: 10px/1.2 ui-monospace, SFMono-Regular, monospace;
+}
+
+.foil-proto-bar__divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  background: #d1d5db;
+}
+
+/* Compact to one line at phone width (390px), clear of top-left and right rails (56px each side). */
+@media (max-width: 640px) {
+  .foil-proto-bar {
+    top: 12px;
+    gap: 4px;
+    max-width: calc(100vw - 112px);
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+
+  .foil-proto-bar__group {
+    gap: 3px;
+  }
+
+  .foil-proto-bar__btn {
+    width: 20px;
+    height: 20px;
+    font-size: 13px;
+  }
+
+  .foil-proto-bar__tag,
+  .foil-proto-bar__kbd {
+    display: none;
+  }
+
+  .foil-proto-bar__name--full {
+    display: none;
+  }
+
+  .foil-proto-bar__name--short {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 72px;
+  }
+
+  .foil-proto-bar__divider {
+    height: 14px;
+  }
+}

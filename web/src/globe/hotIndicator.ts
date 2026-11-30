@@ -1,5 +1,13 @@
 import type { Map as MapLibreMap, StyleImageInterface } from 'maplibre-gl'
 import type { Theme } from '../theme/theme'
+import {
+  currentFoilPin,
+  drawFoilPinIndicator,
+  foilPinFrameMs,
+  foilPinFrames,
+  onFoilPinChange,
+  type FoilPinKey,
+} from './foilPrototype'
 
 type HotIndicatorOutline = Theme['components']['Pin']['hotIndicator']
 type HotIndicatorColors = Pick<Theme['components']['ScoreCard']['hotIndicator'], 'tips' | 'middle' | 'core'>
@@ -23,7 +31,11 @@ export function drawHotIndicatorsOnDemand(map: MapLibreMap): void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const repaint = () => map.triggerRepaint()
   reducedMotion.addEventListener('change', repaint)
-  map.on('remove', () => reducedMotion.removeEventListener('change', repaint))
+  const stopFoil = import.meta.env.DEV ? onFoilPinChange(repaint) : undefined
+  map.on('remove', () => {
+    reducedMotion.removeEventListener('change', repaint)
+    stopFoil?.()
+  })
   map.setMissingStyleImageResolver((id) => {
     const [kind, reach, size, width, opacity, glowOpacity, tips, middle, core] = id.split('|')
     if (kind !== 'hot-indicator' || map.hasImage(id)) return
@@ -45,56 +57,66 @@ function drawnHotIndicator(reach: number, outline: HotIndicatorOutline, { tips, 
   const context = canvas.getContext('2d')
   if (!context) return null
 
-  const draw = (frame: number) => {
+  const draw = (frame: number, variant: FoilPinKey) => {
     context.clearRect(0, 0, side, side)
     context.save()
     context.scale(pixelRatio, pixelRatio)
     context.translate(half, half)
-    const radius = reach + outline.size
-    if (outline.size > 0) {
-      const glow = context.createRadialGradient(0, 0, reach * 0.6, 0, 0, radius)
-      glow.addColorStop(0, middle)
-      glow.addColorStop(1, 'transparent')
-      context.globalAlpha = outline.glowOpacity
-      context.fillStyle = glow
-      context.beginPath()
-      context.arc(0, 0, radius, 0, 2 * Math.PI)
-      context.fill()
-    }
-    if (outline.width > 0) {
-      const ring = context.createConicGradient(frame / frames * 2 * Math.PI, 0, 0)
-      ring.addColorStop(0, core)
-      ring.addColorStop(0.2, tips)
-      ring.addColorStop(0.55, middle)
-      ring.addColorStop(0.7, tips)
-      ring.addColorStop(1, core)
-      context.strokeStyle = ring
-      context.globalAlpha = outline.opacity
-      context.lineWidth = outline.width
-      context.beginPath()
-      context.arc(0, 0, reach, 0, 2 * Math.PI)
-      context.stroke()
+    if (variant !== '0') {
+      drawFoilPinIndicator(context, variant, reach, outline, frame, reducedMotion.matches)
+    } else {
+      const radius = reach + outline.size
+      if (outline.size > 0) {
+        const glow = context.createRadialGradient(0, 0, reach * 0.6, 0, 0, radius)
+        glow.addColorStop(0, middle)
+        glow.addColorStop(1, 'transparent')
+        context.globalAlpha = outline.glowOpacity
+        context.fillStyle = glow
+        context.beginPath()
+        context.arc(0, 0, radius, 0, 2 * Math.PI)
+        context.fill()
+      }
+      if (outline.width > 0) {
+        const ring = context.createConicGradient((frame / frames) * 2 * Math.PI, 0, 0)
+        ring.addColorStop(0, core)
+        ring.addColorStop(0.2, tips)
+        ring.addColorStop(0.55, middle)
+        ring.addColorStop(0.7, tips)
+        ring.addColorStop(1, core)
+        context.strokeStyle = ring
+        context.globalAlpha = outline.opacity
+        context.lineWidth = outline.width
+        context.beginPath()
+        context.arc(0, 0, reach, 0, 2 * Math.PI)
+        context.stroke()
+      }
     }
     context.restore()
     return context.getImageData(0, 0, side, side).data
   }
 
+  const activeVariant = (): FoilPinKey => (import.meta.env.DEV ? currentFoilPin() : '0')
+  let previousVariant: FoilPinKey = activeVariant()
   let previous = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   const image: StyleImageInterface = {
     width: side,
     height: side,
-    data: draw(0),
+    data: draw(0, previousVariant),
     render() {
+      const variant = activeVariant()
+      const stepMs = variant === '0' ? frameMs : foilPinFrameMs
+      const totalFrames = variant === '0' ? frames : foilPinFrames
       // Only images actually used in the current view reach render. Once hidden, an image's last
       // scheduled repaint runs and nothing schedules another. Reduced motion needs no timer.
       if (!reducedMotion.matches && timer === undefined) {
-        timer = setTimeout(() => { timer = undefined; repaint() }, frameMs)
+        timer = setTimeout(() => { timer = undefined; repaint() }, stepMs)
       }
-      const frame = reducedMotion.matches ? 0 : Math.floor(performance.now() / frameMs) % frames
-      if (frame === previous) return false
+      const frame = reducedMotion.matches ? 0 : Math.floor(performance.now() / stepMs) % totalFrames
+      if (frame === previous && variant === previousVariant) return false
       previous = frame
-      image.data = draw(frame)
+      previousVariant = variant
+      image.data = draw(frame, variant)
       return true
     },
     onRemove() {

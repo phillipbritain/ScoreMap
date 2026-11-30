@@ -15,7 +15,11 @@ afterEach(async () => {
   document.body.replaceChildren()
 })
 
-async function mountRail(touring: boolean, camera: Camera | null = null) {
+async function mountRail(
+  touring: boolean,
+  camera: Camera | null = null,
+  telemetry?: { consent: 'accepted' | 'declined' | null; onChange: (consent: 'accepted' | 'declined') => void },
+) {
   const onTourAgain = vi.fn()
   const onHome = vi.fn()
   const container = document.createElement('div')
@@ -26,6 +30,8 @@ async function mountRail(touring: boolean, camera: Camera | null = null) {
     onZoomIn: vi.fn(), onZoomOut: vi.fn(), onHome, touring, games: [], gamesReady: true,
     onSelectGame: vi.fn(),
     feedbackContext: () => { throw new Error('not sent') }, onTourAgain,
+    telemetryConsent: telemetry?.consent,
+    onTelemetryConsentChange: telemetry?.onChange,
   })))
   return { onTourAgain, onHome }
 }
@@ -84,4 +90,30 @@ it('gives Leagues, Display Settings and Events a close button that closes them, 
   await act(() => button('More').click())
   expect(close()).toBeNull()
   await act(() => button('More').click())
+})
+
+it('lets the viewer change analytics cookie consent in Display Settings', async () => {
+  const onChange = vi.fn()
+  await mountRail(false, null, { consent: 'declined', onChange })
+
+  await act(() => button('Display Settings').click())
+  const cookiesSwitch = [...document.querySelectorAll<HTMLButtonElement>('#rail-popover [role="switch"]')]
+    .find((control) => control.textContent?.includes('Analytics cookies'))!
+  expect(cookiesSwitch).toBeDefined()
+  expect(cookiesSwitch.getAttribute('aria-checked')).toBe('false')
+
+  await act(() => cookiesSwitch.click())
+  expect(onChange).toHaveBeenCalledWith('accepted')
+
+  await act(() => root?.unmount())
+  document.body.replaceChildren()
+  onChange.mockClear()
+  await mountRail(false, null, { consent: 'accepted', onChange })
+  await act(() => button('Display Settings').click())
+  const acceptedSwitch = [...document.querySelectorAll<HTMLButtonElement>('#rail-popover [role="switch"]')]
+    .find((control) => control.textContent?.includes('Analytics cookies'))!
+  expect(acceptedSwitch.getAttribute('aria-checked')).toBe('true')
+
+  await act(() => acceptedSwitch.click())
+  expect(onChange).toHaveBeenCalledWith('declined')
 })

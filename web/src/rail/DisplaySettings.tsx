@@ -12,6 +12,7 @@ import {
   type League,
   type ViewerSettings,
 } from '../settings/viewerSettings'
+import type { TelemetryConsent } from '../telemetry/telemetryConsent'
 import { MapTypes } from './MapTypes'
 
 interface DisplaySettingsProps {
@@ -23,6 +24,9 @@ interface DisplaySettingsProps {
    * shows hollow: its games take the theme's color for their status.
    */
   accent: string
+  /** The viewer's cookie choice for telemetry (ADR-0034), changeable here at any time. */
+  telemetryConsent?: TelemetryConsent | null
+  onTelemetryConsentChange?: (consent: TelemetryConsent) => void
 }
 
 const positionOptions: ReadonlyArray<{ value: CardPositionPriority; label: string }> = [
@@ -40,7 +44,14 @@ const positionOptions: ReadonlyArray<{ value: CardPositionPriority; label: strin
  * row, and a control to clear it; a league with no color of its own shows its sport's, marked as
  * taken from the sport. One grid is open at a time. "Reset colors" clears every color.
  */
-export function DisplaySettings({ leagues, settings, onChange, accent }: DisplaySettingsProps) {
+export function DisplaySettings({
+  leagues,
+  settings,
+  onChange,
+  accent,
+  telemetryConsent = null,
+  onTelemetryConsentChange,
+}: DisplaySettingsProps) {
   // Whose grid is open: a sport's or league's, as "sport:Football" or "league:NFL".
   const [picking, setPicking] = useState<string | null>(null)
   // What a sport or league with no color picked shows: the accent, hollow, its games in the theme's colors.
@@ -79,6 +90,7 @@ export function DisplaySettings({ leagues, settings, onChange, accent }: Display
   const mapTypeHeading = useId()
   const countHeading = useId()
   const priorityHeading = useId()
+  const privacyHeading = useId()
   const colorsHeading = useId()
   return (
     <>
@@ -127,6 +139,22 @@ export function DisplaySettings({ leagues, settings, onChange, accent }: Display
           </button>
         ))}
       </div>
+      {onTelemetryConsentChange && (
+        <>
+          <h3 id={privacyHeading} className="display-section">
+            Privacy
+          </h3>
+          <div role="group" aria-labelledby={privacyHeading}>
+            <Switch
+              on={telemetryConsent === 'accepted'}
+              onChange={(on) => onTelemetryConsentChange(on ? 'accepted' : 'declined')}
+            >
+              Analytics cookies
+            </Switch>
+            <p className="display-hint">Counts returning viewers. Page views work without cookies.</p>
+          </div>
+        </>
+      )}
       <h3 id={colorsHeading} className="display-section">
         Card colors
       </h3>

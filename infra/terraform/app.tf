@@ -49,6 +49,7 @@ resource "azapi_resource" "app" {
             { name = "Venues__SavedPhotosPath", value = "/data/venue-photos.json" },
             { name = "Venues__SavedEventVenuesPath", value = "/data/event-venues.json" },
             { name = "Feedback__GitHubToken", secretRef = "feedback-github-token-kv" },
+            { name = "APPLICATIONINSIGHTS_CONNECTION_STRING", value = nonsensitive(azurerm_application_insights.app.connection_string) },
           ]
           volumeMounts = [{ volumeName = "data", mountPath = "/data" }]
         }]

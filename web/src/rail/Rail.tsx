@@ -9,6 +9,7 @@ import { moveByArrows } from '../menus/arrowKeys'
 import { useClickAway } from '../menus/clickAway'
 import { useLeaving } from '../motion/useLeaving'
 import { leaguesFilterGames, type League, type ViewerSettings } from '../settings/viewerSettings'
+import type { TelemetryConsent } from '../telemetry/telemetryConsent'
 import { DisplaySettings } from './DisplaySettings'
 import { Leagues } from './Leagues'
 import { More } from './More'
@@ -54,6 +55,9 @@ interface RailProps {
   onTourAgain: () => void
   /** Installs ScoreMap as an app by the browser's own dialog, from More, or nothing where the browser hasn't offered (see offersInstall). */
   onInstall?: () => void
+  /** The viewer's cookie choice for telemetry (ADR-0034), changeable in Display Settings. */
+  telemetryConsent?: TelemetryConsent | null
+  onTelemetryConsentChange?: (consent: TelemetryConsent) => void
 }
 
 /**
@@ -84,6 +88,8 @@ export function Rail({
   feedbackContext,
   onTourAgain,
   onInstall,
+  telemetryConsent,
+  onTelemetryConsentChange,
 }: RailProps) {
   // A touchscreen pinches to zoom, so the camera group only needs Home.
   const [touch] = useState(() => window.matchMedia(touchPointer).matches)
@@ -243,7 +249,16 @@ export function Rail({
           {shown === 'feedback' && (
             <Feedback context={feedbackContext} draft={feedbackDraft} onDraftChange={setFeedbackDraft} onClose={() => setOpen(null)} />
           )}
-          {shown === 'display' && <DisplaySettings leagues={leagues} settings={settings} onChange={onChange} accent={accent} />}
+          {shown === 'display' && (
+            <DisplaySettings
+              leagues={leagues}
+              settings={settings}
+              onChange={onChange}
+              accent={accent}
+              telemetryConsent={telemetryConsent}
+              onTelemetryConsentChange={onTelemetryConsentChange}
+            />
+          )}
           {shown === 'games' && (
             <GameNavigation
               games={games}

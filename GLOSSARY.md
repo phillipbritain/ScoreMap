@@ -93,7 +93,7 @@ The view of one event, opened by selecting its pin. It shows the score, clock an
 _Avoid_: Game panel, popup, detail page, modal
 
 **Rail**:
-The column of buttons down the right of the globe: zoom in and out, Home (back to the viewer's region, where a first visit opens; these three left out on a touchscreen, which pinches to zoom), Leagues (which leagues show), Events (every event shown, by league, with a search, to find one and go to it), Display Settings (whether the event panel shows venue photos, whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, and the colors picked for sports and leagues) and More.
+The column of buttons down the right of the globe: zoom in and out, Home (back to the viewer's region, where a first visit opens; these three left out on a touchscreen, which pinches to zoom), Leagues (which leagues show), Events (every event shown, by league, with a search, to find one and go to it), Display Settings (whether the event panel shows venue photos, whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, card placement priority, analytics cookies under Privacy, and the colors picked for sports and leagues) and More.
 _Avoid_: Settings menu, quick settings, toolbar
 
 **Orbit**:
@@ -137,6 +137,14 @@ _Avoid_: Stadium, arena, location, home city
 **Feedback**:
 A note a viewer writes and sends from ScoreMap, from Send feedback in More on the rail, posted publicly to the project's issues for the owner to sort through, with what the viewer was looking at (such as the open event).
 _Avoid_: Bug report (it may be anything), comment, support request
+
+**Viewer**:
+A person using ScoreMap in a browser.
+_Avoid_: User, visitor (in code, docs and UI copy)
+
+**Consent banner**:
+The small glass strip shown along the foot of the globe once ScoreMap is ready (outside the welcome tour and when no event panel is open) until the viewer chooses **Accept** or **Decline** for analytics cookies (ADR-0034). Page views and city/country counts run cookieless either way; only **Accept** enables cookies for unique and returning-viewer counts. The choice is remembered on the device and can be changed in Display Settings.
+_Avoid_: Cookie popup, cookie modal, privacy dialog
 
 **City label**:
 A city's name on the globe, right of a small dot where the city is, from the city list included with the app. It never moves from that spot. A Big city's or an event's city's label is always drawn, unless a more populous city's label is in its spot. See `docs/city-labels.md`.
@@ -195,7 +203,7 @@ One of a theme's kinds of text, named as MUI's typography variants are (`body2`,
 _Avoid_: Variant, text size, font role
 
 **Glass**:
-What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); on a desktop, the event panel's score block too, blurring the globe. Every other surface over the globe (the rest of the event panel, the rail, the scenario controls, tooltips) is solid (ADR-0023).
+What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups and the consent banner (ADR-0034) use the same unblurred glass, and on a desktop the event panel's score block is glass too, blurring the globe. Every other surface over the globe (the rest of the event panel, the rail's popovers, the scenario controls, tooltips) is solid (ADR-0023).
 _Avoid_: Background, see-through fill
 
 **Frost**:

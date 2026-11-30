@@ -8,6 +8,7 @@ using ScoreMap.Server.Hosting;
 using ScoreMap.Server.Hubs;
 using ScoreMap.Server.Live;
 using ScoreMap.Server.Scenarios;
+using ScoreMap.Server.Telemetry;
 using ScoreMap.Server.Venues;
 using ScoreMap.Server.WatchLinks;
 
@@ -131,6 +132,7 @@ app.MapGet("/api/leagues", (IOptions<List<League>> leagues) =>
     }));
 
 app.MapFeedback();
+app.MapTelemetry();
 
 // A venue's photo for the welcome tour's own games, found as a real game's is.
 app.MapVenuePhoto();

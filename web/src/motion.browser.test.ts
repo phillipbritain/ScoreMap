@@ -49,6 +49,8 @@ function star(): Element {
 }
 
 const leavingLoadingScreen = () => element('loading-screen loading-screen--leaving')
+const phoneSheetPanel = (leaving = false) =>
+  element('rail__popover rail__popover--phone', leaving ? 'phone-sheet__panel phone-sheet__panel--leaving' : 'phone-sheet__panel')
 const messageWord = () => element('loading-screen', 'loading-screen__message', 'loading-screen__word')
 
 /** A closing ellipsis's three dots, in its box, inside a loading screen's message. */
@@ -110,6 +112,13 @@ describe('with reduce motion off', () => {
     expect(opacities.at(-1)).toBe(0)
     expect(screen.getAnimations()[0].effect?.getComputedTiming().duration).toBeGreaterThan(0)
   })
+
+  it('slides a phone Menu panel in from the right and back out on Back', () => {
+    for (const leaving of [false, true]) {
+      const translates = keyframesOf(phoneSheetPanel(leaving)).map((keyframe) => keyframe.translate)
+      expect(new Set(translates.filter((value) => value !== undefined)).size).toBeGreaterThan(1)
+    }
+  })
 })
 
 describe('with reduce motion on', () => {
@@ -161,5 +170,10 @@ describe('with reduce motion on', () => {
 
     expect(screen.getAnimations()).toEqual([])
     expect(getComputedStyle(screen).opacity).toBe('0')
+  })
+
+  it('swaps phone Menu panels at once without sliding', () => {
+    expect(phoneSheetPanel(false).getAnimations()).toEqual([])
+    expect(phoneSheetPanel(true).getAnimations()).toEqual([])
   })
 })

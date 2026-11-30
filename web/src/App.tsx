@@ -234,10 +234,9 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
       leaving={panelLeaving}
     />
   )
-  // PROTOTYPE (#519): the event panel lies over the list's half in split view, stacked (a phone always
-  // stacks); side by side, and in globe view, across the bottom of the globe as today.
-  const phone = window.matchMedia(phoneLayout).matches
-  const panelOverGlobe = !look || look.view === 'globe' || (look.look.layout === 'side' && !phone)
+  // PROTOTYPE (#519): the event panel lies over the list's half in split view; in globe view, across
+  // the bottom of the globe as today.
+  const panelOverGlobe = !look || look.view === 'globe'
   const appClass = look
     ? ['app', 'look-proto', `lp-layout-${look.look.layout}`, `lp-controls-${look.look.controls}`, `lp-cards-${look.look.cards}`, `lp-earth-${look.look.earth}`, `lp-view-${look.view}`].join(' ')
     : 'app'

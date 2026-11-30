@@ -61,6 +61,7 @@ let state: State = { look: parse(params.get(param)), view: 'split' }
 const listeners = new Set<() => void>()
 
 export function subscribeLook(listener: () => void): () => void {
+  if (!lookPrototypeOn) return () => {}
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
@@ -90,16 +91,16 @@ export function useLookPrototype(): State | null {
   return lookPrototypeOn ? now : null
 }
 
-/** In split view, how many score cards may show: one per pinned event among these; null otherwise. */
-export function lookCardLimit(gameIds: readonly string[], pinned: readonly string[]): number | null {
+/** In split view, how many score cards may show: one per pinned score card among these; null otherwise. */
+export function lookCardLimit(gameIds: ReadonlySet<string>, pinned: readonly string[]): number | null {
   if (!lookPrototypeOn || state.view === 'globe') return null
-  return gameIds.filter((gameId) => pinned.includes(gameId)).length
+  return pinned.filter((gameId) => gameIds.has(gameId)).length
 }
 
 /** Whether the plain map gives way to the night lights (see globeStyle). */
 export const nightLightsOn = () => lookPrototypeOn && state.look.earth === 'night'
 
-/** NASA GIBS' VIIRS Black Marble (2016), Web Mercator tiles to zoom 8. Licence and terms still to check, as ADR-0022 did for EOX. */
+/** NASA GIBS' VIIRS Black Marble (2016), Web Mercator tiles to zoom 8. License and terms still to check, as ADR-0022 did for EOX. */
 export const nightLightsTiles =
   'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png'
 

@@ -16,6 +16,7 @@ const demo = isDemo(window.location.search)
 // The one place the theme is chosen to start in. The app writes it to the page for its CSS and hands
 // it to the globe, and the same way any change of theme after (see useTheme).
 const theme = lookPrototypeOn ? neonTheme() : builtInTheme
+if (lookPrototypeOn) void import('./lookPrototype/lookPrototype.css')
 startLookPrototype()
 
 createRoot(document.getElementById('root')!).render(

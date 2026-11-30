@@ -165,7 +165,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   let revealed = new Set<string>()
   let revealRequested = false
   // PROTOTYPE (#519): the view switching between split and globe lays the cards out afresh.
-  subscribeLook(() => {
+  const stopLook = subscribeLook(() => {
     mostCardsChanged = true
     settling.settleAfresh()
   })
@@ -232,15 +232,16 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       return { gameId, status: game.status, rank, selected, revealed: requested, lockedOffset, venueX: venue.x, venueY: venue.y, width, height, lngLat }
     })
     const screenCards = laidOutCards.map(({ lngLat: _lngLat, ...card }): ScreenCard => card)
+    const lookLimit = lookCardLimit(gameIds, pins)
     const scene: LayoutScene = {
       ...screen,
       ...frame.layoutScene(),
       moving,
-      // PROTOTYPE (#519): in split view, only pinned events get score cards; the rest show as pins.
-      mostCards: lookCardLimit([...gameIds], pins) ?? mostCards(screen.width, cardCount),
+      // PROTOTYPE (#519): in split view, only pinned score cards show; the rest show as pins.
+      mostCards: lookLimit ?? mostCards(screen.width, cardCount),
       cardPositionPriority,
       mostCardsChanged,
-      hardCardLimit: revealed.size > 0 || lookCardLimit([...gameIds], pins) !== null,
+      hardCardLimit: revealed.size > 0 || lookLimit !== null,
     }
     moving = false
     mostCardsChanged = false
@@ -417,6 +418,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     shows: (gameId) => layout.shows(gameId),
 
     clear() {
+      stopLook()
       for (const gameId of [...cards.keys()]) {
         cards.delete(gameId)
         page.dispose(gameId)

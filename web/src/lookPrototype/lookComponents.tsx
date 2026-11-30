@@ -8,7 +8,6 @@ import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { scoreCard } from '../globe/scoreCard'
 import { setView, sportColors, type View } from './lookPrototype'
-import './lookPrototype.css'
 
 const noPins: readonly string[] = []
 

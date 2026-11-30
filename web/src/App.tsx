@@ -240,7 +240,6 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             venuePhotos={viewerSettings.venuePhotos}
             detailsOpen={tour.detailsOpen}
             onDetailsOpenChange={tour.onDetailsOpenChange}
-            onDetailsTabOpened={panelLeaving ? undefined : tour.onDetailsTabOpened}
             tabsLocked={tour.tabsLocked}
             demo={demo}
             onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}

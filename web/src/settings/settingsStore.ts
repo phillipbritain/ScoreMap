@@ -129,6 +129,7 @@ export function unsavedSettingsStore(): SettingsStore {
 function tourProgressFromSaved(saved: string): TourProgress {
   try {
     const progress: unknown = JSON.parse(saved)
+    if (progress === 'panelWatch') return 'scoreCard'
     return isTourProgress(progress) ? progressAfterReload(progress) : 'finished'
   } catch {
     return 'finished'

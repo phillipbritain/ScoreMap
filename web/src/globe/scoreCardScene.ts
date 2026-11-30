@@ -4,6 +4,7 @@ import { cardComings, type CardComing } from './cardComings'
 import { cardMoves, type CardMove } from './cardMoves'
 import type { CardPin } from './cardPins'
 import { cardRank, nearCenter } from './cardRank'
+import { lookCardLimit, subscribeLook } from '../lookPrototype/lookPrototype'
 import { mostCards, cardLayout, type CardLayout, type LayoutScene, type ScreenCard, type ScreenOffset, type Showing } from './cardLayout'
 import type { AfterCardSync, GlobeSettling } from './globeSettling'
 import type { LaidOutFrame } from './layoutTrace'
@@ -163,6 +164,11 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   const lockedOffsets = new Map<string, ScreenOffset>()
   let revealed = new Set<string>()
   let revealRequested = false
+  // PROTOTYPE (#519): the view switching between split and globe lays the cards out afresh.
+  subscribeLook(() => {
+    mostCardsChanged = true
+    settling.settleAfresh()
+  })
 
   /**
    * Whether cards fade into view and out of it, and glide as they're moved: only once the globe is
@@ -230,10 +236,11 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       ...screen,
       ...frame.layoutScene(),
       moving,
-      mostCards: mostCards(screen.width, cardCount),
+      // PROTOTYPE (#519): in split view, only pinned events get score cards; the rest show as pins.
+      mostCards: lookCardLimit([...gameIds], pins) ?? mostCards(screen.width, cardCount),
       cardPositionPriority,
       mostCardsChanged,
-      hardCardLimit: revealed.size > 0,
+      hardCardLimit: revealed.size > 0 || lookCardLimit([...gameIds], pins) !== null,
     }
     moving = false
     mostCardsChanged = false

@@ -40,6 +40,9 @@ import type { Theme } from './theme/theme'
 import { useTheme } from './theme/useTheme'
 import { WelcomeTourScreen } from './welcomeTour/WelcomeTourScreen'
 import { useWelcomeTour } from './welcomeTour/welcomeTourLifecycle'
+// PROTOTYPE (throwaway, #519): ?lookProto= shows the new look (see lookPrototype/lookPrototype.ts).
+import { sportColors as lookSportColors, useLookPrototype } from './lookPrototype/lookPrototype'
+import { LookGlobeButtons, LookLegend, LookListPane, LookTopBar } from './lookPrototype/lookComponents'
 
 // The width below which the page takes its phone layout, as index.css has it.
 const phoneLayout = '(max-width: 640px)'
@@ -141,7 +144,13 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   const [cameraNow, setCameraNow] = useState<Camera>(camera)
   // Changing only when a color does, so other settings don't recolor the globe.
   const { sportColors, leagueColors } = viewerSettings
-  const colors = useMemo((): PickedColors => ({ sportColors, leagueColors }), [sportColors, leagueColors])
+  // PROTOTYPE (#519): the new look colors each event by its sport, fixed.
+  const look = useLookPrototype()
+  const lookOn = look !== null
+  const colors = useMemo(
+    (): PickedColors => (lookOn ? { sportColors: lookSportColors, leagueColors: {} } : { sportColors, leagueColors }),
+    [sportColors, leagueColors, lookOn],
+  )
   // Not before the reveal, nor during the welcome tour.
   const message = revealed && !touring ? noPinsMessage(boardGames, onGlobe, viewerSettings) : null
 
@@ -161,8 +170,81 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   const globeArea = useRef<HTMLDivElement>(null)
   useRailClearance(globeArea)
 
+  const rail = (
+    <Rail
+      leagues={leagues}
+      settings={viewerSettings}
+      onChange={setViewerSettings}
+      accent={accentColor(theme)}
+      // The camera can't move until the globe is ready, as on the globe itself.
+      camera={revealed ? cameraNow : null}
+      zoomSettings={zoom}
+      onZoomIn={() => globe.current?.zoomIn()}
+      onZoomOut={() => globe.current?.zoomOut()}
+      onHome={() => globe.current?.flyTo(homeCamera(viewerPlace(), zoom))}
+      orbit={{
+        active: orbiting,
+        toggle: () => {
+          if (orbiting) globe.current?.stopOrbit()
+          else {
+            if (selectedGame) closeGame({ restoreFocus: false })
+            globe.current?.startOrbit()
+          }
+        },
+      }}
+      touring={touring}
+      games={visible}
+      scoreCardPins={scoreCardPins}
+      gamesReady={revealed}
+      onSelectGame={(gameId) => globe.current?.pickGame(gameId)}
+      feedbackContext={() =>
+        feedbackContext({
+          screen: { width: window.innerWidth, height: window.innerHeight },
+          phoneLayout: window.matchMedia(phoneLayout).matches,
+          gameId: selectedGame?.id ?? null,
+          leagues,
+          settings: viewerSettings,
+          demo,
+        })
+      }
+      onTourAgain={() => {
+        globe.current?.stopOrbit()
+        const target = tour.restart()
+        globe.current?.flyTo(target)
+      }}
+      onInstall={install}
+    />
+  )
+  const eventPanel = panelGame && panelColor && (
+    <EventPanel
+      key={panelKey}
+      ref={panelLeaving ? undefined : panel}
+      game={panelGame}
+      scorer={scorerOf(justHappened, panelGame.id)}
+      color={panelColor}
+      textOnColor={textOn(panelColor, theme.palette.text.primary, theme.palette.background.paper)}
+      venuePhotos={viewerSettings.venuePhotos}
+      detailsOpen={tour.detailsOpen}
+      onDetailsOpenChange={tour.onDetailsOpenChange}
+      onDetailsTabOpened={panelLeaving ? undefined : tour.onDetailsTabOpened}
+      tabsLocked={tour.tabsLocked}
+      demo={demo}
+      onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
+      onClose={closeGame}
+      leaving={panelLeaving}
+    />
+  )
+  // PROTOTYPE (#519): the event panel lies over the list's half in split view, stacked (a phone always
+  // stacks); side by side, and in globe view, across the bottom of the globe as today.
+  const phone = window.matchMedia(phoneLayout).matches
+  const panelOverGlobe = !look || look.view === 'globe' || (look.look.layout === 'side' && !phone)
+  const appClass = look
+    ? ['app', 'look-proto', `lp-layout-${look.look.layout}`, `lp-controls-${look.look.controls}`, `lp-cards-${look.look.cards}`, `lp-earth-${look.look.earth}`, `lp-view-${look.view}`].join(' ')
+    : 'app'
+
   return (
-    <div className="app">
+    <div className={appClass}>
+      {look && look.look.controls === 'bar' && <LookTopBar games={visible}>{rail}</LookTopBar>}
       <Tooltips />
       <div
         ref={globeArea}
@@ -229,68 +311,17 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         {/* Not during the welcome tour, whose own panels show its games off (ADR-0027). */}
         {demo && !touring && <DemoLabel />}
         {/* Over the bottom of the globe. Before the rail, so an open popover lies over it on a phone. */}
-        {panelGame && panelColor && (
-          <EventPanel
-            key={panelKey}
-            ref={panelLeaving ? undefined : panel}
-            game={panelGame}
-            scorer={scorerOf(justHappened, panelGame.id)}
-            color={panelColor}
-            textOnColor={textOn(panelColor, theme.palette.text.primary, theme.palette.background.paper)}
-            venuePhotos={viewerSettings.venuePhotos}
-            detailsOpen={tour.detailsOpen}
-            onDetailsOpenChange={tour.onDetailsOpenChange}
-            onDetailsTabOpened={panelLeaving ? undefined : tour.onDetailsTabOpened}
-            tabsLocked={tour.tabsLocked}
-            demo={demo}
-            onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
-            onClose={closeGame}
-            leaving={panelLeaving}
-          />
+        {(!look || panelOverGlobe) && eventPanel}
+        {(!look || look.look.controls === 'rail') && rail}
+        {look && !touring && revealed && (
+          <>
+            <LookLegend games={visible} />
+            <LookGlobeButtons
+              view={look.view}
+              onHome={look.look.controls === 'bar' ? () => globe.current?.flyTo(homeCamera(viewerPlace(), zoom)) : undefined}
+            />
+          </>
         )}
-        <Rail
-          leagues={leagues}
-          settings={viewerSettings}
-          onChange={setViewerSettings}
-          accent={accentColor(theme)}
-          // The camera can't move until the globe is ready, as on the globe itself.
-          camera={revealed ? cameraNow : null}
-          zoomSettings={zoom}
-          onZoomIn={() => globe.current?.zoomIn()}
-          onZoomOut={() => globe.current?.zoomOut()}
-          onHome={() => globe.current?.flyTo(homeCamera(viewerPlace(), zoom))}
-          orbit={{
-            active: orbiting,
-            toggle: () => {
-              if (orbiting) globe.current?.stopOrbit()
-              else {
-                if (selectedGame) closeGame({ restoreFocus: false })
-                globe.current?.startOrbit()
-              }
-            },
-          }}
-          touring={touring}
-          games={visible}
-          scoreCardPins={scoreCardPins}
-          gamesReady={revealed}
-          onSelectGame={(gameId) => globe.current?.pickGame(gameId)}
-          feedbackContext={() =>
-            feedbackContext({
-              screen: { width: window.innerWidth, height: window.innerHeight },
-              phoneLayout: window.matchMedia(phoneLayout).matches,
-              gameId: selectedGame?.id ?? null,
-              leagues,
-              settings: viewerSettings,
-              demo,
-            })
-          }
-          onTourAgain={() => {
-            globe.current?.stopOrbit()
-            const target = tour.restart()
-            globe.current?.flyTo(target)
-          }}
-          onInstall={install}
-        />
         {/* The local-run tools, at the top left. Not while the tour shows, which keeps to the live site. */}
         <TopRail
           scenarioControls={
@@ -322,6 +353,17 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
           />
         )}
       </div>
+      {look && (
+        <LookListPane
+          games={visible}
+          pins={scoreCardPins}
+          hidden={look.view === 'globe'}
+          selectedGameId={selectedGame?.id ?? null}
+          onSelect={(gameId) => globe.current?.pickGame(gameId)}
+        >
+          {!panelOverGlobe && eventPanel}
+        </LookListPane>
+      )}
     </div>
   )
 }

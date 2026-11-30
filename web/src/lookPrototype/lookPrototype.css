@@ -1,0 +1,766 @@
+/* PROTOTYPE (throwaway, #519): the neon purple look, split view and globe view, for ?lookProto=.
+   Colors are written straight in here, not from the theme: the build moves those it keeps into the
+   theme's checked JSON (ADR-0011, ADR-0014). */
+
+.look-proto {
+  --lp-bg: #0b0720;
+  --lp-violet: #8b5cf6;
+  --lp-magenta: #d946ef;
+  --lp-live: #ff3d8b;
+  --lp-text: #f3f0ff;
+  --lp-muted: #b3a8dc;
+  --lp-line: color-mix(in srgb, #a78bfa 24%, transparent);
+  --lp-list-width: 400px;
+  --lp-bar-height: 52px;
+  display: grid;
+  height: 100%;
+  background:
+    radial-gradient(120% 80% at 0% 0%, #2a1170 0%, transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, #3b0f6b 0%, transparent 60%),
+    linear-gradient(160deg, #120a35 0%, #07041a 100%);
+  color: var(--lp-text);
+}
+
+/* Split view, side by side: the list a column at the right. Stacked: the globe in the top half. A phone
+   always stacks. Globe view: the globe alone. The top bar, when it shows, spans the top. */
+.look-proto.lp-layout-side {
+  grid-template: 'bar bar' auto 'globe list' minmax(0, 1fr) / minmax(0, 1fr) var(--lp-list-width);
+}
+
+.look-proto.lp-layout-stack {
+  grid-template: 'bar' auto 'globe' minmax(0, 1fr) 'list' minmax(0, 1.15fr) / minmax(0, 1fr);
+}
+
+@media (max-width: 640px) {
+  .look-proto.lp-layout-side {
+    grid-template: 'bar' auto 'globe' minmax(0, 1fr) 'list' minmax(0, 1.15fr) / minmax(0, 1fr);
+  }
+}
+
+.look-proto.lp-view-globe {
+  grid-template: 'bar' auto 'globe' minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.look-proto > .globe-area {
+  grid-area: globe;
+}
+
+.look-proto > .lp-list-pane {
+  grid-area: list;
+}
+
+.look-proto > .lp-topbar {
+  grid-area: bar;
+}
+
+/* The globe's space: a violet nebula behind the stars. */
+.look-proto .globe {
+  background-color: transparent;
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, #fff9, transparent),
+    radial-gradient(1px 1px at 97px 130px, #d8c8ff99, transparent),
+    radial-gradient(1.5px 1.5px at 160px 72px, #fff, transparent),
+    radial-gradient(1px 1px at 211px 188px, #b9a2ff, transparent),
+    radial-gradient(1px 1px at 61px 219px, #fff8, transparent),
+    radial-gradient(1.5px 1.5px at 132px 11px, #f0c8ff, transparent),
+    radial-gradient(60% 60% at 50% 50%, #2b1470aa 0%, transparent 70%);
+  background-size: 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 100% 100%;
+  background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, no-repeat;
+}
+
+.look-proto.lp-view-split .globe-area {
+  border-radius: 0;
+}
+
+.look-proto.lp-layout-side.lp-view-split .globe-area {
+  border-right: 1px solid var(--lp-line);
+}
+
+/* No Events on the rail: the list replaces it. No color pickers in Display Settings: ScoreMap picks. */
+.look-proto [data-popover-button='games'],
+.look-proto .rail__popover h3.display-section:has(+ [role='group'] .rail-sport),
+.look-proto .rail__popover [role='group']:has(.rail-sport) {
+  display: none;
+}
+
+/* ---------- The top app bar ---------- */
+.lp-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--lp-bar-height);
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--lp-line);
+  background: linear-gradient(90deg, #1a0f4acc, #2a0f5acc);
+  backdrop-filter: blur(12px);
+  position: relative;
+  z-index: 3;
+}
+
+.lp-topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lp-topbar__logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffb3f0, var(--lp-magenta) 40%, #4c1d95 100%);
+  box-shadow: 0 0 12px var(--lp-magenta);
+}
+
+.lp-topbar__name {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #fff, #d8b4fe);
+  background-clip: text;
+  color: transparent;
+}
+
+/* The rail's own buttons and popovers, in a row in the bar, the popovers hanging below it. */
+.lp-topbar .rail {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex-direction: row;
+}
+
+.lp-topbar .rail__buttons-inner {
+  flex-direction: row;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.lp-topbar .rail__group {
+  flex-direction: row;
+}
+
+/* Zoom and Home leave the bar: Home is on the globe. */
+.lp-topbar .rail__group:first-child {
+  display: none;
+}
+
+.lp-topbar .rail__popover {
+  top: calc(100% + 10px) !important;
+  right: 0;
+  max-height: calc(100dvh - var(--lp-bar-height) - 24px);
+  --popover-from: 0 -8px;
+}
+
+@media (max-width: 640px) {
+  .lp-topbar .rail__popover {
+    position: fixed;
+    top: calc(var(--lp-bar-height) + 6px) !important;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-width: none;
+  }
+
+  .lp-topbar .lp-live-chip--count {
+    display: none;
+  }
+}
+
+/* ---------- Chips, pills, the legend ---------- */
+.lp-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lp-live) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lp-live) 70%, transparent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--lp-live) 60%, transparent), inset 0 0 6px color-mix(in srgb, var(--lp-live) 35%, transparent);
+  white-space: nowrap;
+}
+
+.lp-live-chip__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lp-live);
+  box-shadow: 0 0 6px var(--lp-live);
+  animation: lp-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes lp-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.lp-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  max-width: min(520px, calc(100% - 220px));
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  border-radius: 12px;
+  background: #140c3acc;
+  border: 1px solid var(--lp-line);
+  color: var(--lp-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lp-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lp-legend__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sport, var(--lp-violet));
+  box-shadow: 0 0 6px var(--sport, var(--lp-violet));
+}
+
+@media (max-width: 640px) {
+  .lp-legend {
+    flex-wrap: nowrap;
+    max-width: calc(100% - 230px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+}
+
+.lp-globe-buttons {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.lp-pill {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  background: #1a1046e6;
+  color: var(--lp-text);
+  font: 600 13px var(--typography-font-family);
+  cursor: pointer;
+}
+
+.lp-pill--strong {
+  border-color: transparent;
+  background: linear-gradient(135deg, #7c3aed, #c026d3);
+  box-shadow: 0 0 16px #a855f799;
+}
+
+/* ---------- The events list ---------- */
+.lp-list-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+  background: linear-gradient(180deg, #120b33f2, #0b0720f2);
+}
+
+.lp-list-pane[hidden] {
+  display: none;
+}
+
+.look-proto.lp-layout-stack .lp-list-pane,
+.look-proto .lp-list-pane {
+  border-top: 1px solid var(--lp-line);
+}
+
+.look-proto.lp-layout-side .lp-list-pane {
+  border-top: 0;
+}
+
+@media (max-width: 640px) {
+  .look-proto.lp-layout-side .lp-list-pane {
+    border-top: 1px solid var(--lp-line);
+  }
+}
+
+.lp-list__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.lp-segmented {
+  display: flex;
+  align-self: flex-start;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ffffff0f;
+  border: 1px solid var(--lp-line);
+}
+
+.lp-segmented button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--lp-muted);
+  font: 600 13px var(--typography-font-family);
+  cursor: pointer;
+}
+
+.lp-segmented button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #7c3aed, #c026d3);
+  color: #fff;
+  box-shadow: 0 0 12px #a855f780;
+}
+
+.lp-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lp-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  background: #ffffff08;
+  color: var(--lp-muted);
+  font: 600 12px var(--typography-font-family);
+  cursor: pointer;
+}
+
+.lp-chip[aria-pressed='true'] {
+  border-color: var(--sport, var(--lp-violet));
+  background: color-mix(in srgb, var(--sport, var(--lp-violet)) 18%, transparent);
+  color: #fff;
+}
+
+.lp-list__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 12px 16px;
+}
+
+.lp-section__title {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -12px;
+  padding: 10px 12px 6px;
+  background: linear-gradient(180deg, #120b33 70%, #120b3300);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lp-section--live .lp-section__title {
+  color: #ffc2dc;
+}
+
+.lp-section__count {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #ffffff14;
+  color: var(--lp-muted);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.lp-league__title {
+  margin: 6px 0 6px;
+  color: var(--lp-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 640px) {
+  .lp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lp-empty {
+  color: var(--lp-muted);
+  text-align: center;
+}
+
+/* ---------- The list card (three styles, see .lp-cards-*) ---------- */
+.lp-card {
+  --card-bg: #ffffff0d;
+  --card-border: var(--lp-line);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--lp-text);
+}
+
+.lp-card--selected {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.lp-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lp-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lp-card__league {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lp-muted);
+}
+
+.lp-card__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lp-muted);
+}
+
+.lp-card__clock {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-card__status--final {
+  color: #8f86b3;
+}
+
+.lp-card__note {
+  margin-top: -4px;
+  color: var(--lp-muted);
+  font-size: 11px;
+}
+
+.lp-card__rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-card__row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.lp-card__logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.lp-card__logo--mark {
+  display: grid;
+  place-items: center;
+  background: #ffffff14;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.lp-card__name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lp-card__rank {
+  margin-right: 5px;
+  color: var(--lp-muted);
+  font-size: 11px;
+}
+
+.lp-card__score {
+  min-width: 2ch;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.lp-card__row--lost {
+  opacity: 0.45;
+}
+
+.lp-card--upcoming .lp-card__score {
+  display: none;
+}
+
+.lp-card__situation {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #ffffff0d;
+  color: #e9ddff;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lp-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--lp-line);
+  color: var(--lp-muted);
+  font-size: 12px;
+}
+
+.lp-card__place {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lp-card__tv {
+  opacity: 0.6;
+}
+
+.lp-card__details {
+  color: #d8b4fe;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lp-card__details--none {
+  opacity: 0.4;
+}
+
+.lp-card__pin {
+  width: 30px;
+  height: 26px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: none;
+  filter: grayscale(1);
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.lp-card__pin[aria-pressed='true'] {
+  border-color: var(--lp-magenta);
+  background: color-mix(in srgb, var(--lp-magenta) 25%, transparent);
+  filter: none;
+  opacity: 1;
+  box-shadow: 0 0 10px #d946ef80;
+}
+
+/* Glass: frosted cards on the list's gradient, a sport-colored glow along the top for Live. */
+.lp-cards-glass .lp-card {
+  --card-bg: linear-gradient(160deg, #ffffff17, #ffffff06);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 8px 24px #0006;
+}
+
+.lp-cards-glass .lp-card--live {
+  --card-border: color-mix(in srgb, var(--sport) 55%, transparent);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 0 18px color-mix(in srgb, var(--sport) 30%, transparent), 0 8px 24px #0006;
+}
+
+.lp-cards-glass .lp-card--final {
+  opacity: 0.8;
+}
+
+/* Gradient: every card a deep indigo-to-violet gradient, Live brighter and lit at its edge. */
+.lp-cards-gradient .lp-card {
+  --card-bg: linear-gradient(135deg, #2a1673 0%, #4c1d95 60%, #6d28d9 130%);
+  --card-border: #a78bfa40;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px #1e0a4d99;
+}
+
+.lp-cards-gradient .lp-card--live {
+  --card-bg: linear-gradient(135deg, #3b1490 0%, #7c3aed 70%, #c026d3 140%);
+  --card-border: #f0abfc80;
+  box-shadow: 0 0 24px #a855f766, 0 10px 30px #1e0a4d99;
+}
+
+.lp-cards-gradient .lp-card--upcoming {
+  --card-bg: linear-gradient(135deg, #1e1452, #2e1a6e);
+}
+
+.lp-cards-gradient .lp-card--final {
+  --card-bg: linear-gradient(135deg, #171034, #231a4e);
+}
+
+.lp-cards-gradient .lp-card__foot {
+  border-top-color: #ffffff1a;
+  background: #0000001f;
+}
+
+/* Slate: near-black rows, a sport-colored bar down the left, tighter. */
+.lp-cards-slate .lp-card {
+  --card-bg: #0d0a1f;
+  --card-border: #ffffff12;
+  border-left: 4px solid var(--sport);
+  border-radius: 6px;
+}
+
+.lp-cards-slate .lp-card--live {
+  --card-bg: linear-gradient(90deg, color-mix(in srgb, var(--sport) 14%, #0d0a1f), #0d0a1f 45%);
+}
+
+.lp-cards-slate .lp-card__main {
+  gap: 5px;
+  padding: 8px 10px 6px;
+}
+
+.lp-cards-slate .lp-card__logo {
+  width: 22px;
+  height: 22px;
+}
+
+.lp-cards-slate .lp-card__row {
+  grid-template-columns: 22px 1fr auto;
+}
+
+.lp-cards-slate .lp-card__name {
+  font-size: 14px;
+}
+
+.lp-cards-slate .lp-card__score {
+  font-size: 18px;
+}
+
+.lp-cards-slate .lp-card__foot {
+  padding: 5px 10px;
+}
+
+.lp-cards-slate .lp-grid {
+  gap: 6px;
+}
+
+/* ---------- Score cards on the globe, matching each list card style ---------- */
+.lp-cards-glass .score-card {
+  --frost: 0.35;
+  border-radius: 7px;
+}
+
+.lp-cards-gradient .score-card {
+  --frost: 1;
+  border-radius: 9px;
+  border-color: color-mix(in srgb, var(--card-color) 70%, #fff) !important;
+  background: linear-gradient(135deg, #2a1673 0%, #5b21b6 90%) !important;
+}
+
+.lp-cards-gradient .score-card__header {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--card-color) 55%, transparent), transparent) !important;
+}
+
+.lp-cards-slate .score-card {
+  --frost: 0.92;
+  --score-card-fill: #0d0a1f;
+  border-width: 0 0 0 3px !important;
+  border-radius: 3px;
+}
+
+.lp-cards-slate .score-card__header {
+  background: none !important;
+}
+
+/* ---------- The event panel over the list's half (split view, stacked) ---------- */
+.lp-list-pane > .event-panel {
+  bottom: 0;
+  max-height: calc(100% - 8px);
+}
+
+@media (min-width: 641px) {
+  .lp-list-pane > .event-panel {
+    bottom: 12px;
+  }
+}
+
+/* The legend gives way to an event panel across the globe's foot. */
+.globe-area:has(> .event-panel) > .lp-legend {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .globe-area:has(> .event-panel) > .lp-globe-buttons {
+    display: none;
+  }
+}
+
+/* The rail's popovers hang out of the half-height globe, over the list. */
+.look-proto > .globe-area {
+  z-index: 2;
+  overflow: visible;
+}

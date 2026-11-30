@@ -12,6 +12,8 @@ import { zoomStops, type Theme } from '../theme/theme'
 import { cityNameSource, cityNameSourceSpec, placeNameLayers, stateNameSource, stateNameSourceSpec } from './placeNames'
 import stateLinesUrl from './stateLines.json?url'
 import { fullBuildingHeightZoom, streetZoom } from './streetZoom'
+// PROTOTYPE (throwaway, #519): the night-lights Earth in place of the plain map.
+import { nightLightsOn, nightLightsTiles } from '../lookPrototype/lookPrototype'
 
 /** Free vector tiles with borders and place labels (ADR-0004). The globe keeps its data, not its look. */
 export const baseStyleUrl = 'https://tiles.openfreemap.org/styles/liberty'
@@ -82,6 +84,10 @@ export function globeStyle(base: StyleSpecification, theme: Theme, mapType: MapT
   }
   const restyled = (id: string, changes: Partial<LayerSpecification>): LayerSpecification =>
     ({ ...layer(id), ...changes }) as LayerSpecification
+  // PROTOTYPE (#519): with the night lights on, they lie over the plain map, fading into it as the map
+  // zooms in past their imagery's own detail (zoom 8), where a city's lights would fill the screen.
+  const nightOn = nightLightsOn()
+  const night = nightOn && mapType === 'plain'
   const shownOn = (type: MapType) => (type === mapType ? 'visible' : 'none')
   const stateLinePaint = linePaint(globe.stateLines)
 
@@ -92,6 +98,7 @@ export function globeStyle(base: StyleSpecification, theme: Theme, mapType: MapT
     sources: {
       ...base.sources,
       [satelliteSource]: satelliteSourceSpec,
+      ...(nightOn && { 'night-lights': { type: 'raster', tiles: [nightLightsTiles], tileSize: 256, maxzoom: 8 } satisfies RasterSourceSpecification }),
       [stateLinesSource]: stateLinesSourceSpec,
       [cityNameSource]: cityNameSourceSpec,
       [stateNameSource]: stateNameSourceSpec,
@@ -194,11 +201,12 @@ export function globeStyle(base: StyleSpecification, theme: Theme, mapType: MapT
         },
       },
       { id: satelliteLayer, type: 'raster', source: satelliteSource, layout: { visibility: shownOn('satellite') } },
+      ...(nightOn ? [{ id: 'night-lights', type: 'raster', source: 'night-lights', layout: { visibility: night ? 'visible' : 'none' }, paint: { 'raster-saturation': 0.2, 'raster-contrast': 0.15, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0] } } satisfies LayerSpecification] : []),
       {
         id: satelliteStateLinesLayer,
         type: 'line',
         source: stateLinesSource,
-        layout: { visibility: shownOn('satellite') },
+        layout: { visibility: night ? 'visible' : shownOn('satellite') },
         paint: stateLinePaint,
       },
       // Coastlines: the edges of the sea. Lakes and rivers aren't outlined; at a distance they read
@@ -209,7 +217,7 @@ export function globeStyle(base: StyleSpecification, theme: Theme, mapType: MapT
         source: 'openmaptiles',
         'source-layer': 'water',
         filter: ['==', ['get', 'class'], 'ocean'],
-        layout: { visibility: shownOn('plain') },
+        layout: { visibility: night ? 'none' : shownOn('plain') },
         paint: linePaint(globe.coastlines),
       },
       restyled(countryLines, { paint: linePaint(globe.countryBorders) }),

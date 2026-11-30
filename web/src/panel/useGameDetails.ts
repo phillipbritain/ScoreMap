@@ -21,13 +21,14 @@ function tourDetailsBody({ id, league, status, period, note, contest, tourPlay }
 }
 
 /**
- * The selected game's details, refreshed while it's Live or its Final Videos are open: a game on the board by its id, a demo's game
- * on the demo board, and a tour game by sending the facts its details are made from.
+ * The selected game's details, refreshed while the details are open for a Live game or the Watch tab
+ * is open for a Final game on the live board. This uses the game's id on the live or demo board,
+ * and sends the facts the details are made from for a tour game.
  */
-export function useGameDetails(game: Game, enabled: boolean, demo = false, showingVideos = false) {
+export function useGameDetails(game: Game, enabled: boolean, demo = false, showingWatch = false) {
   const { id, league, status } = game
   const body = isTourGame(game) ? tourDetailsBody(game) : null
-  const refreshWhileOpen = status === 'Live' || (status === 'Final' && showingVideos && !demo && body === null)
+  const refreshWhileOpen = status === 'Live' || (status === 'Final' && showingWatch && !demo && body === null)
   const key = new URLSearchParams({ id, league, ...(demo && body === null ? { demo: 'true' } : {}) }).toString()
   const [result, setResult] = useState<{ key: string; data: GameDetails | null; failed: boolean } | null>(null)
 

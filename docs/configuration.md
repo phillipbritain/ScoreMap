@@ -14,7 +14,7 @@ While at least one browser is connected, the server polls each league about ever
 
 ## Highlights
 
-The Videos tab lists clips from the event’s ESPN summary, newest first. Eligible clips open in the in-app player, and each row links to the original ESPN page. Set `Highlights__EspnDirect=false` to use ESPN page links only. While a Final event’s Videos tab stays open, it continues checking for new ESPN clips.
+The Watch tab lists clips from the event’s ESPN summary, newest first. Eligible clips open in the in-app player, and each row links to the original ESPN page. Set `Highlights__EspnDirect=false` to use ESPN page links only. While a Final event’s Watch tab stays open, it continues checking for new ESPN clips.
 
 ## Venues
 

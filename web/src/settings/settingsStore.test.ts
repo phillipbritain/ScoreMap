@@ -391,6 +391,13 @@ describe('settingsStore welcome tour progress', () => {
     expect(settingsStore(() => storage).loadTourProgress()).toBe('finished')
   })
 
+  it('returns to Click a score card when the removed panelWatch step was saved', () => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.welcomeTour', JSON.stringify('panelWatch'))
+
+    expect(settingsStore(() => storage).loadTourProgress()).toBe('scoreCard')
+  })
+
   it('keeps the progress apart from the other settings', () => {
     const storage = memoryStorage()
     const store = settingsStore(() => storage)

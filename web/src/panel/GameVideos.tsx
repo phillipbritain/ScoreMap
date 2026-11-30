@@ -117,7 +117,7 @@ function PlayableVideo({ video, playback }: { video: GameVideo; playback: VideoP
         focusTarget?.focus({ preventScroll: true })
       }}>
       <div className="game-videos__viewer-content">
-        <button type="button" className="game-details-dialog-close" aria-label="Close video" onClick={() => dialog.current?.close()}>×</button>
+        <button type="button" className="game-videos__viewer-close" aria-label="Close video" onClick={() => dialog.current?.close()}>×</button>
         <div className="game-videos__viewer-media">
           {viewerOpen && <video ref={mediaElement} controls playsInline preload="auto" poster={video.thumbnailUrl ?? undefined}
             src={playback.kind === 'mp4' ? playback.url : undefined} aria-label={video.title}

@@ -38,7 +38,7 @@ export interface ViewerSettings {
   cardCount: CardCount
   /** What to prioritize when laying out score cards as the globe moves. */
   cardPositionPriority: CardPositionPriority
-  /** Whether hot games show their indicator (a glowing orange outline), on their score cards, small pins and clusters: on unless the viewer switched them off in Display Settings. */
+  /** Whether hot games show their indicator (a holographic rainbow sheen), on their score cards, small pins and clusters: on unless the viewer switched them off in Display Settings. */
   hotEventIndicator: boolean
 }
 

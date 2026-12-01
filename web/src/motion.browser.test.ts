@@ -61,7 +61,7 @@ function messageDots(): HTMLElement {
 }
 
 describe('with reduce motion off', () => {
-  it('animates a hot game’s indicator, its glowing outline', () => {
+  it('animates a hot game’s indicator, its holo glass', () => {
     const indicator = hotIndicator()
     expect(indicator.getAnimations({ subtree: true }).length).toBeGreaterThan(0)
   })

@@ -2,6 +2,8 @@
 
 A globe showing live sports events as pins at their venues, with scores that update on their own. Domain terms are in `GLOSSARY.md`, key decisions in `docs/adr/`, and the rest of the docs are listed under [Docs](#docs).
 
+**[Live demo](https://scoremap.lemonstone-656dca9a.eastus2.azurecontainerapps.io)**
+
 ## Layout
 
 - `server/` — C# ASP.NET Core server (`ScoreMap.slnx`)

@@ -79,7 +79,8 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
           ))}
         </div>
       </div>
-      <div ref={list} className="events-list__scroll">
+      {/* Where keyboard focus goes when the event it was on leaves (see focusGameNavigation). */}
+      <div ref={list} className="events-list__scroll" tabIndex={-1} data-game-navigation>
         {screen.sections.map(({ name, groups }) => (
           <section key={name} className={`events-list__section events-list__section--${name.toLowerCase()}`} aria-label={name}>
             <h2 className="events-list__section-title">

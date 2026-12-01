@@ -23,7 +23,7 @@ export type Celebrated = ReadonlySet<string>
 
 export const noneCelebrated: Celebrated = new Set()
 
-/** The games without those celebrated: what the globe, the Games list and the event panel go on. */
+/** The games without those celebrated: what the globe, the events list and the event panel go on. */
 export function withoutCelebrated(games: readonly Game[], celebrated: Celebrated): readonly Game[] {
   return celebrated.size ? games.filter((game) => !celebrated.has(game.id)) : games
 }

@@ -1,0 +1,131 @@
+import { act, createElement, useEffect, useState, useSyncExternalStore } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, expect, it } from 'vitest'
+import type { Game } from '../games/game'
+import { pinnedEvents } from '../games/pinnedEvents'
+import { noListFilters, screenModel } from '../settings/screenModel'
+import { settingsStore, type SettingsStorage } from '../settings/settingsStore'
+import { applyTheme } from '../theme/applyTheme'
+import { builtInTheme } from '../theme/builtInTheme'
+import { EventsList } from './EventsList'
+import { ViewToggle } from './ViewToggle'
+import '../index.css'
+
+applyTheme(document.documentElement, builtInTheme)
+
+function game(id: string, league = 'NFL'): Game {
+  return {
+    id,
+    league,
+    sport: 'Football',
+    startTime: '2026-10-04T17:00:00+00:00',
+    status: 'Live',
+    delayed: false,
+    endTime: null,
+    contest: {
+      kind: 'sides',
+      home: { abbreviation: 'KC', fullName: `Home ${id}`, logoUrl: null, score: '7', rank: null, record: null, conference: null },
+      away: { abbreviation: 'BUF', fullName: `Away ${id}`, logoUrl: null, score: '3', rank: null, record: null, conference: null },
+    },
+    clock: 'Q2 4:00',
+    period: 2,
+    hot: false,
+    venue: { name: null, city: 'Kansas City', region: null, country: null, latitude: 0, longitude: 0, timeZone: null, photo: null, court: null },
+    streamLinks: [],
+    note: null,
+    situation: null,
+    keyEvents: [],
+    topEvent: false,
+    scoreline: null,
+    espnUrl: null,
+    tv: 'CBS',
+  }
+}
+
+function memoryStorage(): SettingsStorage {
+  const items = new Map<string, string>()
+  return { getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) }
+}
+
+/** The view and the events list as App wires them: the view saved with the viewer's settings, pins saved as they change. */
+function Screen({ storage, games }: { storage: SettingsStorage; games: Game[] }) {
+  const [store] = useState(() => settingsStore(() => storage))
+  const [settings, setSettings] = useState(store.load)
+  const [pins] = useState(() => pinnedEvents(store.loadPinnedEvents(), (gameIds) => store.savePinnedEvents(gameIds)))
+  const pinned = useSyncExternalStore(pins.subscribe, pins.games)
+  useEffect(() => store.save(settings), [store, settings])
+  const screen = screenModel({ games, pinned, view: settings.view, filters: noListFilters })
+  return createElement('div', { className: `app app--${settings.view}`, style: { height: '500px' } },
+    createElement('div', { className: 'globe-area' },
+      createElement(ViewToggle, { view: settings.view, onChange: (view) => setSettings({ ...settings, view }) }),
+    ),
+    createElement(EventsList, {
+      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: null, clock: null,
+      onSelect: () => {}, onPin: pins.toggle, hidden: settings.view !== 'split', reveal: 'shown',
+    }),
+  )
+}
+
+let root: Root | undefined
+let host: HTMLElement | undefined
+
+async function open(storage: SettingsStorage, games: Game[]) {
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  await act(async () => root!.render(createElement(Screen, { storage, games })))
+}
+
+async function reload(storage: SettingsStorage, games: Game[]) {
+  await act(async () => root?.unmount())
+  host?.remove()
+  await open(storage, games)
+}
+
+afterEach(async () => {
+  await act(async () => root?.unmount())
+  host?.remove()
+})
+
+const toggle = () => host!.querySelector<HTMLButtonElement>('.view-toggle')!
+const list = () => host!.querySelector<HTMLElement>('.events-list')!
+const visible = (element: HTMLElement) => element.checkVisibility()
+const pinnedIds = () => [...host!.querySelectorAll('.events-list__section--pinned .list-card__main')].map((card) => card.getAttribute('data-game-id'))
+
+it('opens in split view, expands to globe view and goes back to the list where it was', async () => {
+  const games = Array.from({ length: 20 }, (_, i) => game(`G${i}`))
+  await open(memoryStorage(), games)
+  expect(toggle().textContent).toBe('Expand globe')
+  expect(visible(list())).toBe(true)
+  const scroll = host!.querySelector<HTMLElement>('.events-list__scroll')!
+  scroll.scrollTop = 300
+  const scrolled = scroll.scrollTop
+  expect(scrolled).toBeGreaterThan(0)
+
+  await act(async () => toggle().click())
+  expect(toggle().textContent).toBe('Show list')
+  expect(visible(list())).toBe(false)
+
+  await act(async () => toggle().click())
+  expect(toggle().textContent).toBe('Expand globe')
+  expect(visible(list())).toBe(true)
+  expect(scroll.scrollTop).toBe(scrolled)
+})
+
+it('keeps the view last used and the pinned events across a reload, dropping a pin whose event has left', async () => {
+  const storage = memoryStorage()
+  await open(storage, [game('A'), game('B'), game('C')])
+  await act(async () => host!.querySelector<HTMLButtonElement>('[data-pin-game-id="C"]')!.click())
+  await act(async () => host!.querySelector<HTMLButtonElement>('[data-pin-game-id="A"]')!.click())
+  expect(pinnedIds()).toEqual(['C', 'A'])
+  await act(async () => toggle().click())
+
+  await reload(storage, [game('A'), game('B'), game('C')])
+  expect(toggle().textContent).toBe('Show list')
+  await act(async () => toggle().click())
+  expect(pinnedIds()).toEqual(['C', 'A'])
+
+  await reload(storage, [game('A'), game('B')])
+  expect(toggle().textContent).toBe('Expand globe')
+  expect(pinnedIds()).toEqual(['A'])
+})

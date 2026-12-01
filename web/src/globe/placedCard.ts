@@ -183,7 +183,7 @@ export class PlacedCard {
   /**
    * Hides the card while there's no room for it (its game counted in a card cluster, or shown as its
    * small pin), or shows it again. Hidden rather than removed, so it keeps its size for laying out the
-   * next frame; its focus goes back to the Games list as it hides.
+   * next frame; its focus goes back to the events list as it hides (see focusGameNavigation).
    */
   setInCardCluster(inCardCluster: boolean): void {
     if (inCardCluster === this.inCardCluster) return
@@ -258,7 +258,7 @@ export class PlacedCard {
   }
 
   /**
-   * Takes the card off the globe: focus goes back to the Games list, and the marker, its pulse and its
+   * Takes the card off the globe: focus goes back to the events list, and the marker, its pulse and its
    * trail going out go with it. Once only: disposing it again does nothing.
    */
   dispose(): void {

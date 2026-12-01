@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using ScoreMap.Server.Feedback;
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Hosting;
 using ScoreMap.Server.Hubs;
 using ScoreMap.Server.Live;
 using ScoreMap.Server.Scenarios;
@@ -112,14 +113,13 @@ builder.AddScenarios();
 
 var app = builder.Build();
 
+app.UseCrawlerDeterrence();
 app.MapDefaultEndpoints();
 
 // The built browser app (wwwroot, filled by `dotnet publish`; in development Vite serves it
 // instead). Any page address that isn't a file or the hub gets index.html.
-app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseBrowserApp();
 app.MapHub<GamesHub>(GamesHub.Path);
-app.MapFallbackToFile("index.html");
 
 // The configured leagues in order, so the browser's Leagues and Colors can list every league, even one with no games now.
 app.MapGet("/api/leagues", (IOptions<List<League>> leagues) =>

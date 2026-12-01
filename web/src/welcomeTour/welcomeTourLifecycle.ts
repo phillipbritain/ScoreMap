@@ -141,7 +141,6 @@ export function useWelcomeTour(
     onDetailsOpenChange: active
       ? (open: boolean) => send({ kind: 'detailsChanged', open })
       : running.onDetailsOpenChange,
-    onDetailsTabOpened: view.step ? () => send({ kind: 'detailsTabOpened' }) : undefined,
     selection: active ? { gameId: openGameId, onChange: onSelectionChange } : undefined,
   }
 }

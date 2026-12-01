@@ -133,13 +133,9 @@
 
 .game-details-tabs button:focus-visible,
 .game-details-collapse:focus-visible,
-.game-details-pane:not([data-tab='Videos']):focus-visible {
+.game-details-pane:focus-visible {
   outline: 2px solid var(--game-color);
   outline-offset: -2px;
-}
-
-.game-details-pane[data-tab='Videos']:focus {
-  outline: none;
 }
 
 .game-details-muted {
@@ -369,28 +365,8 @@
   font-weight: var(--typography-subtitle1-font-weight);
 }
 
-.game-details-tv {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--palette-divider);
-  border-radius: var(--shape-border-radius);
-  background: var(--event-panel-surface-bottom);
-  color: var(--palette-text-primary);
-  cursor: pointer;
-}
-
-.game-details-tv:hover,
 .game-details-video:hover {
   background: var(--palette-action-hover);
-}
-
-.game-details-tv-icon {
-  width: 18px;
-  height: 18px;
 }
 
 /* A video: a play button on a tile in the game's color, then its title and length. */
@@ -459,93 +435,79 @@
   to { opacity: 1; }
 }
 
-/* Where to watch fits its broadcast tile and available links, centered over the event panel. */
-.game-details-dialog {
-  --watch-dialog-inline-padding: calc(5 * var(--spacing));
-  position: fixed;
-  inset: var(--watch-dialog-top, 0) auto auto var(--watch-dialog-left, 0);
-  box-sizing: border-box;
-  margin: 0;
-  width: max-content;
-  max-width: min(
-    calc(3 * var(--event-panel-watch-tile-size) + 2 * var(--watch-dialog-inline-padding) + 4 * var(--spacing) + 2 * var(--shape-border-width-thin)),
-    calc(100% - 6 * var(--spacing))
-  );
-  max-height: 80dvh;
+/* The watch strip stays above the independently scrolling highlights. */
+.game-details-pane[data-tab='Watch'] {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spacing));
+  overflow: hidden;
+}
+
+.game-details-highlights {
+  min-height: 0;
   overflow: auto;
-  touch-action: pan-x pan-y;
-  padding: calc(var(--event-panel-size-close-height) + var(--spacing)) var(--watch-dialog-inline-padding) calc(5 * var(--spacing));
-  border: var(--shape-border-width-thin) solid color-mix(in srgb, var(--palette-text-primary) 14%, transparent);
-  border-radius: var(--event-panel-corner);
-  background: var(--event-panel-surface-bottom);
-  color: var(--palette-text-primary);
-  text-align: center;
-  text-shadow: none;
-  box-shadow: 0 24px 60px color-mix(in srgb, var(--palette-background-default) 80%, transparent);
+  overscroll-behavior: contain;
 }
 
-.game-details-dialog::backdrop {
-  background: color-mix(in srgb, var(--palette-background-default) calc(var(--event-panel-watch-backdrop-opacity) * 100%), transparent);
-  backdrop-filter: blur(var(--event-panel-watch-backdrop-blur));
+.game-details-highlights > .game-details-muted {
+  margin: 0;
 }
 
-/* A touch browser can retain hover on the backdrop's opening click. */
-.game-details-tv:has(+ .game-details-dialog[open]) {
-  background: var(--event-panel-surface-bottom);
-  outline: none;
+.game-details-highlights :is(.game-details-video, .game-videos__play):focus-visible {
+  outline-offset: -2px;
 }
 
 .game-details-tiles {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-shrink: 0;
   gap: calc(2 * var(--spacing));
 }
 
 .game-details-tile {
-  display: grid;
+  display: flex;
   box-sizing: border-box;
-  flex: 0 1 auto;
-  width: var(--event-panel-watch-tile-size);
-  max-width: 100%;
   min-width: 0;
-  aspect-ratio: 1;
-  align-content: center;
-  justify-items: center;
-  gap: var(--spacing);
-  padding: calc(2 * var(--spacing));
+  min-height: calc(12 * var(--spacing));
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing) calc(2 * var(--spacing));
   border-radius: var(--event-panel-corner);
   background: color-mix(in srgb, var(--palette-text-primary) calc(var(--event-panel-watch-tile-tint) * 100%), transparent);
   box-shadow: inset 0 0 0 var(--shape-border-width-thin) color-mix(in srgb, var(--palette-text-primary) calc(var(--event-panel-watch-tile-outline) * 100%), transparent);
   color: var(--palette-text-primary);
   text-decoration: none;
-  overflow-wrap: anywhere;
 }
 
-.game-details-tv-label {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing);
-}
-
-.game-details-tv-label span,
-.game-details-tile p {
-  margin: 0;
-  color: var(--palette-text-secondary);
-  font-size: var(--typography-caption-font-size);
+.game-details-tile--networks {
+  max-width: calc(2 * var(--event-panel-watch-tile-size));
+  gap: calc(1.5 * var(--spacing));
 }
 
 .game-details-tile-icon {
+  flex-shrink: 0;
   width: var(--rail-size-icon);
   height: var(--rail-size-icon);
   color: var(--game-color);
 }
 
 .game-details-networks {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-height: 2lh;
+  column-gap: calc(1.5 * var(--spacing));
   margin: 0;
   padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  overflow-wrap: anywhere;
+  font-size: var(--typography-caption-font-size);
   font-weight: var(--typography-subtitle1-font-weight);
+}
+
+.game-details-tile--link {
+  width: var(--event-panel-watch-tile-size);
 }
 
 .game-details-tile--link img {
@@ -555,40 +517,25 @@
   object-fit: contain;
 }
 
-.game-details-tile--link .event-panel__stream-logo {
+.game-details-stream-logo {
   border-radius: var(--shape-border-radius);
 }
 
 /* Lift the red in the supplied ESPN wordmark for a dark tile. */
-.game-details-tile--link .event-panel__espn-logo {
+.game-details-espn-logo {
   filter: saturate(.68) brightness(1.45);
 }
 
-a.game-details-tile:hover {
+.game-details-tile--link:hover {
   filter: brightness(1.08);
 }
 
-.game-details-tile:focus-visible {
+.game-details-tile--link:focus-visible {
   outline: var(--shape-border-width-medium) solid var(--game-color);
   outline-offset: var(--shape-border-width-medium);
 }
 
 @media (max-width: 960px) and (orientation: portrait), (max-width: 960px) and (min-height: 501px) {
-  .game-details-dialog {
-    --watch-dialog-inline-padding: calc(4.5 * var(--spacing));
-    max-width: 100%;
-    padding-block-end: calc(4 * var(--spacing));
-  }
-
-  /* Keep three tiles in a row when there is room for their padding and two gaps. */
-  .game-details-tiles:has(> :nth-child(3)) .game-details-tile {
-    width: clamp(
-      calc(22 * var(--spacing)),
-      calc((100vw - 2 * var(--watch-dialog-inline-padding) - 2 * var(--shape-border-width-thin) - 4 * var(--spacing)) / 3),
-      var(--event-panel-watch-tile-size)
-    );
-  }
-
   /* The tabs' room set outright, not left to the sheet's grid: Safari on an iPhone can briefly measure
      the last row at its least while the globe moves, and the tabs would jump up. */
   .game-details {

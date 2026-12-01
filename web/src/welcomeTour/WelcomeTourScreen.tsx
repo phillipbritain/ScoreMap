@@ -264,9 +264,8 @@ const panelPart = (selector: string) => () => document.querySelectorAll(`.event-
 
 /**
  * The event panel's steps (see eventPanelSteps): each lights one part of the panel Click a score card
- * opened, dimming the rest of it with the globe, with no arrow but for Where to watch's, to the small TV button, and Event details' tabs ringed, as they'd otherwise blend into the panel. The panel stays usable, so the viewer
- * can try what's lit. With no panel open (closed, or the tour picked up here after a reload), a step says
- * the same with nothing lit.
+ * opened, dimming the rest of it with the globe. Event details rings the tabs so they stand out,
+ * and the viewer can try them. If the viewer closes the event panel, the step stays with nothing lit.
  */
 const eventPanelStepParts: Record<EventPanelStepName, { heading: string; part: string; words: string }> = {
   // The tour plays the open game more often, so its score is seen to change (see tourPlayTick).
@@ -278,12 +277,7 @@ const eventPanelStepParts: Record<EventPanelStepName, { heading: string; part: s
   panelTabs: {
     heading: 'Event details',
     part: '.game-details-tabs',
-    words: 'Open a tab for the score breakdowns, scoring plays, drives, player stats, and highlights.',
-  },
-  panelWatch: {
-    heading: 'Where to watch',
-    part: '.game-details-tv',
-    words: 'The TV button shows which platform is broadcasting the event plus possible streaming and event detail links.',
+    words: "Open a tab for the score breakdowns, scoring plays, drives and player stats. Watch shows where it's on, stream and ESPN links, and highlights.",
   },
 }
 
@@ -300,7 +294,7 @@ function EventPanelStep({ step, onNext }: { step: EventPanelStepName; onNext: ()
   useRightAbove(step === 'panelTabs', panel, panelParts[step])
   return (
     <>
-      <TourPointer key={step} panel={panel} target={panelParts[step]} arrow={step === 'panelWatch'} ringed={step === 'panelTabs'} flush />
+      <TourPointer key={step} panel={panel} target={panelParts[step]} arrow={false} ringed={step === 'panelTabs'} flush />
       <TourPanel ref={panel} heading={heading} action={<TourButton onClick={onNext}>Next</TourButton>}>
         <p className="welcome-tour__text">{words}</p>
       </TourPanel>

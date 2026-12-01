@@ -267,60 +267,44 @@ it("shows a fight card side's score chip only for the winner", async () => {
   expect(chips()).toEqual(['W'])
 })
 
-it("links the panel to a game's StreamEast stream and ESPN page, and has no links for a game with neither", async () => {
+it('opens Watch with broadcast networks and links above the highlights', async () => {
   const linked: Game = {
     ...game('W'),
     streamLinks: [{ site: 'StreamEast', url: 'https://streameast.test/nfl/game/1' }],
     espnUrl: 'https://www.espn.com/nfl/game/_/gameId/1',
   }
-  const links = () => [...container.querySelectorAll<HTMLAnchorElement>('dialog[open] a')].map((a) => a.href)
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...details, broadcasts: ['ESPN2', 'FOX'] })))
-  await show([game('N'), linked])
-
-  await open('N')
-  await clickTv()
-  expect(links()).toEqual([])
-  await userEvent.keyboard('{Escape}')
-
+  const fetchDetails = vi.fn(async () => Response.json({ ...details, broadcasts: ['ESPN2', 'FOX'] }))
+  vi.stubGlobal('fetch', fetchDetails)
+  await show([linked])
   await open('W')
-  expect(links()).toEqual([])
-  await clickTv()
-  expect(links()).toEqual(['https://streameast.test/nfl/game/1', 'https://www.espn.com/nfl/game/_/gameId/1'])
-  expect([...container.querySelectorAll('dialog[open] ul')].map((list) => [...list.children].map((network) => network.textContent)))
-    .toEqual([['ESPN2', 'FOX']])
+  expect(container.querySelector('button[aria-label="Watch and event info"]')).toBeNull()
+  expect(tabs().map((button) => button.textContent)).toEqual(['Score', 'Scoring', 'Drives', 'Stats', 'Watch'])
+  expect(fetchDetails).not.toHaveBeenCalled()
+
+  await clickTab('Watch')
+  expect(fetchDetails).toHaveBeenCalledExactlyOnceWith('/api/game-details?id=W&league=NFL', expect.any(Object))
+  const networks = pane().querySelector('[aria-label="Broadcast networks"]')!
+  expect([...networks.children].map((network) => network.textContent)).toEqual(['ESPN2', 'FOX'])
+  const links = [...pane().querySelectorAll('a')].map((link) => link.href)
+  expect(links).toEqual([
+    'https://streameast.test/nfl/game/1',
+    'https://www.espn.com/nfl/game/_/gameId/1',
+    'https://www.espn.com/video/clip?id=1',
+  ])
 })
 
-it('dismisses the TV dialog on a backdrop click and restores trigger focus only after keyboard opening', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json(details)))
+it('keeps the highlights loading placeholder and shows only the empty message when Watch has no sources', async () => {
+  let resolve!: (response: Response) => void
+  const promise = new Promise<Response>((done) => { resolve = done })
+  vi.stubGlobal('fetch', vi.fn(() => promise))
   await show([game('A')])
   await open('A')
-  const trigger = container.querySelector<HTMLButtonElement>('.game-details-tv')!
-  const dialog = container.querySelector<HTMLDialogElement>('.game-details-dialog')!
-  const press = async (x: number, y: number) => {
-    const position = { bubbles: true, clientX: x, clientY: y }
-    await act(async () => {
-      dialog.dispatchEvent(new PointerEvent('pointerdown', position))
-      dialog.dispatchEvent(new MouseEvent('click', position))
-    })
-  }
+  await clickTab('Watch')
+  expect(pane().querySelector('[role="status"][aria-label="Loading videos"]')).not.toBeNull()
 
-  await act(() => userEvent.click(trigger))
-  expect(dialog.open).toBe(true)
-  expect(dialog.contains(document.activeElement)).toBe(true)
-  const { left, top } = dialog.getBoundingClientRect()
-  await press(left + 2, top + 2)
-  expect(dialog.open).toBe(true)
-  await press(left - 2, top - 2)
-  expect(dialog.open).toBe(false)
-  expect(document.activeElement).not.toBe(trigger)
-  expect(container.querySelector('.event-panel')).not.toBeNull()
-
-  trigger.focus()
-  await userEvent.keyboard('{Enter}{Escape}')
-  expect(dialog.open).toBe(false)
-  expect(document.activeElement).toBe(trigger)
+  await act(() => resolve(Response.json({ ...details, broadcasts: [], videos: [] })))
+  expect(pane().textContent).toBe('No highlights yet.')
 })
-
 
 const details: GameDetails = {
   periodScores: [{ label: 'Q1', home: '7', away: '0' }],
@@ -333,17 +317,17 @@ const details: GameDetails = {
   broadcasts: ['ESPN2'],
 }
 
-async function clickTv() {
-  const button = container.querySelector<HTMLButtonElement>('button[aria-label="Watch and event info"]')!
-  await act(async () => button.click())
+const tabs = () => [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+const tab = (label: string) => tabs().find((button) => button.textContent === label)!
+const pane = () => container.querySelector('[role="tabpanel"]')!
+
+async function clickTab(label: string) {
+  await act(async () => tab(label).click())
 }
 
 it('loads details on opening a tab and collapses them without closing the game', async () => {
   const fetchDetails = vi.fn(async () => Response.json(details))
   vi.stubGlobal('fetch', fetchDetails)
-  const tab = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
-    .find((button) => button.textContent === label)!
-  const pane = () => container.querySelector('[role="tabpanel"]')!
   await show([game('A'), game('B')])
 
   await open('A')
@@ -361,8 +345,8 @@ it('loads details on opening a tab and collapses them without closing the game',
   expect(pane().textContent).toContain('75 yards')
   await act(async () => tab('Stats').click())
   expect(pane().textContent).toContain('Patrick Mahomes')
-  await act(async () => tab('Videos').click())
-  const video = pane().querySelector('a')!
+  await clickTab('Watch')
+  const video = pane().querySelector<HTMLAnchorElement>('a[href*="/video/"]')!
   expect(video.href).toBe('https://www.espn.com/video/clip?id=1')
   expect(video.target).toBe('_blank')
   expect(fetchDetails).toHaveBeenCalledTimes(1)
@@ -370,7 +354,7 @@ it('loads details on opening a tab and collapses them without closing the game',
   const collapse = container.querySelector<HTMLButtonElement>('button[aria-label="Minimize event details"]')!
   await act(async () => collapse.click())
   expect(pane().closest('[inert]')).not.toBeNull()
-  expect(document.activeElement).toBe(tab('Videos'))
+  expect(document.activeElement).toBe(tab('Watch'))
   expect(container.querySelector('.event-panel')).not.toBeNull()
 
   await open('B')

@@ -4,11 +4,11 @@ import { middleOf } from './tourArrow'
 
 /**
  * The welcome tour (see GLOSSARY.md): how far a viewer has got through it, and the events that move it
- * on. Its steps are Welcome, Your controls, Click a score card, the event panel's three (The event panel, Event details and
- * Where to watch) and All set; once finished it comes back only
+ * on. Its steps are Welcome, Your controls, Click a score card, The event panel, Event details and
+ * All set. Once finished it comes back only
  * when the viewer asks for it again, from More on the rail. Closing it, at any step, finishes it too.
  */
-export type TourProgress = 'welcome' | 'controls' | 'scoreCard' | 'eventPanel' | 'panelTabs' | 'panelWatch' | 'allSet' | 'finished'
+export type TourProgress = 'welcome' | 'controls' | 'scoreCard' | 'eventPanel' | 'panelTabs' | 'allSet' | 'finished'
 
 /** What the viewer chose to see on Welcome. */
 export type TourChoice = 'topEvents' | 'everything' | 'myLeagues'
@@ -22,8 +22,6 @@ export type TourEvent =
   | { kind: 'done' }
   /** Click a score card → The event panel, by pressing the lit card, which opens its game's panel. */
   | { kind: 'gameOpened'; gameId: string }
-  /** Event details → Where to watch, by opening a tab in the event panel. */
-  | { kind: 'detailsTabOpened' }
   /** Any step → finished, by the panel's ×, Welcome's Skip tour or Escape. */
   | { kind: 'closed' }
 
@@ -33,8 +31,7 @@ const moves: Record<TourProgress, Partial<Record<TourEvent['kind'], TourProgress
   controls: { next: 'scoreCard', closed: 'finished' },
   scoreCard: { gameOpened: 'eventPanel', closed: 'finished' },
   eventPanel: { next: 'panelTabs', closed: 'finished' },
-  panelTabs: { next: 'panelWatch', detailsTabOpened: 'panelWatch', closed: 'finished' },
-  panelWatch: { next: 'allSet', closed: 'finished' },
+  panelTabs: { next: 'allSet', closed: 'finished' },
   allSet: { done: 'finished', closed: 'finished' },
   finished: {},
 }
@@ -45,7 +42,7 @@ export function isTourProgress(value: unknown): value is TourProgress {
 }
 
 /** The event panel's steps, each over the panel Click a score card opened, lighting a part of it. */
-export const eventPanelSteps = ['eventPanel', 'panelTabs', 'panelWatch'] as const satisfies readonly TourProgress[]
+export const eventPanelSteps = ['eventPanel', 'panelTabs'] as const satisfies readonly TourProgress[]
 
 /** Whether a step sits over the event panel Click a score card opened: the event panel's steps and All set. */
 export function overEventPanel(progress: TourProgress): boolean {

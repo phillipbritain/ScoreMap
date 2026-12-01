@@ -259,7 +259,6 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             venuePhotos={viewerSettings.venuePhotos}
             detailsOpen={tour.detailsOpen}
             onDetailsOpenChange={tour.onDetailsOpenChange}
-            onDetailsTabOpened={panelLeaving ? undefined : tour.onDetailsTabOpened}
             tabsLocked={tour.tabsLocked}
             demo={demo}
             pastDay={past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : undefined}

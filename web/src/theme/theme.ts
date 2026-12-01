@@ -538,7 +538,7 @@ const settings = {
     },
     /**
      * The event panel: its surface and the score block's, each shading from top to bottom, a team's score,
-     * unofficial stream links, the venue's photo behind the venue and watch links (the glow in its place
+     * unofficial stream links, the venue's photo behind its name and clock (the glow in its place
      * when there's none, and how opaque the photo is) and the panel's drop shadow. On a desktop its score
      * block is glass, this frosted (ADR-0023's exception); the rest is solid. Its top edge is the game's
      * color, and it glows in that color, this far up, this blurred and this strongly; its close button is
@@ -562,7 +562,6 @@ const settings = {
       cutCorner: { on: onOff, size: spaces },
       logo: { plate: logoPlate },
       watch: {
-        backdrop: { blur: pixels, opacity },
         tile: { size: pixels, tint: opacity, outline: opacity },
         logo: { width: pixels, height: pixels },
       },

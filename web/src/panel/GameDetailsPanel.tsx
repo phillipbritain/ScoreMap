@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { Game, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
+import { useEscapeLayer } from '../keyboard/useEscapeLayer'
 import { RailIcon } from '../rail/railIcons'
 import type { GameDetails, GameDrive, GameScoringPlay, GameStatTeam } from './gameDetails'
 import { DriveChart } from './DriveChart'
@@ -34,17 +35,31 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   const [selected, setSelected] = useState(tabs[0])
   const [expanded, setExpanded] = useState(open)
   const tabList = useRef<HTMLDivElement>(null)
+  const pane = useRef<HTMLDivElement>(null)
   const id = useId()
   const active = tabs.includes(selected) ? selected : tabs[0]
   const driveChart = game.status === 'Live' && game.sport === 'Football' ? details?.driveChart : null
   const showingWatch = expanded && active === 'Watch' && !locked
   useEffect(() => onVideosVisibility?.(showingWatch), [onVideosVisibility, showingWatch])
 
-  function collapse() {
-    tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus()
+  function activeTabButton() {
+    return tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
+      ?? tabList.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')
+      ?? null
+  }
+
+  function collapse(focusTab = true) {
+    if (focusTab) activeTabButton()?.focus()
     setExpanded(false)
     onToggle(false)
   }
+
+  useEscapeLayer({
+    open: expanded && !locked,
+    close: () => collapse(false),
+    opener: activeTabButton,
+    container: () => pane.current,
+  })
 
   function moveFocus(event: KeyboardEvent, index: number) {
     let next: number
@@ -62,12 +77,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   }
 
   return (
-    <div className="game-details" data-expanded={expanded} onKeyDown={(event) => {
-      if (expanded && event.key === 'Escape') {
-        event.stopPropagation()
-        collapse()
-      }
-    }}>
+    <div className="game-details" data-expanded={expanded}>
       <div className="game-details-tab-bar" inert={locked}>
         <div ref={tabList} className="game-details-tabs" role="tablist" aria-label="Event details">
           {tabs.map((tab, index) => (
@@ -84,13 +94,13 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
         </div>
         <button type="button" className="game-details-collapse" aria-label="Minimize event details"
           data-tooltip="Minimize event details"
-          aria-controls={`${id}-pane`} onClick={collapse}>
+          aria-controls={`${id}-pane`} onClick={() => collapse(true)}>
           <RailIcon className="game-details-collapse-icon"><path d="m6 9 6 6 6-6" /></RailIcon>
         </button>
       </div>
       <div className="game-details-reveal" inert={!expanded}>
         <div className="game-details-reveal-inner">
-          <div key={active} className="game-details-pane" data-panel-scroll data-tab={active} role="tabpanel"
+          <div ref={pane} key={active} className="game-details-pane" data-panel-scroll data-tab={active} role="tabpanel"
             tabIndex={0}
             id={`${id}-pane`} aria-labelledby={`${id}-tab-${active}`}>
             {active === 'Score' && (contest && details?.periodScores.length

@@ -49,8 +49,9 @@ export function useGameSelection(games: readonly Game[], selection?: GameSelecti
 
   const selectGame = useCallback((gameId: string) => {
     const active = document.activeElement
-    const keyboard = active instanceof HTMLElement && active.dataset.gameId === gameId && active.matches(':focus-visible')
-    origin.current = keyboard ? active : null
+    const activeForGame = active instanceof HTMLElement && active.dataset.gameId === gameId ? active : null
+    const keyboard = activeForGame !== null && activeForGame.matches(':focus-visible')
+    origin.current = activeForGame ?? document.querySelector<HTMLElement>(`.score-card[data-game-id="${CSS.escape(gameId)}"]`)
     focusPanel.current = keyboard
     setSelectedGameId(gameId)
     if (keyboard && gameId === selectedGameId) {
@@ -65,5 +66,7 @@ export function useGameSelection(games: readonly Game[], selection?: GameSelecti
     else origin.current = null
   }, [returnFocus, setSelectedGameId])
 
-  return { selectedGame, panel, selectGame, closeGame }
+  const opener = useCallback(() => origin.current, [])
+
+  return { selectedGame, panel, selectGame, closeGame, opener }
 }

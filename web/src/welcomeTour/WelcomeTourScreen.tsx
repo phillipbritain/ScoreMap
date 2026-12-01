@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { useEscapeLayer } from '../keyboard/useEscapeLayer'
 import { phoneMenuTourItems, shownRailButtons, type LiveRailButtonName, type PhoneMenuItemName } from '../rail/railButtons'
 import { RailIcon } from '../rail/railIcons'
 import { usePhoneRail } from '../rail/usePhoneRail'
@@ -40,6 +41,8 @@ interface WelcomeTourScreenProps {
   gameToTry: string
   /** Whether the browser offered Install app, so Your controls on a phone explains it only when shown. */
   canInstall?: boolean
+  /** The control that started the tour (e.g. More or Menu on the rail when restarted), for returning focus on Escape. */
+  opener?: () => HTMLElement | null
 }
 
 /**
@@ -48,7 +51,7 @@ interface WelcomeTourScreenProps {
  * choice or button; its panel's ×, Welcome's Skip tour, or Escape closes the tour, which finishes it.
  * There are no dots. What each step does is welcomeTour's; this only draws it.
  */
-export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onChange, scoreCards, gameToTry, canInstall = false }: WelcomeTourScreenProps) {
+export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onChange, scoreCards, gameToTry, canInstall = false, opener }: WelcomeTourScreenProps) {
   const { leagues } = leagueList
   const phone = usePhoneRail()
   const choose = (choice: TourChoice) => {
@@ -60,18 +63,14 @@ export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onC
   const screen = useRef<HTMLDivElement>(null)
   useAboveEventPanel(screen, overEventPanel(progress))
   useAroundPhoneMenu(screen, phone && progress === 'controls')
-  // Escape closes the tour wherever focus is, as the panel's × does; but with one of the rail's popovers
-  // open (More, Menu, or Feedback — except the phone Menu list showcased by Your controls), it's the
-  // rail's, to close that popover, whichever hears it first.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const railPopover = document.getElementById('rail-popover')
-      const forRail = event.defaultPrevented || Boolean(railPopover && !railPopover.hasAttribute('data-tour-showcase'))
-      if (event.key === 'Escape' && !forRail) onEvent({ kind: 'closed' })
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onEvent])
+  // The welcome tour and any event panel it opened count as one Escape layer; layers opened on top
+  // (More, Menu, Feedback, open event details, video player) push above it and close first.
+  useEscapeLayer({
+    open: true,
+    close,
+    opener,
+    container: () => screen.current,
+  })
   return (
     <TourClose.Provider value={close}>
       <div ref={screen} className={`welcome-tour welcome-tour--${progress}${overEventPanel(progress) ? ' welcome-tour--over-event-panel' : ''}`}>

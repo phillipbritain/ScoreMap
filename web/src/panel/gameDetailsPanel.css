@@ -131,11 +131,10 @@
   scrollbar-color: var(--palette-divider) transparent;
 }
 
-.game-details-tabs button:focus-visible,
-.game-details-collapse:focus-visible,
-.game-details-pane:focus-visible {
-  outline: 2px solid var(--game-color);
-  outline-offset: -2px;
+.game-details-tabs button,
+.game-details-collapse,
+.game-details-pane {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
 .game-details-muted {
@@ -453,8 +452,8 @@
   margin: 0;
 }
 
-.game-details-highlights :is(.game-details-video, .game-videos__play):focus-visible {
-  outline-offset: -2px;
+.game-details-highlights :is(.game-details-video, .game-videos__play) {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
 .game-details-tiles {
@@ -528,11 +527,6 @@
 
 .game-details-tile--link:hover {
   filter: brightness(1.08);
-}
-
-.game-details-tile--link:focus-visible {
-  outline: var(--shape-border-width-medium) solid var(--game-color);
-  outline-offset: var(--shape-border-width-medium);
 }
 
 @media (max-width: 960px) and (orientation: portrait), (max-width: 960px) and (min-height: 501px) {

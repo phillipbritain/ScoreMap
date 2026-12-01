@@ -22,6 +22,14 @@ body {
   font-size: var(--typography-body1-font-size);
 }
 
+/* One shared focus ring for every control on the site (score cards, card clusters, small pins,
+   panels, the rail, dialogs and the bare globe), shown only for keyboard focus. Edge-clipped
+   controls set --focus-ring-offset to draw the same ring inside their box. */
+:focus-visible {
+  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
+  outline-offset: var(--focus-ring-offset, var(--shape-border-width-medium));
+}
+
 /* Every scrollbar (the welcome tour's panel, the event panel, the Games list, the rail's popovers):
    slim, a soft thumb in the theme's text color on no track, so it sits in the dark surfaces rather
    than standing out as the browser's light one. */
@@ -70,6 +78,29 @@ body {
 .app {
   display: flex;
   height: 100%;
+}
+
+/* Focusable controls placed over card clusters and small pins: transparent and pass-through to the
+   pointer so MapLibre keeps mouse and touch gestures, while keyboard focus shows the shared ring. */
+.globe-markers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.globe-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+}
+
+.globe .maplibregl-canvas {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
 /* Space behind the globe: the theme's sky with a scattering of faint stars, repeated in tiles. Each
@@ -562,7 +593,7 @@ body {
   padding: 0;
   border: none;
   background: none;
-  outline: none;
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
   color: var(--palette-text-secondary);
   font-family: var(--typography-font-family);
   font-size: var(--typography-h6-font-size);
@@ -1052,6 +1083,7 @@ body {
   width: 100%;
   padding: calc(1.25 * var(--spacing)) calc(2 * var(--spacing));
   border: 0;
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
   font: inherit;
   color: inherit;
   text-align: left;
@@ -1064,9 +1096,7 @@ body {
   border-top: var(--shape-border-width-thin) solid var(--palette-divider);
 }
 
-.card-pin-menu__action:hover,
-.card-pin-menu__action:focus-visible,
-.card-pin-menu[data-keyboard] .card-pin-menu__action:focus {
+.card-pin-menu__action:hover {
   background: var(--palette-action-hover);
 }
 
@@ -1877,8 +1907,8 @@ body {
   cursor: default;
 }
 
-.phone-menu__item:focus-visible {
-  outline-offset: calc(-2 * var(--shape-border-width-thin) - 1px);
+.phone-menu__item {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
 @media (hover: hover) {
@@ -2064,9 +2094,10 @@ body {
   height: var(--rail-size-icon);
 }
 
-.more__item:focus-visible {
-  /* Inside the row, as the popover clips anything at its edges. */
-  outline-offset: calc(-2 * var(--shape-border-width-thin) - 1px);
+.more__item,
+.rail__button {
+  /* Inside the control, as its group or popover clips anything past its edges. */
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
 @media (hover: hover) {
@@ -2183,13 +2214,6 @@ body {
     background: color-mix(in srgb, var(--rail-on-outline) calc(var(--rail-on-tint) * 175%), var(--rail-on-fill));
     color: var(--rail-on-text);
   }
-}
-
-.rail-chip:focus-visible,
-.rail-sport__name:focus-visible,
-.leagues-scope__option:focus-visible {
-  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
-  outline-offset: var(--shape-border-width-medium);
 }
 
 /* A sport in a popover: its name, then its leagues. */
@@ -2480,11 +2504,6 @@ body {
   cursor: pointer;
 }
 
-.display-switch:focus-visible {
-  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
-  outline-offset: var(--shape-border-width-medium);
-}
-
 .display-hint {
   margin: calc(-2.5 * var(--spacing)) 0 calc(4 * var(--spacing));
   color: var(--rail-hint);
@@ -2602,9 +2621,7 @@ body {
   border-style: dashed;
 }
 
-.color__swatch:focus-visible,
 .color__swatch[aria-expanded='true'],
-.color-grid__option:focus-visible,
 .color-grid__option[aria-pressed='true'] {
   outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
   outline-offset: var(--shape-border-width-medium);
@@ -3933,10 +3950,6 @@ body {
   cursor: pointer;
 }
 
-.welcome-tour__target:focus-visible {
-  outline: var(--selection-width) solid var(--selection-color);
-}
-
 .welcome-tour__arrow {
   position: absolute;
   inset: 0;
@@ -4212,22 +4225,14 @@ body {
 }
 
 /* Focus rings drawn inside the search and the games, so they never reach over the list's edge or each other. */
-.game-navigation__search:focus-visible,
-.game-navigation button:focus-visible {
-  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
-  outline-offset: calc(-1 * var(--shape-border-width-medium));
+.game-navigation__search,
+.game-navigation button {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
 .game-navigation__none {
   padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
   color: var(--palette-text-secondary);
-}
-
-.score-card:focus-visible,
-.event-panel button:focus-visible:not(:where(.event-panel__close, .game-videos__viewer-close)),
-.event-panel a:focus-visible {
-  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
-  outline-offset: var(--spacing);
 }
 
 /* A short screen: a phone on its side, or a short desktop window. Here, after the rules it changes, so it

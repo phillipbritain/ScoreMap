@@ -20,6 +20,7 @@ import { CameraMoves, type SelectionIntent } from './cameraMoves'
 import { cityLabelSettings, type CityLabelSettings } from './cityLabels'
 import { gameLayers } from './gameLayers'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
+import { GlobeKeyboard } from './globeKeyboard'
 import { globeStyle, satelliteLayer, showStateLines } from './globeStyle'
 import { fadeNearHorizon } from './horizon'
 import { traceLayouts } from './layoutTrace'
@@ -127,6 +128,7 @@ export class GlobeMap {
   /** The base style the globe's style was made over from, once it has loaded (none for a finished style). */
   private base: StyleSpecification | null = null
   private readonly cards: ScoreCardMarkers
+  private readonly keyboard: GlobeKeyboard
   /** The moved cards' trails, drawn on the map (see trailLayer). */
   private readonly trails: TrailLayer
   private readonly names: PlaceNames
@@ -199,6 +201,7 @@ export class GlobeMap {
     })
     try {
       map.touchZoomRotate.disableRotation()
+      map.keyboard.disableRotation()
       // The loading screen's dim takes pointer and touch input until the globe is ready, but not keys.
       map.keyboard.disable()
       traceLayouts(map, { stage: () => this.stage(), settled: () => this.settled() })
@@ -218,6 +221,23 @@ export class GlobeMap {
       // games' cities, which show with their games' cards.
       this.stopHorizonFade = fadeNearHorizon(map, [cityNameSource], (_source, id) => this.names.namesAGame(id))
       this.trails = trailLayer(currentTheme)
+      this.keyboard = new GlobeKeyboard({
+        map,
+        theme: currentTheme,
+        isReady: () => this.stage() === 'ready',
+        onPan: (offset) => {
+          this.stopOrbit()
+          this.moves.cancel()
+          this.map.panBy(offset, { duration: 300 })
+        },
+        onZoomIn: () => this.zoomIn(),
+        onZoomOut: () => this.zoomOut(),
+        onStopOrbit: this.stopOrbit,
+        onReveal: (gameIds) => {
+          this.stopOrbit()
+          this.cards.reveal(gameIds)
+        },
+      })
       this.cards = new ScoreCardMarkers(
         map,
         currentTheme,
@@ -233,6 +253,7 @@ export class GlobeMap {
         cardCount,
         cardPositionPriority,
         scoreCardPins,
+        this.keyboard,
       )
       if (scoreCardPins) this.stopCardPinMenu = cardPinMenu(container, scoreCardPins, this.zoomToVenue)
       this.moves = new CameraMoves(map, {
@@ -569,6 +590,7 @@ export class GlobeMap {
     this.map.off('error', this.initialStyleError)
     window.removeEventListener('pagehide', this.saveCamera)
     this.cards?.clear()
+    this.keyboard?.destroy()
     this.glow?.remove()
     this.names?.remove()
     this.stopHorizonFade?.()

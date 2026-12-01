@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useEscapeLayer } from '../keyboard/useEscapeLayer'
 import { pickerEntries, pillLabel, type ScenarioListing } from './scenarioPicker'
 import { switchScenario } from './useScenarioControls'
 import { moveByArrows } from '../menus/arrowKeys'
@@ -25,6 +26,7 @@ export function ScenarioPill({
   const [switching, setSwitching] = useState(false)
   const [open, setOpen] = useState(false)
   const details = useRef<HTMLDetailsElement>(null)
+  const summary = useRef<HTMLElement>(null)
   const list = useRef<HTMLUListElement>(null)
 
   const close = () => {
@@ -39,14 +41,12 @@ export function ScenarioPill({
       .finally(() => setSwitching(false))
   }
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  useEscapeLayer({
+    open,
+    close,
+    opener: () => summary.current,
+    container: () => list.current,
+  })
   useClickAway(open, (target) => !!details.current?.contains(target), close)
 
   return (
@@ -61,6 +61,7 @@ export function ScenarioPill({
       }}
     >
       <summary
+        ref={summary}
         onKeyDown={(event) => {
           // The list opens above the pill, so up comes in at the scenario nearest it.
           if (open && list.current && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) moveByArrows(event.nativeEvent, list.current)

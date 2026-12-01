@@ -1,4 +1,8 @@
 import type { PinnedCards } from '../games/pinnedCards'
+import { siteEscapeStack } from '../keyboard/escapeStack'
+import { moveByArrows } from '../menus/arrowKeys'
+
+let nextMenuId = 0
 
 /** Right-click, long-press, and keyboard access to this globe's score-card actions. */
 export function cardPinMenu(container: HTMLElement, pins: PinnedCards, zoomToVenue: (gameId: string) => void): () => void {
@@ -6,6 +10,8 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedCards, zoomToVen
   menu.className = 'card-pin-menu'
   menu.hidden = true
   document.body.append(menu)
+  const layerId = `card-pin-menu-${++nextMenuId}`
+  let leaveEscapeStack: (() => void) | undefined
   const controller = new AbortController()
   const capture = { capture: true, signal: controller.signal }
   let origin: HTMLElement | undefined
@@ -24,6 +30,8 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedCards, zoomToVen
   const close = (restoreFocus = false) => {
     const hadFocus = menu.contains(document.activeElement)
     cancelAnimationFrame(menuFrame)
+    leaveEscapeStack?.()
+    leaveEscapeStack = undefined
     menu.hidden = true
     if (restoreFocus && hadFocus) origin?.focus({ preventScroll: true })
     origin?.removeAttribute('data-pin-press')
@@ -44,6 +52,11 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedCards, zoomToVen
   }
   const pinAction = addAction('Pin Card', gameId => pins.toggle(gameId))
   addAction('Zoom to venue', zoomToVenue)
+  menu.addEventListener('keydown', (event) => moveByArrows(event, menu), { signal: controller.signal })
+  menu.addEventListener('focusout', (event) => {
+    const next = event.relatedTarget
+    if (next instanceof Node && !menu.contains(next)) close()
+  }, { signal: controller.signal })
   const placeAbove = (card: HTMLElement) => {
     const box = card.getBoundingClientRect()
     const left = box.left + (box.width - menu.offsetWidth) / 2
@@ -65,6 +78,12 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedCards, zoomToVen
     pinAction.textContent = pins.games().includes(card.dataset.gameId!) ? 'Unpin Card' : 'Pin Card'
     menu.toggleAttribute('data-keyboard', fromKeyboard)
     menu.hidden = false
+    leaveEscapeStack = siteEscapeStack.push({
+      id: layerId,
+      close: () => close(false),
+      opener: () => card,
+      container: () => menu,
+    })
     cancelAnimationFrame(menuFrame)
     followCard()
     if (fromKeyboard) pinAction.focus({ preventScroll: true })
@@ -112,11 +131,6 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedCards, zoomToVen
     }
   }, capture)
   document.addEventListener('keydown', event => {
-    if (!menu.hidden && event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      close(true)
-    }
     const card = cardAt(event)
     if (!card || !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) return
     event.preventDefault()

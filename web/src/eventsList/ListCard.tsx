@@ -69,16 +69,27 @@ export function ListCard({ game, color, pinned, selected, now, onSelect, onPin }
       </button>
       <footer className="list-card__foot">
         <span className="list-card__place" data-tooltip={game.venue.name ?? undefined}>
-          {game.venue.city ?? game.venue.name ?? ''}
+          <RailIcon className="list-card__foot-icon">
+            <path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0" />
+            <circle cx="12" cy="10" r="3" />
+          </RailIcon>
+          <span className="list-card__foot-text">{game.venue.city ?? game.venue.name ?? ''}</span>
         </span>
         {game.tv && (
           <span className="list-card__tv" aria-label={`On ${game.tv}`}>
-            {game.tv}
+            <RailIcon className="list-card__foot-icon">
+              <rect x="2" y="7" width="20" height="15" rx="2" />
+              <path d="m17 2-5 5-5-5" />
+            </RailIcon>
+            <span className="list-card__foot-text">{game.tv}</span>
           </span>
         )}
         {game.espnUrl && (
           <a className="list-card__details" href={game.espnUrl} target="_blank" rel="noreferrer">
-            Details ↗
+            Details
+            <RailIcon className="list-card__foot-icon">
+              <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            </RailIcon>
           </a>
         )}
         <button

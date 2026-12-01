@@ -55,7 +55,7 @@ public static class GameDetailsEndpoint
             var configured = leagues.Value.FirstOrDefault(item => item.Name == game?.League);
             if (game is null || configured is null || !game.Id.StartsWith(TourGamePrefix, StringComparison.Ordinal))
                 return Results.NotFound();
-            return Results.Ok(ScenarioGameDetails.For(configured, game.ToProviderGame(configured), scenarios.Teams, game.FootballPlays));
+            return Results.Ok(ScenarioGameDetails.For(configured, game.ToProviderGame(configured), game.FootballPlays));
         });
         return app;
     }

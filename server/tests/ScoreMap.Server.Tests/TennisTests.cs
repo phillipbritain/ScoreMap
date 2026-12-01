@@ -34,13 +34,19 @@ public class TennisTests
     };
 
     /// <summary>
-    /// A scoreline's parts, each set written "1st 7-6(5) J. Sinner" (its winner left off while it's
-    /// played) and the sets joined by " | ", so they compare by value.
+    /// A scoreline's parts, each set written home side first, "7-6(5) home": the losing side's tiebreak points
+    /// after its games, and the side that won it (none while it's played); the sets joined by " | ", so they
+    /// compare by value.
     /// </summary>
     private static (string Sets, string? Ending, string? Advanced) Parts(GameScoreline? scoreline) =>
         scoreline is null
             ? throw new Xunit.Sdk.XunitException("No scoreline")
-            : (string.Join(" | ", scoreline.Sets.Select(set => $"{set.Name} {set.Score} {set.Winner}".TrimEnd())), scoreline.Ending, scoreline.Advanced);
+            : (string.Join(" | ", scoreline.Sets.Select(Written)), scoreline.Ending, scoreline.Advanced);
+
+    private static string Written(GameSet set) =>
+        $"{set.Home}{Tiebreak(set.HomeTiebreak)}-{set.Away}{Tiebreak(set.AwayTiebreak)} {set.HomeWon switch { true => "home", false => "away", null => "" }}".TrimEnd();
+
+    private static string Tiebreak(int? points) => points is { } p ? $"({p})" : "";
 
     private static async Task<Game> ReceivedAsync(ScoreMapServer server, ProviderGame match)
     {
@@ -76,14 +82,14 @@ public class TennisTests
 
         var change = await client.NextChangeAsync();
         Assert.Equal(GameChangeKind.Updated, change.Kind);
-        Assert.Equal(("1st 6-4 J. Sinner | 2nd 3-2", null, null), Parts(change.Game.Scoreline));
+        Assert.Equal(("6-4 home | 3-2", null, null), Parts(change.Game.Scoreline));
     }
 
     [Theory]
-    [InlineData("set score", "1st 7-4 J. Sinner | 2nd 6-4 C. Alcaraz", "ret.", "J. Sinner")]
-    [InlineData("set winner", "1st 6-4 C. Alcaraz | 2nd 6-4 J. Sinner", "ret.", "J. Sinner")]
-    [InlineData("ending", "1st 6-4 J. Sinner | 2nd 6-4 C. Alcaraz", "W/O", "J. Sinner")]
-    [InlineData("advancing side", "1st 6-4 J. Sinner | 2nd 6-4 C. Alcaraz", "ret.", "C. Alcaraz")]
+    [InlineData("set score", "7-4 home | 4-6 away", "ret.", "J. Sinner")]
+    [InlineData("set winner", "4-6 away | 6-4 home", "ret.", "J. Sinner")]
+    [InlineData("ending", "6-4 home | 4-6 away", "W/O", "J. Sinner")]
+    [InlineData("advancing side", "6-4 home | 4-6 away", "ret.", "C. Alcaraz")]
     public async Task A_scoreline_correction_is_pushed_as_an_update(
         string correction, string expectedSets, string expectedEnding, string expectedAdvanced)
     {
@@ -130,7 +136,7 @@ public class TennisTests
         var change = await client.NextChangeAsync();
         Assert.Equal(expectedKind, change.Kind);
         Assert.Equal(("1", "0"), (change.Game.Sides().Home.Score, change.Game.Sides().Away.Score));
-        Assert.Equal(("1st 6-4 J. Sinner", null, null), Parts(change.Game.Scoreline));
+        Assert.Equal(("6-4 home", null, null), Parts(change.Game.Scoreline));
         Assert.Empty(client.PendingChanges());
     }
 
@@ -146,8 +152,8 @@ public class TennisTests
         // The home side is shown on top, so its games come first.
         Assert.Equal(("1", "0"), (game.Sides().Home.Score, game.Sides().Away.Score));
         Assert.Equal("2nd set · 4–3", game.Clock);
-        // Each finished set names its winner, its games first; the set in play reads top side first, as the progress line does.
-        Assert.Equal(("1st 7-6(5) J. Sinner | 2nd 4-3", null, null), Parts(game.Scoreline));
+        // Only the losing side's tiebreak points are kept, and the set in play has no winner.
+        Assert.Equal(("7-6(5) home | 4-3", null, null), Parts(game.Scoreline));
         Assert.False(game.Hot);
     }
 
@@ -169,7 +175,7 @@ public class TennisTests
         var game = await ReceivedAsync(server, Match(server, Final, 2, [new ProviderSet(4, 6, HomeWon: false), new ProviderSet(6, 7, 3, 7, HomeWon: false)]));
 
         Assert.Equal((GameStatus.Final, "Final"), (game.Status, game.Clock));
-        Assert.Equal(("1st 6-4 C. Alcaraz | 2nd 7-6(3) C. Alcaraz", null, null), Parts(game.Scoreline));
+        Assert.Equal(("4-6 away | 6(3)-7 away", null, null), Parts(game.Scoreline));
     }
 
     [Fact]
@@ -181,7 +187,7 @@ public class TennisTests
             new ProviderEarlyEnding(EarlyEndingReason.Retired, "J. Sinner")));
 
         Assert.Equal((GameStatus.Final, "Ret."), (game.Status, game.Clock));
-        Assert.Equal(("1st 7-5 J. Sinner | 2nd 0-1", "ret.", "J. Sinner"), Parts(game.Scoreline));
+        Assert.Equal(("7-5 home | 0-1", "ret.", "J. Sinner"), Parts(game.Scoreline));
     }
 
     [Fact]

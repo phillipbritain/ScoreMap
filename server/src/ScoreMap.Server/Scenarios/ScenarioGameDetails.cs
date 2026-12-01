@@ -21,7 +21,7 @@ public static class ScenarioGameDetails
 {
     private const string VideoPage = "https://www.espn.com/";
 
-    public static GameDetails For(League league, ProviderGame game, ScenarioTeamList? teams = null, int? tourFootballPlays = null)
+    public static GameDetails For(League league, ProviderGame game, int? tourFootballPlays = null)
     {
         if (league.Sport == Sport.Tennis && game.Contest is ProviderSides)
             game = TennisScenario.Written(game);
@@ -35,19 +35,15 @@ public static class ScenarioGameDetails
         {
             case ProviderSides sides:
                 var periods = PlayedPeriods(league, game);
-                var (drives, chart) = league.Sport == Sport.Football
+                var drives = league.Sport == Sport.Football
                     ? ScenarioFootballDrives.At(league, game, sides, ElapsedNow(league, game), tourFootballPlays)
-                    : ([], null);
+                    : [];
                 return new GameDetails(
                     PeriodScores(league, game, periods), sides.Home.Score?.ToString(CultureInfo.InvariantCulture),
                     sides.Away.Score?.ToString(CultureInfo.InvariantCulture), Scoring(league, game, periods),
                     drives,
                     [TeamStats(league, game, sides.Home, progress), TeamStats(league, game, sides.Away, progress)],
-                    videos, broadcasts, chart is null ? null : chart with
-                    {
-                        AwayColor = teams?.ColorFor(league, sides.Away.Abbreviation),
-                        HomeColor = teams?.ColorFor(league, sides.Home.Abbreviation),
-                    });
+                    videos, broadcasts);
             case ProviderField field:
                 var leaders = FieldStats(league, game, field);
                 return GameDetails.Empty with

@@ -34,7 +34,7 @@ internal sealed class TennisRules : SportRule
 
     internal override GameScoreline? Scoreline(ProviderGame game)
     {
-        if (game.Contest is not ProviderSides sides
+        if (game.Contest is not ProviderSides
             || (game.Sets.Count == 0 && game.EarlyEnding is null))
             return null;
         var ending = game.EarlyEnding?.Reason switch
@@ -43,19 +43,13 @@ internal sealed class TennisRules : SportRule
             EarlyEndingReason.Walkover => "W/O",
             _ => null,
         };
-        var sets = game.Sets.Select((set, i) => Set(set, i + 1, sides)).ToList();
+        var sets = game.Sets.Select(Set).ToList();
         return new GameScoreline(sets, ending, game.EarlyEnding?.Winner);
     }
 
-    private static GameSet Set(ProviderSet set, int number, ProviderSides sides)
-    {
-        var (winner, first, second, loserTiebreak) = set.HomeWon switch
-        {
-            true => (sides.Home.Abbreviation, set.Home, set.Away, set.AwayTiebreak),
-            false => (sides.Away.Abbreviation, set.Away, set.Home, set.HomeTiebreak),
-            null => ((string?)null, set.Home, set.Away, (int?)null),
-        };
-        var score = loserTiebreak is { } points ? $"{first}-{second}({points})" : $"{first}-{second}";
-        return new GameSet(ClockFormat.Ordinal(number), score, winner);
-    }
+    /// <summary>A set, keeping only its loser's tiebreak points, so none while it's still being played.</summary>
+    private static GameSet Set(ProviderSet set) => new(set.Home, set.Away,
+        set.HomeWon == false ? set.HomeTiebreak : null,
+        set.HomeWon == true ? set.AwayTiebreak : null,
+        set.HomeWon);
 }

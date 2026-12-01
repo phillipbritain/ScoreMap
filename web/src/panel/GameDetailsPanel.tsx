@@ -1,11 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import type { Game, GameSides, GameTeam } from '../games/game'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { useEscapeLayer } from '../keyboard/useEscapeLayer'
+import { useSlidingThumb } from '../motion/useSlidingThumb'
 import { RailIcon } from '../rail/railIcons'
 import type { GameDetails, GameDrive, GameScoringPlay, GameStatTeam } from './gameDetails'
-import { DriveChart } from './DriveChart'
 import { GameVideos } from './GameVideos'
 import { streamLinks } from './streamLinks'
 import './gameDetailsPanel.css'
@@ -27,7 +27,8 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   const contest = game.contest.kind === 'sides' ? game.contest : null
   const periodSport = ['Football', 'Basketball', 'Baseball', 'Hockey'].includes(game.sport)
   const tabs: DetailTab[] = []
-  if (contest && periodSport) tabs.push('Score')
+  const scoreline = game.sport === 'Tennis' ? game.scoreline : null
+  if (contest && (periodSport || scoreline)) tabs.push('Score')
   if (contest && game.sport !== 'Tennis') tabs.push('Scoring')
   if (contest && game.sport === 'Football') tabs.push('Drives')
   tabs.push('Stats', 'Watch')
@@ -38,7 +39,8 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   const pane = useRef<HTMLDivElement>(null)
   const id = useId()
   const active = tabs.includes(selected) ? selected : tabs[0]
-  const driveChart = game.status === 'Live' && game.sport === 'Football' ? details?.driveChart : null
+  // The open tab's line, sliding from tab to tab; none while the details are minimized.
+  const thumb = useSlidingThumb(tabList, 'button[aria-selected="true"]', `${expanded} ${active} ${tabs.join()}`)
   const showingWatch = expanded && active === 'Watch' && !locked
   useEffect(() => onVideosVisibility?.(showingWatch), [onVideosVisibility, showingWatch])
 
@@ -79,7 +81,12 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   return (
     <div className="game-details" data-expanded={expanded}>
       <div className="game-details-tab-bar" inert={locked}>
-        <div ref={tabList} className="game-details-tabs" role="tablist" aria-label="Event details">
+        <div ref={tabList} className="game-details-tabs" role="tablist" aria-label="Event details"
+          data-thumb={thumb ? '' : undefined}>
+          {thumb && (
+            <span className="game-details-tab-thumb" aria-hidden="true"
+              style={{ '--thumb-left': `${thumb.left}px`, '--thumb-width': `${thumb.width}px` } as CSSProperties} />
+          )}
           {tabs.map((tab, index) => (
             <button key={tab} id={`${id}-tab-${tab}`} type="button" role="tab"
               aria-selected={expanded && tab === active} aria-controls={`${id}-pane`} tabIndex={tab === active ? 0 : -1}
@@ -103,18 +110,19 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
           <div ref={pane} key={active} className="game-details-pane" data-panel-scroll data-tab={active} role="tabpanel"
             tabIndex={0}
             id={`${id}-pane`} aria-labelledby={`${id}-tab-${active}`}>
-            {active === 'Score' && (contest && details?.periodScores.length
-              ? <LineScore game={game} contest={contest} details={details} />
-              : <DetailsMessage details={details} failed={failed}>No period scores available.</DetailsMessage>)}
+            {active === 'Score' && (contest && scoreline
+              ? <SetScores game={game} contest={contest} scoreline={scoreline} />
+              : contest && details?.periodScores.length
+                ? <LineScoreCenter>
+                  <LineScore game={game} contest={contest} periods={details.periodScores}
+                    totals={{ home: details.homeTotal, away: details.awayTotal }}
+                    label={game.sport === 'Football' ? 'Score by quarter' : 'Line score'} />
+                </LineScoreCenter>
+                : <DetailsMessage details={details} failed={failed}>No period scores available.</DetailsMessage>)}
             {active === 'Scoring' && <Scoring game={game} details={details} failed={failed} />}
-            {active === 'Drives' && (
-              <>
-                {contest && driveChart && <DriveChart key={game.id} contest={contest} chart={driveChart} />}
-                {details?.drives.length
-                  ? <Drives game={game} drives={details.drives} />
-                  : <DetailsMessage details={details} failed={failed}>No drives available.</DetailsMessage>}
-              </>
-            )}
+            {active === 'Drives' && (details?.drives.length
+              ? <Drives game={game} drives={details.drives} />
+              : <DetailsMessage details={details} failed={failed}>No drives available.</DetailsMessage>)}
             {active === 'Stats' && (details?.stats.length
               ? <PlayerStats game={game} teams={details.stats} />
               : <DetailsMessage details={details} failed={failed}>No player stats available.</DetailsMessage>)}
@@ -126,39 +134,88 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   )
 }
 
+/** A period's column in a line score: its heading and each side's score in it, none yet shown as a dash. */
+interface LinePeriod {
+  label: string
+  home: ReactNode
+  away: ReactNode
+}
+
 /**
  * The score by period on its own card, in the middle of the pane: the period being played (the last with a
  * score, while Live) and the leading side's total picked out.
  */
-function LineScore({ game, contest, details }: { game: Game; contest: GameSides; details: GameDetails }) {
+function LineScore({ game, contest, periods, totals, label, totalLabel }: {
+  game: Game
+  contest: GameSides
+  periods: LinePeriod[]
+  totals: { home: string | null; away: string | null }
+  /** What the chart is, for a screen reader. */
+  label: string
+  /** The total's heading: "T", or "Final" once the game is over. */
+  totalLabel?: string
+}) {
   const sides = sidesTopFirst(game.sport, contest)
-  const total = (team: GameTeam) => (team === contest.home ? details.homeTotal : details.awayTotal)
+  const total = (team: GameTeam) => (team === contest.home ? totals.home : totals.away)
   const [first, second] = sides.map((team) => Number(total(team) ?? NaN))
   const leading = first > second ? sides[0] : second > first ? sides[1] : null
-  const current = game.status === 'Live' ? details.periodScores.findLastIndex((period) => period.home !== null || period.away !== null) : -1
+  const current = game.status === 'Live' ? periods.findLastIndex((period) => period.home != null || period.away != null) : -1
+  return (
+    <div className="game-details-table-scroll game-details-line-score-card">
+      {/* No caption on screen: the chart is plainly the score by period. Named for a screen reader. */}
+      <table className="game-details-line-score-table" aria-label={label}>
+        {/* The team column needs no heading on screen; it keeps its name for a screen reader. */}
+        <thead><tr><th scope="col" aria-label="Team" />
+          {periods.map((period, i) => <th key={period.label} scope="col" data-current={i === current || undefined}>{period.label}</th>)}
+          <th scope="col">{totalLabel ?? (game.status === 'Final' ? 'Final' : 'T')}</th>
+        </tr></thead>
+        <tbody>
+          {sides.map((team) => {
+            const home = team === contest.home
+            return <tr key={team.abbreviation} data-leading={team === leading || undefined}><th scope="row">{team.abbreviation}</th>
+              {periods.map((period) => <td key={period.label}>{(home ? period.home : period.away) ?? '–'}</td>)}
+              <td>{total(team) ?? '–'}</td>
+            </tr>
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** A line score's card in the middle of the pane both ways, with a note under it when there is one. */
+function LineScoreCenter({ note, children }: { note?: string | null; children?: ReactNode }) {
   return (
     <div className="game-details-line-score">
-      <div className="game-details-table-scroll game-details-line-score-card">
-        {/* No caption on screen: the chart is plainly the score by period. Named for a screen reader. */}
-        <table className="game-details-line-score-table"
-          aria-label={game.sport === 'Football' ? 'Score by quarter' : 'Line score'}>
-          {/* The team column needs no heading on screen; it keeps its name for a screen reader. */}
-          <thead><tr><th scope="col" aria-label="Team" />
-            {details.periodScores.map((period, i) => <th key={period.label} scope="col" data-current={i === current || undefined}>{period.label}</th>)}
-            <th scope="col">{game.status === 'Final' ? 'Final' : 'T'}</th>
-          </tr></thead>
-          <tbody>
-            {sides.map((team) => {
-              const home = team === contest.home
-              return <tr key={team.abbreviation} data-leading={team === leading || undefined}><th scope="row">{team.abbreviation}</th>
-                {details.periodScores.map((period) => <td key={period.label}>{(home ? period.home : period.away) ?? '–'}</td>)}
-                <td>{total(team) ?? '–'}</td>
-              </tr>
-            })}
-          </tbody>
-        </table>
-      </div>
+      {children}
+      {note && <p className="game-details-muted game-details-line-score-note">{note}</p>}
     </div>
+  )
+}
+
+/**
+ * A tennis match's line score: a column a set, each side's games in it, the losing side's tiebreak points
+ * raised after its games (7–6⁵), and the sets each side won as the total. A match ended early says how,
+ * and who advanced, under it; a walkover, with no sets, says just that.
+ */
+function SetScores({ game, contest, scoreline }: { game: Game; contest: GameSides; scoreline: GameScoreline }) {
+  const games = (count: number, tiebreak: number | null) => (
+    <>{count}{tiebreak !== null && <sup className="game-details-tiebreak">{tiebreak}</sup>}</>
+  )
+  const periods = scoreline.sets.map((set, i) => ({
+    label: String(i + 1),
+    home: games(set.home, set.homeTiebreak),
+    away: games(set.away, set.awayTiebreak),
+  }))
+  const note = [scoreline.ending === 'ret.' ? 'Retired' : scoreline.ending === 'W/O' ? 'Walkover' : scoreline.ending,
+    scoreline.advanced && `${scoreline.advanced} advances`].filter(Boolean).join(' · ')
+  return (
+    <LineScoreCenter note={note}>
+      {periods.length > 0 && (
+        <LineScore game={game} contest={contest} periods={periods} label="Score by set" totalLabel="Sets"
+          totals={{ home: contest.home.score, away: contest.away.score }} />
+      )}
+    </LineScoreCenter>
   )
 }
 

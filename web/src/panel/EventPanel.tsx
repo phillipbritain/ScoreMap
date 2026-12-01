@@ -301,38 +301,22 @@ function BoutChip({ side }: { side: GameBoutSide }) {
 const sideWithRecord = ({ name, record }: GameBoutSide): string => (record ? `${name} (${record})` : name)
 
 /**
- * The band under the strip: in tennis the scoreline set by set, or for a fight card its bouts, each with its
- * label. None for a game with neither (a field's leaderboard is in the score block).
+ * The band under the strip: a fight card's bouts, each with its label. None for any other game (a
+ * field's leaderboard is in the score block, and a tennis match's sets are in its Score tab).
  */
 function GameBand({ game }: { game: Game }) {
-  const { scoreline, contest } = game
+  const { contest } = game
   const bouts = contest.kind === 'bouts' ? contest.bouts : []
-  if (!scoreline && bouts.length === 0) return null
+  if (bouts.length === 0) return null
   return (
-    <div className={bouts.length > 0 ? 'event-panel__band event-panel__band--expanded' : 'event-panel__band'}>
-      {bouts.length > 0 && (
-        <BandCell label="Fight card" wide>
-          <ol className="event-panel__bouts">
-            {bouts.map((bout) => (
-              <Bout key={bout.id} bout={bout} />
-            ))}
-          </ol>
-        </BandCell>
-      )}
-      {scoreline && (
-        // Each set in the progress line's look: its name, its score and who won it.
-        <BandCell wide>
-          <div className="event-panel__sets">
-            {scoreline.sets.map((set) => (
-              <span key={set.name} className="event-panel__set">
-                {[set.name, set.score, set.winner].filter(Boolean).join(' · ')}
-              </span>
-            ))}
-            {scoreline.ending && <span className="event-panel__strong">{scoreline.ending}</span>}
-            {scoreline.advanced && <span className="event-panel__one-line">{scoreline.advanced} advances</span>}
-          </div>
-        </BandCell>
-      )}
+    <div className="event-panel__band event-panel__band--expanded">
+      <BandCell label="Fight card" wide>
+        <ol className="event-panel__bouts">
+          {bouts.map((bout) => (
+            <Bout key={bout.id} bout={bout} />
+          ))}
+        </ol>
+      </BandCell>
     </div>
   )
 }

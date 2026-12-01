@@ -190,8 +190,6 @@ Beside the palette's background, text, divider and hover:
 | `components.EventPanel.surface.top`, `.bottom` | The event panel (on a desktop, its venue part and band), shading from top to bottom | `background.paper`, `background.paper` (solid) |
 | `components.EventPanel.scoreBlock.top`, `.bottom` | The event panel's score block, shading from top to bottom: on a desktop the tint of its glass (see [Glass](#glass)) | `primary.dark`, `primary.dark` |
 | `components.EventPanel.score.fill`, `.text` | A team's score box on the event panel; on a desktop the box is a pane of the score block's glass instead, only its text this color | `navy.600`, `text.primary` |
-| `components.EventPanel.driveChart.turf` | The drive chart's field, with alternating stripes shaded toward the panel background. The feed supplies the end zone colors. | `#27533c` |
-| `components.EventPanel.driveChart.surfaceTint`, `.stripeShade`, `.markOpacity` | The text color's tint over the chart's card, the panel color's tint over alternate stripes, and the field markings' opacity | 0.04, 0.22, 0.48 |
 | `components.EventPanel.unofficial` | The note on unofficial stream links | `text.secondary` |
 | `components.EventPanel.photo.glow` | The glow behind the venue and its links when the venue has no photo | `navy.600` |
 | `components.EventPanel.shadow.color` | The event panel's drop shadow | `transparent` |
@@ -448,7 +446,6 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 | `components.EventPanel.size.logo` | A team's logo | 28 |
 | `components.EventPanel.size.close.width`, `.height` | The close button, in the panel's top right corner | 30, 26 |
 | `components.EventPanel.size.scoreWidth` | A team's score box at its narrowest, in ems of its digits: wide enough for three, so a score of 100 moves nothing. A longer score (cricket's "170/6") widens every row's box alike | 2.6 |
-| `components.EventPanel.driveChart.width` | The drive chart's maximum content width | 520 |
 | `components.EventPanel.size.clock.large`, `.small` | The event clock's time over the venue's photo: large on a desktop while it runs; small on a phone, and for a period, a start time or a final result in its place | 30, 22 |
 | `components.ScoreCard.size.minWidth` | A score card's base minimum width. ScoreMap gives pinnable cards three extra pixels in the dark theme to fit the header beside the pushpin | 64 |
 | `components.ScoreCard.size.logo` | A team's logo on a score card | 12 |

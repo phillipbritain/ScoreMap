@@ -76,7 +76,7 @@ public sealed class TennisScenarioTests : IDisposable
 
         Assert.Equal("2nd set · 2–3", match.Clock);
         var scoreline = Assert.IsType<GameScoreline>(match.Scoreline);
-        Assert.Equal([new GameSet("1st", "7-6(4)", "J. Sinner"), new GameSet("2nd", "2-3", null)], scoreline.Sets);
+        Assert.Equal([new GameSet(7, 6, null, 4, true), new GameSet(2, 3, null, null, null)], scoreline.Sets);
     }
 
     [Theory]
@@ -106,7 +106,7 @@ public sealed class TennisScenarioTests : IDisposable
 
         Assert.Equal(("1", "0"), (match.Sides().Home.Score, match.Sides().Away.Score));
         Assert.Equal("2nd set · 2–3", match.Clock);
-        Assert.Equal(["7-6(4)", "2-3"], Assert.IsType<GameScoreline>(match.Scoreline).Sets.Select(set => set.Score));
+        Assert.Equal([(7, 6), (2, 3)], Assert.IsType<GameScoreline>(match.Scoreline).Sets.Select(set => (set.Home, set.Away)));
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class TennisScenarioTests : IDisposable
         var match = await ReceivedAsync(written);
 
         Assert.Equal("2nd set · 0–0", match.Clock);
-        Assert.Equal([new GameSet("1st", "6-4", "J. Sinner"), new GameSet("2nd", "0-0", null)],
+        Assert.Equal([new GameSet(6, 4, null, null, true), new GameSet(0, 0, null, null, null)],
             Assert.IsType<GameScoreline>(match.Scoreline).Sets);
     }
 
@@ -183,7 +183,7 @@ public sealed class TennisScenarioTests : IDisposable
 
         Assert.Equal("Final", match.Clock);
         Assert.Equal(("2", "0"), (match.Sides().Home.Score, match.Sides().Away.Score));
-        Assert.Equal([new GameSet("1st", "6-4", "J. Sinner"), new GameSet("2nd", "7-5", "J. Sinner")],
+        Assert.Equal([new GameSet(6, 4, null, null, true), new GameSet(7, 5, null, null, true)],
             Assert.IsType<GameScoreline>(match.Scoreline).Sets);
     }
 
@@ -232,10 +232,11 @@ public sealed class TennisScenarioTests : IDisposable
         // The set Sinner won is made up; the 2nd is just starting.
         Assert.Equal("2nd set · 0–0", match.Clock);
         var scoreline = Assert.IsType<GameScoreline>(match.Scoreline);
-        Assert.Equal(["1st", "2nd"], scoreline.Sets.Select(set => set.Name));
-        Assert.Equal("J. Sinner", scoreline.Sets[0].Winner);
-        Assert.Matches(@"^(6-[0-4]|7-5|7-6\(\d\))$", scoreline.Sets[0].Score);
-        Assert.Equal(("0-0", null), (scoreline.Sets[1].Score, scoreline.Sets[1].Winner));
+        Assert.Equal(2, scoreline.Sets.Count);
+        var won = scoreline.Sets[0];
+        Assert.True(won.HomeWon);
+        Assert.Matches(@"^(6-[0-4]|7-5|7-6\(\d\))$", $"{won.Home}-{won.Away}{(won.AwayTiebreak is { } points ? $"({points})" : "")}");
+        Assert.Equal(new GameSet(0, 0, null, null, null), scoreline.Sets[1]);
         Assert.Equal(("1", "0"), (match.Sides().Home.Score, match.Sides().Away.Score));
     }
 

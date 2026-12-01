@@ -34,6 +34,8 @@ public sealed class ScenarioPlay
     private readonly DateTimeOffset _startedAt;
     private readonly Random _random;
     private readonly List<PlayedGame> _games;
+    // The games that dropped out after finishing, for Past events.
+    private readonly List<ProviderGame> _droppedOut = [];
     private readonly Lock _lock = new();
     private long _steps;
     private int _newGames;
@@ -65,6 +67,17 @@ public sealed class ScenarioPlay
         }
     }
 
+    /// <summary>
+    /// Every Final game since the scenario started, when the scenario clock reads <paramref name="now"/>:
+    /// those still showing and those that have dropped out, for Past events.
+    /// </summary>
+    public IReadOnlyList<ProviderGame> FinalGamesAt(DateTimeOffset now)
+    {
+        var showing = GamesAt(now).Where(game => game.Status == ProviderStatus.Final);
+        lock (_lock)
+            return _droppedOut.Concat(showing).DistinctBy(game => game.Id).ToList();
+    }
+
     private void MoveOn(DateTimeOffset at)
     {
         for (var i = 0; i < _games.Count; i++)
@@ -80,7 +93,11 @@ public sealed class ScenarioPlay
                     break;
                 case ProviderStatus.Final when at - played.FinishedAt >= DropsOutAfter:
                     // Without teams free for a new game, the old one stays until some are.
-                    _games[i] = NewGame(at, replacing: played) ?? played;
+                    if (NewGame(at, replacing: played) is { } replacement)
+                    {
+                        _games[i] = replacement;
+                        _droppedOut.Add(played.Game);
+                    }
                     break;
             }
         }

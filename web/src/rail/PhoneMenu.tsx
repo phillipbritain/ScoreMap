@@ -7,19 +7,22 @@ import {
   InstallIcon,
   LeaguesIcon,
   OrbitIcon,
+  PastEventsIcon,
   RailIcon,
   WelcomeTourIcon,
 } from './railIcons'
 import type { PhoneSubPanel } from './railControls'
 
 interface PhoneMenuProps {
-  /** Whether the welcome tour shows: Home, Leagues, Events, Display Settings and Orbit are disabled. */
+  /** Whether the welcome tour shows: Home, Leagues, Events, Past events, Display Settings and Orbit are disabled. */
   touring: boolean
   canHome: boolean
   leaguesFiltered: boolean
   gamesReady: boolean
   gamesCount: number
   orbit?: { active: boolean; toggle: (fromKeyboard: boolean) => void }
+  /** Past events: whether the globe shows them, and going to them or back to live, as the rail's button does. */
+  pastEvents?: { showing: boolean; toggle: (fromKeyboard: boolean) => void }
   onHome: () => void
   onOpen: (panel: PhoneSubPanel, fromKeyboard: boolean) => void
   onInstall?: () => void
@@ -27,8 +30,8 @@ interface PhoneMenuProps {
 }
 
 /**
- * The phone rail's Menu list: Home, Leagues (with its filter dot), Events (with its count), Display
- * Settings, then a divider, then More's entries (Orbit, Send feedback, Install app when offered,
+ * The phone rail's Menu list: Home, Leagues (with its filter dot), Events (with its count), Past
+ * events (pressed, with a dot, while the globe shows them), Display Settings, then a divider, then More's entries (Orbit, Send feedback, Install app when offered,
  * Welcome tour). During the welcome tour the full list shows, with only Send feedback, Install app
  * and Welcome tour enabled.
  */
@@ -39,6 +42,7 @@ export function PhoneMenu({
   gamesReady,
   gamesCount,
   orbit,
+  pastEvents,
   onHome,
   onOpen,
   onInstall,
@@ -86,6 +90,21 @@ export function PhoneMenu({
           <RailIcon className="phone-menu__chevron"><ChevronRightIcon /></RailIcon>
         </button>
       </li>
+      {pastEvents && (
+        <li>
+          <button
+            type="button"
+            className="phone-menu__item"
+            aria-pressed={pastEvents.showing}
+            disabled={touring || !gamesReady}
+            onClick={(event) => pastEvents.toggle(event.detail === 0)}
+          >
+            <RailIcon className="phone-menu__icon"><PastEventsIcon /></RailIcon>
+            <span className="phone-menu__label">Past events</span>
+            {pastEvents.showing && <span className="phone-menu__dot" aria-hidden="true" />}
+          </button>
+        </li>
+      )}
       <li>
         <button
           type="button"

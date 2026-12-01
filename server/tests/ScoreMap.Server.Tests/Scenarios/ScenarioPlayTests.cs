@@ -143,6 +143,23 @@ public sealed class ScenarioPlayTests : IDisposable
     }
 
     [Fact]
+    public void Every_game_Final_since_the_scenario_started_is_kept_for_past_events_after_dropping_out()
+    {
+        var play = new ScenarioPlay(Read("""{ "fill": { "count": 5, "group": "london" }, "play": true }"""), StartedAt, new Random(7));
+        var finished = new Dictionary<string, ProviderGame>();
+        for (var at = StartedAt; at <= StartedAt + TimeSpan.FromHours(3); at += TimeSpan.FromSeconds(10))
+            foreach (var game in play.GamesAt(at).Where(game => game.Status == ProviderStatus.Final))
+                finished[game.Id] = game;
+
+        var kept = play.FinalGamesAt(StartedAt + TimeSpan.FromHours(3));
+
+        // More games finished than show at once, so some have dropped out.
+        Assert.True(finished.Count > 5, $"only {finished.Count} games finished");
+        Assert.Equal(finished.Keys.Order(), kept.Select(game => game.Id).Order());
+        Assert.All(kept, game => Assert.Equal(finished[game.Id], game));
+    }
+
+    [Fact]
     public void A_final_game_drops_out_after_a_short_while_and_a_new_game_takes_its_place_at_a_venue_from_the_group()
     {
         // At 1×, so the feed is every second of scenario time.

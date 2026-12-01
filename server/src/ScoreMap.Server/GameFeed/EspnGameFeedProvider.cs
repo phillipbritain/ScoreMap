@@ -33,19 +33,81 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
 
     public async Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken)
     {
-        // A league key may carry its own scoreboard options after a '?', e.g. "basketball/mens-college-basketball?groups=50".
-        var (league, options) = leagueKey.Split('?', 2) switch
-        {
-            [var path, var query] => (path, query + "&"),
-            _ => (leagueKey, ""),
-        };
         // ESPN only answers single days (a date range is refused), so each day is its own request.
-        // Without a limit ESPN can leave games off busy days such as a college football Saturday.
         var scoreboards = await Task.WhenAll(EspnDays(clock.GetUtcNow()).Select(day =>
-            http.GetFromJsonAsync<Scoreboard>($"{league}/scoreboard?{options}dates={day:yyyyMMdd}&limit=500", cancellationToken)));
-
-        var games = new List<ProviderGame>();
+            FetchDayAsync(leagueKey, day, cancellationToken)));
         // Today's scoreboard comes first, so a game listed on more than one day is reported as today has it.
+        return await GamesOnAsync(scoreboards, leagueKey, cancellationToken);
+    }
+
+    /// <summary>
+    /// A finished day's scoreboard doesn't change, so it is kept this long. A day is finished once the
+    /// next has ended too, as a late game on the US west coast can still be Live after midnight Eastern.
+    /// </summary>
+    internal static readonly TimeSpan FinishedDayLifetime = TimeSpan.FromHours(12);
+
+    /// <summary>Today's and yesterday's scoreboards, whose games are still finishing, are kept this long.</summary>
+    internal static readonly TimeSpan RecentDayLifetime = TimeSpan.FromMinutes(5);
+
+    // Past events' games, by league and ESPN day, with when they are fetched afresh (see FetchFinalGamesAsync).
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string League, DateTime Day), (DateTimeOffset Until, IReadOnlyList<ProviderGame> Games)> _pastDays = new();
+
+    /// <summary>The most league days kept: about a month of every league's.</summary>
+    private const int MostPastDaysKept = 1024;
+
+    /// <summary>
+    /// The league's Final games that started from <paramref name="from"/> up to <paramref name="to"/>, from
+    /// the scoreboards of every ESPN day (US Eastern) the span touches: one day, or two when the span (a
+    /// viewer's own day) crosses an Eastern midnight. Each day's games are kept (see <see cref="FinishedDayLifetime"/>
+    /// and <see cref="RecentDayLifetime"/>); a failed fetch isn't, so it is tried again next time.
+    /// </summary>
+    public async Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+        string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var days = await Task.WhenAll(EspnDaysBetween(from, to).Select(day => PastDayAsync(leagueKey, day, cancellationToken)));
+        return days.SelectMany(games => games).DistinctBy(game => game.Id)
+            .Where(game => game.Status == ProviderStatus.Final && game.StartTime >= from && game.StartTime < to)
+            .ToList();
+    }
+
+    private async Task<IReadOnlyList<ProviderGame>> PastDayAsync(string leagueKey, DateTime day, CancellationToken cancellationToken)
+    {
+        var key = (leagueKey, day);
+        if (_pastDays.TryGetValue(key, out var kept) && clock.GetUtcNow() < kept.Until)
+            return kept.Games;
+        var games = await GamesOnAsync([await FetchDayAsync(leagueKey, day, cancellationToken)], leagueKey, cancellationToken);
+        var now = clock.GetUtcNow();
+        if (_pastDays.Count >= MostPastDaysKept)
+            foreach (var old in _pastDays.Where(entry => entry.Value.Until <= now).Select(entry => entry.Key).ToList())
+                _pastDays.TryRemove(old, out _);
+        if (_pastDays.Count >= MostPastDaysKept)
+            _pastDays.Clear();
+        var lifetime = day < EasternTime(now).Date.AddDays(-1) ? FinishedDayLifetime : RecentDayLifetime;
+        _pastDays[key] = (now + lifetime, games);
+        return games;
+    }
+
+    /// <summary>One ESPN day's scoreboard for a league.</summary>
+    private Task<Scoreboard?> FetchDayAsync(string leagueKey, DateTime day, CancellationToken cancellationToken)
+    {
+        // A league key may carry its own scoreboard options after a '?', e.g. "basketball/mens-college-basketball?groups=50".
+        var (league, options) = SplitKey(leagueKey);
+        // Without a limit ESPN can leave games off busy days such as a college football Saturday.
+        return http.GetFromJsonAsync<Scoreboard>($"{league}/scoreboard?{options}dates={day:yyyyMMdd}&limit=500", cancellationToken);
+    }
+
+    private static (string League, string Options) SplitKey(string leagueKey) => leagueKey.Split('?', 2) switch
+    {
+        [var path, var query] => (path, query + "&"),
+        _ => (leagueKey, ""),
+    };
+
+    /// <summary>The games on some scoreboards, each once, as the first to list it has it.</summary>
+    private async Task<IReadOnlyList<ProviderGame>> GamesOnAsync(
+        IEnumerable<Scoreboard?> scoreboards, string leagueKey, CancellationToken cancellationToken)
+    {
+        var league = SplitKey(leagueKey).League;
+        var games = new List<ProviderGame>();
         foreach (var e in scoreboards.SelectMany(s => s?.Events ?? []).DistinctBy(e => e.Id))
         {
             var page = EspnUrl(e);
@@ -187,13 +249,24 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     /// </summary>
     private static IEnumerable<DateTime> EspnDays(DateTimeOffset now)
     {
-        var eastern = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById("America/New_York")).DateTime;
+        var eastern = EasternTime(now);
         var today = eastern.Date;
         yield return today;
         yield return today.AddDays(-1);
         if (today.AddDays(1) - eastern <= TomorrowLookahead)
             yield return today.AddDays(1);
     }
+
+    /// <summary>The ESPN days (US Eastern calendar days) from the one <paramref name="from"/> falls on to the one just before <paramref name="to"/> does.</summary>
+    private static IEnumerable<DateTime> EspnDaysBetween(DateTimeOffset from, DateTimeOffset to)
+    {
+        var last = EasternTime(to.AddTicks(-1)).Date;
+        for (var day = EasternTime(from).Date; day <= last; day = day.AddDays(1))
+            yield return day;
+    }
+
+    private static DateTime EasternTime(DateTimeOffset time) =>
+        TimeZoneInfo.ConvertTime(time, TimeZoneInfo.FindSystemTimeZoneById("America/New_York")).DateTime;
 
     /// <summary>Matches the board's Upcoming window: a game gets its pin this long before its start.</summary>
     private static readonly TimeSpan TomorrowLookahead = TimeSpan.FromHours(3);

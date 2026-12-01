@@ -9,6 +9,7 @@ import {
   MenuIcon,
   MoreIcon,
   OrbitIcon,
+  PastEventsIcon,
   ScenarioIcon,
   WelcomeTourIcon,
   ZoomInIcon,
@@ -25,6 +26,7 @@ export const railButtons = [
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Leagues', icon: <LeaguesIcon /> },
   { name: 'Events', icon: <GamesIcon /> },
+  { name: 'Past events', icon: <PastEventsIcon /> },
   { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
   { name: 'More', icon: <MoreIcon /> },
 ] as const
@@ -65,6 +67,7 @@ const phoneMenuItems = [
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Leagues', icon: <LeaguesIcon /> },
   { name: 'Events', icon: <GamesIcon /> },
+  { name: 'Past events', icon: <PastEventsIcon /> },
   { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
   { name: 'Orbit', icon: <OrbitIcon /> },
   { name: 'Send feedback', icon: <FeedbackIcon /> },

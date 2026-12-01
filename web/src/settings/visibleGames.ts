@@ -8,6 +8,14 @@ import { chosenConferences, type ViewerSettings } from './viewerSettings'
  */
 export function visibleGames(games: readonly Game[], settings: ViewerSettings): Game[] {
   if (settings.topEventsOnly) return games.filter((game) => game.topEvent)
+  return pickedLeagueGames(games, settings)
+}
+
+/**
+ * The games in the leagues the viewer has switched on and, in a league narrowed to some of its
+ * conferences, with a team in one of them (either side), whatever Top Events says.
+ */
+export function pickedLeagueGames(games: readonly Game[], settings: ViewerSettings): Game[] {
   const hidden = new Set(settings.hiddenLeagues)
   return games.filter((game) => !hidden.has(game.league) && inChosenConference(game, settings))
 }

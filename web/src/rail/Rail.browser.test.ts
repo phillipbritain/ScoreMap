@@ -29,6 +29,7 @@ interface MountOptions {
   gamesReady?: boolean
   orbit?: { active: boolean; toggle: () => void }
   onInstall?: () => void
+  pastEvents?: { showing: boolean; toggle: () => void }
   telemetry?: { consent: 'accepted' | 'declined' | null; onChange: (consent: 'accepted' | 'declined') => void }
 }
 
@@ -43,6 +44,7 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
     gamesReady = true,
     orbit,
     onInstall,
+    pastEvents,
     telemetry,
   } = typeof options === 'boolean' ? { touring: options, camera: legacyCamera } : options
   const onTourAgain = vi.fn()
@@ -68,6 +70,7 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
       games: overrides.games ?? games,
       gamesReady: overrides.gamesReady ?? gamesReady,
       onSelectGame,
+      pastEvents: 'pastEvents' in overrides ? overrides.pastEvents : pastEvents,
       feedbackContext: () => { throw new Error('not sent') },
       onTourAgain,
       onInstall: 'onInstall' in overrides ? overrides.onInstall : onInstall,
@@ -199,7 +202,7 @@ describe('on phones', () => {
     }
   })
 
-  it('lists Home, Leagues (with filter dot), Events (with count), Display Settings, a divider, and More entries without More', async () => {
+  it('lists Home, Leagues (with filter dot), Events (with count), Past events, Display Settings, a divider, and More entries without More', async () => {
     await page.viewport(390, 844)
     const leagues = [{ name: 'NFL', sport: 'Football', conferences: [] }]
     const onInstall = vi.fn()
@@ -212,6 +215,7 @@ describe('on phones', () => {
       gamesReady: true,
       orbit,
       onInstall,
+      pastEvents: { showing: false, toggle: vi.fn() },
     })
 
     await act(() => button('Menu').click())
@@ -224,6 +228,7 @@ describe('on phones', () => {
       'Home',
       'Leagues',
       'Events',
+      'Past events',
       'Display Settings',
       'Start Orbit mode',
       'Send feedback',
@@ -258,6 +263,30 @@ describe('on phones', () => {
       expect(spy, label).toHaveBeenCalledOnce()
       expect(button('Menu').getAttribute('aria-expanded'), label).toBe('false')
     }
+  })
+
+  it('toggles Past events from the list, shown pressed while on, and closes the menu', async () => {
+    await page.viewport(390, 844)
+    const toggle = vi.fn()
+    const { rerender } = await mountRail({
+      camera: { longitude: 0, latitude: 0, zoom: 5 },
+      pastEvents: { showing: false, toggle },
+    })
+
+    await act(() => button('Menu').click())
+    expect(popoverItem('Past events').getAttribute('aria-pressed')).toBe('false')
+    expect(popoverItem('Past events').querySelector('.phone-menu__dot')).toBeNull()
+    await act(() => popoverItem('Past events').click())
+    expect(toggle).toHaveBeenCalledOnce()
+    expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
+
+    await rerender({ pastEvents: { showing: true, toggle } })
+    await act(() => button('Menu').click())
+    expect(popoverItem('Past events').getAttribute('aria-pressed')).toBe('true')
+    expect(popoverItem('Past events').querySelector('.phone-menu__dot')).not.toBeNull()
+    await act(() => popoverItem('Past events').click())
+    expect(toggle).toHaveBeenCalledTimes(2)
+    expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
   })
 
   it('drills into Leagues, Events, Display Settings and Send feedback with Back to return, and reopens at the list after closing', async () => {
@@ -326,11 +355,12 @@ describe('on phones', () => {
       camera: { longitude: 0, latitude: 0, zoom: 5 },
       orbit,
       onInstall,
+      pastEvents: { showing: false, toggle: vi.fn() },
     })
 
     expect(usable(button('Menu'))).toBe(true)
     await act(() => button('Menu').click())
-    for (const disabledLabel of ['Home', 'Leagues', 'Events', 'Display Settings', 'Start Orbit mode']) {
+    for (const disabledLabel of ['Home', 'Leagues', 'Events', 'Past events', 'Display Settings', 'Start Orbit mode']) {
       expect(popoverItem(disabledLabel).disabled, disabledLabel).toBe(true)
     }
     for (const enabledLabel of ['Send feedback', 'Install app', 'Welcome tour']) {

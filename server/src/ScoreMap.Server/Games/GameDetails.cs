@@ -9,7 +9,8 @@ public sealed record GameDetails(
     IReadOnlyList<GameDrive> Drives,
     IReadOnlyList<GameStatTeam> Stats,
     IReadOnlyList<GameVideo> Videos,
-    IReadOnlyList<string> Broadcasts)
+    IReadOnlyList<string> Broadcasts,
+    GameDriveChart? DriveChart = null)
 {
     public static GameDetails Empty { get; } = new([], null, null, [], [], [], [], []);
 }
@@ -31,6 +32,18 @@ public sealed record GamePeriodScore(string Label, string? Home, string? Away)
 }
 public sealed record GameScoringPlay(string Team, string Text, string? When, int? HomeScore, int? AwayScore);
 public sealed record GameDrive(string Team, string? Outcome, bool Scored, int? Plays, int? Yards, string? Duration, string? Start, string? End);
+/// <summary>The drive on the field, with yard lines measured from the away team's goal line.</summary>
+public sealed record GameDriveChart(string Id, GameDrive Drive, int StartYard, int BallYard, string BallOn, string? Down,
+    GameDrivePlay? LastPlay, string? AwayColor = null, string? HomeColor = null)
+{
+    internal static string YardLabel(int yard, string away, string home) => yard switch
+    {
+        50 => "50",
+        < 50 => FormattableString.Invariant($"{away} {yard}"),
+        _ => FormattableString.Invariant($"{home} {100 - yard}"),
+    };
+}
+public sealed record GameDrivePlay(int StartYard, int EndYard);
 public sealed record GameStatTeam(string Team, IReadOnlyList<GameStatSection> Sections);
 public sealed record GameStatSection(string Name, IReadOnlyList<string> Columns, IReadOnlyList<GameStatPlayer> Players);
 public sealed record GameStatPlayer(string Name, IReadOnlyList<string> Values);

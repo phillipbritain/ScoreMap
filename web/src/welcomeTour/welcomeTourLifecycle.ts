@@ -10,7 +10,7 @@ import { fetchVenuePhotos, withVenuePhotos } from './tourVenuePhotos'
 import { tourProgressAfter, type TourEvent, type TourProgress } from './welcomeTour'
 
 const noGames: readonly TourGame[] = []
-/** One game has a play every 2 seconds, the open game every other time. */
+/** One game has a play every 2 seconds. */
 const playIntervalMs = 2000
 
 interface WelcomeTour {
@@ -51,8 +51,11 @@ export function welcomeTourAfter(tour: WelcomeTour, event: WelcomeTourEvent): We
       return tour.openGameId === null ? tour : { ...tour, openGameId: null }
     case 'detailsChanged':
       return tour.openGameId === null || tour.detailsOpen === event.open ? tour : { ...tour, detailsOpen: event.open }
-    case 'play':
-      return tour.play.games.length === 0 ? tour : { ...tour, play: tourPlayTick(tour.play, tour.openGameId, event.now) }
+    case 'play': {
+      if (!tour.play.games.length) return tour
+      const tryingDetails = tour.progress === 'panelTabs'
+      return { ...tour, play: tourPlayTick(tour.play, tour.openGameId, event.now, tryingDetails) }
+    }
     case 'photosLoaded': {
       if (!event.photos.size) return tour
       const photos = new Map([...tour.photos, ...event.photos])

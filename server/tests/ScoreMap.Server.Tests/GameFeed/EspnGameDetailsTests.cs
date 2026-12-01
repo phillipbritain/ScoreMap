@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Time.Testing;
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
@@ -10,6 +11,78 @@ namespace ScoreMap.Server.Tests.GameFeed;
 public class EspnGameDetailsTests
 {
     private static League Football => new() { Key = "football/college-football", Name = "NCAA Football", Sport = Sport.Football };
+
+    [Fact]
+    public async Task The_live_drive_uses_the_latest_plays_spot_and_next_down()
+    {
+        var provider = Provider(StubHttpHandler.Returning(Fixture("college-football-live-drive.json")));
+        var details = await provider.FetchGameDetailsAsync(Football, "401858483", TestContext.Current.CancellationToken);
+
+        var chart = Assert.IsType<GameDriveChart>(details?.DriveChart);
+        Assert.Equal(new GameDriveChart("40185848312", new GameDrive("MD", null, false, 3, 24, "0:00", "MD 25", "MD 49"),
+            StartYard: 25, BallYard: 49, BallOn: "MD 49", Down: "2nd & 7", LastPlay: new(46, 49),
+            AwayColor: "#ce1126", HomeColor: "#ba0c2f"), chart);
+        Assert.Single(details!.Drives);
+    }
+
+    [Fact]
+    public async Task A_touchdown_keeps_the_scoring_play_and_goal_line_through_a_penalty_on_the_try()
+    {
+        var provider = Provider(StubHttpHandler.Returning(Fixture("college-football-live-touchdown.json")));
+        var details = await provider.FetchGameDetailsAsync(Football, "401858483", TestContext.Current.CancellationToken);
+
+        var chart = Assert.IsType<GameDriveChart>(details?.DriveChart);
+        Assert.Equal("Touchdown", chart.Drive.Outcome);
+        Assert.Null(chart.Down);
+        Assert.Equal((36, 0, "MD 0"), (chart.StartYard, chart.BallYard, chart.BallOn));
+        Assert.Equal(new GameDrivePlay(33, 0), chart.LastPlay);
+    }
+
+    [Fact]
+    public async Task An_interception_ends_the_drive_at_the_offenses_spot_and_keeps_the_returns_arc()
+    {
+        var provider = Provider(StubHttpHandler.Returning(Fixture("college-football-interception.json")));
+        var details = await provider.FetchGameDetailsAsync(Football, "401858467", TestContext.Current.CancellationToken);
+
+        var chart = Assert.IsType<GameDriveChart>(details?.DriveChart);
+        Assert.Equal("Interception", chart.Drive.Outcome);
+        Assert.Equal((25, 25, "ND 25"), (chart.StartYard, chart.BallYard, chart.BallOn));
+        Assert.Equal(new GameDrivePlay(25, 31), chart.LastPlay);
+    }
+
+    [Fact]
+    public async Task Between_drives_the_chart_keeps_the_last_result_and_the_offenses_end_spot()
+    {
+        var provider = Provider(StubHttpHandler.Returning(Fixture("nfl-summary-drives.json")));
+
+        var details = await provider.FetchGameDetailsAsync(Football, "401873081", TestContext.Current.CancellationToken);
+
+        var chart = Assert.IsType<GameDriveChart>(details?.DriveChart);
+        Assert.Equal("Punt", chart.Drive.Outcome);
+        Assert.Null(chart.Down);
+        Assert.Equal((38, 44, "CHI 44"), (chart.StartYard, chart.BallYard, chart.BallOn));
+        Assert.Equal(new GameDrivePlay(44, 90), chart.LastPlay);
+    }
+
+    [Fact]
+    public async Task A_drive_without_a_play_spot_falls_back_to_its_own_end()
+    {
+        var summary = JsonNode.Parse(Fixture("nfl-summary-drives.json"))!;
+        var drives = summary["drives"]!;
+        var current = drives["previous"]![0]!.DeepClone();
+        current["displayResult"] = "In Progress";
+        current["plays"] = new JsonArray();
+        drives["current"] = current;
+        drives["previous"] = new JsonArray();
+        var provider = Provider(StubHttpHandler.Returning(summary.ToJsonString()));
+
+        var details = await provider.FetchGameDetailsAsync(Football, "401873081", TestContext.Current.CancellationToken);
+
+        var chart = Assert.IsType<GameDriveChart>(details?.DriveChart);
+        Assert.Null(chart.Drive.Outcome);
+        Assert.Null(chart.LastPlay);
+        Assert.Equal((44, "CHI 44"), (chart.BallYard, chart.BallOn));
+    }
 
     [Fact]
     public async Task Game_details_endpoint_looks_up_only_games_on_the_board()

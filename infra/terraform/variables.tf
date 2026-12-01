@@ -51,3 +51,14 @@ variable "image" {
   type        = string
   description = "Image of the latest healthy revision, or an existing GHCR image for a new app."
 }
+
+variable "alert_email" {
+  type        = string
+  description = "Email address for urgent Azure Monitor alerts, Azure mobile app push notifications, and budget alerts."
+}
+
+variable "budget_start_date" {
+  type        = string
+  default     = "2026-12-01T00:00:00Z"
+  description = "First day of the month (UTC) when the monthly Azure budget begins."
+}

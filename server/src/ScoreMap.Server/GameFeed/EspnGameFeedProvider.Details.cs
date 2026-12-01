@@ -92,18 +92,14 @@ public sealed partial class EspnGameFeedProvider
         var plays = summary.ScoringPlays is { Count: > 0 } scoring
             ? scoring
             : summary.Plays?.Where(play => play.ScoringPlay == true).ToList() ?? [];
-        var drives = summary.Drives?.Previous ?? [];
-        if (summary.Drives?.Current is { } current && !drives.Any(drive => drive.Id == current.Id))
-            drives = [.. drives, current];
+        var football = league.Sport == Sport.Football ? summary.Drives : null;
 
         return new GameDetails(
             PeriodScores(league, home?.Linescores ?? [], away?.Linescores ?? []), home?.Score, away?.Score,
             plays.Select(play => ToScoringPlay(play, competitors) is { } score
                 ? new GameScoringPlay(score.Team, score.Text, ClockLine.When(score, league), play.HomeScore, play.AwayScore)
                 : null).OfType<GameScoringPlay>().ToList(),
-            league.Sport == Sport.Football ? drives.Where(drive => !string.IsNullOrWhiteSpace(drive.Team?.Abbreviation))
-                .Select(drive => new GameDrive(drive.Team!.Abbreviation!, drive.DisplayResult, drive.IsScore == true,
-                    drive.OffensivePlays, drive.Yards, drive.TimeElapsed?.DisplayValue, drive.Start?.Text, drive.End?.Text)).ToList() : [],
+            DriveList(football),
             ToPlayerStats(summary.Boxscore),
             (summary.Videos ?? []).Where(video => !string.IsNullOrWhiteSpace(video.Headline) && IsEspnVideo(VideoUrl(video)))
                 .Select(video => new GameVideo(video.Headline!, VideoUrl(video)!, video.Duration, ParseDate(video.OriginalPublishDate),
@@ -114,7 +110,8 @@ public sealed partial class EspnGameFeedProvider
             (competition?.Broadcasts ?? []).Concat(summary.Broadcasts ?? [])
                 .Where(broadcast => !string.Equals(broadcast.Type?.ShortName, "Radio", StringComparison.OrdinalIgnoreCase))
                 .Select(broadcast => broadcast.Media?.ShortName ?? broadcast.Name)
-                .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+                .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            ReadDriveChart(football, away?.Team, home?.Team));
     }
 
     private static List<GamePeriodScore> PeriodScores(League league, List<SummaryLinescore> home, List<SummaryLinescore> away)
@@ -187,10 +184,6 @@ public sealed partial class EspnGameFeedProvider
     private sealed record SummaryLinescore(string? DisplayValue);
     private sealed record SummaryBroadcast(SummaryName? Type, SummaryName? Media, string? Name);
     private sealed record SummaryName(string? ShortName);
-    private sealed record SummaryDrives(List<SummaryDrive>? Previous, SummaryDrive? Current);
-    private sealed record SummaryDrive(string? Id, Team? Team, string? DisplayResult, bool? IsScore,
-        int? OffensivePlays, int? Yards, Clock? TimeElapsed, SummaryFieldPosition? Start, SummaryFieldPosition? End);
-    private sealed record SummaryFieldPosition(string? Text);
     private sealed record SummaryBoxscore(List<SummaryStatTeam>? Players);
     private sealed record SummaryStatTeam(Team? Team, List<SummaryStatSection>? Statistics);
     private sealed record SummaryStatSection(string? Name, string? Text, List<string>? Labels, List<SummaryStatPlayer>? Athletes);

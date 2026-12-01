@@ -40,7 +40,7 @@ public static class GameDetailsEndpoint
         });
 
         // The welcome tour's games are made up in the browser, so it sends the facts the details need.
-        app.MapPost("/api/tour-game-details", async (HttpRequest request, IOptions<List<League>> leagues,
+        app.MapPost("/api/tour-game-details", async (HttpRequest request, IOptions<List<League>> leagues, ScenarioLibrary scenarios,
             CancellationToken cancellationToken) =>
         {
             TourGame? game;
@@ -55,7 +55,7 @@ public static class GameDetailsEndpoint
             var configured = leagues.Value.FirstOrDefault(item => item.Name == game?.League);
             if (game is null || configured is null || !game.Id.StartsWith(TourGamePrefix, StringComparison.Ordinal))
                 return Results.NotFound();
-            return Results.Ok(ScenarioGameDetails.For(configured, game.ToProviderGame(configured)));
+            return Results.Ok(ScenarioGameDetails.For(configured, game.ToProviderGame(configured), scenarios.Teams, game.FootballPlays));
         });
         return app;
     }
@@ -71,7 +71,7 @@ public static class GameDetailsEndpoint
 
     /// <summary>The parts of a welcome tour's game that its made-up details are made from.</summary>
     private sealed record TourGame(string Id, string League, GameStatus Status, GameContest Contest,
-        int? Period, ProviderPeriodPhase Phase, int? HomeScore, int? AwayScore, int? Minute, string? Note)
+        int? Period, ProviderPeriodPhase Phase, int? HomeScore, int? AwayScore, int? Minute, string? Note, int? FootballPlays)
     {
         // Soccer's minute supplies the scenario details' clock for timing scoring plays.
         private string? ScenarioClock => Minute is { } minute ? minute.ToString(CultureInfo.InvariantCulture) + "'" : null;

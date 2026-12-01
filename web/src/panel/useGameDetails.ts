@@ -9,7 +9,7 @@ function isTourGame(game: Game): game is TourGame {
   return 'tourPlay' in game
 }
 
-function tourDetailsBody({ id, league, status, period, note, contest, tourPlay }: TourGame): string {
+function tourDetailsBody({ id, league, sport, status, period, note, contest, tourPlay }: TourGame): string {
   const team = ({ abbreviation, fullName, logoUrl }: GameTeam) => ({ abbreviation, fullName, logoUrl })
   const { phase, scores, clock } = tourPlay
   return JSON.stringify({
@@ -17,6 +17,7 @@ function tourDetailsBody({ id, league, status, period, note, contest, tourPlay }
     contest: { kind: contest.kind, home: team(contest.home), away: team(contest.away) },
     homeScore: scores.home, awayScore: scores.away,
     minute: clock.kind === 'minute' ? clock.minute : null,
+    footballPlays: sport === 'Football' ? tourPlay.count : null,
   })
 }
 

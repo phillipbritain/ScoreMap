@@ -296,8 +296,8 @@ const panelPart = (selector: string) => () => document.querySelectorAll(`.event-
 
 /**
  * The event panel's steps (see eventPanelSteps): each lights one part of the panel Click a score card
- * opened, dimming the rest of it with the globe. Event details rings the tabs so they stand out,
- * and the viewer can try them. If the viewer closes the event panel, the step stays with nothing lit.
+ * opened, dimming the rest of it with the globe. Event details rings the tabs and their content as
+ * the viewer tries them. If the viewer closes the event panel, the step stays with nothing lit.
  */
 const eventPanelStepParts: Record<EventPanelStepName, { heading: string; part: string; words: string }> = {
   // The tour plays the open game more often, so its score is seen to change (see tourPlayTick).
@@ -308,7 +308,7 @@ const eventPanelStepParts: Record<EventPanelStepName, { heading: string; part: s
   },
   panelTabs: {
     heading: 'Event details',
-    part: '.game-details-tabs',
+    part: ':is(.game-details[data-expanded="false"] .game-details-tabs, .game-details[data-expanded="true"])',
     words: "Open a tab for the score breakdowns, scoring plays, drives and player stats. Watch shows where it's on, stream and ESPN links, and highlights.",
   },
 }
@@ -322,7 +322,7 @@ const panelParts = Object.fromEntries(
 function EventPanelStep({ step, onNext }: { step: EventPanelStepName; onNext: () => void }) {
   const panel = useRef<HTMLElement>(null)
   const { heading, words } = eventPanelStepParts[step]
-  // Event details sits right above the tabs it lights, over the event panel; the others as All set does.
+  // Event details sits above the tabs and any content open with them.
   useRightAbove(step === 'panelTabs', panel, panelParts[step])
   return (
     <>

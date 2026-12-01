@@ -9,6 +9,7 @@ export type TourClock =
 export interface TourGame extends Game {
   contest: GameSides
   tourPlay: {
+    count: number
     scores: { home: number; away: number }
     phase: 'Playing' | 'InningBottom'
     clock: TourClock

@@ -110,7 +110,8 @@ body {
    panel, the rail and its popovers, the no-pins message, the demo label, the Feedback button and panel,
    welcome tour panels and tooltips) is solid, its surface color with nothing behind it blurred
    (ADR-0023). */
-.score-card {
+.score-card,
+.consent-banner {
   /* How brightly the glass catches the light: most when clear. */
   --glass-shine: calc(1 - var(--frost));
   --glass-fill: color-mix(in srgb, var(--glass-tint) calc(var(--frost) * 100%), transparent);
@@ -2484,6 +2485,15 @@ body {
   outline-offset: var(--shape-border-width-medium);
 }
 
+.display-hint {
+  margin: calc(-2.5 * var(--spacing)) 0 calc(4 * var(--spacing));
+  color: var(--rail-hint);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-caption-font-weight);
+  line-height: 1.4;
+}
+
 /* Display Settings choices share their borders, with corners at the group's ends and the selected
    choice lit like a league chip. */
 .display-options {
@@ -2850,7 +2860,7 @@ body {
 
 /* The reveal: they fade in as the loading screen fades away, over the same 0.4 s, and the welcome
    tour with them, so the globe, its cards and names, the controls and the tour come in as one. */
-.globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label) {
+.globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label, .consent-banner) {
   animation: fade-in 0.4s ease-out both;
 }
 
@@ -3099,7 +3109,7 @@ body {
     opacity: 0;
   }
 
-  .globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label) {
+  .globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label, .consent-banner) {
     animation: none;
   }
 }
@@ -3503,6 +3513,83 @@ body {
   /* On a local run, under the local-run tools at the top left. */
   .globe-area:has(> .top-rail) > .past-events-bar {
     top: calc(5 * var(--spacing) + var(--rail-size-button));
+  }
+}
+
+/* The consent banner (ADR-0036): a small glass strip along the foot of the globe, sharing
+   .score-card's unblurred glass treatment so the globe stays readable behind it. */
+.consent-banner {
+  --frost: var(--score-card-frost);
+  --glass-tint: var(--score-card-fill);
+  position: absolute;
+  bottom: calc(3 * var(--spacing));
+  left: calc(3 * var(--spacing));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(2 * var(--spacing)) calc(3 * var(--spacing));
+  max-width: calc(100% - 6 * var(--spacing));
+  box-sizing: border-box;
+  padding: calc(2 * var(--spacing)) calc(3 * var(--spacing));
+  border-radius: var(--menu-corner);
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-caption-font-weight);
+}
+
+.consent-banner__text {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.consent-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  margin-left: auto;
+}
+
+.consent-banner__button {
+  padding: var(--spacing) calc(2.5 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--rail-chip-outline);
+  border-radius: var(--controls-corner);
+  background: color-mix(in srgb, var(--palette-primary-dark) 60%, transparent);
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-button-font-weight);
+  cursor: pointer;
+}
+
+.consent-banner__button--accept {
+  border-color: var(--rail-on-outline);
+  background: color-mix(in srgb, var(--rail-on-outline) calc(var(--rail-on-tint) * 100%), var(--rail-on-fill));
+  color: var(--rail-on-text);
+}
+
+.consent-banner__button:hover {
+  background: var(--palette-action-hover);
+  color: var(--palette-text-primary);
+}
+
+.consent-banner__button--accept:hover {
+  background: var(--palette-secondary-main);
+  border-color: var(--palette-secondary-main);
+  color: var(--palette-secondary-contrast-text);
+}
+
+.consent-banner__button:focus-visible {
+  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
+  outline-offset: var(--shape-border-width-medium);
+}
+
+@media (max-width: 640px) {
+  .consent-banner {
+    right: calc(3 * var(--spacing));
+    bottom: calc(3 * var(--spacing) + env(safe-area-inset-bottom, 0px));
+    left: calc(3 * var(--spacing));
   }
 }
 

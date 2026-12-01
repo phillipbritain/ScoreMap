@@ -12,6 +12,7 @@ az login
 az account set --subscription <production-subscription>
 export TF_VAR_subscription_id="$(az account show --query id -o tsv)"
 export TF_VAR_tenant_id="$(az account show --query tenantId -o tsv)"
+export TF_VAR_alert_email="<owner-alert-email>"
 terraform init -reconfigure -lockfile=readonly -backend-config=production.azurerm.tfbackend
 
 az containerapp show -g scoremap-rg -n scoremap \
@@ -33,6 +34,7 @@ In PowerShell, after signing in and selecting the production subscription, use t
 ```powershell
 $env:TF_VAR_subscription_id = az account show --query id -o tsv
 $env:TF_VAR_tenant_id = az account show --query tenantId -o tsv
+$env:TF_VAR_alert_email = "<owner-alert-email>"
 terraform init -reconfigure '-lockfile=readonly' '-backend-config=production.azurerm.tfbackend'
 $ready = az containerapp show -g scoremap-rg -n scoremap --query properties.latestReadyRevisionName -o tsv
 $env:TF_VAR_image = az containerapp revision show -g scoremap-rg -n scoremap --revision $ready --query 'properties.template.containers[0].image' -o tsv

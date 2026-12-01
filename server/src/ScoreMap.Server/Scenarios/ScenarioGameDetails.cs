@@ -21,7 +21,7 @@ public static class ScenarioGameDetails
 {
     private const string VideoPage = "https://www.espn.com/";
 
-    public static GameDetails For(League league, ProviderGame game)
+    public static GameDetails For(League league, ProviderGame game, ScenarioTeamList? teams = null, int? tourFootballPlays = null)
     {
         if (league.Sport == Sport.Tennis && game.Contest is ProviderSides)
             game = TennisScenario.Written(game);
@@ -35,12 +35,19 @@ public static class ScenarioGameDetails
         {
             case ProviderSides sides:
                 var periods = PlayedPeriods(league, game);
+                var (drives, chart) = league.Sport == Sport.Football
+                    ? ScenarioFootballDrives.At(league, game, sides, ElapsedNow(league, game), tourFootballPlays)
+                    : ([], null);
                 return new GameDetails(
                     PeriodScores(league, game, periods), sides.Home.Score?.ToString(CultureInfo.InvariantCulture),
                     sides.Away.Score?.ToString(CultureInfo.InvariantCulture), Scoring(league, game, periods),
-                    league.Sport == Sport.Football ? Drives(game, progress) : [],
+                    drives,
                     [TeamStats(league, game, sides.Home, progress), TeamStats(league, game, sides.Away, progress)],
-                    videos, broadcasts);
+                    videos, broadcasts, chart is null ? null : chart with
+                    {
+                        AwayColor = teams?.ColorFor(league, sides.Away.Abbreviation),
+                        HomeColor = teams?.ColorFor(league, sides.Home.Abbreviation),
+                    });
             case ProviderField field:
                 var leaders = FieldStats(league, game, field);
                 return GameDetails.Empty with
@@ -234,39 +241,6 @@ public static class ScenarioGameDetails
         Sport.Cricket => $"{Player(random)} c {Player(random)} b {Player(random)} {points}",
         _ => scenario.ScoringPlayText(points, random) ?? $"{Player(random)} scores",
     };
-
-    private static List<GameDrive> Drives(ProviderGame game, double progress)
-    {
-        var sides = game.Sides();
-        var count = Math.Max(1, (int)Math.Round(progress * 22));
-        var homeFirst = Seeded(game.Id, "first drive").Next(2) == 0;
-        var drives = new List<GameDrive>();
-        for (var i = 0; i < count; i++)
-        {
-            var (offense, defense) = (i % 2 == 0) == homeFirst ? (sides.Home, sides.Away) : (sides.Away, sides.Home);
-            var random = Seeded(game.Id, $"drive {i}");
-            var under = i == count - 1 && game.Status != ProviderStatus.Final;
-            var outcome = under ? null : Pick(random,
-                "Touchdown", "Touchdown", "Field Goal", "Punt", "Punt", "Punt", "Interception", "Fumble", "Downs", "Missed FG");
-            // Yard lines from the offense's own goal line, 0 to 100.
-            var start = random.Next(10, 46);
-            var end = outcome switch
-            {
-                "Touchdown" => 100 - random.Next(1, 10),
-                "Field Goal" or "Missed FG" => random.Next(Math.Max(start, 55), 86),
-                "Punt" => start + random.Next(0, 30),
-                _ => start + random.Next(0, 45),
-            };
-            var plays = random.Next(3, 8) + (end - start) / 10;
-            var seconds = plays * random.Next(20, 40);
-            drives.Add(new GameDrive(offense.Abbreviation, outcome, outcome is "Touchdown" or "Field Goal", plays, end - start,
-                $"{seconds / 60}:{seconds % 60:00}", YardLine(offense, defense, start), YardLine(offense, defense, end)));
-        }
-        return drives;
-    }
-
-    private static string YardLine(ProviderTeam offense, ProviderTeam defense, int yards) =>
-        yards <= 50 ? $"{offense.Abbreviation} {yards}" : $"{defense.Abbreviation} {100 - yards}";
 
     private enum Shape
     {

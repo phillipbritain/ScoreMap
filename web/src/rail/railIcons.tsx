@@ -85,3 +85,38 @@ export function MoreIcon() {
   )
 }
 
+/** Menu (phones): three horizontal lines (Feather's "menu"). */
+export function MenuIcon() {
+  return <path d="M3 6h18M3 12h18M3 18h18" />
+}
+
+/** Install app: an arrow down into a tray (Feather's "download"). */
+export function InstallIcon() {
+  return <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+}
+
+/** Welcome tour: a compass, finding the way round (Feather's "compass"). */
+export function WelcomeTourIcon() {
+  return (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z" />
+    </>
+  )
+}
+
+/** Send feedback: a speech bubble (Feather's "message-square"). */
+export function FeedbackIcon() {
+  return <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+}
+
+/** Back in a drilled-in phone panel (Feather's "chevron-left"). */
+export function BackIcon() {
+  return <path d="m15 18-6-6 6-6" />
+}
+
+/** Drill-in indicator on a phone menu row (Feather's "chevron-right"). */
+export function ChevronRightIcon() {
+  return <path d="m9 18 6-6-6-6" />
+}
+

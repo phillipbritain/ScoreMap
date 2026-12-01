@@ -3,20 +3,34 @@ import { Feedback } from '../feedback/Feedback'
 import type { FeedbackContext } from '../feedback/feedbackForm'
 import type { Game } from '../games/game'
 import { GameNavigation } from '../games/GameNavigation'
+import type { PinnedCards } from '../games/pinnedCards'
 import type { Camera } from '../globe/camera'
 import type { ZoomSettings } from '../globe/zoomLevels'
 import { moveByArrows } from '../menus/arrowKeys'
 import { useClickAway } from '../menus/clickAway'
 import { useLeaving } from '../motion/useLeaving'
 import { leaguesFilterGames, type League, type ViewerSettings } from '../settings/viewerSettings'
+import { touchPointer } from '../welcomeTour/welcomeTour'
 import { DisplaySettings } from './DisplaySettings'
 import { Leagues } from './Leagues'
 import { More } from './More'
+import { PhoneMenu } from './PhoneMenu'
 import { railIcon, type RailButtonName } from './railButtons'
-import { RailIcon } from './railIcons'
-import type { PinnedCards } from '../games/pinnedCards'
-import { touchPointer } from '../welcomeTour/welcomeTour'
-import { canZoom, morePress, nextPopover, popoverLeaveDuration, type PopoverEvent, type RailPopover } from './railControls'
+import {
+  canZoom,
+  isPhoneSubPanel,
+  menuPress,
+  morePress,
+  nextPopover,
+  phoneSlideDuration,
+  popoverForLayout,
+  popoverLeaveDuration,
+  type PhoneSubPanel,
+  type PopoverEvent,
+  type RailPopover,
+} from './railControls'
+import { BackIcon, RailIcon } from './railIcons'
+import { usePhoneRail } from './usePhoneRail'
 
 interface RailProps {
   leagues: readonly League[]
@@ -37,10 +51,16 @@ interface RailProps {
   onHome: () => void
   orbit?: { active: boolean; toggle: () => void }
   /**
-   * Whether the welcome tour shows: only More, its popover and the Feedback panel can be used then, lifted
-   * above the tour (see .rail--touring); the rest of the rail can't.
+   * Whether the welcome tour shows: on desktop and tablets only More, its popover and the Feedback
+   * panel can be used then, lifted above the tour (see .rail--touring); on a phone the Menu button
+   * stays usable, with only Send feedback, Install app and Welcome tour enabled in its list.
    */
   touring?: boolean
+  /**
+   * Whether the welcome tour is on Your controls: on a phone, opens the Menu list so the tour can
+   * light and explain each entry, then closes it when the viewer moves on.
+   */
+  tourControls?: boolean
   /** The games shown on the globe, which the Events popover lists. */
   games: readonly Game[]
   scoreCardPins?: PinnedCards
@@ -52,20 +72,19 @@ interface RailProps {
   pastEvents?: { showing: boolean; toggle: () => void }
   /** What the viewer is looking at, sent with their feedback (see Feedback). */
   feedbackContext: () => FeedbackContext
-  /** Starts the welcome tour afresh, from More. */
+  /** Starts the welcome tour afresh, from More or the phone Menu. */
   onTourAgain: () => void
-  /** Installs ScoreMap as an app by the browser's own dialog, from More, or nothing where the browser hasn't offered (see offersInstall). */
+  /** Installs ScoreMap as an app by the browser's own dialog, from More or the phone Menu, or nothing where the browser hasn't offered (see offersInstall). */
   onInstall?: () => void
 }
 
 /**
- * The rail: a column of icon buttons at the top right of the globe, in four groups: zoom in, zoom
- * out and Home, which move the camera, with only Home on a touchscreen (see shownRailButtons); Leagues, Events
- * (with its count of games on it) and Past events, which switches the globe to Past events and back; Display Settings (the map type among them); and More (installing the app, sending feedback, the welcome tour again), whose Send feedback opens
- * the Feedback panel in its place. Leagues, Events, Display Settings and More each open a popover to the left of the rail: one at a time, closed by
- * its button, Escape or a click away from it, but not by moving or zooming the globe; on a phone, the
- * Events popover closes on picking a game too. The arrow keys
- * move through an open popover's controls, coming in from its button (see moveByArrows).
+ * The rail: on desktop and tablets, a column of icon buttons at the top right of the globe, in four
+ * groups: zoom in, zoom out and Home (only Home on a touchscreen); Leagues, Events (with its
+ * count) and Past events, which switches the globe to Past events and back; Display Settings; and
+ * More. On a phone (640px wide or narrower, or landscape 500px tall or shorter), a single Menu
+ * button that opens a list of Home, Leagues, Events, Past events, Display Settings and More's own
+ * entries in a sheet, drilling into panels from the right with Back to return.
  */
 export function Rail({
   leagues,
@@ -79,6 +98,7 @@ export function Rail({
   onHome,
   orbit,
   touring = false,
+  tourControls = false,
   games,
   scoreCardPins,
   gamesReady,
@@ -88,20 +108,32 @@ export function Rail({
   onTourAgain,
   onInstall,
 }: RailProps) {
+  const phone = usePhoneRail()
   // A touchscreen pinches to zoom, so the camera group only needs Home.
   const [touch] = useState(() => window.matchMedia(touchPointer).matches)
   const zoom = camera ? canZoom(camera, zoomSettings) : { in: false, out: false }
-  const [open, setOpen] = useState<RailPopover | null>(null)
+  const phoneTourControls = phone && tourControls
+  const [rawOpen, setRawOpen] = useState<RailPopover | null>(() => (phoneTourControls ? 'menu' : null))
+  const [prevPhoneTourControls, setPrevPhoneTourControls] = useState(phoneTourControls)
+  const [drillingIn, setDrillingIn] = useState(false)
+  if (phoneTourControls !== prevPhoneTourControls) {
+    setPrevPhoneTourControls(phoneTourControls)
+    setDrillingIn(false)
+    setRawOpen(phoneTourControls ? 'menu' : null)
+  }
+  const open = popoverForLayout(rawOpen, phone)
   // The Feedback panel's note, kept while it's closed, so Cancel or a click away keeps it for next time.
   const [feedbackDraft, setFeedbackDraft] = useState('')
   // A popover closed stays a moment as it goes (see .rail__popover--leaving), out of reach.
   const { shown, leaving, key: popoverKey } = useLeaving(open, popoverLeaveDuration)
+  // On a phone, the drilled-in sub-panel slides in over the Menu list and out to the right on Back.
+  const phoneSubPanel: PhoneSubPanel | null = phone && isPhoneSubPanel(shown) ? shown : null
+  const { shown: shownSub, leaving: subLeaving, key: subKey } = useLeaving(phoneSubPanel, phoneSlideDuration)
   const popover = useRef<HTMLDivElement>(null)
   const rail = useRef<HTMLDivElement>(null)
-  // More's popover sits level with its button, its few choices beside it, rather than with the rail's
-  // top. On a screen too short for that, such as a phone on its side, they rise
-  // until their foot is as far above the screen's as the rail's top is below its top.
-  const beside = shown === 'more'
+  // More's popover (desktop/tablet) sits level with its button, its few choices beside it, rather
+  // than with the rail's top.
+  const beside = !phone && shown === 'more'
   const [besideTop, setBesideTop] = useState(0)
   useLayoutEffect(() => {
     const button = rail.current?.querySelector(`[data-popover-button="${shown}"]`)
@@ -112,87 +144,229 @@ export function Rail({
     const lowest = areaBox.bottom - (railTop - areaBox.top) - popover.current.offsetHeight - railTop
     setBesideTop(Math.max(0, Math.min(button.getBoundingClientRect().top - railTop, lowest)))
   }, [shown, beside])
-  const popoverEvent = (event: PopoverEvent) => setOpen((current) => nextPopover(current, event))
+
+  const closePopover = () => {
+    setDrillingIn(false)
+    setRawOpen(null)
+  }
+  const popoverEvent = (event: PopoverEvent) => {
+    setDrillingIn(false)
+    setRawOpen((current) => nextPopover(popoverForLayout(current, phone), event))
+  }
+  const drillInto = (panel: PhoneSubPanel, fromKeyboard: boolean) => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    setDrillingIn(!reduce)
+    setRawOpen(panel)
+    if (fromKeyboard) {
+      requestAnimationFrame(() => popover.current?.querySelector<HTMLElement>('.phone-sheet__back')?.focus())
+    }
+  }
+  const backToMenu = (fromPanel: PhoneSubPanel, fromKeyboard: boolean) => {
+    setDrillingIn(false)
+    setRawOpen('menu')
+    if (fromKeyboard) {
+      requestAnimationFrame(() =>
+        popover.current?.querySelector<HTMLElement>(`[data-phone-entry="${fromPanel}"]`)?.focus(),
+      )
+    }
+  }
+
+  // Clear the inert Menu backdrop once a phone drill-in slide finishes.
+  useEffect(() => {
+    if (!drillingIn) return
+    const timer = setTimeout(() => setDrillingIn(false), phoneSlideDuration)
+    return () => clearTimeout(timer)
+  }, [drillingIn, subKey])
+
+  // While Your controls showcases the Menu list on a phone, clicks on the tour panel and Escape belong to the tour.
+  const tourShowcase = phoneTourControls && open === 'menu'
 
   useEffect(() => {
-    if (!open) return
+    if (!open || tourShowcase) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       // Taken, so the welcome tour, which Escape otherwise closes, leaves it to the popover.
       event.preventDefault()
-      setOpen((current) => nextPopover(current, 'escape'))
+      setDrillingIn(false)
+      setRawOpen((current) => nextPopover(popoverForLayout(current, phone), 'escape'))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, tourShowcase, phone])
   // A popover's button isn't away from it: its own press opens or closes it.
   useClickAway(
-    open !== null,
+    open !== null && !tourShowcase,
     (target) => !!popover.current?.contains(target) || !!target.closest('[data-popover-button]'),
-    () => setOpen((current) => nextPopover(current, 'outside')),
+    () => {
+      setDrillingIn(false)
+      setRawOpen((current) => nextPopover(popoverForLayout(current, phone), 'outside'))
+    },
   )
+
+  const leaguesFiltered = leaguesFilterGames(settings, leagues)
+
+  const renderPanelContent = (panel: PhoneSubPanel) => {
+    if (panel === 'leagues') return <Leagues leagues={leagues} settings={settings} onChange={onChange} />
+    if (panel === 'display') return <DisplaySettings leagues={leagues} settings={settings} onChange={onChange} accent={accent} />
+    if (panel === 'feedback') {
+      return <Feedback context={feedbackContext} draft={feedbackDraft} onDraftChange={setFeedbackDraft} onClose={closePopover} />
+    }
+    return (
+      <GameNavigation
+        games={games}
+        scoreCardPins={scoreCardPins}
+        onSelect={(gameId) => {
+          onSelectGame(gameId)
+          // On a phone the list closes, as it and the event panel would cover the whole globe.
+          if (phone) closePopover()
+        }}
+      />
+    )
+  }
+
+  const renderPhoneMenu = () => (
+    <PhoneMenu
+      touring={touring}
+      canHome={Boolean(camera)}
+      leaguesFiltered={leaguesFiltered}
+      gamesReady={gamesReady}
+      gamesCount={games.length}
+      orbit={orbit ? {
+        active: orbit.active,
+        toggle: (fromKeyboard) => {
+          closePopover()
+          orbit.toggle()
+          if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="menu"]')?.focus()
+        },
+      } : undefined}
+      pastEvents={pastEvents ? {
+        showing: pastEvents.showing,
+        toggle: (fromKeyboard) => {
+          closePopover()
+          pastEvents.toggle()
+          if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="menu"]')?.focus()
+        },
+      } : undefined}
+      onHome={() => {
+        closePopover()
+        onHome()
+      }}
+      onOpen={drillInto}
+      onInstall={
+        onInstall &&
+        (() => {
+          closePopover()
+          onInstall()
+        })
+      }
+      onTourAgain={() => {
+        closePopover()
+        onTourAgain()
+      }}
+    />
+  )
+
+  const renderPhoneSubPanel = (panel: PhoneSubPanel, isLeaving: boolean) => (
+    <div
+      key={subKey}
+      className={`phone-sheet__panel${panel === 'games' ? ' phone-sheet__panel--games' : ''}${isLeaving ? ' phone-sheet__panel--leaving' : ''}`}
+      aria-hidden={isLeaving || undefined}
+      inert={isLeaving}
+    >
+      <div className="rail__popover-header rail__popover-header--back">
+        <button
+          type="button"
+          className="phone-sheet__back"
+          onClick={(event) => backToMenu(panel, event.detail === 0)}
+        >
+          <RailIcon className="phone-sheet__back-icon"><BackIcon /></RailIcon>
+          Back
+        </button>
+        {panel !== 'feedback' && <h2 className="rail__popover-title">{popoverNames[panel]}</h2>}
+      </div>
+      {renderPanelContent(panel)}
+    </div>
+  )
+
+  const activeButtonKey = phone ? 'menu' : open === 'feedback' ? 'more' : open
 
   return (
     <div
       ref={rail}
-      className={touring ? 'rail rail--touring' : 'rail'}
+      className={[
+        'rail',
+        touring && 'rail--touring',
+        phone && 'rail--phone',
+      ].filter(Boolean).join(' ')}
       onKeyDown={(event) => {
         const key = event.key
-        const onItsButton = open && (event.target as Element).closest(`[data-popover-button="${open}"]`)
+        const onItsButton = activeButtonKey && (event.target as Element).closest(`[data-popover-button="${activeButtonKey}"]`)
         if (onItsButton && popover.current && (key === 'ArrowDown' || key === 'ArrowUp')) moveByArrows(event.nativeEvent, popover.current)
       }}
     >
       <div className="rail__buttons">
-        {/* Scrolls on a screen too short for the buttons (see .rail__buttons-inner). */}
         <div className="rail__buttons-inner">
-          {/* Zooming keeps menus open, as zooming the globe itself does (see useClickAway). */}
-          <div className="rail__group" data-keeps-popovers inert={touring}>
-            {!touch && (
-              <>
-                <RailButton label="Zoom in" disabled={!zoom.in} onClick={onZoomIn} />
-                <RailButton label="Zoom out" disabled={!zoom.out} onClick={onZoomOut} />
-              </>
-            )}
-            <RailButton label="Home" disabled={!camera} onClick={onHome} />
-          </div>
-          <div className="rail__group" inert={touring}>
-            <RailButton
-              label="Leagues"
-              popover="leagues"
-              open={open}
-              note={leaguesFilterGames(settings, leagues) ? 'events filtered' : undefined}
-              onClick={() => popoverEvent({ press: 'leagues' })}
-            />
-            <RailButton
-              label="Events"
-              popover="games"
-              open={open}
-              disabled={!gamesReady}
-              badge={gamesReady ? games.length : undefined}
-              onClick={() => popoverEvent({ press: 'games' })}
-            />
-            {pastEvents && (
+          {phone ? (
+            <div className="rail__group rail__group--menu">
               <RailButton
-                label="Past events"
-                pressed={pastEvents.showing}
-                disabled={!gamesReady}
-                onClick={pastEvents.toggle}
+                label="Menu"
+                popover="menu"
+                open={open ? 'menu' : null}
+                onClick={() => popoverEvent(menuPress(open))}
               />
-            )}
-          </div>
-          <div className="rail__group" inert={touring}>
-            <RailButton label="Display Settings" popover="display" open={open} onClick={() => popoverEvent({ press: 'display' })} />
-          </div>
-          <div className="rail__group rail__group--more">
-            <RailButton
-              label="More"
-              popover="more"
-              // Lit while the Feedback panel it opened shows, as that's its own.
-              open={open === 'feedback' ? 'more' : open}
-              note={orbit?.active ? 'Orbit on' : undefined}
-              onClick={() => popoverEvent(morePress(open))}
-            />
-          </div>
+            </div>
+          ) : (
+            <>
+              {/* Zooming keeps menus open, as zooming the globe itself does (see useClickAway). */}
+              <div className="rail__group" data-keeps-popovers inert={touring}>
+                {!touch && (
+                  <>
+                    <RailButton label="Zoom in" disabled={!zoom.in} onClick={onZoomIn} />
+                    <RailButton label="Zoom out" disabled={!zoom.out} onClick={onZoomOut} />
+                  </>
+                )}
+                <RailButton label="Home" disabled={!camera} onClick={onHome} />
+              </div>
+              <div className="rail__group" inert={touring}>
+                <RailButton
+                  label="Leagues"
+                  popover="leagues"
+                  open={open}
+                  note={leaguesFiltered ? 'events filtered' : undefined}
+                  onClick={() => popoverEvent({ press: 'leagues' })}
+                />
+                <RailButton
+                  label="Events"
+                  popover="games"
+                  open={open}
+                  disabled={!gamesReady}
+                  badge={gamesReady ? games.length : undefined}
+                  onClick={() => popoverEvent({ press: 'games' })}
+                />
+                {pastEvents && (
+                  <RailButton
+                    label="Past events"
+                    pressed={pastEvents.showing}
+                    disabled={!gamesReady}
+                    onClick={pastEvents.toggle}
+                  />
+                )}
+              </div>
+              <div className="rail__group" inert={touring}>
+                <RailButton label="Display Settings" popover="display" open={open} onClick={() => popoverEvent({ press: 'display' })} />
+              </div>
+              <div className="rail__group rail__group--more">
+                <RailButton
+                  label="More"
+                  popover="more"
+                  // Lit while the Feedback panel it opened shows, as that's its own.
+                  open={open === 'feedback' ? 'more' : open}
+                  note={orbit?.active ? 'Orbit on' : undefined}
+                  onClick={() => popoverEvent(morePress(open))}
+                />
+              </div>
+            </>
+          )}
         </div>
       </div>
       {shown && (
@@ -200,71 +374,75 @@ export function Rail({
           key={popoverKey}
           ref={leaving ? undefined : popover}
           id={leaving ? undefined : 'rail-popover'}
-          className={popoverClassName(shown, leaving)}
+          className={popoverClassName(shown, leaving, phone)}
           style={beside ? { top: besideTop } : undefined}
           role="dialog"
           aria-label={popoverNames[shown]}
           aria-hidden={leaving || undefined}
+          data-tour-showcase={tourShowcase && !leaving ? '' : undefined}
           inert={leaving}
           onKeyDown={(event) => moveByArrows(event.nativeEvent, event.currentTarget)}
         >
-          {closable.includes(shown) && (
-            <div className="rail__popover-header">
-              <h2 className="rail__popover-title">{popoverNames[shown]}</h2>
-              <button
-                type="button"
-                className="rail__popover-close"
-                aria-label={`Close ${popoverNames[shown]}`}
-                onClick={(event) => {
-                  const button = rail.current?.querySelector<HTMLElement>(`[data-popover-button="${shown}"]`)
-                  setOpen(null)
-                  // Pressed from the keyboard (a click with no pointer), keyboard focus goes back to its button.
-                  if (event.detail === 0) button?.focus()
-                }}
-              >
-                ×
-              </button>
-            </div>
-          )}
-          {shown === 'leagues' && <Leagues leagues={leagues} settings={settings} onChange={onChange} />}
-          {shown === 'more' && (
-            <More
-              orbit={orbit && !touring && camera ? {
-                active: orbit.active,
-                toggle: (fromKeyboard) => {
-                  setOpen(null)
-                  orbit.toggle()
-                  if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="more"]')?.focus()
-                },
-              } : undefined}
-              onInstall={
-                onInstall &&
-                (() => {
-                  setOpen(null)
-                  onInstall()
-                })
-              }
-              onFeedback={() => popoverEvent({ press: 'feedback' })}
-              onTourAgain={() => {
-                setOpen(null)
-                onTourAgain()
-              }}
-            />
-          )}
-          {shown === 'feedback' && (
-            <Feedback context={feedbackContext} draft={feedbackDraft} onDraftChange={setFeedbackDraft} onClose={() => setOpen(null)} />
-          )}
-          {shown === 'display' && <DisplaySettings leagues={leagues} settings={settings} onChange={onChange} accent={accent} />}
-          {shown === 'games' && (
-            <GameNavigation
-              games={games}
-              scoreCardPins={scoreCardPins}
-              onSelect={(gameId) => {
-                onSelectGame(gameId)
-                // On a phone the list closes, as it and the event panel would cover the whole globe.
-                if (window.matchMedia(phoneScreen).matches) setOpen(null)
-              }}
-            />
+          {phone ? (
+            <>
+              {phoneSubPanel === null ? (
+                renderPhoneMenu()
+              ) : (
+                drillingIn && (
+                  <div className="phone-sheet__backdrop" aria-hidden="true" inert>
+                    {renderPhoneMenu()}
+                  </div>
+                )
+              )}
+              {shownSub && renderPhoneSubPanel(shownSub, subLeaving)}
+            </>
+          ) : (
+            <>
+              {closable.includes(shown) && (
+                <div className="rail__popover-header">
+                  <h2 className="rail__popover-title">{popoverNames[shown]}</h2>
+                  <button
+                    type="button"
+                    className="rail__popover-close"
+                    aria-label={`Close ${popoverNames[shown]}`}
+                    onClick={(event) => {
+                      const button = rail.current?.querySelector<HTMLElement>(`[data-popover-button="${shown}"]`)
+                      closePopover()
+                      // Pressed from the keyboard (a click with no pointer), keyboard focus goes back to its button.
+                      if (event.detail === 0) button?.focus()
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+              {shown === 'more' ? (
+                <More
+                  orbit={orbit && !touring && camera ? {
+                    active: orbit.active,
+                    toggle: (fromKeyboard) => {
+                      closePopover()
+                      orbit.toggle()
+                      if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="more"]')?.focus()
+                    },
+                  } : undefined}
+                  onInstall={
+                    onInstall &&
+                    (() => {
+                      closePopover()
+                      onInstall()
+                    })
+                  }
+                  onFeedback={() => popoverEvent({ press: 'feedback' })}
+                  onTourAgain={() => {
+                    closePopover()
+                    onTourAgain()
+                  }}
+                />
+              ) : (
+                isPhoneSubPanel(shown) && renderPanelContent(shown)
+              )}
+            </>
           )}
         </div>
       )}
@@ -272,11 +450,9 @@ export function Rail({
   )
 }
 
-/** The app's phone layout (as App's phoneLayout and the CSS's max-width: 640px). */
-const phoneScreen = '(max-width: 640px)'
-
 /** A popover's classes: its own look's, if it has one, and while it's going, its way out's. */
-function popoverClassName(popover: RailPopover, leaving: boolean): string {
+function popoverClassName(popover: RailPopover, leaving: boolean, phone: boolean): string {
+  if (phone) return `rail__popover rail__popover--phone${leaving ? ' rail__popover--leaving' : ''}`
   const own = popover in popoverClasses ? ` rail__popover--${popoverClasses[popover]}` : ''
   return `rail__popover${own}${leaving ? ' rail__popover--leaving' : ''}`
 }
@@ -291,6 +467,7 @@ const popoverClasses: Partial<Record<RailPopover, string>> = { games: 'games', m
 const closable: readonly RailPopover[] = ['leagues', 'display', 'games']
 
 const popoverNames: Record<RailPopover, string> = {
+  menu: 'Menu',
   leagues: 'Leagues',
   display: 'Display Settings',
   games: 'Events',
@@ -344,7 +521,7 @@ export function RailButton({
       aria-controls={popover && open === popover ? `${tooltipSide === 'left' ? 'rail' : 'top-rail'}-popover` : undefined}
       data-popover-button={popover}
       // Where keyboard focus goes back to from a game (see focusGameNavigation).
-      data-game-navigation={popover === 'games' || undefined}
+      data-game-navigation={popover === 'games' || popover === 'menu' || undefined}
       onClick={onClick}
     >
       <RailIcon className="rail__icon">{railIcon(label)}</RailIcon>

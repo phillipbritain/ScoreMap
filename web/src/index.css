@@ -1529,6 +1529,7 @@ body {
 }
 
 .globe-area--rail-hidden > .rail .rail__group--more,
+.globe-area--rail-hidden > .rail .rail__group--menu,
 .globe-area--rail-hidden > .rail > .rail__popover {
   visibility: visible;
 }
@@ -1539,14 +1540,16 @@ body {
   right: 0;
 }
 
-/* While the welcome tour shows, the rail sits under it, dimmed and out of use, but for More, its popover
-   and the Feedback panel, lifted above the tour so they can be used (see Rail's touring). The rail has no
-   layer of its own then, so they can rise out of it. */
+/* While the welcome tour shows, the rail sits under it, dimmed and out of use, but for More (on
+   desktop/tablets) or Menu (on phones), its popover and the Feedback panel, lifted above the tour
+   so they can be used (see Rail's touring). The rail has no layer of its own then, so they can rise
+   out of it. */
 .rail--touring {
   z-index: auto;
 }
 
 .rail--touring .rail__group--more,
+.rail--touring .rail__group--menu,
 .rail--touring > .rail__popover {
   z-index: 3;
 }
@@ -1641,11 +1644,10 @@ body {
   left: 0;
 }
 
-/* On a phone the rail's popovers (Games, Leagues, Display Settings) are sheets across the width from
-   the rail's top, which the top rail would lie over: it hides while one is open. Not for More's, which
-   sits level with its own button, lower down and only as wide as its menu. */
-@media (max-width: 640px) {
-  .globe-area:has(> .rail .rail__popover:not(.rail__popover--more)) > .top-rail {
+/* On a phone (upright or landscape) the Menu sheet spans the width left of the Menu button from its
+   top down, which the top rail would lie over: hide the top rail while the sheet is open. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .globe-area:has(> .rail .rail__popover) > .top-rail {
     display: none;
   }
 }
@@ -1828,11 +1830,193 @@ body {
   font-weight: var(--typography-subtitle1-font-weight);
 }
 
-/* On a phone: a sheet across all the width left of the rail, from the rail's top down, so the rail's
-   buttons stay in reach. */
-@media (max-width: 640px) {
-  .rail__popover {
-    width: calc(100vw - var(--rail-size-button) - 8 * var(--spacing));
+/* On a phone (upright or on its side): the Menu sheet across all the width left of the Menu button,
+   from the rail's top down, growing or shrinking to fit whichever view is inside it. */
+.rail__popover--phone {
+  width: calc(100vw - var(--rail-size-button) - 8 * var(--spacing));
+  max-width: calc(100vw - var(--rail-size-button) - 8 * var(--spacing));
+  overflow: hidden;
+  padding: 0;
+}
+
+.phone-menu {
+  margin: 0;
+  padding: var(--spacing) 0;
+  max-height: calc(100dvh - 6 * var(--spacing));
+  overflow-y: auto;
+  list-style: none;
+}
+
+.phone-menu__divider {
+  height: 0;
+  margin: var(--spacing) 0;
+  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.phone-menu__item {
+  display: flex;
+  align-items: center;
+  gap: calc(2.5 * var(--spacing));
+  width: 100%;
+  padding: calc(2.5 * var(--spacing)) calc(3.5 * var(--spacing));
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-body2-font-size);
+  font-weight: var(--typography-body2-font-weight);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.phone-menu__item:disabled {
+  opacity: var(--controls-off-opacity);
+  cursor: default;
+}
+
+.phone-menu__item:focus-visible {
+  outline-offset: calc(-2 * var(--shape-border-width-thin) - 1px);
+}
+
+@media (hover: hover) {
+  .phone-menu__item:hover:enabled {
+    background: var(--palette-action-hover);
+  }
+}
+
+.phone-menu__icon {
+  flex: none;
+  width: var(--rail-size-icon);
+  height: var(--rail-size-icon);
+}
+
+.phone-menu__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone-menu__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rail-open);
+}
+
+.phone-menu__badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 20px;
+  padding: 0 6px;
+  border: var(--shape-border-width-thin) solid var(--rail-open);
+  border-radius: 999px;
+  color: var(--rail-open);
+  font-size: var(--typography-footnote-font-size);
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.phone-menu__chevron {
+  flex: none;
+  width: calc(4 * var(--spacing));
+  height: calc(4 * var(--spacing));
+  color: var(--palette-text-secondary);
+}
+
+/* The Menu list held behind a drilled-in panel while it slides in from the right. */
+.phone-sheet__backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+
+/* A panel drilled into from the phone Menu list (Leagues, Events, Display Settings, Feedback): slides
+   in from the right over the list, and slides back out to the right on Back (phoneSlideDuration). */
+.phone-sheet__panel {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 6 * var(--spacing));
+  overflow-y: auto;
+  padding: var(--rail-popover-padding);
+  background: var(--rail-surface);
+  animation: phone-sheet-in 200ms ease-out;
+}
+
+.phone-sheet__panel--games {
+  --rail-popover-padding: calc(1.5 * var(--spacing));
+  display: flex;
+  flex-direction: column;
+  max-height: min(70dvh, calc(100dvh - 6 * var(--spacing)));
+  overflow: hidden;
+  padding: var(--rail-popover-padding) 0 0;
+}
+
+.phone-sheet__panel--games > .rail__popover-header {
+  position: static;
+  margin-inline: 0;
+}
+
+.phone-sheet__panel--leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  animation: phone-sheet-out 200ms ease-in forwards;
+  pointer-events: none;
+}
+
+.rail__popover-header--back {
+  justify-content: flex-start;
+  gap: calc(2 * var(--spacing));
+  padding: var(--spacing) var(--rail-popover-padding) var(--spacing) calc(2 * var(--spacing));
+}
+
+.phone-sheet__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing);
+  padding: var(--spacing) calc(2 * var(--spacing)) var(--spacing) var(--spacing);
+  border: none;
+  border-radius: var(--menu-item-corner);
+  background: none;
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-button-font-size);
+  font-weight: var(--typography-button-font-weight);
+  cursor: pointer;
+}
+
+.phone-sheet__back-icon {
+  width: calc(4.5 * var(--spacing));
+  height: calc(4.5 * var(--spacing));
+}
+
+@media (hover: hover) {
+  .phone-sheet__back:hover {
+    background: var(--palette-action-hover);
+    color: var(--palette-text-primary);
+  }
+}
+
+@keyframes phone-sheet-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes phone-sheet-out {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-sheet__panel,
+  .phone-sheet__panel--leaving {
+    animation: none;
   }
 }
 
@@ -3747,6 +3931,18 @@ body {
     padding-right: calc(var(--rail-left-inset, 0px) + 3 * var(--spacing));
   }
 
+  /* On a portrait phone, Your controls opens the Menu list at the top and sits cleanly below it. */
+  .welcome-tour.welcome-tour--controls[data-below-rail-popover] {
+    align-items: flex-start;
+    padding-top: calc(var(--below-rail-popover, 0px) + 3 * var(--spacing));
+    padding-right: calc(3 * var(--spacing));
+    padding-bottom: calc(3 * var(--spacing));
+  }
+
+  .welcome-tour.welcome-tour--controls[data-below-rail-popover] .welcome-tour__panel {
+    max-height: 100%;
+  }
+
   /* Click a score card just below the tour's games (see tourCamera), Ravens v
      Steelers among them, clear of them yet not far down. */
   .welcome-tour--scoreCard {
@@ -4014,9 +4210,30 @@ body {
   }
 
   .rail__popover,
-  .rail__popover--games {
+  .rail__popover--games,
+  .phone-sheet__panel--games {
     max-width: calc(100vw - var(--rail-left-inset, 0px) - 5 * var(--spacing));
     max-height: calc(100dvh - 6 * var(--spacing));
+  }
+
+  /* On a phone on its side during Your controls, keep the lit Menu list compact beside the button
+     so Your controls sits beside it on the left without overlapping. */
+  .globe-area:has(> .welcome-tour--controls) > .rail .rail__popover--phone {
+    width: max-content;
+    max-width: calc(45vw - var(--rail-size-button));
+  }
+
+  .welcome-tour.welcome-tour--controls[data-below-rail-popover] {
+    align-items: center;
+    justify-content: flex-end;
+    padding-top: var(--tour-top-room, calc(3 * var(--spacing)));
+    padding-right: calc(var(--rail-popover-left-inset, var(--rail-left-inset, 0px)) + 3 * var(--spacing));
+    padding-bottom: calc(3 * var(--spacing));
+    padding-left: calc(3 * var(--spacing));
+  }
+
+  .welcome-tour.welcome-tour--controls[data-below-rail-popover] .welcome-tour__panel {
+    width: min(calc(150 * var(--spacing)), 100%);
   }
 
   /* In the middle of the screen left of the rail, with room for an arrow to it, wider and using more of
@@ -4123,36 +4340,5 @@ body {
   .welcome-tour[data-above-event-panel][data-middle-clears-event-panel] {
     align-items: safe center;
     padding-bottom: var(--tour-top-room);
-  }
-}
-
-/* Too short for the rail's buttons in one column, such as a phone on its side in Safari: they stay one
-   column at full size, which scrolls within the screen's height, fading out at its foot so it shows
-   there's more. It takes the pointer there, so it can be scrolled by touch. */
-@media (max-height: 370px) {
-  .rail {
-    max-height: calc(100% - 6 * var(--spacing));
-  }
-
-  .rail__buttons {
-    min-height: 0;
-  }
-
-  /* Room at its foot as deep as the fade, so scrolled to the end its last button is clear of it. */
-  .rail__buttons-inner {
-    padding-bottom: calc(7 * var(--spacing));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-    pointer-events: auto;
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 7 * var(--spacing)), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 7 * var(--spacing)), transparent);
-  }
-
-  /* Its fade makes the buttons a layer of their own, which More can't rise out of: the whole column is
-     lifted over the welcome tour instead, all but More still out of use. */
-  .rail--touring .rail__buttons-inner {
-    position: relative;
-    z-index: 3;
   }
 }

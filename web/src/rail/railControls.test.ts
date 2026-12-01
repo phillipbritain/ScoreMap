@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { furthestOutZoom, maxZoom, minZoom } from '../globe/zoomLevels'
-import { canZoom, morePress, nextPopover } from './railControls'
+import { canZoom, isPhoneSubPanel, menuPress, morePress, nextPopover, popoverForLayout } from './railControls'
 
 describe('canZoom', () => {
   it('zooms either way between the limits', () => {
@@ -67,5 +67,41 @@ describe('the More button', () => {
   it('closes More, or the Feedback panel opened from it', () => {
     expect(nextPopover('more', morePress('more'))).toBeNull()
     expect(nextPopover('feedback', morePress('feedback'))).toBeNull()
+  })
+})
+
+describe('the phone Menu button', () => {
+  it('opens the Menu list when closed', () => {
+    expect(nextPopover(null, menuPress(null))).toBe('menu')
+  })
+
+  it('closes the Menu list or any drilled-in panel, and reopens at the list', () => {
+    for (const open of ['menu', 'leagues', 'games', 'display', 'feedback'] as const) {
+      const closed = nextPopover(open, menuPress(open))
+      expect(closed, open).toBeNull()
+      expect(nextPopover(closed, menuPress(closed)), `reopen after ${open}`).toBe('menu')
+    }
+  })
+
+  it('drills into a panel from the list and returns to the list with Back', () => {
+    for (const panel of ['leagues', 'games', 'display', 'feedback'] as const) {
+      expect(nextPopover('menu', { press: panel }), panel).toBe(panel)
+      expect(isPhoneSubPanel(panel), panel).toBe(true)
+      expect(nextPopover(panel, { press: 'menu' }), `back from ${panel}`).toBe('menu')
+    }
+    expect(isPhoneSubPanel('menu')).toBe(false)
+    expect(isPhoneSubPanel(null)).toBe(false)
+  })
+
+  it('adapts the open popover when resizing between phone and desktop layouts', () => {
+    expect(popoverForLayout('menu', false)).toBeNull()
+    expect(popoverForLayout('more', true)).toBe('menu')
+    expect(popoverForLayout('leagues', false)).toBe('leagues')
+    expect(popoverForLayout('leagues', true)).toBe('leagues')
+    expect(popoverForLayout('games', false)).toBe('games')
+    expect(popoverForLayout('display', true)).toBe('display')
+    expect(popoverForLayout('feedback', true)).toBe('feedback')
+    expect(popoverForLayout(null, true)).toBeNull()
+    expect(popoverForLayout(null, false)).toBeNull()
   })
 })

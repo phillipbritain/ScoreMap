@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
-import { shownRailButtons, type LiveRailButtonName } from '../rail/railButtons'
+import { phoneMenuTourItems, shownRailButtons, type LiveRailButtonName, type PhoneMenuItemName } from '../rail/railButtons'
 import { RailIcon } from '../rail/railIcons'
+import { usePhoneRail } from '../rail/usePhoneRail'
 import type { ViewerSettings } from '../settings/viewerSettings'
 import { LeaguePicker } from '../rail/LeaguePicker'
 import type { LeagueList } from '../settings/leagues'
@@ -37,6 +38,8 @@ interface WelcomeTourScreenProps {
   scoreCards: () => ShownScoreCard[]
   /** The game whose card Click a score card points at, whatever else is on screen (see tourGameToTry). */
   gameToTry: string
+  /** Whether the browser offered Install app, so Your controls on a phone explains it only when shown. */
+  canInstall?: boolean
 }
 
 /**
@@ -45,8 +48,9 @@ interface WelcomeTourScreenProps {
  * choice or button; its panel's ×, Welcome's Skip tour, or Escape closes the tour, which finishes it.
  * There are no dots. What each step does is welcomeTour's; this only draws it.
  */
-export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onChange, scoreCards, gameToTry }: WelcomeTourScreenProps) {
+export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onChange, scoreCards, gameToTry, canInstall = false }: WelcomeTourScreenProps) {
   const { leagues } = leagueList
+  const phone = usePhoneRail()
   const choose = (choice: TourChoice) => {
     // My leagues applies its completed picks before making the choice.
     if (choice !== 'myLeagues') onChange(settingsForChoice(settings, choice, leagues))
@@ -55,12 +59,14 @@ export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onC
   const close = () => onEvent({ kind: 'closed' })
   const screen = useRef<HTMLDivElement>(null)
   useAboveEventPanel(screen, overEventPanel(progress))
+  useAroundPhoneMenu(screen, phone && progress === 'controls')
   // Escape closes the tour wherever focus is, as the panel's × does; but with one of the rail's popovers
-  // open (More, or the Feedback panel, usable during the tour), it's the rail's, to close that popover,
-  // whichever hears it first.
+  // open (More, Menu, or Feedback — except the phone Menu list showcased by Your controls), it's the
+  // rail's, to close that popover, whichever hears it first.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const forRail = event.defaultPrevented || document.getElementById('rail-popover')
+      const railPopover = document.getElementById('rail-popover')
+      const forRail = event.defaultPrevented || Boolean(railPopover && !railPopover.hasAttribute('data-tour-showcase'))
       if (event.key === 'Escape' && !forRail) onEvent({ kind: 'closed' })
     }
     window.addEventListener('keydown', onKeyDown)
@@ -74,7 +80,7 @@ export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onC
         {progress === 'welcome' && (
           <WelcomeStep onChoose={choose} leagueList={leagueList} settings={settings} onChange={onChange} />
         )}
-        {progress === 'controls' && <ControlsStep onNext={() => onEvent({ kind: 'next' })} />}
+        {progress === 'controls' && <ControlsStep phone={phone} canInstall={canInstall} onNext={() => onEvent({ kind: 'next' })} />}
         {progress === 'scoreCard' && (
           <ScoreCardStep
             scoreCards={scoreCards}
@@ -225,29 +231,54 @@ const railButtonWords: Record<LiveRailButtonName, string> = {
   More: 'More: start Orbit, send feedback, or see this tour again',
 }
 
-/** The rail's groups of buttons, which Your controls lights. */
+/** A few words on each entry in the phone Menu list, which Your controls lists beside its icon. */
+const phoneMenuWords: Record<PhoneMenuItemName, string> = {
+  Home: railButtonWords.Home,
+  Leagues: railButtonWords.Leagues,
+  Events: railButtonWords.Events,
+  'Display Settings': railButtonWords['Display Settings'],
+  Orbit: 'Orbit: a hands-free view moving between regions with events',
+  'Send feedback': "Send feedback: share what's working or what you'd like",
+  'Install app': 'Install app: add ScoreMap to your home screen',
+  'Welcome tour': 'Welcome tour: see this tour again',
+}
+
+/** The rail's groups of buttons, which Your controls lights on desktop and tablets. */
 const railGroups = () => document.querySelectorAll('.rail__buttons-inner > .rail__group')
+
+/** The phone Menu button and its open list, which Your controls lights on a phone. */
+const phoneMenuTarget = () => document.querySelectorAll('.rail__group--menu, #rail-popover')
 
 /**
  * Your controls: how to move and zoom the globe, in words for the viewer's touchscreen or mouse, then
- * each of the rail's buttons and what it's for, with the rail lit (solid while it is,
- * see .globe-area:has(> .welcome-tour--controls)) and the step's panel right beside it, with no arrow.
+ * each of the rail's buttons (on desktop and tablets) or Menu entries (on phones) and what it's for,
+ * with the rail or open Menu list lit (solid while it is, see .globe-area:has(> .welcome-tour--controls)).
  */
-function ControlsStep({ onNext }: { onNext: () => void }) {
+function ControlsStep({ phone, canInstall, onNext }: { phone: boolean; canInstall: boolean; onNext: () => void }) {
   const panel = useRef<HTMLElement>(null)
   const [touch] = useState(() => window.matchMedia(touchPointer).matches)
   return (
     <>
-      <TourPointer panel={panel} target={railGroups} arrow={false} />
+      <TourPointer panel={panel} target={phone ? phoneMenuTarget : railGroups} arrow={false} />
       <TourPanel ref={panel} heading="Your controls" action={<TourButton onClick={onNext}>Next</TourButton>}>
-        <p className="welcome-tour__text welcome-tour__move">{moveAndZoomWords(touch)}</p>
+        <p className="welcome-tour__text welcome-tour__move">
+          {moveAndZoomWords(touch)}
+          {phone && ' Tap Menu at the top right for:'}
+        </p>
         <ul className="welcome-tour__controls">
-          {shownRailButtons(touch).map(({ name, icon }) => (
-            <li key={name} className="welcome-tour__control">
-              <RailIcon className="welcome-tour__control-icon">{icon}</RailIcon>
-              {railButtonWords[name]}
-            </li>
-          ))}
+          {phone
+            ? phoneMenuTourItems(canInstall).map(({ name, icon }) => (
+                <li key={name} className="welcome-tour__control">
+                  <RailIcon className="welcome-tour__control-icon">{icon}</RailIcon>
+                  {phoneMenuWords[name]}
+                </li>
+              ))
+            : shownRailButtons(touch).map(({ name, icon }) => (
+                <li key={name} className="welcome-tour__control">
+                  <RailIcon className="welcome-tour__control-icon">{icon}</RailIcon>
+                  {railButtonWords[name]}
+                </li>
+              ))}
         </ul>
       </TourPanel>
     </>
@@ -378,6 +409,36 @@ function useAboveEventPanel(screen: RefObject<HTMLElement | null>, on: boolean) 
       element.removeAttribute('data-above-event-panel')
       element.removeAttribute('data-middle-clears-event-panel')
       element.style.removeProperty('--above-event-panel')
+    }
+  }, [screen, on])
+}
+
+/**
+ * While `on` (Your controls on a phone), tracks the open Menu list (#rail-popover) so the step's
+ * panel sits cleanly below it on a portrait phone (--below-rail-popover) or to its left on a
+ * landscape phone (--rail-popover-left-inset).
+ */
+function useAroundPhoneMenu(screen: RefObject<HTMLElement | null>, on: boolean) {
+  useEffect(() => {
+    const element = screen.current
+    if (!on || !element) return
+    let frame = 0
+    const look = () => {
+      frame = requestAnimationFrame(look)
+      const popover = document.getElementById('rail-popover')
+      const screenBox = element.getBoundingClientRect()
+      element.toggleAttribute('data-below-rail-popover', Boolean(popover))
+      if (!popover) return
+      const box = popover.getBoundingClientRect()
+      element.style.setProperty('--below-rail-popover', `${Math.max(0, box.bottom - screenBox.top)}px`)
+      element.style.setProperty('--rail-popover-left-inset', `${Math.max(0, screenBox.right - box.left)}px`)
+    }
+    look()
+    return () => {
+      cancelAnimationFrame(frame)
+      element.removeAttribute('data-below-rail-popover')
+      element.style.removeProperty('--below-rail-popover')
+      element.style.removeProperty('--rail-popover-left-inset')
     }
   }, [screen, on])
 }

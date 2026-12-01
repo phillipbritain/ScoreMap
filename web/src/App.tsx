@@ -269,6 +269,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             },
           }}
           touring={touring}
+          tourControls={tourStep === 'controls'}
           games={visible}
           scoreCardPins={scoreCardPins}
           gamesReady={revealed}
@@ -318,6 +319,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             onChange={setViewerSettings}
             scoreCards={() => globe.current?.shownScoreCards() ?? []}
             gameToTry={tour.gameToTry}
+            canInstall={Boolean(install)}
           />
         )}
       </div>

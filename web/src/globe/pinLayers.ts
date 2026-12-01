@@ -44,7 +44,7 @@ function inSet({ source, prefix }: PinSet, id: string) {
 }
 
 /**
- * The hot indicator surrounding a cluster, in its colors (see hotIndicatorImage), centered behind its disc.
+ * The hot indicator's holo halo surrounding a cluster (see hotIndicatorImage), centered behind its disc.
  */
 export function clusterHotIndicatorLayout(image: ExpressionSpecification | string): SymbolLayerSpecification['layout'] {
   return {
@@ -55,7 +55,7 @@ export function clusterHotIndicatorLayout(image: ExpressionSpecification | strin
   }
 }
 
-/** The hot indicator wrapping a cluster, reaching this far, including its outline. */
+/** The hot indicator wrapping a cluster whose disc reaches this far. */
 export function clusterHotIndicatorImage(theme: Theme, reach: number): string {
   return hotIndicatorImage(theme, theme.components.Cluster.hotIndicator, reach)
 }
@@ -69,7 +69,7 @@ const gameColor: ExpressionSpecification = ['get', 'color']
  * by a neighbor's glow. Glow, ring and core are in the game's color, but for a core the theme gives
  * a status of its own, apart from the status's color (Live's paler core, say): color stands for the
  * game's league, and status shows by glow and brightness (ADR-0017). A game showing the hot indicator has a
- * thin outline in its colors (see hotIndicatorImage) and a soft glow around its core.
+ * holo halo around its core (see hotIndicatorImage).
  */
 export function smallPinLayers(
   theme: Theme,

@@ -1,21 +1,24 @@
 import type { Map as MapLibreMap, StyleImageInterface } from 'maplibre-gl'
 import type { Theme } from '../theme/theme'
 
-type HotIndicatorOutline = Theme['components']['Pin']['hotIndicator']
-type HotIndicatorColors = Pick<Theme['components']['ScoreCard']['hotIndicator'], 'tips' | 'middle' | 'core'>
+type HotIndicatorHalo = Theme['components']['Pin']['hotIndicator']
+type HotIndicatorSpectrum = Theme['components']['ScoreCard']['hotIndicator']['spectrum']
 
-// A gentle crawl, selected as prototype option 14: 96 frames, 80 ms apart, one turn in 7.68 s.
-const frameMs = 80
-const frames = 96
+// Holo halo, picked as look B (#510): 120 frames, 50 ms apart, once through the spectrum in 6 s.
+const frameMs = 50
+const frames = 120
+
+/** The spectrum's colors in the order the halo shifts through them, back round to the first. */
+const spectrumOrder = ['pink', 'yellow', 'aqua', 'blue', 'violet'] as const satisfies readonly (keyof HotIndicatorSpectrum)[]
 
 /**
- * The hot indicator wrapping a pin or cluster, reaching this far, including its outline. The image id carries its
+ * The hot indicator wrapping a pin or cluster, reaching this far beyond its middle. The image id carries its
  * geometry and colors, so changing the theme asks for a new image. Animation updates its pixels,
  * keeping a single image per size and color rather than filling the atlas with animation frames.
  */
-export function hotIndicatorImage(theme: Theme, { size, width, opacity, glowOpacity }: HotIndicatorOutline, reach: number): string {
-  const { tips, middle, core } = theme.components.ScoreCard.hotIndicator
-  return ['hot-indicator', reach, size, width, opacity, glowOpacity, tips, middle, core].join('|')
+export function hotIndicatorImage(theme: Theme, { size, opacity }: HotIndicatorHalo, reach: number): string {
+  const { spectrum } = theme.components.ScoreCard.hotIndicator
+  return ['hot-indicator', reach, size, opacity, ...spectrumOrder.map((hue) => spectrum[hue])].join('|')
 }
 
 /** Draws hot indicator images as the map needs them; used images schedule their next animation frame. */
@@ -25,19 +28,37 @@ export function drawHotIndicatorsOnDemand(map: MapLibreMap): void {
   reducedMotion.addEventListener('change', repaint)
   map.on('remove', () => reducedMotion.removeEventListener('change', repaint))
   map.setMissingStyleImageResolver((id) => {
-    const [kind, reach, size, width, opacity, glowOpacity, tips, middle, core] = id.split('|')
+    const [kind, reach, size, opacity, ...spectrum] = id.split('|')
     if (kind !== 'hot-indicator' || map.hasImage(id)) return
     const pixelRatio = window.devicePixelRatio || 1
-    const image = drawnHotIndicator(Number(reach), {
-      size: Number(size), width: Number(width), opacity: Number(opacity), glowOpacity: Number(glowOpacity),
-    }, { tips, middle, core }, pixelRatio, reducedMotion, repaint)
+    const image = drawnHotIndicator(Number(reach), { size: Number(size), opacity: Number(opacity) }, spectrum, pixelRatio, reducedMotion, repaint)
     if (image) map.addImage(id, image, { pixelRatio })
   })
 }
 
-/** A thin, slowly turning glowing outline and a steady glow, centered behind the pin or cluster. */
-function drawnHotIndicator(reach: number, outline: HotIndicatorOutline, { tips, middle, core }: HotIndicatorColors, pixelRatio: number, reducedMotion: MediaQueryList, repaint: () => void): StyleImageInterface | null {
-  const half = Math.ceil(reach + Math.max(outline.size * 2.5, outline.width) + 2)
+type Rgb = readonly [number, number, number]
+
+/** A CSS color's red, green and blue, as a canvas reads it. */
+function rgbOf(context: CanvasRenderingContext2D, color: string): Rgb {
+  context.fillStyle = '#000'
+  context.fillStyle = color
+  const read = String(context.fillStyle)
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(read)
+  if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16)]
+  const [r = 0, g = 0, b = 0] = (read.match(/[\d.]+/g) ?? []).map(Number)
+  return [r, g, b]
+}
+
+/**
+ * A soft glow in the spectrum's colors around the pin or cluster, with no hard ring, its colors shifting
+ * through the spectrum: a glow fading out from behind the middle to `size` beyond `reach`, and two lobes
+ * circling inside it, so it never looks flat.
+ */
+function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: string[], pixelRatio: number, reducedMotion: MediaQueryList, repaint: () => void): StyleImageInterface | null {
+  const radius = reach + halo.size
+  const orbit = reach * 0.48
+  const lobeRadius = radius * 0.72
+  const half = Math.ceil(Math.max(radius, orbit + lobeRadius) + 2)
   const side = Math.max(1, Math.round(2 * half * pixelRatio))
   const canvas = document.createElement('canvas')
   canvas.width = side
@@ -45,35 +66,47 @@ function drawnHotIndicator(reach: number, outline: HotIndicatorOutline, { tips, 
   const context = canvas.getContext('2d')
   if (!context) return null
 
+  const colors = spectrum.map((color) => rgbOf(context, color))
+  /** The spectrum's color this far round it (0 to 1, wrapping), blended between its neighbors, at this alpha. */
+  const colorAt = (turn: number, alpha: number) => {
+    const at = (((turn % 1) + 1) % 1) * colors.length
+    const from = colors[Math.floor(at)]
+    const to = colors[(Math.floor(at) + 1) % colors.length]
+    const blend = at - Math.floor(at)
+    const [r, g, b] = from.map((channel, i) => Math.round(channel + (to[i] - channel) * blend))
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`
+  }
+
   const draw = (frame: number) => {
+    const turn = frame / frames
     context.clearRect(0, 0, side, side)
     context.save()
     context.scale(pixelRatio, pixelRatio)
     context.translate(half, half)
-    const radius = reach + outline.size
-    if (outline.size > 0) {
-      const glow = context.createRadialGradient(0, 0, reach * 0.6, 0, 0, radius)
-      glow.addColorStop(0, middle)
-      glow.addColorStop(1, 'transparent')
-      context.globalAlpha = outline.glowOpacity
-      context.fillStyle = glow
+
+    const glow = context.createRadialGradient(0, 0, Math.max(0.5, reach * 0.55), 0, 0, radius)
+    glow.addColorStop(0, colorAt(turn, 0.92))
+    glow.addColorStop(0.42, colorAt(turn + 0.26, 0.55))
+    glow.addColorStop(0.75, colorAt(turn + 0.56, 0.22))
+    glow.addColorStop(1, 'transparent')
+    context.globalAlpha = halo.opacity
+    context.fillStyle = glow
+    context.beginPath()
+    context.arc(0, 0, radius, 0, 2 * Math.PI)
+    context.fill()
+
+    for (const [angle, color] of [[0, 0.11], [0.5, 0.51]]) {
+      const x = Math.cos((turn + angle) * 2 * Math.PI) * orbit
+      const y = Math.sin((turn + angle) * 2 * Math.PI) * orbit
+      const lobe = context.createRadialGradient(x, y, 0, x, y, lobeRadius)
+      lobe.addColorStop(0, colorAt(turn + color, 0.5))
+      lobe.addColorStop(0.55, colorAt(turn + color + 0.125, 0.16))
+      lobe.addColorStop(1, 'transparent')
+      context.globalAlpha = halo.opacity * 0.7
+      context.fillStyle = lobe
       context.beginPath()
-      context.arc(0, 0, radius, 0, 2 * Math.PI)
+      context.arc(x, y, lobeRadius, 0, 2 * Math.PI)
       context.fill()
-    }
-    if (outline.width > 0) {
-      const ring = context.createConicGradient(frame / frames * 2 * Math.PI, 0, 0)
-      ring.addColorStop(0, core)
-      ring.addColorStop(0.2, tips)
-      ring.addColorStop(0.55, middle)
-      ring.addColorStop(0.7, tips)
-      ring.addColorStop(1, core)
-      context.strokeStyle = ring
-      context.globalAlpha = outline.opacity
-      context.lineWidth = outline.width
-      context.beginPath()
-      context.arc(0, 0, reach, 0, 2 * Math.PI)
-      context.stroke()
     }
     context.restore()
     return context.getImageData(0, 0, side, side).data

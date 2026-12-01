@@ -1,4 +1,5 @@
 import type { Camera } from '../globe/camera'
+import { isTelemetryConsent, type TelemetryConsent } from '../telemetry/telemetryConsent'
 import { isHexColor } from '../theme/palette'
 import { isTourProgress, progressAfterReload, type TourProgress } from '../welcomeTour/welcomeTour'
 import { firstVisitSettings, isCardCount, isCardPositionPriority, isMapType, type ViewerSettings } from './viewerSettings'
@@ -21,6 +22,9 @@ export interface SettingsStore {
   /** Whether the event panel's details were left open, so the next panel opens them too: minimized on a first visit. */
   loadDetailsOpen(): boolean
   saveDetailsOpen(open: boolean): void
+  /** The viewer's cookie choice for telemetry (ADR-0036), or null until they answer. */
+  loadTelemetryConsent(): TelemetryConsent | null
+  saveTelemetryConsent(consent: TelemetryConsent): void
 }
 
 const key = 'scoremap.settings'
@@ -30,6 +34,8 @@ const cameraKey = 'scoremap.camera'
 const tourKey = 'scoremap.welcomeTour'
 // Kept apart from the settings: it's how the page is laid out, not what the globe shows.
 const detailsOpenKey = 'scoremap.detailsOpen'
+// Kept apart from the settings: it's the device's cookie consent choice, not what the globe shows.
+const telemetryConsentKey = 'scoremap.telemetryConsent'
 
 /**
  * Saves viewer settings in browser storage. Storage is reached through a function because merely
@@ -101,6 +107,21 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
         // Event panels will just open with their details minimized next time.
       }
     },
+    loadTelemetryConsent() {
+      try {
+        const saved = storage().getItem(telemetryConsentKey)
+        return isTelemetryConsent(saved) ? saved : null
+      } catch {
+        return null
+      }
+    },
+    saveTelemetryConsent(consent) {
+      try {
+        storage().setItem(telemetryConsentKey, consent)
+      } catch {
+        // The consent banner will simply ask again next visit.
+      }
+    },
   }
 }
 
@@ -119,6 +140,8 @@ export function unsavedSettingsStore(): SettingsStore {
     saveTourProgress() {},
     loadDetailsOpen: () => false,
     saveDetailsOpen() {},
+    loadTelemetryConsent: () => 'declined',
+    saveTelemetryConsent() {},
   }
 }
 

@@ -34,6 +34,9 @@ import { ScenarioClock } from './scenarios/ScenarioClock'
 import { ScenarioPill } from './scenarios/ScenarioPill'
 import { SpeedKeys } from './scenarios/SpeedKeys'
 import { useScenarioControls } from './scenarios/useScenarioControls'
+import { useBrowserTelemetry } from './telemetry/browserTelemetry'
+import { ConsentBanner } from './telemetry/ConsentBanner'
+import type { TelemetryConsent } from './telemetry/telemetryConsent'
 import { Tooltips } from './tooltip/Tooltips'
 import { textOn } from './theme/palette'
 import type { Theme } from './theme/theme'
@@ -94,6 +97,17 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // reload too; collapsed until the viewer first opens them. During the welcome tour, its panels start
   // collapsed whatever was left, and what's done to them there isn't kept.
   const [detailsOpen, setDetailsOpen] = useState(store.loadDetailsOpen)
+  // Telemetry cookie consent (ADR-0036): cookieless until Accept, remembered on this device and
+  // changeable in Display Settings.
+  const [telemetryConsent, setTelemetryConsent] = useState<TelemetryConsent | null>(store.loadTelemetryConsent)
+  const chooseTelemetryConsent = useCallback(
+    (consent: TelemetryConsent) => {
+      setTelemetryConsent(consent)
+      store.saveTelemetryConsent(consent)
+    },
+    [store],
+  )
+  useBrowserTelemetry(telemetryConsent)
   // How far the globe zooms out depends on the window's size, so it fits a phone as it fits a laptop.
   const fittedZoom = useFittedZoom(zoomSettings)
   // The satellite map zooms further in; switching back to the plain map zooms out to its limit (see GlobeMap.setZoomLimits).
@@ -228,6 +242,10 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         </div>
         {/* Not during the welcome tour, whose own panels show its games off (ADR-0027). */}
         {demo && !touring && <DemoLabel />}
+        {/* Shown once ready and not touring or viewing an event panel, until the viewer answers (ADR-0036). */}
+        {revealed && !touring && !panelGame && telemetryConsent === null && (
+          <ConsentBanner onChoose={chooseTelemetryConsent} />
+        )}
         {/* Over the bottom of the globe. Before the rail, so an open popover lies over it on a phone. */}
         {panelGame && panelColor && (
           <EventPanel
@@ -290,6 +308,8 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             globe.current?.flyTo(target)
           }}
           onInstall={install}
+          telemetryConsent={telemetryConsent}
+          onTelemetryConsentChange={chooseTelemetryConsent}
         />
         {/* The local-run tools, at the top left. Not while the tour shows, which keeps to the live site. */}
         <TopRail

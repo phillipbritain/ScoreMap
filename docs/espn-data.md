@@ -28,6 +28,8 @@ In **golf** (`golf/pga`, and `golf/lpga` in the same shape) each ESPN event maps
 
 From the **summary**, ScoreMap reads the period scores from the competitors’ `linescores` and the score after each play in `scoringPlays`, or in `plays` marked `scoringPlay`. Football drives use the previous and current drive’s result, play count, yards, elapsed time and field positions. Player stats use the columns and athlete rows from `boxscore.players`. Videos open the ESPN page from `videos[].links.web`, and the TV dialog lists broadcast networks from the summary’s broadcast entries. Soccer and rugby can show scoring from the scoreboard’s key events. ESPN’s tournament IDs and tennis match IDs differ, so tennis sets continue to come from the scoreboard.
 
+The football drive chart uses `drives.current`, or the latest completed drive in `drives.previous` between drives. The drive's `start` anchors the line. The first play supplies the start when ESPN temporarily puts it on a goal line, using the receiving team's spot after a kickoff. The latest field play gives the ball spot in `plays[].end.yardLine` and the next down in `shortDownDistanceText` or `downDistanceText`. ScoreMap skips timeouts and period markers and falls back to the drive's own `end` for the ball spot. For a finished drive it keeps the offense's last spot from the drive's `end`. After an interception or fumble, the start and net yards locate the offense's spot even if ESPN puts the return spot in `end`. A touchdown's scoring play gives the goal line and arc when the drive's `end` lags or an extra-point try follows. ESPN's numeric yard lines count from the home goal line for both teams. Field position text can supply the yard line when ESPN omits the number. The last play's `start` and `end` give the dotted arc, and `header.competitions[].competitors[].team.color` gives each end zone its color. The fixtures use excerpts from archived ESPN responses captured during [Maryland at Ohio State](https://github.com/dmvanblaircom/Project-LND/blob/89d5e7689cbf8df2721c1ff111d642e8c4bb69b8/tools/fixtures/espn-summary-drive-unfilled-oct10.json) and [Notre Dame at Purdue](https://github.com/dmvanblaircom/Project-LND/blob/89d5e7689cbf8df2721c1ff111d642e8c4bb69b8/tools/fixtures/espn-summary-pur-downs.json).
+
 ## Available but not read
 
 ### On the scoreboard (no extra request)
@@ -52,7 +54,7 @@ Per game (`competitions[]`):
 - `attendance`: the crowd count, which ScoreMap does not read.
 - `broadcasts` and `geoBroadcasts`: the channels showing the game (`geoBroadcasts` with each one's country, and radio among them).
 - `odds`: betting data, which ScoreMap does not read, including `details`, `overUnder`, `provider.name`, `moneyline`, `spread`, `homeTeamOdds` and `awayTeamOdds` (favorite or underdog, and whether at the open). ESPN drops the odds once a game is over.
-- `situation` beyond what ScoreMap reads, only while a game is under way: in baseball the `batter` and `pitcher`, each with a summary of their game so far ("0.0 IP, 0 ER, 0 H, 0 BB"); with every sport's `lastPlay`, its type, the players in it and (basketball) each team's chance of winning. Football's is said to have red-zone and timeout fields; no live football response has been checked yet.
+- `situation` beyond what ScoreMap reads, only while a game is under way: in baseball the `batter` and `pitcher`, each with a summary of their game so far ("0.0 IP, 0 ER, 0 H, 0 BB"); with every sport's `lastPlay`, its type, the players in it and (basketball) each team's chance of winning. Football also gives `isRedZone`, `awayTimeouts` and `homeTimeouts`. [Archived live football scoreboard](https://github.com/dmvanblaircom/Project-LND/blob/89d5e7689cbf8df2721c1ff111d642e8c4bb69b8/tools/fixtures/espn-scoreboard-sep26-live.json)
 - `altGameNote`, `wasSuspended`, `format` (the regulation periods).
 
 ### In the summary
@@ -60,7 +62,7 @@ Per game (`competitions[]`):
 - Team totals from `boxscore`.
 - `leaders`: the game's leaders, per team.
 - `winprobability`: each team's chance of winning after every play (basketball: about 470 entries a game).
-- Individual plays within football drives.
+- Play descriptions within football drives.
 - Shot coordinates in basketball play-by-play.
 - `gameInfo`: the attendance, the officials, the venue (with its photos, and whether it's grass), and the weather at outdoor football games. ScoreMap does not read these fields.
 - `standings`: the league's or division's standings.

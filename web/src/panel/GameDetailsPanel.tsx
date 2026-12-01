@@ -4,6 +4,7 @@ import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { RailIcon } from '../rail/railIcons'
 import type { GameDetails, GameDrive, GameScoringPlay, GameStatTeam } from './gameDetails'
+import { DriveChart } from './DriveChart'
 import { GameVideos } from './GameVideos'
 import { streamLinks } from './streamLinks'
 import './gameDetailsPanel.css'
@@ -35,6 +36,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   const tabList = useRef<HTMLDivElement>(null)
   const id = useId()
   const active = tabs.includes(selected) ? selected : tabs[0]
+  const driveChart = game.status === 'Live' && game.sport === 'Football' ? details?.driveChart : null
   const showingWatch = expanded && active === 'Watch' && !locked
   useEffect(() => onVideosVisibility?.(showingWatch), [onVideosVisibility, showingWatch])
 
@@ -95,9 +97,14 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
               ? <LineScore game={game} contest={contest} details={details} />
               : <DetailsMessage details={details} failed={failed}>No period scores available.</DetailsMessage>)}
             {active === 'Scoring' && <Scoring game={game} details={details} failed={failed} />}
-            {active === 'Drives' && (details?.drives.length
-              ? <Drives game={game} drives={details.drives} />
-              : <DetailsMessage details={details} failed={failed}>No drives available.</DetailsMessage>)}
+            {active === 'Drives' && (
+              <>
+                {contest && driveChart && <DriveChart key={game.id} contest={contest} chart={driveChart} />}
+                {details?.drives.length
+                  ? <Drives game={game} drives={details.drives} />
+                  : <DetailsMessage details={details} failed={failed}>No drives available.</DetailsMessage>}
+              </>
+            )}
             {active === 'Stats' && (details?.stats.length
               ? <PlayerStats game={game} teams={details.stats} />
               : <DetailsMessage details={details} failed={failed}>No player stats available.</DetailsMessage>)}

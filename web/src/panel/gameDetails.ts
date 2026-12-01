@@ -5,6 +5,7 @@ export interface GameDetails {
   awayTotal: string | null
   scoring: GameScoringPlay[]
   drives: GameDrive[]
+  driveChart?: GameDriveChart | null
   stats: GameStatTeam[]
   videos: GameVideo[]
   broadcasts: string[]
@@ -27,6 +28,19 @@ export interface GameDrive {
   duration: string | null
   start: string | null
   end: string | null
+}
+
+/** Yard lines are measured from the away team's goal line. */
+export interface GameDriveChart {
+  id: string
+  drive: GameDrive
+  startYard: number
+  ballYard: number
+  ballOn: string
+  down: string | null
+  lastPlay: { startYard: number; endYard: number } | null
+  awayColor: string | null
+  homeColor: string | null
 }
 
 export interface GameStatTeam {

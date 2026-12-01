@@ -85,6 +85,7 @@ function made(spec: GameSpec, now: number): TourGame {
     clock: tourClockLine(spec.clock),
     period: spec.period,
     tourPlay: {
+      count: 0,
       scores: { home: spec.home.score, away: spec.away.score },
       phase: spec.phase ?? 'Playing',
       clock: spec.clock,

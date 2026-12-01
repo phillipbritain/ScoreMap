@@ -561,6 +561,7 @@ const settings = {
       corner,
       cutCorner: { on: onOff, size: spaces },
       logo: { plate: logoPlate },
+      driveChart: { width: pixels, turf: color, surfaceTint: opacity, stripeShade: opacity, markOpacity: opacity },
       watch: {
         tile: { size: pixels, tint: opacity, outline: opacity },
         logo: { width: pixels, height: pixels },

@@ -254,7 +254,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // the bottom of the globe as today.
   const panelOverGlobe = !look || look.view === 'globe'
   const appClass = look
-    ? ['app', 'look-proto', `lp-layout-${look.look.layout}`, `lp-controls-${look.look.controls}`, `lp-cards-${look.look.cards}`, `lp-earth-${look.look.earth}`, `lp-view-${look.view}`].join(' ')
+    ? ['app', 'look-proto', `lp-layout-${look.look.layout}`, `lp-controls-${look.look.controls}`, `lp-cards-${look.look.cards}`, `lp-earth-${look.look.earth}`, `lp-palette-${look.look.palette}`, `lp-view-${look.view}`].join(' ')
     : 'app'
 
   return (

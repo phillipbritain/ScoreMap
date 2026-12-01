@@ -3,21 +3,16 @@
    theme's checked JSON (ADR-0011, ADR-0014). */
 
 .look-proto {
-  --lp-bg: #0b0720;
-  --lp-violet: #8b5cf6;
-  --lp-magenta: #d946ef;
-  --lp-live: #ff3d8b;
-  --lp-text: #f3f0ff;
-  --lp-muted: #b3a8dc;
-  --lp-line: color-mix(in srgb, #a78bfa 24%, transparent);
+  /* The color scheme's own colors, set per scheme below (.lp-palette-*): neon is the default. */
+  --lp-line: color-mix(in srgb, var(--lp-line-base) 24%, transparent);
   --lp-list-width: 400px;
   --lp-bar-height: 52px;
   display: grid;
   height: 100%;
   background:
-    radial-gradient(120% 80% at 0% 0%, #2a1170 0%, transparent 55%),
-    radial-gradient(90% 70% at 100% 100%, #3b0f6b 0%, transparent 60%),
-    linear-gradient(160deg, #120a35 0%, #07041a 100%);
+    radial-gradient(120% 80% at 0% 0%, var(--lp-glow-a) 0%, transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, var(--lp-glow-b) 0%, transparent 60%),
+    linear-gradient(160deg, var(--lp-bg-2) 0%, var(--lp-bg) 100%);
   color: var(--lp-text);
 }
 
@@ -63,7 +58,7 @@
     radial-gradient(1px 1px at 211px 188px, #b9a2ff, transparent),
     radial-gradient(1px 1px at 61px 219px, #fff8, transparent),
     radial-gradient(1.5px 1.5px at 132px 11px, #f0c8ff, transparent),
-    radial-gradient(60% 60% at 50% 50%, #2b1470aa 0%, transparent 70%);
+    radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--lp-glow-a) 67%, transparent) 0%, transparent 70%);
   background-size: 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 100% 100%;
   background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, no-repeat;
 }
@@ -92,7 +87,7 @@
   min-height: var(--lp-bar-height);
   padding: 0 12px 0 16px;
   border-bottom: 1px solid var(--lp-line);
-  background: linear-gradient(90deg, #1a0f4acc, #2a0f5acc);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lp-surface) 80%, transparent), color-mix(in srgb, var(--lp-glow-b) 80%, transparent));
   backdrop-filter: blur(12px);
   position: relative;
   z-index: 3;
@@ -109,7 +104,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffb3f0, var(--lp-magenta) 40%, #4c1d95 100%);
+  background: radial-gradient(circle at 35% 30%, var(--lp-soft), var(--lp-magenta) 40%, var(--lp-accent-a) 100%);
   box-shadow: 0 0 12px var(--lp-magenta);
 }
 
@@ -117,7 +112,7 @@
   font-weight: 800;
   font-size: 18px;
   letter-spacing: 0.02em;
-  background: linear-gradient(90deg, #fff, #d8b4fe);
+  background: linear-gradient(90deg, #fff, var(--lp-soft));
   background-clip: text;
   color: transparent;
 }
@@ -213,7 +208,7 @@
   padding: 6px 10px;
   list-style: none;
   border-radius: 12px;
-  background: #140c3acc;
+  background: color-mix(in srgb, var(--lp-surface) 80%, transparent);
   border: 1px solid var(--lp-line);
   color: var(--lp-muted);
   font-size: 11px;
@@ -261,7 +256,7 @@
   padding: 0 12px;
   border: 1px solid var(--lp-line);
   border-radius: 999px;
-  background: #1a1046e6;
+  background: color-mix(in srgb, var(--lp-surface) 90%, transparent);
   color: var(--lp-text);
   font: 600 13px var(--typography-font-family);
   cursor: pointer;
@@ -269,8 +264,8 @@
 
 .lp-pill--strong {
   border-color: transparent;
-  background: linear-gradient(135deg, #7c3aed, #c026d3);
-  box-shadow: 0 0 16px #a855f799;
+  background: linear-gradient(135deg, var(--lp-accent-a), var(--lp-accent-b));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--lp-accent-glow) 60%, transparent);
 }
 
 /* ---------- The events list ---------- */
@@ -280,7 +275,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: clip;
-  background: linear-gradient(180deg, #120b33f2, #0b0720f2);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lp-surface) 95%, transparent), color-mix(in srgb, var(--lp-bg) 95%, transparent));
 }
 
 .lp-list-pane[hidden] {
@@ -333,9 +328,9 @@
 }
 
 .lp-segmented button[aria-pressed='true'] {
-  background: linear-gradient(135deg, #7c3aed, #c026d3);
+  background: linear-gradient(135deg, var(--lp-accent-a), var(--lp-accent-b));
   color: #fff;
-  box-shadow: 0 0 12px #a855f780;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lp-accent-glow) 50%, transparent);
 }
 
 .lp-chips {
@@ -381,7 +376,7 @@
   gap: 8px;
   margin: 0 -12px;
   padding: 10px 12px 6px;
-  background: linear-gradient(180deg, #120b33 70%, #120b3300);
+  background: linear-gradient(180deg, var(--lp-surface) 70%, color-mix(in srgb, var(--lp-surface) 0%, transparent));
   color: #fff;
   font-size: 13px;
   font-weight: 800;
@@ -492,7 +487,7 @@
 }
 
 .lp-card__status--final {
-  color: #8f86b3;
+  color: var(--lp-muted);
 }
 
 .lp-card__note {
@@ -565,7 +560,7 @@
   padding: 5px 8px;
   border-radius: 8px;
   background: #ffffff0d;
-  color: #e9ddff;
+  color: var(--lp-text);
   font-size: 12px;
   overflow: hidden;
   white-space: nowrap;
@@ -595,7 +590,7 @@
 }
 
 .lp-card__details {
-  color: #d8b4fe;
+  color: var(--lp-soft);
   font-weight: 700;
   text-decoration: none;
 }
@@ -620,7 +615,7 @@
   background: color-mix(in srgb, var(--lp-magenta) 25%, transparent);
   filter: none;
   opacity: 1;
-  box-shadow: 0 0 10px #d946ef80;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--lp-magenta) 50%, transparent);
 }
 
 /* Glass: frosted cards on the list's gradient, a sport-colored glow along the top for Live. */
@@ -763,4 +758,92 @@
 .look-proto > .globe-area {
   z-index: 2;
   overflow: visible;
+}
+
+/* Color schemes (?lookProto=…, the Colors pill): each sets the look's own colors; the theme's
+   (globe, score cards, panels) are set to match in lookPrototype.ts (palettes). */
+.look-proto, .look-proto.lp-palette-neon {
+  --lp-bg: #0b0720;
+  --lp-bg-2: #120a35;
+  --lp-glow-a: #2a1170;
+  --lp-glow-b: #3b0f6b;
+  --lp-surface: #120b33;
+  --lp-accent-a: #7c3aed;
+  --lp-accent-b: #c026d3;
+  --lp-accent-glow: #a855f7;
+  --lp-soft: #d8b4fe;
+  --lp-violet: #8b5cf6;
+  --lp-magenta: #d946ef;
+  --lp-live: #ff3d8b;
+  --lp-text: #f3f0ff;
+  --lp-muted: #b3a8dc;
+  --lp-line-base: #a78bfa;
+}
+.look-proto.lp-palette-ultraviolet {
+  --lp-bg: #0d0516;
+  --lp-bg-2: #1a0830;
+  --lp-glow-a: #4a0e6e;
+  --lp-glow-b: #6b0f5a;
+  --lp-surface: #180a2c;
+  --lp-accent-a: #a21caf;
+  --lp-accent-b: #ff3dbb;
+  --lp-accent-glow: #e04fff;
+  --lp-soft: #f5b8ff;
+  --lp-violet: #b45cf6;
+  --lp-magenta: #ff4fd8;
+  --lp-live: #ff3d6e;
+  --lp-text: #fff0fb;
+  --lp-muted: #c9a6d9;
+  --lp-line-base: #e879f9;
+}
+.look-proto.lp-palette-electric {
+  --lp-bg: #060a20;
+  --lp-bg-2: #0c1236;
+  --lp-glow-a: #12207a;
+  --lp-glow-b: #3a1478;
+  --lp-surface: #0b1230;
+  --lp-accent-a: #4f46e5;
+  --lp-accent-b: #06b6d4;
+  --lp-accent-glow: #38bdf8;
+  --lp-soft: #a5f3fc;
+  --lp-violet: #6366f1;
+  --lp-magenta: #22d3ee;
+  --lp-live: #ff3d8b;
+  --lp-text: #eef6ff;
+  --lp-muted: #a5b4dc;
+  --lp-line-base: #818cf8;
+}
+.look-proto.lp-palette-royal {
+  --lp-bg: #0a061c;
+  --lp-bg-2: #140c38;
+  --lp-glow-a: #2a1a78;
+  --lp-glow-b: #3a1f6a;
+  --lp-surface: #110a30;
+  --lp-accent-a: #6d28d9;
+  --lp-accent-b: #d97706;
+  --lp-accent-glow: #f5b83d;
+  --lp-soft: #fde68a;
+  --lp-violet: #7c3aed;
+  --lp-magenta: #f5b83d;
+  --lp-live: #ff4d5e;
+  --lp-text: #fbf7ff;
+  --lp-muted: #b8acd6;
+  --lp-line-base: #a78bfa;
+}
+.look-proto.lp-palette-dusk {
+  --lp-bg: #0f0e1c;
+  --lp-bg-2: #18162e;
+  --lp-glow-a: #2c2850;
+  --lp-glow-b: #3a2c4e;
+  --lp-surface: #15142a;
+  --lp-accent-a: #6d5fb0;
+  --lp-accent-b: #a07cc0;
+  --lp-accent-glow: #9d8cd6;
+  --lp-soft: #d9cff5;
+  --lp-violet: #9a8cd0;
+  --lp-magenta: #c79ad6;
+  --lp-live: #ff6b8b;
+  --lp-text: #f1eff8;
+  --lp-muted: #aaa5c4;
+  --lp-line-base: #b4a9e0;
 }

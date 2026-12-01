@@ -71,6 +71,16 @@ describe('welcome tour lifecycle', () => {
     expect(read(welcomeTourAfter(allSet, { kind: 'detailsChanged', open: false })).detailsOpen).toBe(false)
   })
 
+  it('plays Ravens v Steelers on each tick while the viewer tries Event details', () => {
+    let tour = welcomeTourAfter(openFeatured(), { kind: 'next' })
+    const featured = () => read(tour).games!.find(({ id }) => id === read(tour).gameToTry)!
+    tour = welcomeTourAfter(tour, { kind: 'play', now: 2_000 })
+    expect(featured()).toMatchObject({ tourPlay: { count: 1 } })
+    tour = welcomeTourAfter(tour, { kind: 'detailsChanged', open: true })
+    tour = welcomeTourAfter(tour, { kind: 'play', now: 4_000 })
+    expect(featured()).toMatchObject({ tourPlay: { count: 2 } })
+  })
+
   it('plays each game in turn, favoring the open game while its event panel is open', () => {
     let tour = startWelcomeTour('scoreCard', now, 'wide')
     const before = read(tour)

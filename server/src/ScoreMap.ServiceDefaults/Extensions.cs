@@ -1,3 +1,5 @@
+using System.Globalization;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,6 +78,9 @@ public static class Extensions
 
         builder.AddOpenTelemetryExporters();
 
+        builder.Services.AddSingleton<UnhandledExceptionTelemetry>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<UnhandledExceptionTelemetry>());
+
         return builder;
     }
 
@@ -88,14 +93,38 @@ public static class Extensions
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
         }
 
-        // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)
-        //if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
-        //{
-        //    builder.Services.AddOpenTelemetry()
-        //       .UseAzureMonitor();
-        //}
+        var appInsightsConnectionString = builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+        if (!string.IsNullOrWhiteSpace(appInsightsConnectionString))
+        {
+            builder.Services.AddOpenTelemetry().UseAzureMonitor(options =>
+            {
+                options.ConnectionString = appInsightsConnectionString.Trim();
+                // Request traces may be sampled to stay inside the daily cap, but every log line,
+                // error, exception and custom event must always be exported.
+                options.EnableTraceBasedLogsSampler = false;
+                ConfigureTraceSampling(options, builder.Configuration);
+            });
+        }
 
         return builder;
+    }
+
+    private static void ConfigureTraceSampling(AzureMonitorOptions options, Microsoft.Extensions.Configuration.IConfiguration configuration)
+    {
+        if (double.TryParse(configuration["Telemetry:TracesPerSecond"], NumberStyles.Float, CultureInfo.InvariantCulture, out var tracesPerSecond)
+            && tracesPerSecond > 0)
+        {
+            options.TracesPerSecond = tracesPerSecond;
+            return;
+        }
+
+        if (float.TryParse(configuration["Telemetry:SamplingRatio"], NumberStyles.Float, CultureInfo.InvariantCulture, out var samplingRatio)
+            && samplingRatio is >= 0f and <= 1f)
+        {
+            // TracesPerSecond takes precedence over SamplingRatio in Azure Monitor OpenTelemetry.
+            options.TracesPerSecond = null;
+            options.SamplingRatio = samplingRatio;
+        }
     }
 
     public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder

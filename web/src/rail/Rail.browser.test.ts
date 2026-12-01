@@ -29,6 +29,7 @@ interface MountOptions {
   gamesReady?: boolean
   orbit?: { active: boolean; toggle: () => void }
   onInstall?: () => void
+  telemetry?: { consent: 'accepted' | 'declined' | null; onChange: (consent: 'accepted' | 'declined') => void }
 }
 
 async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Camera | null = null) {
@@ -42,6 +43,7 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
     gamesReady = true,
     orbit,
     onInstall,
+    telemetry,
   } = typeof options === 'boolean' ? { touring: options, camera: legacyCamera } : options
   const onTourAgain = vi.fn()
   const onHome = vi.fn()
@@ -69,6 +71,8 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
       feedbackContext: () => { throw new Error('not sent') },
       onTourAgain,
       onInstall: 'onInstall' in overrides ? overrides.onInstall : onInstall,
+      telemetryConsent: telemetry?.consent,
+      onTelemetryConsentChange: telemetry?.onChange,
     })))
   await render()
   return { onTourAgain, onHome, onSelectGame, rerender: render }
@@ -134,6 +138,32 @@ it('gives Leagues, Display Settings and Events a close button that closes them, 
   await act(() => button('More').click())
   expect(close()).toBeNull()
   await act(() => button('More').click())
+})
+
+it('lets the viewer change analytics cookie consent in Display Settings', async () => {
+  const onChange = vi.fn()
+  await mountRail({ telemetry: { consent: 'declined', onChange } })
+
+  await act(() => button('Display Settings').click())
+  const cookiesSwitch = [...document.querySelectorAll<HTMLButtonElement>('#rail-popover [role="switch"]')]
+    .find((control) => control.textContent?.includes('Analytics cookies'))!
+  expect(cookiesSwitch).toBeDefined()
+  expect(cookiesSwitch.getAttribute('aria-checked')).toBe('false')
+
+  await act(() => cookiesSwitch.click())
+  expect(onChange).toHaveBeenCalledWith('accepted')
+
+  await act(() => root?.unmount())
+  document.body.replaceChildren()
+  onChange.mockClear()
+  await mountRail({ telemetry: { consent: 'accepted', onChange } })
+  await act(() => button('Display Settings').click())
+  const acceptedSwitch = [...document.querySelectorAll<HTMLButtonElement>('#rail-popover [role="switch"]')]
+    .find((control) => control.textContent?.includes('Analytics cookies'))!
+  expect(acceptedSwitch.getAttribute('aria-checked')).toBe('true')
+
+  await act(() => acceptedSwitch.click())
+  expect(onChange).toHaveBeenCalledWith('declined')
 })
 
 describe('on phones', () => {

@@ -116,6 +116,6 @@ it('refreshes tour Event details when the period, note, or numeric score changes
   const played = tourPlayTick(tourPlayStart([withNote]), withNote.id, 0).games[0]
   await show(played)
   expect(fetchDetails).toHaveBeenCalledTimes(4)
-  expect(lastRequest()).toMatchObject({ homeScore: 16, awayScore: 17 })
+  expect(lastRequest()).toMatchObject({ homeScore: 16, awayScore: 17, footballPlays: 1 })
   expect(container.textContent).toBe('Q4|Divisional round|16|17')
 })

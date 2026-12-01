@@ -36,6 +36,7 @@ describe('applyTheme', () => {
   it('writes color jobs as the colors they resolve to, through the palette or not', () => {
     const properties = propertiesOf(
       themeWith((json) => {
+        json.colors.navy = { base: '#3d2a8a', steps: { 900: '#01000a' } }
         json.palette.primary.dark = 'navy.900'
         json.components.PlaceNames.city.color = 'navy.900'
         json.components.ScoreCard.fill = 'primary.dark'
@@ -141,7 +142,10 @@ describe('applyTheme', () => {
 
   it('writes a shadow as a CSS shadow, its color resolved', () => {
     const properties = propertiesOf(
-      themeWith((json) => (json.components.EventPanel.shadow = { x: 1, y: -2, blur: 12, color: 'navy.900' })),
+      themeWith((json) => {
+        json.colors.navy = { base: '#3d2a8a', steps: { 900: '#01000a' } }
+        json.components.EventPanel.shadow = { x: 1, y: -2, blur: 12, color: 'navy.900' }
+      }),
     )
     expect(properties.get('--event-panel-shadow')).toBe('1px -2px 12px #01000a')
   })

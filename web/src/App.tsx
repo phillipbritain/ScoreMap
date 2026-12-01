@@ -45,7 +45,6 @@ import { useBrowserTelemetry } from './telemetry/browserTelemetry'
 import { ConsentBanner } from './telemetry/ConsentBanner'
 import type { TelemetryConsent } from './telemetry/telemetryConsent'
 import { Tooltips } from './tooltip/Tooltips'
-import { textOn } from './theme/palette'
 import type { Theme } from './theme/theme'
 import { useTheme } from './theme/useTheme'
 import { WelcomeTourScreen } from './welcomeTour/WelcomeTourScreen'
@@ -208,21 +207,21 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // closed itself after its game's celebration, as it slides away slower.
   const panelLeave = useCallback((game: Game) => (celebrated.has(game.id) ? celebratedPanelLeaveDuration : panelLeaveDuration), [celebrated])
   const { shown: panelGame, leaving: panelLeaving, key: panelKey } = useLeaving(selectedGame, panelLeave)
-  const panelColor = panelGame && gameColor(panelGame, theme)
   // The event panel, in its own box (see .event-panel-host): across the foot of the globe in globe view,
   // and over the events list in split view, but for a phone's, where it opens from the globe as in globe
-  // view, over the whole screen, so it's the same size in both views.
+  // view, over the whole screen, so it's the same size in both views. Its UI uses the theme's consistent
+  // accent color rather than the event's sport color, keeping sport colors on map pins and card borders.
   const phone = useSyncExternalStore(subscribePhoneLayout, () => window.matchMedia(phoneLayout).matches)
   const panelOverGlobe = view === 'globe' || phone
-  const eventPanel = panelGame && panelColor && (
+  const eventPanel = panelGame && (
     <div className="event-panel-host">
           <EventPanel
             key={panelKey}
             ref={panelLeaving ? undefined : panel}
             game={panelGame}
             scorer={scorerOf(justHappened, panelGame.id)}
-            color={panelColor}
-            textOnColor={textOn(panelColor, theme.palette.text.primary, theme.palette.background.paper)}
+            color={theme.palette.secondary.main}
+            textOnColor={theme.palette.secondary.contrastText}
             venuePhotos={viewerSettings.venuePhotos}
             detailsOpen={tour.detailsOpen}
             onDetailsOpenChange={tour.onDetailsOpenChange}

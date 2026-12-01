@@ -135,7 +135,12 @@
   left: 0;
   width: var(--thumb-width);
   height: 2px;
-  background: var(--game-color);
+  background: linear-gradient(
+    90deg,
+    var(--events-list-on-start) 0%,
+    color-mix(in srgb, var(--events-list-on-start) 35%, var(--events-list-on-end)) 42%,
+    var(--events-list-on-end) 100%
+  );
   translate: var(--thumb-left) 0;
   transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   pointer-events: none;

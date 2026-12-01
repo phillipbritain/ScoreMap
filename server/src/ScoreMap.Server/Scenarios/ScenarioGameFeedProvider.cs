@@ -59,6 +59,17 @@ public sealed class ScenarioGameFeedProvider : IGameFeedProvider
         }
     }
 
+    public Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            var now = _clock.GetUtcNow();
+            var games = _play is not null ? _play.FinalGamesAt(now).Concat(_play.GamesAt(now)) : _scenario.GamesAt(_startedAt, now);
+            var found = games.LastOrDefault(game => game.Id == id && game.LeagueKey == leagueKey && game.ParentEventId == parentId);
+            return Task.FromResult(found is null ? null : _details.Fill(leagueKey, [found]).Single());
+        }
+    }
+
     /// <summary>
     /// A game's made-up details (see <see cref="ScenarioGameDetails"/>): one the scenario has now, or one of
     /// its Past events that has since dropped out; none for any other.

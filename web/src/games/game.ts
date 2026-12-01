@@ -187,6 +187,8 @@ export type GameStatus = 'Upcoming' | 'Live' | 'Final'
 export type BoutStatus = GameStatus | 'Disrupted'
 
 export interface Game {
+  /** The event identifier used in links, including the provider league. */
+  eventLinkId?: string
   id: string
   league: string
   sport: string

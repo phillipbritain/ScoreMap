@@ -33,13 +33,14 @@ export interface PastDay {
  * among a day's Past events for one of them (`pastDay`), and sends the facts the details are made from
  * for a tour game.
  */
-export function useGameDetails(game: Game, enabled: boolean, demo = false, showingWatch = false, pastDay?: PastDay) {
+export function useGameDetails(game: Game, enabled: boolean, demo = false, showingWatch = false, pastDay?: PastDay, linkedOutsideBoard = false) {
   const { id, league, status } = game
   const body = isTourGame(game) ? tourDetailsBody(game) : null
   const refreshWhileOpen = status === 'Live' || (status === 'Final' && showingWatch && !demo && body === null)
   const key = new URLSearchParams({
     id,
     league,
+    ...(linkedOutsideBoard && game.eventLinkId ? { eventLink: game.eventLinkId } : {}),
     ...(demo && body === null ? { demo: 'true' } : {}),
     ...(pastDay && body === null ? { day: pastDay.day, timeZone: pastDay.timeZone } : {}),
   }).toString()

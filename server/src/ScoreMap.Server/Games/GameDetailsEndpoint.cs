@@ -19,7 +19,7 @@ public static class GameDetailsEndpoint
     public static WebApplication MapGameDetails(this WebApplication app)
     {
         var espnDirect = app.Configuration.GetValue("Highlights:EspnDirect", true);
-        app.MapGet("/api/game-details", async (string id, string league, bool? demo, string? day, string? timeZone,
+        app.MapGet("/api/game-details", async (string id, string league, bool? demo, string? day, string? timeZone, string? eventLink,
             RunningGameBoard board, DemoBoard demos, IOptions<List<League>> leagues, CancellationToken cancellationToken) =>
         {
             var configured = leagues.Value.FirstOrDefault(item => item.Name == league);
@@ -33,6 +33,8 @@ public static class GameDetailsEndpoint
             var (lookup, details) = past is { } span
                 ? await games.FetchPastGameDetailsAsync(configured, id, span.From, span.To, cancellationToken)
                 : await games.FetchGameDetailsAsync(configured, id, cancellationToken);
+            if (lookup != DetailsLookup.Found && eventLink is not null)
+                (lookup, details) = await games.FetchLinkedGameDetailsAsync(configured, id, eventLink, past, cancellationToken);
             if (lookup == DetailsLookup.NotOnBoard) return Results.NotFound();
             if (details is null) return Results.StatusCode(StatusCodes.Status502BadGateway);
             if (espnDirect && demo != true && board.IsRealGameBoard) return Results.Ok(details);

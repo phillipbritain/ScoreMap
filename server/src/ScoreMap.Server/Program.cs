@@ -146,6 +146,7 @@ app.MapGameDetails();
 
 // Past events (ADR-0034): a picked day's Final events, from the feed when a viewer asks.
 app.MapPastEvents();
+app.MapEventLinks();
 
 app.Run();
 

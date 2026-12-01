@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
@@ -12,8 +12,11 @@ import './gameDetailsPanel.css'
 
 type DetailTab = 'Score' | 'Scoring' | 'Drives' | 'Stats' | 'Watch'
 
-export function GameDetailsPanel({ game, details, failed, open, locked = false, onToggle, onVideosVisibility }: {
+export function GameDetailsPanel({ game, details, failed, open, locked = false, onToggle, onVideosVisibility, initialTab, onTabChange, watchButton }: {
   game: Game
+  initialTab?: string
+  onTabChange?: (tab: string) => void
+  watchButton?: Ref<() => void>
   details: GameDetails | null
   failed: boolean
   /** Whether it opens with its details showing, as the last event panel's were left. */
@@ -33,7 +36,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   if (contest && game.sport === 'Football') tabs.push('Drives')
   tabs.push('Stats', 'Watch')
 
-  const [selected, setSelected] = useState(tabs[0])
+  const [selected, setSelected] = useState(() => tabs.find((tab) => tab === initialTab) ?? tabs[0])
   const [expanded, setExpanded] = useState(open)
   const tabList = useRef<HTMLDivElement>(null)
   const pane = useRef<HTMLDivElement>(null)
@@ -43,6 +46,19 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   const thumb = useSlidingThumb(tabList, 'button[aria-selected="true"]', `${expanded} ${active} ${tabs.join()}`)
   const showingWatch = expanded && active === 'Watch' && !locked
   useEffect(() => onVideosVisibility?.(showingWatch), [onVideosVisibility, showingWatch])
+
+  function selectTab(tab: DetailTab) {
+    setSelected(tab)
+    onTabChange?.(tab)
+  }
+
+  function openTab(tab: DetailTab) {
+    selectTab(tab)
+    setExpanded(true)
+    onToggle(true)
+  }
+
+  useImperativeHandle(watchButton, () => () => openTab('Watch'))
 
   function activeTabButton() {
     return tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
@@ -74,7 +90,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
     }
     event.preventDefault()
     event.stopPropagation()
-    setSelected(tabs[next])
+    selectTab(tabs[next])
     tabList.current?.querySelectorAll('button')[next]?.focus()
   }
 
@@ -90,11 +106,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
           {tabs.map((tab, index) => (
             <button key={tab} id={`${id}-tab-${tab}`} type="button" role="tab"
               aria-selected={expanded && tab === active} aria-controls={`${id}-pane`} tabIndex={tab === active ? 0 : -1}
-              onClick={() => {
-                setSelected(tab)
-                setExpanded(true)
-                onToggle(true)
-              }} onKeyDown={(event) => moveFocus(event, index)}>
+              onClick={() => openTab(tab)} onKeyDown={(event) => moveFocus(event, index)}>
               {tab}
             </button>
           ))}

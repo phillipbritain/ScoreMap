@@ -237,6 +237,9 @@ public sealed class FakeGameFeedProvider : IGameFeedProvider
     public Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken) =>
         ObserveFetchAsync(() => FetchScoreboard(leagueKey, cancellationToken));
 
+    public async Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken) =>
+        (await FetchScoreboardAsync(leagueKey, cancellationToken)).FirstOrDefault(game => game.Id == id && game.ParentEventId == parentId);
+
     private Task<IReadOnlyList<ProviderGame>> FetchScoreboard(string leagueKey, CancellationToken cancellationToken)
     {
         (FakeTimeProvider Clock, TimeSpan Takes) slow;

@@ -298,3 +298,18 @@ body {
   background: var(--palette-background-paper);
   color: var(--palette-text-primary);
 }
+
+.event-link-note {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+}
+
+.event-link-note button {
+  pointer-events: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}

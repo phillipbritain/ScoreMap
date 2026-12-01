@@ -60,6 +60,56 @@ public sealed partial class RunningGameBoard
         return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, details);
     }
 
+    /// <summary>Finds an event on the board or in its feed for an event link.</summary>
+    public async Task<(DetailsLookup Lookup, Game? Game)> FindLinkedGameAsync(string linkId, CancellationToken cancellationToken)
+    {
+        if (EventLinkId.Parse(Leagues, linkId) is not { } target)
+            return (DetailsLookup.NotOnBoard, null);
+        if (Games.FirstOrDefault(game => game.EventLinkId == linkId) is { } current)
+            return (DetailsLookup.Found, current);
+        var (lookup, game) = await FindProviderEventAsync(target, cancellationToken);
+        if (game is null)
+            return (lookup, null);
+        var (league, _, _) = target;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(PastVenueBudget);
+        var location = await LocatePastVenueAsync(game, budget.Token);
+        cancellationToken.ThrowIfCancellationRequested();
+        return (DetailsLookup.Found, _board.ToLinkedGame(league, game, location));
+    }
+
+    /// <summary>Details for a linked event outside the running game board's pin window.</summary>
+    public async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchLinkedGameDetailsAsync(
+        League league, string id, string linkId, ViewerDay? past, CancellationToken cancellationToken)
+    {
+        if (EventLinkId.Parse(Leagues, linkId) is not { } target || target.League != league || target.Id != id)
+            return (DetailsLookup.NotOnBoard, null);
+        var (lookup, game) = await FindProviderEventAsync(target, cancellationToken);
+        if (game is null)
+            return (lookup, null);
+        if (game.Status is ProviderStatus.Canceled or ProviderStatus.Postponed or ProviderStatus.Suspended)
+            return (DetailsLookup.NotOnBoard, null);
+        if (past is { } day && (game.Status != ProviderStatus.Final || game.StartTime < day.From || game.StartTime >= day.To))
+            return (DetailsLookup.NotOnBoard, null);
+        var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, details);
+    }
+
+    private async Task<(DetailsLookup Lookup, ProviderGame? Game)> FindProviderEventAsync(
+        (League League, string Id, string? ParentId) target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var game = await _board.FindEventAsync(target.League, target.Id, target.ParentId, cancellationToken);
+            return game is null ? (DetailsLookup.NotOnBoard, null) : (DetailsLookup.Found, game);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(error, "Could not look up event {Id} in {League}", target.Id, target.League.Name);
+            return (DetailsLookup.FeedFailed, null);
+        }
+    }
+
     private async Task<IReadOnlyList<ProviderGame>> FinalGamesOrNoneAsync(
         League league, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {

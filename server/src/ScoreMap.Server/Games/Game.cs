@@ -24,6 +24,9 @@ public sealed record Game(
     GameVenue Venue,
     IReadOnlyList<StreamLink> StreamLinks)
 {
+    /// <summary>The event identifier used in links, including the provider league.</summary>
+    public string? EventLinkId { get; init; }
+
     /// <summary>
     /// What's special about the game, as the feed puts it: a playoff round ("NLDS - Game 2"), a game abroad
     /// ("NFL London Games"), a two-legged tie's outcome.

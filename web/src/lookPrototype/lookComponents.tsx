@@ -236,8 +236,7 @@ function ListCard({ game, pinned, onPin, onSelect, selected }: { game: Game; pin
       <button type="button" className="lp-card__main" onClick={() => onSelect(game.id)} aria-label={`Open ${game.league} event`}>
         <div className="lp-card__top">
           <span className="lp-card__league">
-            <span className="lp-legend__dot" />
-            {game.league}
+            {game.sport} - {game.league}
           </span>
           {game.status === 'Live' ? (
             <span className="lp-card__status">
@@ -270,7 +269,7 @@ function ListCard({ game, pinned, onPin, onSelect, selected }: { game: Game; pin
       </button>
       <footer className="lp-card__foot">
         <span className="lp-card__place" title={game.venue.name ?? undefined}>
-          📍 {place || 'Venue tbc'}
+          {place || 'Venue tbc'}
         </span>
         <span className="lp-card__tv" title="TV network: in ESPN's scoreboard (broadcasts), not yet read by ScoreMap">
           📺 —

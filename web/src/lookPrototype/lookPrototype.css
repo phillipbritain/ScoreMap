@@ -848,36 +848,10 @@
   --lp-line-base: #b4a9e0;
 }
 
-/* Split view with the rail: the rail sits on the list's half, not over the globe. In globe view it
-   stays at the globe's top right. A phone (or a narrow window) stacks the list under the globe and
-   shows one Menu button, at the right of the list's first row; a wider screen lays the rail out in a
-   row across the top of the list column, above its filters. The popovers still open to the rail's left. */
-@media (max-width: 640px) {
-  .look-proto.lp-controls-rail.lp-view-split > .globe-area > .rail {
-    top: calc(100% + 10px);
-    right: 12px;
-  }
-
-  .look-proto.lp-controls-rail.lp-view-split > .globe-area > .rail .rail__popover {
-    max-height: calc(55dvh - 24px);
-  }
-}
-
-@media (min-width: 641px) {
-  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split > .globe-area > .rail {
-    top: 10px;
-    right: calc(12px - var(--lp-list-width));
-    flex-direction: row;
-  }
-
-  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split > .globe-area > .rail .rail__buttons-inner,
-  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split > .globe-area > .rail .rail__group {
-    flex-direction: row;
-  }
-
-  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split .lp-list__head {
-    padding-top: 58px;
-  }
+/* The phone's Menu button is a circle. */
+.look-proto .rail__group--menu,
+.look-proto .rail__group--menu .rail__button {
+  border-radius: 50%;
 }
 
 /* The globe's own buttons (Home, Expand globe / Show list) are glass, as the rail's groups are. */

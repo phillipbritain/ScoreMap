@@ -229,7 +229,7 @@
     "Tooltip": { "surface": "#171a20", "outline": "#3b414d" },
     "LoadingScreen": {
       "dim": { "color": "background.default", "opacity": 0.6 },
-      "rocket": { "color": "text.primary", "flame": { "outer": "warning.main", "inner": "secondary.main" }, "size": 64 },
+      "rocket": { "color": "text.primary", "flame": { "outer": "warning.main", "inner": "#fde047" }, "size": 64 },
       "message": "text.primary",
       "glow": { "color": "secondary.main", "radius": 14, "opacity": 0.45 },
       "dot": 5

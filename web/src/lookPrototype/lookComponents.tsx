@@ -64,7 +64,7 @@ export function LookGlobeButtons({ view, onHome }: { view: View; onHome?: () => 
         </button>
       )}
       <button type="button" className="lp-pill lp-pill--strong" onClick={() => setView(view === 'split' ? 'globe' : 'split')}>
-        {view === 'split' ? '⤢ Expand globe' : '☰ Show list'}
+        {view === 'split' ? 'Expand globe' : 'Show list'}
       </button>
     </div>
   )
@@ -235,9 +235,7 @@ function ListCard({ game, pinned, onPin, onSelect, selected }: { game: Game; pin
     >
       <button type="button" className="lp-card__main" onClick={() => onSelect(game.id)} aria-label={`Open ${game.league} event`}>
         <div className="lp-card__top">
-          <span className="lp-card__league">
-            {game.sport} - {game.league}
-          </span>
+          <span className="lp-card__league">{game.league}</span>
           {game.status === 'Live' ? (
             <span className="lp-card__status">
               <span className="lp-live-chip">

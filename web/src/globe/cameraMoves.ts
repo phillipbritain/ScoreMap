@@ -3,6 +3,7 @@ import type { PlacedGame } from '../games/placedGames'
 import type { ScoreCardMarkers } from './scoreCardMarkers'
 import { clearCenter, type ScreenBox } from './panelClearance'
 import { centerLatitude, zoomAt, zoomAtEquator } from './zoomLevels'
+import { lookPrototypeOn } from '../lookPrototype/lookPrototype'
 
 /** Whether selecting a game leaves the camera where it is, or centers the game above its panel. */
 export type SelectionIntent = 'still' | 'center'
@@ -96,6 +97,12 @@ export class CameraMoves {
     const { x, y } = clearCenter(globe, panel)
     const offset: [number, number] = [x - (globe.left + globe.width / 2), y - (globe.top + globe.height / 2)]
     const center = new LngLat(game.venue.longitude, game.venue.latitude)
+    // PROTOTYPE (#519): a list pick only turns the globe to center the venue, at the same zoom.
+    if (lookPrototypeOn) {
+      this.cancel()
+      this.map.easeTo({ center, offset, duration: 600 }, { cameraMoves: this })
+      return
+    }
     const view = { height: this.map.getContainer().clientHeight, fov: this.map.getVerticalFieldOfView() }
     const zoom = Math.min(this.map.getMaxZoom(), zoomAt(centerLatitude(center.lat, offset[1], atEquator, view), atEquator))
     this.ease({ center, offset, zoom, duration: 600 }, () => {

@@ -3,8 +3,6 @@ import { entrantImage, type Game, type GameBoutSide, type GameEntrant, type Game
 import { progressLine, type Viewer } from '../games/progressLine'
 import { sidesTopFirst } from '../games/sides'
 import { logoMark } from '../games/teamLogo'
-import { isHexColor, mixColors, textOn } from '../theme/palette'
-import { theme as defaultTheme, type Theme } from '../theme/tokens'
 
 export interface ScoreCardRow {
   /**
@@ -52,20 +50,6 @@ export function scoreCard(game: Game, viewer: Viewer = {}): ScoreCard {
     clockLine: progressLine(game, 'short', viewer) ?? '',
     hotIndicator: game.hot,
   }
-}
-
-/**
- * The color of the text on a score card's header, which is tinted with its game's color (see
- * gameColor) over the card's fill: whichever of the card's text and its fill stands out from the
- * tint more (see textOn), so the clock line stays readable whatever color the viewer picks. The
- * card's text where the theme gives its colors other than as #rrggbb, as the tint can't then be
- * worked out.
- */
-export function headerText(color: string, theme: Theme = defaultTheme): string {
-  const card = theme.scoreCard
-  const { fill, text } = card
-  if (![color, fill].every(isHexColor)) return text
-  return textOn(mixColors(fill, color, card.header.tint), text, fill)
 }
 
 /** How many of a field its score card shows, top first. */

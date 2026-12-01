@@ -127,7 +127,7 @@ describe('cardLayoutDrawing', () => {
     expect(kind(draw(finals, atOneVenue), 'venueCluster')[0].properties?.color).toBe(paper)
     const sameColor = [upcoming, { ...a, gameId: 'b', status: 'Final' as const }]
     expect(kind(draw(sameColor, atOneVenue), 'venueCluster')[0].properties?.color).toBe(mixColors('#aaaaaa', paper, 0.5))
-    expect(kind(draw([a, b], atOneVenue), 'venueCluster')[0].properties?.color).toBe(dimmed.palette.live.main)
+    expect(kind(draw([a, b], atOneVenue), 'venueCluster')[0].properties?.color).toBe(dimmed.palette.accent)
   })
 
   it('shows the hot indicator on a card cluster holding a game showing it, but never on a venue cluster', () => {

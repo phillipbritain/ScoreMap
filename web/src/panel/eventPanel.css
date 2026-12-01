@@ -1,0 +1,820 @@
+/* The event panel: the score and venue header, a sport-specific band when available, and the
+   collapsible event details at the foot. Only the content below the header scrolls. */
+.event-panel {
+  /* How far it sits above the screen's foot: none on a phone (see below). */
+  --event-panel-bottom: calc(3 * var(--spacing));
+  position: absolute;
+  left: 50%;
+  bottom: var(--event-panel-bottom);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* Never so tall that it reaches the rail above its right end (--rail-bottom, see useRailClearance):
+     its band gives way and scrolls instead (see .event-panel__band). On a screen too short for both, it keeps
+     a quarter of the screen; a short screen on its side has it beside the rail instead (see "A short
+     screen" at the end). */
+  max-height: max(25%, calc(100% - var(--rail-bottom, 0px) - 2 * var(--spacing) - var(--event-panel-bottom)));
+  width: min(900px, calc(100% - 6 * var(--spacing)));
+  border-radius: var(--event-panel-corner);
+  color: var(--palette-text-primary);
+  font-size: var(--typography-body2-font-size);
+  transform: translateX(-50%);
+}
+
+/* Everything in the panel, clipped to its corners, the close button in its top right corner. Its own
+   surfaces (the score block's glass, the details and the band) paint the panel: on a desktop it has none
+   of its own. */
+.event-panel__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+  border-radius: inherit;
+}
+
+/* The panel's edge: one thin neutral line all the way round, over everything in it, on the body's own
+   corners, so each corner is one unbroken curve. A border on the panel's top alone would thin to nothing
+   round its corners, and the score block's glass, lit at its top and left, would draw a second line
+   beside it. Where the panel meets the screen's edges, on a phone, the line keeps to the edges facing the
+   globe (see the phone's and "A short screen"'s rules). */
+.event-panel__body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: var(--shape-border-width-thin) solid color-mix(in srgb, var(--palette-text-primary) 18%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* The strip: the score block, then the details over the photo. It keeps its height, but for a field's,
+   whose leaderboard gives way, scrolling, down to the strip's least height, when the tabs need the room
+   (see .game-details). */
+.event-panel__main {
+  display: flex;
+  flex-shrink: 0;
+  min-height: 128px;
+}
+
+.event-panel__main:has(.event-panel__field-lines) {
+  flex-shrink: 1;
+}
+
+/* The score block at the left, slanted on its right edge. Names are cut short within their share of
+   each row, keeping logos, records and scores aligned, down to their narrowest (see .event-panel__team-name);
+   narrower than that, the block scrolls sideways, so the scores stay whole. Reserve room for the details
+   beside it. */
+.event-panel__score {
+  /* The space between its lines, and a field's lines (see .event-panel__field-lines). */
+  --event-panel-score-gap: calc(2 * var(--spacing));
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr);
+  align-content: center;
+  gap: var(--event-panel-score-gap);
+  box-sizing: border-box;
+  width: min(504px, 42%);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  padding: calc(3 * var(--spacing)) calc(6 * var(--spacing)) calc(3 * var(--spacing)) calc(4 * var(--spacing));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+}
+
+/* On a desktop, and on a short screen on its side, which takes the desktop's strip (see "A short screen"
+   at the end), the score block is glass (ADR-0023's exception): the globe shows through it, blurred, under
+   its colors as solid as the panel's frost, its outer edges lit by the panel's edge line. */
+@container event-panel (min-width: 961px) or ((orientation: landscape) and (max-height: 500px) and (min-width: 641px)) {
+  .event-panel__score {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--event-panel-score-block-top) calc(0.55 * 100%), transparent),
+      color-mix(in srgb, #090b0e calc(0.55 * 100%), transparent)
+    );
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+
+  /* Its scores on panes of the same glass, and its records lifted off it. */
+  .event-panel__score .event-panel__team-score {
+    background: color-mix(in srgb, var(--palette-text-primary) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--palette-text-primary) 25%, transparent);
+  }
+
+  .event-panel__score .event-panel__record {
+    color: color-mix(in srgb, var(--palette-text-primary) 80%, transparent);
+    text-shadow: 0 1px 2px var(--palette-background-default);
+  }
+}
+
+/* Secondary text, tracked out like the country names on the globe. */
+.event-panel__league,
+.event-panel__label {
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}
+
+/* One line, cut short with an ellipsis and in full on hover or a tap, so a long league name doesn't make the panel taller. */
+.event-panel__league {
+  margin-bottom: var(--spacing);
+  padding-right: calc(5 * var(--spacing));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.event-panel__label {
+  margin-bottom: calc(0.5 * var(--spacing));
+  font-size: var(--typography-footnote-font-size);
+}
+
+.event-panel__team {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-subtitle1-font-size);
+  font-weight: var(--typography-subtitle1-font-weight);
+}
+
+/* A logo sits on its plate, so a logo near the panel's color can still be seen. A team with no logo,
+   or one that won't load, shows its initial on the plate instead; for a flag, the space is left
+   empty, plate and all. */
+.event-panel__team img,
+.event-panel__logo {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 4px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.event-panel__team img,
+.event-panel__logo--mark {
+  background: var(--event-panel-logo-plate-fill);
+}
+
+.event-panel__logo--mark {
+  display: grid;
+  place-items: center;
+  color: var(--event-panel-score-block-top);
+  font-family: var(--typography-font-family);
+  font-size: calc(0.7 * 28px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* One line, cut short with an ellipsis and in full on hover or a tap, so a long name doesn't make the panel
+   taller. It takes the row's room left by the logo, record and score, which never give way, and is cut
+   short no narrower than its --event-panel-name-min: past that the score block scrolls sideways. Its width
+   of 0 keeps its whole text out of the row's narrowest, so the narrowest is its minimum. */
+.event-panel__team-name {
+  --event-panel-name-min: 7em;
+  flex: 1 1 0;
+  width: 0;
+  min-width: var(--event-panel-name-min);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+/* A team's poll ranking before its name, and its record after it, quieter than the name. */
+.event-panel__rank,
+.event-panel__record {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-caption-font-weight);
+}
+
+.event-panel__record {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wide enough for three digits, so a score of 100 doesn't move anything, and wider for a longer score
+   (cricket's "170/6"), as wide as the widest of its rows' scores, which lie unseen in each chip (see
+   ScoreChip), so every row's chip is the same width. */
+.event-panel__team-score {
+  display: inline-grid;
+  justify-items: center;
+  box-sizing: border-box;
+  min-width: 2.6em;
+  padding-inline: 0.3em;
+  flex-shrink: 0;
+  background: #1c2028;
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-h6-font-size);
+  font-weight: var(--typography-h6-font-weight);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  transform: skewX(-10deg);
+}
+
+/* The score and the unseen scores under it, in the same place. */
+.event-panel__team-score > * {
+  grid-area: 1 / 1;
+}
+
+.event-panel__team-score-sizer {
+  visibility: hidden;
+}
+
+/* The game clock at the top and the venue at the foot, over the venue's photo (see
+   .event-panel__photo), or the faint glow that holds its place when there's none, on the panel's surface. It reaches back under
+   the score block's slant, cut on that diagonal, and lies over the score block there, so the photo fills
+   the wedge and the glass, whose blur may be drawn past its edge, can't frost it. */
+.event-panel__details {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: calc(2 * var(--spacing));
+  min-width: 0;
+  margin-left: calc(-1 * 16px);
+  padding: calc(3 * var(--spacing)) calc(4 * var(--spacing)) calc(3 * var(--spacing)) calc(4 * var(--spacing) + 16px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 85% 40%, #252a34, transparent 60%),
+    linear-gradient(180deg, var(--palette-background-paper), var(--palette-background-paper));
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%);
+  text-shadow: 0 1px 3px var(--palette-background-default);
+}
+
+/* The venue's photo, filling the details behind them up to the score block's slant, dimmed by the theme's
+   opacity so the text over it stays readable. */
+.event-panel__photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.4;
+}
+
+/* The game clock at the details' top left (see panelClock.ts): its label, lit by a red dot while the
+   clock runs, over its time in big type. */
+.event-panel__clock {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+
+.event-panel__clock-label {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.event-panel__clock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--palette-error-main);
+  animation: event-panel-clock-dot 1.6s ease-out infinite;
+}
+
+@keyframes event-panel-clock-dot {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--palette-error-main) 70%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-panel__clock-dot {
+    animation: none;
+  }
+}
+
+/* The time, its digits all one width so it doesn't shift as it runs. A period or a start time in its
+   place is a step smaller. */
+.event-panel__clock-time {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.event-panel__clock:not([data-status='Live']) .event-panel__clock-time {
+  font-size: 22px;
+}
+
+/* The venue at the details' foot left. */
+.event-panel__venue {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: end;
+  min-width: 0;
+}
+
+/* One line for a venue's name, cut short with an ellipsis and in full on hover or a tap. */
+.event-panel__value {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.event-panel__muted {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+}
+
+/* One line under a venue's name, held empty when there's no place to name. */
+.event-panel__place {
+  min-height: 1lh;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Prototype control, shown with ?venueZoomProto. */
+.event-panel__venue-zoom-prototype {
+  min-height: calc(8 * var(--spacing));
+  margin-top: var(--spacing);
+  padding-inline: calc(2 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--palette-primary-light);
+  border-radius: var(--shape-border-radius);
+  background: var(--palette-background-paper);
+  color: var(--palette-text-primary);
+  font: inherit;
+  font-size: var(--typography-caption-font-size);
+  cursor: pointer;
+}
+
+.event-panel__venue-zoom-prototype:hover {
+  background: var(--palette-action-hover);
+}
+
+/* The venue and its city link to Google Maps, kept in their own colors. */
+.event-panel__maps-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-panel__maps-link:hover {
+  text-decoration: underline;
+}
+
+.event-panel__unofficial {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+}
+
+/* A field's leaderboard, a fight card or tennis sets below the strip, on the panel's own surface (no
+   photo), as tall as they are. Wide cells give scorelines and leaderboards more room. */
+.event-panel__band {
+  display: flex;
+  gap: calc(4 * var(--spacing));
+  box-sizing: border-box;
+  /* The part of the panel that gives way, scrolling, when the panel would reach the rail. */
+  flex-shrink: 1;
+  min-height: 0;
+  padding: calc(2 * var(--spacing)) calc(4 * var(--spacing));
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+  background: var(--palette-background-paper);
+  line-height: 1.3;
+}
+
+.event-panel__cell {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.event-panel__cell--wide {
+  flex-grow: 2;
+}
+
+/* A field's score block: its leaderboard's row gives way, scrolling, when the strip does. */
+.event-panel__score:has(> .event-panel__field-lines) {
+  grid-template-rows: auto minmax(0, auto);
+  min-height: 0;
+}
+
+/* A field's whole leaderboard in the score block, a line each, as tall as --lines of them, scrolling to
+   the last; sideways, the score block scrolls it with the rest (see .event-panel__score). On a phone it's
+   as tall as three lines where they fit (see the narrow screens' rules). */
+.event-panel__field-lines {
+  --lines: 5;
+  --line-height: calc(28px + 2 * 4px);
+  display: grid;
+  gap: var(--event-panel-score-gap);
+  max-height: calc(var(--lines) * var(--line-height) + (var(--lines) - 1) * var(--event-panel-score-gap));
+  margin: 0;
+  /* Room between the scores and the scroll bar, where the scroll bar takes room of its own (as on
+     Windows) and where it lies over the lines (as on a Mac). */
+  padding: 0 calc(3 * var(--spacing)) 0 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+/* A fight card's bouts: side by side in order, wrapping onto the band's next line, every bout listed,
+   the band growing and scrolling. */
+.event-panel__bouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(0.5 * var(--spacing)) calc(3 * var(--spacing));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-panel__bout {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.event-panel__band.event-panel__band--expanded {
+  height: auto;
+  max-height: calc(4 * var(--spacing) + 8lh);
+  overflow-y: auto;
+}
+
+.event-panel__strong {
+  font-weight: var(--typography-button-font-weight);
+}
+
+/* On narrow screens: give names the full panel width, with the details (and the photo) below, and
+   tighter spacing than on a desktop, so the panel takes less of the screen. Not on a short screen on its
+   side, such as a phone in landscape, which has the width for the desktop's strip but not the height for
+   this (see "A short screen" at the end). A box 640px wide or less always stacks, though it may be wider
+   than tall: a phone's events list in split view. */
+@container event-panel (max-width: 640px) or ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px)) {
+  .event-panel__main {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .event-panel__band {
+    flex-wrap: wrap;
+    gap: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
+    padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
+  }
+
+  .event-panel__cell {
+    flex-basis: calc(50% - 2 * var(--spacing));
+  }
+
+  .event-panel__score {
+    width: auto;
+    --event-panel-score-gap: var(--spacing);
+    padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing)) var(--spacing);
+    clip-path: none;
+  }
+
+  /* A field's leaderboard three lines tall, its top three, where the panel has room for them below the
+     rail (--rail-bottom) and above the tabs at their least (see .game-details); on a screen too short for
+     that, shorter, as far as two lines, as a team game's two rows are. --rest is the rest of the panel
+     at its least: the score block's padding and header, the venue's row, the tabs and the gap above the
+     panel. It holds that height, as a team game's rows do. */
+  .event-panel__field-lines {
+    --lines: 3;
+    --rest: 232px;
+    max-height: clamp(
+      calc(2 * var(--line-height) + var(--event-panel-score-gap)),
+      calc(100dvh - var(--rail-bottom, 0px) - var(--rest)),
+      calc(var(--lines) * var(--line-height) + (var(--lines) - 1) * var(--event-panel-score-gap))
+    );
+  }
+
+  /* The block is the panel's whole width here, so it doesn't scroll sideways: names are cut short as far
+     as they need, and the block holds its height. */
+  .event-panel__score,
+  .event-panel__score:has(> .event-panel__field-lines) {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .event-panel__team-name {
+    min-width: 0;
+  }
+
+  /* The league, at the panel's top, keeps clear of the close button in its corner. */
+  .event-panel__league {
+    margin-bottom: 0;
+    padding-right: calc(30px + var(--spacing));
+  }
+
+  .event-panel__details {
+    gap: var(--spacing);
+    padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
+  }
+
+  /* The venue's photo behind the score and venue rows. The strip and venue details give way to
+     their contents in the grid, and the score block has no color of its own. */
+  .event-panel {
+    background:
+      radial-gradient(ellipse at 85% 75%, #252a34, transparent 60%),
+      linear-gradient(180deg, var(--palette-background-paper), var(--palette-background-paper));
+  }
+
+  .event-panel__main,
+  .event-panel__details {
+    display: contents;
+    text-shadow: none;
+  }
+
+  .event-panel__score {
+    background: none;
+  }
+
+  /* A fade behind each line in the score block, so it reads over the photo: dark at the left under the
+     logo and name, clearing to nothing by the score, out to the panel's edges with a thin gap between
+     lines. It's behind the row and under the scorer's light, so nothing in the row moves. */
+  .event-panel__score .event-panel__team {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Two teams' rows: close together, as room is short on a phone, their fades reaching just above and
+     below them. A field's lines are closer still. */
+  .event-panel__score:not(:has(> .event-panel__field-lines)) {
+    --event-panel-score-gap: calc(1.5 * var(--spacing));
+    --event-panel-row-fade-y: calc(0.75 * var(--spacing));
+  }
+
+  .event-panel__score .event-panel__team::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--event-panel-row-fade-y, 0.25 * var(--spacing))) calc(-2 * var(--spacing));
+    z-index: -2;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--palette-background-default) 90%, transparent),
+      color-mix(in srgb, var(--palette-background-default) 50%, transparent) 55%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  /* A row that scored holds the light's reach as padding (see .event-panel__team--scored), long after the
+     light has gone; its fade reaches past that padding as far as every other row's does past its edge. */
+  .event-panel__score .event-panel__team--scored::after {
+    inset:
+      calc(var(--reach-y) - var(--event-panel-row-fade-y, 0.25 * var(--spacing)))
+      calc(var(--reach-right) - 2 * var(--spacing))
+      calc(var(--reach-y) - var(--event-panel-row-fade-y, 0.25 * var(--spacing)))
+      calc(var(--reach-x) - 2 * var(--spacing));
+  }
+
+  /* The score and venue rows hold their size while the band gives way and scrolls, and the open details
+     give way too, down to the tabs' least room (see .game-details), so the tabs stay on screen in a short
+     box (a phone's events list in split view). The rows are packed to the top: Safari on an iPhone can
+     briefly measure the tabs short while the globe moves, and the room that leaves mustn't stretch the
+     rows above them. */
+  .event-panel__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, auto) minmax(0, auto);
+    grid-template-areas:
+      'score score'
+      'venue clock'
+      'band band'
+      'details details';
+    align-content: start;
+  }
+
+  /* The photo's crop follows the header independently of the expandable details. */
+  .event-panel__photo {
+    grid-row: score-start / venue-end;
+    grid-column: 1 / -1;
+  }
+
+  .event-panel__score {
+    grid-area: score;
+  }
+
+  .event-panel__band {
+    grid-area: band;
+  }
+
+  .event-panel__venue {
+    grid-area: venue;
+    align-self: end;
+    min-width: 0;
+    padding: var(--spacing) calc(2 * var(--spacing));
+  }
+
+  /* The clock beside the venue, at the panel's right, as far in as the venue is from its left. */
+  .event-panel__clock {
+    grid-area: clock;
+    align-self: end;
+    justify-items: end;
+    padding-block: var(--spacing);
+    padding-inline-end: calc(2 * var(--spacing));
+  }
+
+  .event-panel__clock-label {
+    font-size: var(--typography-tiny-font-size);
+  }
+
+  .event-panel__clock-time {
+    font-size: 22px;
+  }
+}
+
+/* On a phone the event panel runs edge to edge along the bottom of the screen, its corners square. It's
+   swiped down to close (see useSwipeToClose), so the browser takes no drag on it for a scroll or zoom,
+   bar a vertical one in the band, which is the band's. */
+@media (max-width: 640px) {
+  .event-panel {
+    --event-panel-bottom: 0px;
+    width: 100%;
+    border-radius: 0;
+    touch-action: none;
+  }
+
+  /* Its edge line along its top alone, the other edges being the screen's. */
+  .event-panel__body::after {
+    border-width: var(--shape-border-width-thin) 0 0;
+  }
+
+  .event-panel__band,
+  .event-panel__field-lines {
+    touch-action: pan-y;
+  }
+
+  .event-panel[data-dragging] {
+    user-select: none;
+  }
+
+  /* With its details open, as tall as the events list in split view (the list's 1.15fr of the 2.15fr the
+     page's grid shares out, see .app--split), in either view: its box is the whole screen in both (see
+     App). The open tab's pane takes the room the header and the tabs leave. Minimized, it's as tall as its
+     header and tabs. */
+  .event-panel:has(.game-details[data-expanded='true']) {
+    height: calc(100% * 1.15 / 2.15);
+  }
+
+  .event-panel:has(.game-details[data-expanded='true']) .event-panel__body {
+    flex: 1;
+    grid-template-rows: auto auto minmax(0, auto) minmax(0, 1fr);
+  }
+
+  .event-panel:has(.game-details[data-expanded='true']) .game-details {
+    height: auto;
+  }
+
+  .event-panel:has(.game-details[data-expanded='true']) .game-details-reveal {
+    flex: 1;
+  }
+
+  .event-panel:has(.game-details[data-expanded='true']) .game-details-pane {
+    flex: 1;
+    height: auto;
+  }
+}
+
+/* The event panel opening slides up into place from below the screen's foot, over 220 ms; closed, it
+   slides back down off it, over 160 ms (panelLeaveDuration, in web/src/panel/EventPanel.tsx, keeps it on
+   the page that long), out of reach meanwhile. It doesn't fade: below full opacity, the score block's
+   glass stops seeing the globe behind it, and its blur would flash off and on. That way out is the default: a close with its own sets the panel's data-leave, and plays
+   it in place of this one (a swipe, which has already slid it off the screen, sets "swiped-off" and
+   plays nothing more). With reduce motion it's there at once, and goes at once. On the panel's
+   translate, as a swipe moves it, so neither clashes with its centering. */
+.event-panel {
+  animation: event-panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.event-panel--leaving {
+  animation: event-panel-out 160ms ease-in forwards;
+  pointer-events: none;
+}
+
+.event-panel--leaving[data-leave] {
+  animation: none;
+}
+
+/* A panel closing itself after its game's celebration (see usePanelCelebration) slides down off the
+   screen as a close does, but slower, over 550 ms (celebratedPanelLeaveDuration keeps it on the page
+   that long), easing in. */
+.event-panel--leaving[data-leave='celebrated'] {
+  animation: event-panel-out 550ms cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+}
+
+/* A game's celebration (see celebration/celebration.ts): the event panel's fireworks on a canvas filling
+   it, over its content, clipped to its corners; a score card's confetti on a canvas over the card, in
+   its marker, so it goes with the card and lies under the event panel and the rail. Their sizes are set
+   in px as they play. Clicks pass through. */
+.event-panel__celebration {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+@keyframes event-panel-in {
+  from {
+    translate: 0 calc(100% + var(--event-panel-bottom));
+  }
+}
+
+@keyframes event-panel-out {
+  to {
+    translate: 0 calc(100% + var(--event-panel-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-panel,
+  .event-panel--leaving[data-leave='celebrated'] {
+    animation: none;
+  }
+}
+
+/* A short screen: a phone on its side, or a short desktop window. Here, after the rules it changes, so it
+   wins over them. The screen is wide but short, so the event panel takes the desktop's strip (see
+   .event-panel__main) at the screen's foot left of the rail, as tall as it needs rather than stopping
+   short of the rail's foot. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .event-panel {
+    --event-panel-bottom: calc(3 * var(--spacing));
+    left: calc(3 * var(--spacing));
+    max-height: calc(100% - 2 * var(--event-panel-bottom));
+    width: min(900px, calc(100% - var(--rail-left-inset, 0px) - 5 * var(--spacing)));
+    border-radius: var(--event-panel-corner);
+    transform: none;
+  }
+
+  /* On a phone on its side (a touch screen), a sheet at the screen's foot and left edge, its outer
+     corners square, swiped down to close as on a phone held upright (see useSwipeToClose). */
+  @media (pointer: coarse) {
+    .event-panel {
+      --event-panel-bottom: 0px;
+      left: 0;
+      width: min(900px, calc(100% - var(--rail-left-inset, 0px) - 2 * var(--spacing)));
+      max-height: calc(100% - 3 * var(--spacing));
+      border-radius: 0 var(--event-panel-corner) 0 0;
+      touch-action: none;
+    }
+
+    /* No cut corner, as on a phone held upright: it would show the globe at the screen's corner. */
+    .event-panel__body {
+      border-bottom-left-radius: 0;
+    }
+
+    /* Its edge line along its top and right, the edges facing the globe, meeting in its one round corner. */
+    .event-panel__body::after {
+      border-width: var(--shape-border-width-thin) var(--shape-border-width-thin) 0 0;
+    }
+
+    .event-panel__band,
+    .event-panel__field-lines {
+      touch-action: pan-y;
+    }
+
+    .event-panel[data-dragging] {
+      user-select: none;
+    }
+  }
+
+  /* Spaced as tightly as on a phone held upright, so the strip takes less of the height. */
+  .event-panel__main {
+    min-height: 0;
+  }
+
+  /* Half the strip, so names have room on a phone. Its foot keeps the desktop's room under the last
+     row, which is the room between the rows and the sideways scroll bar when the block scrolls (see
+     .event-panel__score). */
+  .event-panel__score {
+    width: min(504px, 50%);
+    --event-panel-score-gap: var(--spacing);
+    padding-block: calc(2 * var(--spacing)) calc(3 * var(--spacing));
+  }
+
+  .event-panel__details {
+    gap: var(--spacing);
+    padding-block: calc(2 * var(--spacing));
+  }
+}

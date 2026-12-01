@@ -16,5 +16,5 @@ export function gameColor(game: ColoredGame, theme: Theme = defaultTheme): strin
 
 const isSport = (sport: string): sport is Sport => (sports as readonly string[]).includes(sport)
 
-/** The theme's accent: Live's color. A cluster of games of different sports shows in it. */
-export const accentColor = (theme: Theme = defaultTheme): string => theme.palette.live.main
+/** The theme's neutral accent: used for mixed-sport clusters and unknown sports. */
+export const accentColor = (theme: Theme = defaultTheme): string => theme.palette.accent

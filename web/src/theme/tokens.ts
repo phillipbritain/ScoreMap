@@ -57,7 +57,8 @@ export interface PlaceNameLook {
 }
 
 export interface PinStatusLook {
-  readonly core: { readonly color: string; readonly radius: number; readonly opacity: number; readonly ring: number }
+  /** Fixed core color (e.g. Live's crisp white), or null to use the event's dimmed color. */
+  readonly core: { readonly color: string | null; readonly radius: number; readonly opacity: number; readonly ring: number }
   readonly glow: { readonly radius: number; readonly opacity: number }
   readonly dim: number
 }
@@ -83,9 +84,8 @@ export interface Theme {
   readonly palette: {
     readonly primary: { readonly light: string }
     readonly secondary: { readonly main: string; readonly contrastText: string }
-    readonly live: { readonly main: string }
-    readonly upcoming: { readonly main: string }
-    readonly final: { readonly main: string }
+    /** Neutral accent for mixed-sport clusters and fallback for unknown sports. */
+    readonly accent: string
     readonly sports: Readonly<Record<Sport, string>>
     readonly background: { readonly paper: string }
   }
@@ -119,11 +119,7 @@ export interface Theme {
     readonly hotIndicator: HotIndicatorHalo
   }
   readonly cluster: {
-    readonly fill: string
-    readonly fillWithGameColor: boolean
     readonly radius: number
-    readonly glowRadius: number
-    readonly matchPinGlow: boolean
     readonly outlineWidth: number
     readonly glowOpacity: number
     readonly count: {
@@ -160,7 +156,6 @@ export interface Theme {
     readonly fill: string
     readonly text: string
     readonly frost: number
-    readonly header: { readonly tint: number }
     readonly size: {
       readonly minWidth: number
       readonly venueGap: number
@@ -214,9 +209,6 @@ function cssPx(name: string): number {
   return Number(match[1])
 }
 
-const upcomingColor = cssToken('--palette-upcoming-main')
-const finalColor = cssToken('--palette-final-main')
-
 /** ScoreMap's built-in static theme tokens. */
 export const theme: Theme = {
   palette: {
@@ -225,9 +217,7 @@ export const theme: Theme = {
       main: cssToken('--palette-secondary-main'),
       contrastText: cssToken('--palette-secondary-contrast-text'),
     },
-    live: { main: cssToken('--palette-live-main') },
-    upcoming: { main: upcomingColor },
-    final: { main: finalColor },
+    accent: cssToken('--palette-accent'),
     sports: {
       Football: '#ff6b2b',
       Basketball: '#ffaa1d',
@@ -302,23 +292,19 @@ export const theme: Theme = {
       dim: 0,
     },
     upcoming: {
-      core: { color: upcomingColor, radius: 2.5, opacity: 1, ring: 1.75 },
+      core: { color: null, radius: 2.5, opacity: 1, ring: 1.75 },
       glow: { radius: 8, opacity: 0.2 },
       dim: 0.35,
     },
     final: {
-      core: { color: finalColor, radius: 2.5, opacity: 1, ring: 1.75 },
+      core: { color: null, radius: 2.5, opacity: 1, ring: 1.75 },
       glow: { radius: 0, opacity: 0 },
       dim: 0.6,
     },
     hotIndicator: { size: 9, opacity: 0.85 },
   },
   cluster: {
-    fill: '#08101c',
-    fillWithGameColor: true,
     radius: 8,
-    glowRadius: 15,
-    matchPinGlow: true,
     outlineWidth: 1.5,
     glowOpacity: 0.85,
     count: {
@@ -355,7 +341,6 @@ export const theme: Theme = {
     fill: cssToken('--score-card-fill'),
     text: cssToken('--score-card-text'),
     frost: cssNumber('--score-card-frost'),
-    header: { tint: cssNumber('--score-card-header-tint') },
     size: {
       minWidth: cssPx('--score-card-size-min-width'),
       venueGap: 16,

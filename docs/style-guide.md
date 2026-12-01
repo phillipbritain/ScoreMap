@@ -13,7 +13,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 - [Component colors](#component-colors): colors for the globe, events on the globe, panels and controls, the page and the events list.
 - [How an event's status shows](#how-an-events-status-shows): Live, upcoming and final by brightness and glow; the hot event indicator, glass, tooltips, hover and focus.
 - [Typography](#typography): the font family and each type style, and which text uses it.
-- [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; the cut corner and logo plates.
+- [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; corners and logo plates.
 - [Other sizes](#other-sizes): free sizes on the globe (pins, clusters, trails, halo) and on the page.
 - [Text on the globe](#text-on-the-globe): globe fonts from the map's font server, and which it has.
 - [Changing the look](#changing-the-look): editing tokens, trying changes on a local run, and what stays in code.
@@ -22,7 +22,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 
 ScoreMap has one dark look — an Abyssal deep-navy globe in black space with neutral obsidian surfaces and purple-blue accents — defined as static tokens (ADR-0038):
 
-- **Page and DOM styling (`web/src/theme/tokens.css`)**: plain `:root` CSS custom properties (`--palette-text-primary`, `--typography-body2-font-size`, `--spacing`, `--shape-border-width-thin`, `--score-card-corner`, `--event-panel-shadow`, `--rail-surface`, and so on) plus `html { background: var(--palette-background-default); }`. Linked in `web/index.html` and imported at the top of `web/src/index.css`, so the first paint is dark with no flash and browser tests receive every token automatically.
+- **Page and DOM styling (`web/src/theme/tokens.css` and co-located feature stylesheets)**: plain `:root` CSS custom properties for shared design tokens (`--palette-*`, `--typography-*`, `--spacing`, `--shape-*`, and cross-component tokens) plus `html { background: var(--palette-background-default); }`. Linked in `web/index.html` and imported at the top of `web/src/index.css` alongside co-located feature stylesheets (`base.css`, `panel/eventPanel.css`, `globe/scoreCard.css`, `rail/rail.css`, and so on), so the first paint is black with no flash and browser tests receive every token automatically. Single-use component values live directly in their feature stylesheet.
 - **Globe, Canvas and layout (`web/src/theme/tokens.ts`)**: a typed `theme` constant checked by `tsc` at build time, holding what MapLibre, Canvas and layout code read in JS: sport colors (`theme.palette.sports`), globe and street-detail layers (`theme.globe`), place names (`theme.placeNames`), small pins (`theme.pin`), clusters (`theme.cluster`), trails (`theme.trail`), selection (`theme.selection`), hover (`theme.hover`) and score card layout measurements (`theme.scoreCard`).
 - **One source of truth for shared values**: values read by both CSS and TypeScript (such as `--globe-surface`, `--globe-sea`, `--selection-color`, `--score-card-fill`, `--score-card-hot-indicator-spectrum-*`, and the typography font sizes used on the globe) live in `tokens.css` and are read from it by `tokens.ts`, so CSS and MapLibre stay in sync.
 
@@ -34,9 +34,9 @@ When an event's score changes, nothing on its score card moves: the card's edge 
 
 A score card comes in when its event arrives on the board, or is shown again from Leagues on the rail: it drops in from a little above as it fades in, landing on its trail, its trail and venue dot fading in with it. It lifts up and away as it fades out when its event drops off after finishing or is hidden, its trail and venue dot fading with it, out of the card layout at once so it holds no room as the others move in. Each takes 300 ms (`cardComingDuration`, in `web/src/globe/cardComings.ts`, as the trails need it too). A card that comes or goes as the camera moves (its venue crossing the horizon or the edge of the screen, as a venue out of view has no card but the selected event's) fades in or out in place over the same 300 ms, its trail with it; one moving into or out of a card cluster fades out or in over 200 ms (the CSS's `[data-in-card-cluster]`). A card the card layout moves further than a few pixels (`cardMoveStep`) glides there over 300 ms, easing out, its trail's start with it (`web/src/globe/cardMoves.ts`); the small steps of a card pushed along as the globe turns follow at once. While the camera moves, cards can move to keep clear of each other, come back over their venues, or come within 80 px of them where there's room (`venueReach` in `web/src/globe/cardLayout.ts`). Pinning, revealing, and changing the card count can also rearrange the view while the camera is still. A pinned card holds its position relative to its venue. Its heading shows a small tilted pushpin on the right. A card keeps the size it was first drawn at, with room for a three-digit score, so no score, clock or selection resizes it: a clock line or a name that grows after is cut short with an ellipsis. Neither fades nor glides play until ScoreMap is ready: behind the loading screen, cards are just there.
 
-The loading screen's rocket, and the cut-off note's, flies up and to the right, bobbing as it goes, its flame of two layers (`--loading-screen-rocket-flame-outer` around `-inner`) flickering out of step, and stars streaming past it, nearer ones bigger and quicker, fading out toward the edge of a circle around it. The user picked this, today's rocket with a new flame and stars in place of its speed lines, from two rounds prototyped on November 19, 2026, preserved on the throwaway branch `phillipbritain/rocket-loader-prototype`.
+The loading screen's rocket, and the cut-off note's, flies up and to the right, bobbing as it goes, its flame of two layers (`--palette-warning-main` around `#fde047`, in `web/src/loading/loadingScreen.css`) flickering out of step, and stars streaming past it, nearer ones bigger and quicker, fading out toward the edge of a circle around it. The user picked this, today's rocket with a new flame and stars in place of its speed lines, from two rounds prototyped on November 19, 2026, preserved on the throwaway branch `phillipbritain/rocket-loader-prototype`.
 
-The message under the loading screen's rocket, and the cut-off note's, drifts in a word at a time: each word rises into place out of a blur over 0.3 seconds, 35 ms after the one before, glowing in `--loading-screen-glow-color`. A message ending in an ellipsis ends instead in three dots in the glow's color, lit one after another for as long as it shows. This is variant E2 of the comparison preserved on the throwaway branch `prototype/loading-text`, chosen by the user on November 14, 2026.
+The message under the loading screen's rocket, and the cut-off note's, drifts in a word at a time: each word rises into place out of a blur over 0.3 seconds, 35 ms after the one before, glowing in `--palette-accent`. A message ending in an ellipsis ends instead in three dots in the glow's color, lit one after another for as long as it shows. This is variant E2 of the comparison preserved on the throwaway branch `prototype/loading-text`, chosen by the user on November 14, 2026.
 
 ScoreMap comes in as one on its first load. From its first paint the page is the theme's background (`web/src/theme/tokens.css` is linked in `index.html`, so it never flashes white), and the loading screen is solid, hiding the globe as it draws, its rocket alone in the middle: the rail, the top rail and any message wait out of sight. When ScoreMap is ready, the loading screen fades away over 0.4 s, and as it does the rail, the top rail, the events list's contents, the welcome tour on a first visit and any message fade in over the same 0.4 s, so the globe, its score cards and place names, and the controls arrive together (`web/src/loading/revealPhase.ts`). This was the user's pick of three prototyped on November 18, 2026, preserved on the throwaway branch `phillipbritain/load-reveal-prototype`.
 
@@ -66,11 +66,11 @@ The **palette** defines the main colors by role in `tokens.css` (`--palette-*`),
 | --- | --- | --- |
 | `--palette-primary-main`, `-light`, `-dark` | Neutral obsidian/charcoal chrome, outlines, and 3D buildings | `#333842`, `#68707d`, `#111317` |
 | `--palette-secondary-main`, `-light`, `-contrast-text` | The violet-lavender UI accent: active league chips (`main` for outline and glow, `light` for text), Display Settings switches (`main` with knob in `contrast-text`), open rail buttons, and the event panel's consistent non-sport accent | `#a78bfa`, `#c4b5fd`, `#0c081a` |
-| `--palette-live-main`, `-upcoming-main`, `-final-main` | Each status's color. Live's is brushed silver: a mixed-sport cluster shows in it. A small pin's core matching its status color draws in the event's sport color instead; any other color (Live's `#ffffff`) stays as given | `#cbd5e1` for each |
-| `theme.palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): small pin ring and glow, score card outline and glow, trail, single-sport cluster, pulse, list card border and live glow, sport chip and legend. Event panels use `--palette-secondary-main`. One for each of ScoreMap's eleven sports; an unknown sport takes the accent (`--palette-live-main`). Text on it picks light or dark by WCAG contrast (`textOn`) | Football `#ff6b2b`, Basketball `#ffaa1d`, Baseball `#ff3358`, Hockey `#29d3ff`, Soccer `#22f58a`, Cricket `#b8ff2e`, Rugby `#14d9c4`, Tennis `#ff47b6`, Racing `#e2e8f0`, Golf `#3b82f6`, MMA `#e879f9` |
+| `--palette-accent` | Neutral brushed-silver fallback: mixed-sport clusters, unknown sports, welcome tour arrow/spotlight ring, and the loading message glow | `#cbd5e1` |
+| `theme.palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): small pin ring and glow, score card outline and glow, trail, single-sport cluster, pulse, list card border and live glow, sport chip and legend. Event panels use `--palette-secondary-main` (with `--palette-secondary-contrast-text` on it). One for each of ScoreMap's eleven sports; an unknown sport takes `--palette-accent` | Football `#ff6b2b`, Basketball `#ffaa1d`, Baseball `#ff3358`, Hockey `#29d3ff`, Soccer `#22f58a`, Cricket `#b8ff2e`, Rugby `#14d9c4`, Tennis `#ff47b6`, Racing `#e2e8f0`, Golf `#3b82f6`, MMA `#e879f9` |
 | `--palette-error-main`, `-light` | Errors and live clock dot: live clock dot in `main`, Feedback panel error and over-limit counter in `light` | `#ef4444`, `#fca5a5` |
 | `--palette-warning-main` | Loading rocket's outer flame | `#f97316` |
-| `--palette-background-default` | Page background on first paint (see `--page-background-*` for its gradient) | `#030406` |
+| `--palette-background-default` | Page background on first paint and loading screen (see `--page-background-bottom` for the app gradient) | `#000000` |
 | `--palette-background-paper` | Solid panel, popover, and control surfaces, and the mix target when dimming pins/trails | `#0f1115` |
 | `--palette-text-primary` | Main text across panels, rail, score cards, and controls | `#f8fafc` |
 | `--palette-text-secondary` | Secondary text: panel labels, venue subtitles, inactive chips, ranked team numbers | `#949ca8` |
@@ -108,8 +108,8 @@ The globe also renders a soft blue orbital inner atmospheric limb overlay (`.glo
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |
 | `palette.sports.<sport>` | An event's color, by its sport (see [The palette](#the-palette)) | Each sport's own |
-| `components.Pin.<status>.core.color` | A small pin's core. One that's its status's color is drawn in the event's color, dimmed by its status; any other color stays as given | `#ffffff` for Live (crisp white star cores ringed in sport color); `upcoming.main` and `final.main` for Upcoming and Final (solid dots in their dimmed sport color) |
-| `components.Cluster.fill`, `.fillWithGameColor` | A card cluster's disc color. With `fillWithGameColor` on, it uses the same event color as its ring (brushed silver `#cbd5e1` for mixed-sport clusters) | `#08101c`, on |
+| `theme.pin.<status>.core.color` | A small pin's core: a fixed hex color, or `null` to draw in the event's color dimmed by its status | `#ffffff` for Live (crisp white star cores ringed in sport color); `null` for Upcoming and Final (solid dots in their dimmed sport color) |
+| `theme.cluster` fill | A card cluster's disc uses the same event color as its ring (brushed silver `#cbd5e1` from `--palette-accent` for mixed-sport clusters) | Event color / `#cbd5e1` |
 | `components.Cluster.count.color` | The number on a card cluster. A theme that leaves it out uses the ring's color | `#030812` |
 | `components.Selection.color` | The selected event's pin ring and score card outline | `#ffffff` |
 | `components.ScoreCard.fill` | A score card's fill, tinting its glass (see [Glass](#glass)) | `#0d0f13` |
@@ -123,7 +123,6 @@ Beside the palette's background, text, divider and hover:
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |
 | `components.Controls.surface` | The "No events right now." message | `background.paper` |
-| `components.Controls.shadow.color` | Their drop shadow | `transparent` |
 | `components.Controls.on.fill`, `.text` | A speed key that's on, and the Feedback panel's Submit | `#f8fafc`, `#040507` |
 | `components.EventPanel.surface.top`, `.bottom` | The event panel (on a desktop, its venue part and band), shading from top to bottom | `background.paper`, `background.paper` (solid) |
 | `components.EventPanel.scoreBlock.top`, `.bottom` | The event panel's score block, shading from top to bottom: on a desktop the tint of its glass (see [Glass](#glass)) | `#090b0e`, `#090b0e` |
@@ -260,7 +259,7 @@ While the pointer is on a score card, its event is picked out: the card's border
 
 ### Focus
 
-Every control on the page — buttons, links, inputs, tabs, score cards, card clusters, small pins and the bare globe — shares one focus ring (`:focus-visible` in `web/src/index.css`), shown only for keyboard focus: a `shape.borderWidth.medium` solid outline in `palette.text.primary`, offset outward by `shape.borderWidth.medium` (drawn inward by the same width on controls flush against a clipped edge, such as rail buttons, list rows, close buttons, tabs and the bare globe, so the ring is never cut off). Card clusters and small pins take the same ring as a circle around their disc or dot.
+Every control on the page — buttons, links, inputs, tabs, score cards, card clusters, small pins and the bare globe — shares one focus ring (`:focus-visible` in `web/src/base.css`), shown only for keyboard focus: a `shape.borderWidth.medium` solid outline in `palette.text.primary`, offset outward by `shape.borderWidth.medium` (drawn inward by the same width on controls flush against a clipped edge, such as rail buttons, list rows, close buttons, tabs and the bare globe, so the ring is never cut off). Card clusters and small pins take the same ring as a circle around their disc or dot.
 
 ## Typography
 
@@ -292,7 +291,7 @@ On a list card, team names are `body1` at `subtitle2`'s weight and scores `h6`; 
 - **`shape.borderRadius`**: the corner radius, in pixels, every corner is a number of (below), as MUI's `sx` takes `borderRadius: 2`. The dark theme's is 4. Circles (clusters) stay circles whatever it is.
 - **`shape.borderWidth.thin`, `.medium`, `.thick`**: the page's borders and dividers. The score card's border and header line, dividers, league chips, the rail's popovers' outline and the event panel's top edge are `thin`, a color swatch's ring and the outline of the welcome tour's choices on Welcome `medium`, a map type's picture's frame `thick`. The dark theme's are 1, 2 and 3.
 
-### Corners and the cut corner
+### Corners
 
 Each component's corners are a number of corner radii, or `"pill"`, round enough to make any control a pill:
 
@@ -306,7 +305,7 @@ Each component's corners are a number of corner radii, or `"pill"`, round enough
 | `components.Controls.message.corner` | A message's, such as "No events right now." | 2 (8px) |
 | `components.Controls.corner` | A control's: a speed key, league chips, the Feedback panel's buttons | `pill` |
 
-The **cut corner** cuts off the event panel's bottom left corner, like a broadcast graphic, for a more angular theme: `components.EventPanel.cutCorner.on` (`true` or `false`) and `.size`, how far along each side, in spacing units. It's beveled (CSS `corner-shape`) rather than clipped, which would stop the score block's glass seeing the globe, and only on a desktop. The dark theme has it off (size 4, unused). The panel's top right corner is square, where the close button's tab rises from it, and on a phone (640px wide or less) every corner is.
+On a phone (640px wide or less) the event panel sits flush at the bottom with square corners.
 
 ### Logo plates
 
@@ -334,7 +333,7 @@ Sizes that aren't a type style's, a number of spacing units or of corner radii a
 | `components.PlaceNames.<kind>.outline.width`, `.blur` | The outline around a place name's letters | 2 and 0.5; state names 1.5 and 0.5 |
 | `components.PlaceNames.city.dot.radius`, `.ring` | The dot where a named city is, in the city name's color, and the ring around it in the name's outline color | 2.25 and 0.75 |
 | `components.Cluster.radius` | How far a card cluster's disc reaches, outline and all | 8 |
-| `components.Cluster.glowRadius`, `.matchPinGlow` | Its glow radius. With `matchPinGlow` on, the halo extends as far beyond its disc as the small pin's halo extends beyond its edge | 15, on |
+| `theme.cluster` glow | A card cluster's halo extends as far beyond its disc as the small pin's halo extends beyond its edge (`theme.cluster.glowOpacity` scales the status pin glow opacity) | 0.85 |
 | `components.Cluster.outlineWidth` | A cluster's outline | 1.5 |
 | `components.Cluster.glowOpacity` | A cluster's glow, as a share of its status's pin glow opacity (0 to 1) | 0.85 |
 | `components.Trail.width`, `.opacity` | A moved score card's trail back to its venue, in its event's color dimmed by its status: its width, and how opaque it is, below 1 letting the map show through | 1.25, 0.65 |
@@ -364,10 +363,7 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 
 | Setting | What it is | Dark theme |
 | --- | --- | --- |
-| `components.EventPanel.shadow`, `components.Rail.shadow`, `components.Controls.shadow` | A drop shadow: `{ x, y, blur, color }`, how far it falls across and down, how far it blurs, and its color | none (`transparent`, blur 0) |
-| `components.EventPanel.glow.y`, `.blur`, `.opacity` | The glow in the event's color along the event panel's top | 0, 0, 0 (none) |
 | `components.Hover.card.borderWidth`, `.solid` | A hovered score card's border width, and whether it frosts over fully (see [Hover](#hover)) | 2.5, on |
-| `components.ScoreCard.header.tint` | How strongly a score card's header is tinted with its event's color, 0 to 1, at a frost of 1: the tint clears with the card's glass (see [Glass](#glass)). The header's text is the card's text or its fill, whichever reads better on the tint | 0 |
 | `components.ScoreCard.header.letterSpacing` | How far apart the letters of a score card's header line are spaced, in ems | 0.06 |
 | `components.Controls.off.opacity` | How opaque a speed key that's off, and a rail button that can't be used (zoom at its limit) are, 0 to 1 (a speed key that's on, or under the pointer, is opaque) | 0.6 |
 | `components.LoadingScreen.dim.opacity` | How opaque the cut-off note's dim is over the globe, 0 to 1 (the loading screen is solid) | 0.6 |
@@ -411,7 +407,7 @@ MapLibre draws place names and cluster counts with glyphs from OpenFreeMap’s L
 
 ## Changing the look
 
-- **CSS-only look** (surfaces, text, spacing, borders, panels, rail, events list, loading screen, welcome tour): edit [`web/src/theme/tokens.css`](../web/src/theme/tokens.css) directly, or the rule in `web/src/index.css` / `web/src/eventsList/eventsList.css` / `web/src/panel/gameDetailsPanel.css`.
+- **CSS-only look** (surfaces, text, spacing, borders, panels, rail, events list, loading screen, welcome tour): edit shared design tokens in [`web/src/theme/tokens.css`](../web/src/theme/tokens.css), or the co-located feature stylesheet under `web/src/` (`base.css`, `panel/eventPanel.css`, `globe/scoreCard.css`, `rail/rail.css`, `eventsList/eventsList.css`, `panel/gameDetailsPanel.css`, `loading/loadingScreen.css`, `welcomeTour/welcomeTour.css`, and so on — all imported in cascade order from `web/src/index.css`).
 - **Globe, Canvas or layout look** (map layers, pins, clusters, trails, sport colors, card layout gaps): edit [`web/src/theme/tokens.ts`](../web/src/theme/tokens.ts). Values shared with CSS are read straight from `tokens.css`, so editing them in `tokens.css` updates both CSS and the globe together.
 - **Try it on a local run**: Vite reloads changes immediately. To see the loading screen, use the `slow-initial-load` scenario ([scenarios](scenarios.md)). Check the `worldwide`, `crowded` and `edge-cases` scenarios zoomed out and in, with the event panel and rail popovers open, and at phone width.
 - **Run checks**: `npm run lint`, `npx tsc -b`, and `npm test` in `web/` verify types, token references, and core behavior. No test asserts a choice of look (#141).

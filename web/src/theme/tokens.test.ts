@@ -9,6 +9,7 @@ describe('tokens', () => {
     expect(isHexColor(theme.palette.secondary.main)).toBe(true)
     expect(isHexColor(theme.palette.secondary.contrastText)).toBe(true)
     expect(isHexColor(theme.palette.background.paper)).toBe(true)
+    expect(isHexColor(theme.palette.accent)).toBe(true)
     expect(isHexColor(theme.scoreCard.fill)).toBe(true)
     expect(isHexColor(theme.scoreCard.text)).toBe(true)
     expect(isHexColor(theme.selection.color)).toBe(true)

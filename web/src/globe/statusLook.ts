@@ -12,7 +12,6 @@ import { statusKey, theme as defaultTheme, type PinStatusLook, type Theme } from
  * byStatus), and the page's CSS through the custom properties in tokens.css.
  */
 export interface StatusLook {
-  color: string
   core: PinStatusLook['core']
   glow: PinStatusLook['glow']
   clusterOpacity: number
@@ -27,7 +26,6 @@ export const stacking: Readonly<Record<GameStatus, number>> = { Live: 2, Upcomin
 export function statusLook(theme: Theme, status: GameStatus): StatusLook {
   const key = statusKey(status)
   return {
-    color: theme.palette[key].main,
     ...theme.pin[key],
     clusterOpacity: theme.cluster[key].opacity,
     stacking: stacking[status],

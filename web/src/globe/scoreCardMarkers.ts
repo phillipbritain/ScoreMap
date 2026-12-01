@@ -24,7 +24,7 @@ import { pulse } from './pinPulse'
 import { isBehindGlobe } from './horizon'
 import { traceLayout } from './layoutTrace'
 import type { GlobeSettling } from './globeSettling'
-import { headerText, scoreCard, type ScoreCard, type ScoreCardRow } from './scoreCard'
+import { scoreCard, type ScoreCard, type ScoreCardRow } from './scoreCard'
 import type { TrailLayer, TrailOnGlobe } from './trailLayer'
 import { cardDotAt } from './cardDot'
 import { selectedStacking, stacking } from './statusLook'
@@ -320,12 +320,11 @@ export class ScoreCardMarkers {
     placed.drawnFrom = { game, color, hotIndicator, selected, scorer }
     const card = { ...scoreCard(game), hotIndicator }
     placed.element.setAttribute('aria-label', gameLabel(game))
-    const header = headerText(color, this.theme)
-    const drawn = JSON.stringify({ card, color, header, selected, scorer })
+    const drawn = JSON.stringify({ card, color, selected, scorer })
     if (placed.drawn === drawn) return false
     // Live cards draw on top, as Live small pins do; the selected card above all.
     placed.markerElement.style.zIndex = String(selected ? selectedStacking : stacking[card.status])
-    placed.rows = drawScoreCard(placed.element, card, { color, header }, selected, placed.animation)
+    placed.rows = drawScoreCard(placed.element, card, color, selected, placed.animation)
     spotlightScorer(placed.rows, game, scorer)
     placed.drawn = drawn
     placed.measure()
@@ -475,18 +474,11 @@ function venueSizes(theme: Theme): VenueSizes {
   }
 }
 
-/** A score card's colors: its game's (see gameColor), and its header's text, readable on its tint (see headerText). */
-interface CardColors {
-  color: string
-  header: string
-}
-
 /** Draws a score card into its element, giving its rows, top first. */
-function drawScoreCard(element: HTMLElement, card: ScoreCard, { color, header: headerColor }: CardColors, selected: boolean, animation?: PinAnimation): Element[] {
+function drawScoreCard(element: HTMLElement, card: ScoreCard, color: string, selected: boolean, animation?: PinAnimation): Element[] {
   element.className = `score-card score-card--${statusKey(card.status)}`
-  // In its game's color, in place of its status's from the page's CSS.
+  // In its game's color, in place of the accent fallback in CSS.
   element.style.setProperty('--game-color', color)
-  element.style.setProperty('--header-text', headerColor)
   element.classList.toggle('score-card--selected', selected)
   if (animation) element.classList.add(animationClass(animation))
   element.dataset.gameId = card.gameId

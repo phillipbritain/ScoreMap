@@ -105,7 +105,7 @@ export function smallPinLayers(
       layout: { 'circle-sort-key': byStatus(theme, (look) => look.stacking) },
       paint: {
         'circle-radius': byStatus(theme, (look) => look.core.radius),
-        'circle-color': byStatus(theme, (look) => (look.core.color === look.color ? gameColor : look.core.color)),
+        'circle-color': byStatus(theme, (look) => look.core.color ?? gameColor),
         'circle-opacity': byStatus(theme, (look) => look.core.opacity),
         'circle-stroke-width': byStatus(theme, (look) => look.core.ring),
         'circle-stroke-color': gameColor,

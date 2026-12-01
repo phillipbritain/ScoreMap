@@ -1,0 +1,102 @@
+/* Past events' bar (see pastEvents/PastEventsBar.tsx): the day picker and Back to live, over the middle of
+   the globe's top as the demo's label is, and under that label in a demo. On a phone it keeps to the left
+   of the rail, and under the local-run tools on a local run. */
+.past-events-bar {
+  position: absolute;
+  top: calc(3 * var(--spacing));
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  box-sizing: border-box;
+  padding: var(--spacing) var(--spacing) var(--spacing) calc(4 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--palette-primary-light);
+  border-radius: var(--controls-corner);
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-body2-font-size);
+  font-weight: var(--typography-body2-font-weight);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  background: var(--palette-background-paper);
+}
+
+.past-events-bar--demo {
+  top: calc(7 * var(--spacing) + var(--demo-label-line-height) + 2 * var(--shape-border-width-thin));
+}
+
+.past-events-bar__day {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing);
+}
+
+.past-events-bar__step,
+.past-events-bar__live {
+  height: var(--rail-size-button);
+  padding: 0 calc(2 * var(--spacing));
+  border: none;
+  border-radius: var(--menu-corner);
+  background: none;
+  color: var(--palette-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.past-events-bar__step {
+  padding: 0 var(--spacing);
+  font-size: var(--typography-h6-font-size);
+  line-height: 1;
+}
+
+/* In the open color, as the lit Past events button on the rail is. */
+.past-events-bar__live {
+  color: var(--palette-secondary-main);
+}
+
+@media (hover: hover) {
+  .past-events-bar__step:hover:enabled,
+  .past-events-bar__live:hover {
+    background: var(--palette-action-hover);
+  }
+}
+
+.past-events-bar__step:disabled {
+  opacity: var(--controls-off-opacity);
+  cursor: default;
+}
+
+.past-events-bar__date {
+  box-sizing: border-box;
+  height: calc(var(--rail-size-button) - var(--spacing));
+  padding: 0 var(--spacing);
+  border: var(--shape-border-width-thin) solid var(--palette-divider);
+  border-radius: var(--menu-corner);
+  background: none;
+  color: inherit;
+  color-scheme: dark;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .past-events-bar {
+    left: calc(3 * var(--spacing));
+    right: calc(var(--rail-size-button) + 6 * var(--spacing));
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--spacing);
+    padding: var(--spacing);
+    transform: none;
+  }
+
+  .past-events-bar__title {
+    display: none;
+  }
+
+  /* On a local run, under the local-run tools at the top left. */
+  .globe-area:has(> .top-rail) > .past-events-bar {
+    top: calc(5 * var(--spacing) + var(--rail-size-button));
+  }
+}

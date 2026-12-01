@@ -37,8 +37,6 @@ const paintOf = (layers: readonly LayerSpecification[], id: string) =>
 function sizedTheme(): Theme {
   return themeWith((draft) => {
     draft.cluster.radius = 14
-    draft.cluster.glowRadius = 27
-    draft.cluster.matchPinGlow = false
     draft.cluster.outlineWidth = 2
   })
 }
@@ -55,28 +53,29 @@ describe('clusters', () => {
     expect(evaluate(cardClusterGlow, { status: 'Final' })).toBe(0)
   })
 
-  it('fade as the status they show as says, disc, outline and count alike', () => {
+  it('fade their disc and outline as the status they show as says, keeping counts readable', () => {
     const theme = themeWith((draft) => {
-      draft.cluster.fillWithGameColor = false
       draft.cluster.live.opacity = 1
       draft.cluster.final.opacity = 0.4
     })
-    /** How opaque a cluster's disc, outline and count are, for a cluster with these properties. */
-    const faded = (layers: readonly LayerSpecification[], [disc, count]: [string, string], properties: Record<string, unknown>) =>
-      [paintOf(layers, disc)['circle-opacity'], paintOf(layers, disc)['circle-stroke-opacity'], paintOf(layers, count)['text-opacity']].map(
+    const faded = (layers: readonly LayerSpecification[], properties: Record<string, unknown>) =>
+      [paintOf(layers, 'card-clusters')['circle-opacity'], paintOf(layers, 'card-clusters')['circle-stroke-opacity']].map(
         (opacity) => evaluate(opacity, properties),
       )
     const cardClusters = cardLayoutLayers(theme)
-    const cardCluster: [string, string] = ['card-clusters', 'card-cluster-counts']
-    expect(faded(cardClusters, cardCluster, { status: 'Live' })).toEqual([1, 1, 1])
-    expect(faded(cardClusters, cardCluster, { status: 'Final' })).toEqual([0.4, 0.4, 0.4])
+    expect(faded(cardClusters, { status: 'Live' })).toEqual([1, 1])
+    expect(faded(cardClusters, { status: 'Final' })).toEqual([0.4, 0.4])
+    expect(paintOf(cardClusters, 'card-cluster-counts')['text-opacity']).toBe(1)
   })
 
-  it("draw a card cluster at the theme's size, its outline inside its size", () => {
-    const paint = (id: string) => paintOf(cardLayoutLayers(sizedTheme()), id)
+  it("draw a card cluster at the theme's size, its outline inside its size, and its glow matching a pin's span", () => {
+    const sized = sizedTheme()
+    const paint = (id: string) => paintOf(cardLayoutLayers(sized), id)
     expect(paint('card-clusters')['circle-radius']).toBe(14 - 2)
     expect(paint('card-clusters')['circle-stroke-width']).toBe(2)
-    expect(paint('card-cluster-glows')['circle-radius']).toBe(27)
+    const { core, glow } = sized.pin.live
+    expect(evaluate(paint('card-cluster-glows')['circle-radius'], { status: 'Live' })).toBe(glow.radius + 14 - core.radius - core.ring)
+    expect(evaluate(paint('card-cluster-glows')['circle-radius'], { status: 'Final' })).toBe(0)
   })
 })
 
@@ -107,11 +106,10 @@ describe("a game's color", () => {
     expect(evaluate(paint('pins')['circle-stroke-color'], game)).toBe('#123456')
   })
 
-  it("lights a small pin's core in the color, but where the theme gives its status a bright core of its own", () => {
-    // A Live pin's core paler than Live's color; an Upcoming pin's core just Upcoming's color.
+  it("lights a small pin's core in the color, or in a fixed core color when set", () => {
     const theme = themeWith((draft) => {
       draft.pin.live.core.color = '#ffcccc'
-      draft.pin.upcoming.core.color = draft.palette.upcoming.main
+      draft.pin.upcoming.core.color = null
     })
     const core = paintOf(smallPinLayers(theme, pins), 'pins')['circle-color']
     expect(evaluate(core, game)).toBe('#ffcccc')
@@ -120,10 +118,10 @@ describe("a game's color", () => {
 })
 
 describe("a cluster's color", () => {
-  /** The built-in theme, its accent (Live's color) unlike any game's below. */
+  /** The built-in theme, its accent unlike any game's below. */
   function colorTheme(): Theme {
     return themeWith((draft) => {
-      draft.palette.live.main = '#ff0000'
+      draft.palette.accent = '#ff0000'
       draft.cluster.count.color = null
     })
   }

@@ -1,0 +1,175 @@
+/* The Scenario popover (see TopRail, local runs only): the scenario pill, the media keys and the clock,
+   one under another on the popover's glass, with a line at each join. The pill's list opens below it,
+   pushing the keys and clock down. */
+.rail__popover--scenario {
+  /* The controls as wide as they were at the bottom left, 52 spacing units, inside the padding. On a
+     phone too, rather than the other popovers' sheet. */
+  width: calc((52 + 2 * 1.5) * var(--spacing));
+  padding: calc(1.5 * var(--spacing));
+}
+
+.scenario-pills {
+  /* One height for the pill, the media keys and the clock: a speed key in the keys' padding. */
+  --controls-bar-height: calc(34px + var(--spacing));
+  display: flex;
+  flex-direction: column;
+}
+
+/* The line at a join, on the lower part, which grows by it so its content keeps the bar's height. */
+.scenario-pills > :not(:first-child) {
+  height: calc(var(--controls-bar-height) + var(--shape-border-width-thin));
+  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.scenario-pill {
+  min-width: 0;
+  color: var(--palette-text-primary);
+  font-size: var(--typography-button-font-size);
+}
+
+/* As a drop-down box: the running scenario, clipped where it's long, then the arrow at the far right,
+   set off by a line. */
+.scenario-pill summary {
+  box-sizing: border-box;
+  display: flex;
+  height: var(--controls-bar-height);
+  line-height: var(--controls-bar-height);
+  cursor: pointer;
+  font-family: var(--typography-font-family);
+  font-weight: var(--typography-button-font-weight);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.scenario-pill__label {
+  flex: 1;
+  min-width: 0;
+  padding: 0 calc(3 * var(--spacing));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scenario-pill__arrow {
+  flex-shrink: 0;
+  width: var(--controls-bar-height);
+  border-left: var(--shape-border-width-thin) solid var(--palette-divider);
+  text-align: center;
+}
+
+/* Only the arrow turns while the list is open, not its square, which would carry the line across. */
+.scenario-pill__arrow-glyph {
+  display: inline-block;
+}
+
+.scenario-pill[open] .scenario-pill__arrow-glyph {
+  transform: rotate(180deg);
+}
+
+.scenario-pill summary::-webkit-details-marker {
+  display: none;
+}
+
+.scenario-pill ul {
+  margin: 0;
+  padding: calc(1.5 * var(--spacing)) 0;
+  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.scenario-pill button {
+  display: block;
+  width: 100%;
+  padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
+  border: none;
+  border-radius: var(--menu-item-corner);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scenario-pill button:hover:not(:disabled) {
+  background: var(--palette-action-hover);
+}
+
+.scenario-pill button[aria-current='true'] {
+  font-family: var(--typography-font-family);
+  font-weight: var(--typography-button-font-weight);
+}
+
+.scenario-pill button[aria-current='true']::before {
+  content: '✓ ';
+}
+
+/* The media keys: Reset, then Pause, Play, Fast-forward and Faster on the scenario pill's surface. The lit key, on, is the speed. */
+.speed-keys {
+  box-sizing: border-box;
+  height: var(--controls-bar-height);
+  display: flex;
+  justify-content: center;
+  gap: calc(0.5 * var(--spacing));
+  padding: calc(0.5 * var(--spacing));
+  color: var(--palette-text-primary);
+}
+
+.speed-keys button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: var(--controls-corner);
+  background: none;
+  color: inherit;
+  opacity: var(--controls-off-opacity);
+  cursor: pointer;
+}
+
+.speed-keys button:hover:not(:disabled) {
+  background: var(--palette-action-hover);
+  opacity: 1;
+}
+
+.speed-keys button[aria-pressed='true'],
+.speed-keys button[aria-pressed='true']:hover {
+  background: var(--controls-on-fill);
+  color: var(--controls-on-text);
+  opacity: 1;
+}
+
+.speed-keys svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* Faster is wider, for its third triangle. */
+.speed-keys .speed-keys__faster {
+  width: calc(34px + 2 * var(--spacing));
+}
+
+.speed-keys .speed-keys__wide-icon {
+  width: calc(14px + 1.5 * var(--spacing));
+}
+
+.speed-keys button:disabled {
+  cursor: not-allowed;
+}
+
+.scenario-clock {
+  box-sizing: border-box;
+  height: var(--controls-bar-height);
+  padding: 0 calc(3 * var(--spacing));
+  line-height: var(--controls-bar-height);
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-body2-font-size);
+  font-weight: var(--typography-body2-font-weight);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}

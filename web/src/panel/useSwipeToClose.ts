@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type PointerEvent } from 'react'
 import { closesOnRelease, downwardSpeed, panelOffset, pressMove, type DragSample } from './swipeClose'
 
-/** Where the panel is a bottom sheet (as index.css has it): the app's phone layout (as App's phoneLayout and the
+/** Where the panel is a bottom sheet (as eventPanel.css has it): the app's phone layout (as App's phoneLayout and the
  *  CSS's max-width: 640px), and a phone on its side, a short screen on its side with a touch screen. */
 const sheetScreen = '(max-width: 640px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)'
 /** How long the panel takes to slide off the screen when let go to close (ms), and to spring back. */

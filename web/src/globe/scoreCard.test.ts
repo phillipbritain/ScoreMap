@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Game, GameField, GameSides } from '../games/game'
-import { themeWith } from '../theme/testTheme'
-import { headerText, scoreCard } from './scoreCard'
+import { scoreCard } from './scoreCard'
 
 // A viewer in New York, for start times.
 const eastern = { timeZone: 'America/New_York', locale: 'en-US' }
@@ -242,23 +241,5 @@ describe('scoreCard for a fight card', () => {
       rows: [{ label: 'J. Jones', score: '' }, { label: 'S. Miocic', score: 'W' }],
       clockLine: 'KO/TKO · R3',
     })
-  })
-})
-
-describe("a score card's header text", () => {
-  // A dark card with light text, its header strongly tinted with the game's color.
-  const theme = themeWith((draft) => {
-    draft.scoreCard.fill = '#101828'
-    draft.scoreCard.text = '#eeeeee'
-    draft.scoreCard.header.tint = 0.8
-  })
-
-  it("is the card's text on a header tinted with a dark color", () => {
-    expect(headerText('#123456', theme)).toBe('#eeeeee')
-  })
-
-  it("is the card's fill on a header tinted with a pale color, so it stays readable", () => {
-    expect(headerText('#fff8c0', theme)).toBe('#101828')
-    expect(headerText('#ffff00', theme)).toBe('#101828')
   })
 })

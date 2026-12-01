@@ -179,8 +179,8 @@ export function cardLayoutLayers(
   // Each cluster in its games' color (see clusterColor).
   const clusterPaint = clusterColor(theme)
   // The cluster's wider disc needs the same span outside its edge as the small pin's glow.
-  const glowRadius = cluster.matchPinGlow ? byStatus(theme, ({ glow, core }) =>
-    glow.radius === 0 ? 0 : Math.max(0, glow.radius + cluster.radius - core.radius - core.ring)) : cluster.glowRadius
+  const glowRadius = byStatus(theme, ({ glow, core }) =>
+    glow.radius === 0 ? 0 : Math.max(0, glow.radius + cluster.radius - core.radius - core.ring))
   return [
     {
       // A venue cluster's ring, beneath its dot, as the trail layer draws a venue dot's.
@@ -230,7 +230,7 @@ export function cardLayoutLayers(
       paint: {
         // As wide as cardClusterReach, outline and all: the stroke is drawn outside the radius.
         'circle-radius': cardClusterReach(theme) - cluster.outlineWidth,
-        'circle-color': cluster.fillWithGameColor ? clusterPaint : cluster.fill,
+        'circle-color': clusterPaint,
         'circle-opacity': byStatus(theme, (look) => look.clusterOpacity),
         'circle-stroke-width': cluster.outlineWidth,
         'circle-stroke-color': clusterPaint,
@@ -250,7 +250,7 @@ export function cardLayoutLayers(
       },
       paint: {
         'text-color': cluster.count.color ?? clusterPaint,
-        'text-opacity': cluster.fillWithGameColor ? 1 : byStatus(theme, (look) => look.clusterOpacity),
+        'text-opacity': 1,
       },
     },
   ]

@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { themeWith } from '../theme/testTheme'
 import { accentColor, gameColor } from './gameColor'
 
-/** A theme whose statuses and sports each have a color of their own. */
+/** A theme whose accent and sports each have a color of their own. */
 const theme = themeWith((draft) => {
-  draft.palette.live.main = '#ff0000'
-  draft.palette.upcoming.main = '#00ff00'
-  draft.palette.final.main = '#0000ff'
+  draft.palette.accent = '#ff0000'
   draft.palette.sports.Football = '#123456'
   draft.palette.sports.Basketball = '#abcdef'
 })

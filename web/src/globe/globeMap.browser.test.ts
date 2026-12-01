@@ -276,7 +276,7 @@ describe('score cards', () => {
     }
     expect(channels(getComputedStyle(live).color).slice(0, 3).map(Math.round)).toEqual(hexChannels(look.text))
     expect(between(getComputedStyle(final).color, look.text, look.fill)).toBe(true)
-    expect(between(getComputedStyle(final).borderTopColor, palette.final.main, look.fill)).toBe(true)
+    expect(between(getComputedStyle(final).borderTopColor, palette.accent, look.fill)).toBe(true)
   })
 
   it.each(['right-click', 'long press'])('zooms to the card’s venue from its %s menu', async (gesture) => {

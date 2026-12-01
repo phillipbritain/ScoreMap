@@ -49,7 +49,7 @@ import { theme } from './theme/tokens'
 import { WelcomeTourScreen } from './welcomeTour/WelcomeTourScreen'
 import { useWelcomeTour } from './welcomeTour/welcomeTourLifecycle'
 
-// The width below which the page takes its phone layout, as index.css has it.
+// The width below which the page takes its phone layout, as base.css has it.
 const phoneLayout = '(max-width: 640px)'
 
 function subscribePhoneLayout(onChange: () => void): () => void {

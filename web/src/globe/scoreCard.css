@@ -1,0 +1,630 @@
+/* Score cards set their status fade and glow here; each card's own color (--game-color, see
+   gameColor) overrides the neutral accent fallback. */
+.score-card--live {
+  --game-color: var(--palette-accent);
+  --status-card-fade: 0;
+  --status-card-glow-radius: 11px;
+  --status-card-glow-opacity: 0.68;
+}
+
+.score-card--upcoming {
+  --game-color: var(--palette-accent);
+  --status-card-fade: 0.15;
+  --status-card-glow-radius: 4px;
+  --status-card-glow-opacity: 0.25;
+}
+
+.score-card--final {
+  --game-color: var(--palette-accent);
+  --status-card-fade: 0.45;
+  --status-card-glow-radius: 0px;
+  --status-card-glow-opacity: 0;
+}
+
+/* Zoomed-in pin, as an instrument readout: a glowing status outline, a header strip with a status
+   light and the clock line (or the status), then both teams' logos, abbreviations and scores.
+
+   A card fades (Final, say) by color: its game's color (--card-color, for its outline, header,
+   light, pointer and glow) and its text are mixed into its fill by its status's fade, and its logos
+   fade into the fill likewise. Its fill (and drop shadow) is the theme's fill opacity, so below 1 the
+   map shows through behind its text, logos, scores and light, which stay as they are.
+
+   With the pointer on it, or while it's selected, its border is bolder (a ring around it, so the card
+   keeps its size and doesn't move) and, if the theme says so, its fill turns solid (see components.Hover). */
+.score-card {
+  appearance: none;
+  box-sizing: content-box;
+  text-align: left;
+  --card-surface: var(--score-card-fill);
+  --card-ink: var(--score-card-text);
+  --fade: calc(var(--status-card-fade) * 100%);
+  /* Glass (see above), tinted with its fill, with the globe behind it left as it is, neither blurred
+     nor lifted in color: blurring what's behind every card again each frame of a pan, as the globe
+     turns under them, was most of what slowed panning where cards crowd (ADR-0018). */
+  --frost: var(--score-card-frost);
+  --glass-tint: var(--card-surface);
+  --card-color: color-mix(in srgb, var(--game-color), var(--card-surface) var(--fade));
+  /* How far a hovered card's border reaches beyond its own: none until hovered. */
+  --card-hover-ring: 0px;
+  display: grid;
+  gap: calc(0.25 * var(--spacing));
+  min-width: var(--score-card-size-min-width);
+  padding: 0 0 calc(0.75 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--card-color);
+  border-radius: 7px;
+  color: color-mix(in srgb, var(--card-ink), var(--card-surface) var(--fade));
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-small-font-size);
+  font-weight: var(--typography-subtitle2-font-weight);
+  line-height: 1.2;
+  text-transform: uppercase;
+  /* A hovered card's bolder border, then the status's glow around the card, and a fainter one inside it
+     that clears with the glass, then the glass's rim. */
+  box-shadow:
+    0 0 0 var(--card-hover-ring) var(--card-color),
+    0 0 var(--status-card-glow-radius) color-mix(in srgb, var(--card-color) calc(var(--status-card-glow-opacity) * 100%), transparent),
+    inset 0 0 calc(var(--status-card-glow-radius) * 1.25)
+      color-mix(in srgb, var(--card-color) calc(var(--status-card-glow-opacity) * var(--frost) * 100% / 3), transparent),
+    var(--glass-rim);
+  cursor: pointer;
+  position: relative;
+  transition:
+    box-shadow 120ms ease-out,
+    background-color 120ms ease-out,
+    opacity 200ms ease-out;
+  /* Animations grow the card from its bottom middle, nearest its venue as it usually sits. */
+  transform-origin: 50% 100%;
+}
+
+/* Only where there's a pointer to hover with: on a touch screen, a tap selects, which gives the
+   card the same look (see .score-card--selected). */
+@media (hover: hover) {
+  .score-card:hover {
+    --card-hover-ring: calc(2.5px - var(--shape-border-width-thin));
+    --frost: max(var(--score-card-frost), 1);
+  }
+}
+
+/* No room for this card: its game is counted in a card cluster instead, which the map draws. It fades
+   out before it's hidden, and fades back in as there's room for it again. */
+[data-in-card-cluster] {
+  visibility: hidden;
+  transition: visibility 0s 200ms;
+}
+
+[data-in-card-cluster] > .score-card {
+  opacity: 0;
+}
+
+/* The selected look also gives feedback during a long press for the pinning menu. */
+.score-card--selected,
+[data-pin-press] {
+  --status-card-fade: 0;
+  --card-hover-ring: calc(2.5px - var(--shape-border-width-thin));
+  --frost: max(var(--score-card-frost), 1);
+  outline: var(--selection-width) solid var(--selection-color);
+  outline-offset: calc(0.5 * var(--spacing));
+}
+
+/* A small dot in its game's color where its trail meets the card (see showTrailDot), on the card's edge,
+   so it's plain which card a trail is; bigger while the card is picked out, as its trail is bolder. */
+.score-card__trail-dot {
+  display: none;
+  position: absolute;
+  /* From the card's padding box, inside its border. */
+  left: calc(var(--trail-dot-x) - var(--shape-border-width-thin));
+  top: calc(var(--trail-dot-y) - var(--shape-border-width-thin));
+  width: calc(2 * 2px);
+  height: calc(2 * 2px);
+  border-radius: 50%;
+  background: var(--game-color);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+[data-trail-dot] > .score-card__trail-dot {
+  display: block;
+}
+
+.score-card--selected > .score-card__trail-dot,
+[data-pin-press] > .score-card__trail-dot {
+  width: calc(2 * 2.75px);
+  height: calc(2 * 2.75px);
+}
+
+@media (hover: hover) {
+  .score-card:hover > .score-card__trail-dot {
+    width: calc(2 * 2.75px);
+    height: calc(2 * 2.75px);
+  }
+}
+
+.score-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing);
+  margin-bottom: calc(0.25 * var(--spacing));
+  padding: calc(0.25 * var(--spacing)) var(--spacing);
+  border-bottom: var(--shape-border-width-thin) solid var(--card-color);
+  font-size: var(--typography-tiny-font-size);
+  letter-spacing: 0.06em;
+}
+
+.score-card[data-pinnable] {
+  /* Leave enough room for HALFTIME beside the pin in the smallest card. */
+  min-width: calc(var(--score-card-size-min-width) + 0.75 * var(--spacing));
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.score-card[data-pinnable] .score-card__header::after {
+  content: '';
+  flex: none;
+  width: calc(2 * var(--spacing));
+  height: calc(2 * var(--spacing));
+  margin-left: auto;
+  background: currentColor;
+  clip-path: polygon(30% 0, 70% 0, 70% 16%, 62% 16%, 62% 46%, 81% 64%, 81% 74%, 55% 74%, 55% 90%, 50% 100%, 45% 90%, 45% 74%, 19% 74%, 19% 64%, 38% 46%, 38% 16%, 30% 16%);
+  transform: rotate(35deg);
+  visibility: hidden;
+}
+
+.score-card[data-pinned] .score-card__header::after {
+  visibility: visible;
+}
+
+.card-pin-menu {
+  position: fixed;
+  z-index: 5;
+  padding: calc(0.5 * var(--spacing));
+  color: var(--palette-text-primary);
+  background: var(--palette-background-paper);
+  border: var(--shape-border-width-thin) solid var(--palette-primary-light);
+  border-radius: calc(1.5 * var(--spacing));
+  font-size: var(--typography-caption-font-size);
+}
+
+.card-pin-menu__action {
+  display: block;
+  width: 100%;
+  padding: calc(1.25 * var(--spacing)) calc(2 * var(--spacing));
+  border: 0;
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  background: transparent;
+  cursor: pointer;
+}
+
+.card-pin-menu__action + .card-pin-menu__action {
+  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.card-pin-menu__action:hover {
+  background: var(--palette-action-hover);
+}
+
+/* A hot game's indicator, holo glass: the card's glass tinted with a rainbow of the indicator's spectrum,
+   drifting slowly across it. The card is its own stacking context, so the tint sits in the glass, over
+   the card's own fill but under its scores and logos, which stay crisp. A lighter edge and a faint
+   sheen over the tint make it catch the light like foil. */
+.score-card:has(> .score-card__hot-indicator) {
+  isolation: isolate;
+  border-color: color-mix(in srgb, color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue), var(--palette-text-primary) 55%) 65%, var(--card-color));
+}
+
+.score-card__hot-indicator {
+  --hot-indicator-tint: calc(100% * 0.28);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: calc(7px - var(--shape-border-width-thin));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.score-card__hot-indicator::before,
+.score-card__hot-indicator::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.score-card__hot-indicator::before {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-pink) var(--hot-indicator-tint), transparent) 0%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-yellow) calc(var(--hot-indicator-tint) * 0.9), transparent) 11%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-aqua) var(--hot-indicator-tint), transparent) 22%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue) var(--hot-indicator-tint), transparent) 33%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-violet) var(--hot-indicator-tint), transparent) 44%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-pink) var(--hot-indicator-tint), transparent) 55%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-yellow) calc(var(--hot-indicator-tint) * 0.9), transparent) 66%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-aqua) var(--hot-indicator-tint), transparent) 77%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue) var(--hot-indicator-tint), transparent) 88%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-violet) var(--hot-indicator-tint), transparent) 100%
+  );
+  background-size: 220% 220%;
+  background-position: 20% 50%;
+  animation: score-card-hot-indicator-drift 7s ease-in-out infinite;
+}
+
+.score-card__hot-indicator::after {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--palette-text-primary) 20%, transparent) 0%,
+    transparent 45%,
+    color-mix(in srgb, color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue), var(--palette-text-primary) 55%) 14%, transparent) 100%
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--palette-text-primary) 26%, transparent);
+}
+
+@keyframes score-card-hot-indicator-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.score-card__team {
+  display: grid;
+  grid-template-columns: calc(12px + 2 * 1px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(0.75 * var(--spacing));
+  padding: 0 var(--spacing);
+}
+
+/* On its plate, so a logo near the card's fill can still be seen. Faded with the rest of the card,
+   plate and all, by its status's fade. */
+.score-card__logo {
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  padding: 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, #f8fafc calc(var(--frost) * 100%), transparent);
+  object-fit: contain;
+  opacity: calc(1 - var(--status-card-fade));
+}
+
+/* A team with no logo, or one that won't load, shows its initial in the card's fill on the plate,
+   solid whatever the glass's frost, as a logo is. */
+.score-card__logo--mark {
+  display: grid;
+  place-items: center;
+  background: #f8fafc;
+  color: var(--card-surface);
+  font-family: var(--typography-font-family);
+  font-size: calc(0.85 * 12px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.score-card__abbreviation {
+  font-family: var(--typography-font-family);
+  font-weight: var(--typography-subtitle1-font-weight);
+}
+
+/* A ranked college team's poll place, small and muted before its abbreviation, faded with the card's status. */
+.score-card__rank {
+  color: color-mix(in srgb, var(--palette-text-secondary), var(--card-surface) var(--fade));
+  font-size: var(--typography-tiny-font-size);
+  font-weight: var(--typography-tiny-font-weight);
+}
+
+.score-card__score {
+  /* Room for three digits from the start, so a score going up never widens the card (see PlacedCard.measure). */
+  min-width: 3ch;
+  font-family: var(--typography-font-family);
+  font-weight: var(--typography-h6-font-weight);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A card's size is set when it's first drawn (see PlacedCard.measure): a clock line or a name that
+   grows after is cut short rather than widen it. */
+:is(.score-card__header, .score-card__abbreviation) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+:is(.score-card__clock, .score-card__abbreviation) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Animations for changes worth noticing (see globe/pinAnimation.ts): a glow of the card's edge when
+   the score changes or the game starts, nothing moving; nothing when it finishes. */
+.score-card--animate-score,
+.score-card--animate-start {
+  animation: score-card-score 1.6s ease-out;
+}
+
+/* The new score takes the game's color too, fading back with the glow. */
+.score-card--animate-score .score-card__score {
+  animation: score-card-score-flash 1.6s ease-out;
+}
+
+/* The edge lit in the game's color, held a moment, then fading back into the card's own glow. */
+@keyframes score-card-score {
+  0%,
+  20% {
+    box-shadow:
+      0 0 0 2px var(--card-color),
+      0 0 14px 4px var(--card-color);
+  }
+}
+
+/* For reduce motion, the lit edge drawn over the card's own and faded out, so the glow doesn't shrink:
+   only its color fades. */
+.score-card--animate-score::after,
+.score-card--animate-start::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--shape-border-width-thin));
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px var(--card-color),
+    0 0 14px 4px var(--card-color);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes score-card-score-still {
+  0%,
+  20% {
+    opacity: 1;
+  }
+}
+
+@keyframes score-card-score-flash {
+  0%,
+  50% {
+    color: var(--card-color);
+  }
+}
+
+/* A score card coming in as its game arrives on the board (or is shown again), or going out as it
+   leaves (see globe/cardComings.ts): it drops in from a little above as it fades in, landing on its
+   trail, which fades in with it, and lifts up and away as it fades out. On the marker MapLibre moves, by
+   its own translate and opacity, so neither clashes with the marker's transform nor the card's own
+   animations; the duration and delay are set from cardComingDuration. */
+.score-card-coming {
+  animation-name: score-card-coming;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+.score-card-going {
+  animation-name: score-card-going;
+  animation-timing-function: ease-in;
+  animation-fill-mode: both;
+  pointer-events: none;
+}
+
+/* A score card coming into view or going out of it as the camera moves (see globe/cardComings.ts): it
+   fades in or out in place, its trail with it. */
+.score-card-appearing {
+  animation-name: score-card-fade-in;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+.score-card-fading {
+  animation-name: score-card-fade-out;
+  animation-timing-function: ease-in;
+  animation-fill-mode: both;
+  pointer-events: none;
+}
+
+@keyframes score-card-coming {
+  from {
+    opacity: 0;
+    translate: 0 -18px;
+  }
+}
+
+@keyframes score-card-going {
+  to {
+    opacity: 0;
+    translate: 0 -18px;
+  }
+}
+
+@keyframes score-card-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes score-card-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Rings drawn over a small pin or a cluster (see globe/pinPulse.ts); --pulse-color is set per ring. */
+.pin-pulse {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--pulse-color);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.pin-pulse--cluster {
+  width: 23px;
+  height: 23px;
+}
+
+.pin-pulse--score,
+.pin-pulse--start {
+  animation: pin-pulse-score 0.9s ease-out;
+}
+
+/* A score's or a start's ring: it reaches a little past the pin or cluster, not far out. */
+@keyframes pin-pulse-score {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* The ring without the growing: it fades in and out in place, for reduce motion. */
+@keyframes pin-pulse-still {
+  40% {
+    opacity: 0.6;
+  }
+}
+
+/* The side that just scored, lit in its game's color on its score card's row and in the event panel
+   (see games/scorers.ts): steady, then fading out. 3s is spotlightMs; the delay, set where the row is
+   drawn, starts a row drawn partway through as far in as the spotlight already is. */
+.score-card__team--scored,
+.event-panel__team--scored::before {
+  border-radius: var(--shape-border-radius);
+  animation: scorer-spotlight 3s ease-in var(--scorer-spotlight-delay, 0ms);
+}
+
+/* In the event panel the light reaches past the row, as far beyond the logo as beyond the score, padded out
+   inside a matching negative margin so nothing in the row moves. Its right edge slants with the score chip
+   (skewX(-10deg) above), the same distance from the chip all the way down, measured across a one-line
+   row: one with a name on two lines keeps the angle. */
+.event-panel__team--scored {
+  --reach-x: calc(2 * var(--spacing));
+  --reach-y: var(--spacing);
+  --row-height: calc(28px + 2 * 4px);
+  --reach-right: calc(var(--reach-x) + tan(10deg) * (var(--reach-y) + var(--row-height) / 2));
+  position: relative;
+  isolation: isolate;
+  margin: calc(-1 * var(--reach-y)) calc(-1 * var(--reach-right)) calc(-1 * var(--reach-y)) calc(-1 * var(--reach-x));
+  padding: var(--reach-y) var(--reach-right) var(--reach-y) var(--reach-x);
+}
+
+/* On a phone the score block's padding is tighter, so the light reaches less far out to stay within it, still
+   as far beyond the logo as beyond the score. */
+@container event-panel (max-width: 640px) or ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px)) {
+  .event-panel__team--scored {
+    --reach-x: var(--spacing);
+  }
+}
+
+/* The light itself, behind the row: its bottom right corner rounded on the slant as the others are. */
+.event-panel__team--scored::before {
+  --corner: calc(1.5 * var(--shape-border-radius));
+  --cut: calc(tan(10deg) * (var(--row-height) + 2 * var(--reach-y)));
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--corner);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    line to calc(100% - var(--cut) + sin(10deg) * var(--corner)) calc(100% - cos(10deg) * var(--corner)),
+    curve to calc(100% - var(--cut) - var(--corner)) 100% with calc(100% - var(--cut)) 100%,
+    hline to 0,
+    close
+  );
+}
+
+.score-card__team--scored :is(.score-card__abbreviation, .score-card__score),
+.event-panel__team--scored :is(.event-panel__team-name, .event-panel__team-score) {
+  animation: scorer-spotlight-text 3s ease-in var(--scorer-spotlight-delay, 0ms);
+}
+
+/* A scorer's score flashes too, when its card animates the score change. */
+.score-card--animate-score .score-card__team--scored .score-card__score {
+  animation:
+    scorer-spotlight-text 3s ease-in var(--scorer-spotlight-delay, 0ms),
+    score-card-score-flash 1.6s ease-out;
+}
+
+@keyframes scorer-spotlight {
+  0%,
+  65% {
+    background: color-mix(in srgb, var(--game-color) 20%, transparent);
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--game-color) 20%, transparent);
+  }
+  100% {
+    background: transparent;
+    box-shadow: inset 0 0 12px transparent;
+  }
+}
+
+@keyframes scorer-spotlight-text {
+  0%,
+  65% {
+    color: color-mix(in oklch, var(--game-color) 25%, var(--palette-text-primary));
+    text-shadow: 0 0 9px var(--game-color);
+  }
+  100% {
+    text-shadow: 0 0 9px transparent;
+  }
+}
+
+/* Changes still show, and nothing moves or blinks: a score's glow fades without shrinking, a hot game's
+   indicator stands still, every pin's ring fades in place and a hovered card changes at once. */
+@media (prefers-reduced-motion: reduce) {
+  .score-card {
+    transition: none;
+  }
+
+  /* A card coming in or going out fades in place, without dropping in or lifting away. */
+  .score-card-coming {
+    animation-name: score-card-fade-in;
+  }
+
+  .score-card-going {
+    animation-name: score-card-fade-out;
+  }
+
+  .score-card__hot-indicator::before {
+    animation: none;
+  }
+
+  .score-card--animate-score,
+  .score-card--animate-start {
+    animation: none;
+  }
+
+  /* The card's own animation is none, so this one's end is the card's (see ScoreCardMarkers.animate). */
+  .score-card--animate-score::after,
+  .score-card--animate-start::after {
+    animation: score-card-score-still 1.6s ease-out;
+  }
+
+  .score-card__team--scored,
+  .event-panel__team--scored::before,
+  .score-card__team--scored :is(.score-card__abbreviation, .score-card__score),
+  .event-panel__team--scored :is(.event-panel__team-name, .event-panel__team-score) {
+    animation-timing-function: step-end;
+  }
+
+  .pin-pulse--score,
+  .pin-pulse--start {
+    animation: pin-pulse-still 2.6s ease-in-out;
+  }
+}
+
+/* A score card's celebration confetti canvas (see celebration/celebration.ts), in its marker so it goes
+   with the card and lies under the event panel and the rail. */
+.score-card-celebration {
+  position: absolute;
+  pointer-events: none;
+}

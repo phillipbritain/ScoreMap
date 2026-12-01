@@ -16,12 +16,11 @@ import {
 function testTheme(): Theme {
   return themeWith((draft) => {
     const looks = {
-      live: ['#ff0000', 4, 20],
-      upcoming: ['#00ff00', 3, 12],
-      final: ['#0000ff', 2, 6],
+      live: [4, 20],
+      upcoming: [3, 12],
+      final: [2, 6],
     } as const
-    for (const [status, [color, coreRadius, glowRadius]] of Object.entries(looks) as [keyof typeof looks, (typeof looks)[keyof typeof looks]][]) {
-      draft.palette[status].main = color
+    for (const [status, [coreRadius, glowRadius]] of Object.entries(looks) as [keyof typeof looks, (typeof looks)[keyof typeof looks]][]) {
       draft.pin[status] = {
         core: { color: '#ffffff', radius: coreRadius, opacity: 0.9, ring: 1 },
         glow: { radius: glowRadius, opacity: 0.5 },
@@ -68,10 +67,10 @@ describe('byStatus', () => {
 })
 
 describe('the status look', () => {
-  it("is each status's look, gathered from the palette, pin and cluster tokens", () => {
-    expect(statusLook(theme, 'Live')).toMatchObject({ color: '#ff0000', glow: { radius: 20 }, clusterOpacity: 1 })
-    expect(statusLook(theme, 'Upcoming')).toMatchObject({ color: '#00ff00', core: { radius: 3 } })
-    expect(statusLook(theme, 'Final')).toMatchObject({ color: '#0000ff', clusterOpacity: 0.5, glow: { radius: 6 } })
+  it("is each status's look, gathered from the pin and cluster tokens", () => {
+    expect(statusLook(theme, 'Live')).toMatchObject({ glow: { radius: 20 }, clusterOpacity: 1 })
+    expect(statusLook(theme, 'Upcoming')).toMatchObject({ core: { radius: 3 } })
+    expect(statusLook(theme, 'Final')).toMatchObject({ clusterOpacity: 0.5, glow: { radius: 6 } })
   })
 
   it('draws Live on top, then Upcoming, then Final', () => {

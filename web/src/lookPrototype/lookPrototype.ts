@@ -23,6 +23,8 @@ export type Look = { [A in Axis]: (typeof axes)[A][number] }
 export type View = 'split' | 'globe'
 
 const axisNames: Record<Axis, string> = { layout: 'Wide screen', controls: 'Controls', cards: 'Cards', earth: 'Earth' }
+/** Each axis's short name on its pill, so the bar reads without hover tooltips (a phone has none). */
+const axisLabels: Record<Axis, string> = { layout: 'Wide', controls: 'Controls', cards: 'Cards', earth: 'Earth' }
 
 /** Presets [ and ] cycle through: each a coherent direction, structurally different from the next. */
 const presets: { key: string; name: string; look: Look }[] = [
@@ -162,9 +164,9 @@ function renderBar() {
   }
   bar.replaceChildren(
     button('‹', 'Previous preset ([)', step(-1)),
-    button(preset?.key ?? '·', preset?.name ?? 'Custom mix', () => {}, true),
+    button(preset ? `Preset ${preset.key}` : 'Custom', preset?.name ?? 'Custom mix', () => {}, true),
     ...(Object.keys(axes) as Axis[]).map((axis) =>
-      button(look[axis], `${axisNames[axis]}: click to cycle (${axes[axis].join(' / ')})`, () => {
+      button(`${axisLabels[axis]}: ${look[axis]}`, `${axisNames[axis]}: click to cycle (${axes[axis].join(' / ')})`, () => {
         const options = axes[axis] as readonly string[]
         const next = options[(options.indexOf(look[axis]) + 1) % options.length]
         set({ ...state, look: { ...look, [axis]: next } })
@@ -180,7 +182,9 @@ export function startLookPrototype() {
   bar.className = 'look-proto-bar'
   bar.style.cssText =
     'position:fixed;left:50%;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:4px;' +
-    'padding:3px 4px;border-radius:999px;background:#fff;box-shadow:0 2px 12px #0008;white-space:nowrap;max-width:calc(100vw - 16px);overflow-x:auto'
+    // Wraps onto a second line on a phone, rather than scrolling, so every pill shows.
+    'padding:3px 4px;border-radius:16px;background:#fff;box-shadow:0 2px 12px #0008;white-space:nowrap;flex-wrap:wrap;justify-content:center;' +
+    'width:max-content;max-width:calc(100vw - 16px)'
   document.body.append(bar)
   renderBar()
   window.addEventListener('keydown', (event) => {

@@ -215,7 +215,7 @@ it.each([false, true])('aborts an unanswered request on unmount (retry: %s)', as
   expect(fetchList).toHaveBeenCalledTimes(retrying ? 2 : 1)
 })
 
-it.each(['welcome', 'controls', 'scoreCard', 'eventPanel', 'panelTabs', 'panelWatch'] as const)("closes from %s by the panel's ×", async (progress) => {
+it.each(['welcome', 'controls', 'scoreCard', 'eventPanel', 'panelTabs'] as const)("closes from %s by the panel's ×", async (progress) => {
   const { changed, event } = await mountTour(progress)
   const close = document.querySelector<HTMLButtonElement>('[aria-label="Close welcome tour"]')
   expect(close?.closest('[role="dialog"]')).not.toBeNull()
@@ -224,7 +224,7 @@ it.each(['welcome', 'controls', 'scoreCard', 'eventPanel', 'panelTabs', 'panelWa
   expect(changed).not.toHaveBeenCalled()
 })
 
-it.each(['welcome', 'controls', 'scoreCard', 'eventPanel', 'panelTabs', 'panelWatch'] as const)('closes from %s by Escape, wherever focus is', async (progress) => {
+it.each(['welcome', 'controls', 'scoreCard', 'eventPanel', 'panelTabs'] as const)('closes from %s by Escape, wherever focus is', async (progress) => {
   const { changed, event } = await mountTour(progress)
   await act(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
   expect(event).toHaveBeenCalledExactlyOnceWith({ kind: 'closed' })
@@ -247,7 +247,7 @@ it("closes from My leagues' picker by Skip tour without applying its picks", asy
   expect(changed).not.toHaveBeenCalled()
 })
 
-it.each(['controls', 'scoreCard', 'eventPanel', 'panelTabs', 'panelWatch', 'allSet'] as const)('has no Skip tour on %s, past Welcome', async (progress) => {
+it.each(['controls', 'scoreCard', 'eventPanel', 'panelTabs', 'allSet'] as const)('has no Skip tour on %s, past Welcome', async (progress) => {
   await mountTour(progress)
   expect([...document.querySelectorAll('button')].map((found) => found.textContent?.trim())).not.toContain('Skip tour')
 })
@@ -265,8 +265,7 @@ it("closes from My leagues' picker by Escape without applying its picks", async 
 
 it.each([
   ['eventPanel', 'No need to refresh'],
-  ['panelTabs', 'Open a tab'],
-  ['panelWatch', 'TV button'],
+  ['panelTabs', "Watch shows where it's on, stream and ESPN links, and highlights."],
 ] as const)('moves on from the event panel step %s by Next, saying what it lights', async (progress, words) => {
   const { event } = await mountTour(progress)
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain(words)
@@ -289,7 +288,7 @@ it("leaves Escape to the rail's popovers, usable during the tour, whichever hear
   expect(event).toHaveBeenCalledExactlyOnceWith({ kind: 'closed' })
 })
 
-it.each(['click', 'Enter', 'Space'] as const)('moves from Event details to Where to watch when an event panel tab opens with %s', async (activation) => {
+it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab opens with %s and advances with Next', async (activation) => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })))
   const running = { games: null, justHappened: noneJustHappened, detailsOpen: false }
   const tour = startWelcomeTour('scoreCard', Date.now(), 'wide')
@@ -304,7 +303,6 @@ it.each(['click', 'Enter', 'Space'] as const)('moves from Event details to Where
       game && createElement(EventPanel, {
         game, color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, detailsOpen, tabsLocked,
         onDetailsOpenChange: (open) => send({ kind: 'detailsChanged', open }), onClose: () => send({ kind: 'gameClosed' }),
-        onDetailsTabOpened: () => send({ kind: 'detailsTabOpened' }),
       }),
       step && createElement(WelcomeTourScreen, {
         progress: step, onEvent: send, leagueList: { status: 'ready', leagues, retry: () => {} },
@@ -334,7 +332,9 @@ it.each(['click', 'Enter', 'Space'] as const)('moves from Event details to Where
   }
 
   expect(scoring.getAttribute('aria-selected')).toBe('true')
-  expect(heading()).toBe('Where to watch')
+  expect(heading()).toBe('Event details')
   await click('Stats')
-  expect(heading()).toBe('Where to watch')
+  expect(heading()).toBe('Event details')
+  await click('Next')
+  expect(heading()).toBe("You're all set!")
 })

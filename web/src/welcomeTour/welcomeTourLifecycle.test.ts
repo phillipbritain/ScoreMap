@@ -61,17 +61,14 @@ describe('welcome tour lifecycle', () => {
     expect(read(welcomeTourAfter(openFeatured(), { kind: 'next' }))).toMatchObject({ step: 'panelTabs', tabsLocked: false })
   })
 
-  it('advances when a tab opens during Event details and keeps the tab open', () => {
+  it('keeps Event details open when a tab opens and advances to All set on Next', () => {
     const opened = openFeatured()
-    const detailsTabOpened = { kind: 'detailsTabOpened' } as const
-    expect(read(welcomeTourAfter(opened, detailsTabOpened)).step).toBe('eventPanel')
     const atTabs = welcomeTourAfter(opened, { kind: 'next' })
     const expanded = welcomeTourAfter(atTabs, { kind: 'detailsChanged', open: true })
-    const watching = welcomeTourAfter(expanded, detailsTabOpened)
-    expect(read(watching)).toMatchObject({ step: 'panelWatch', detailsOpen: true, tabsLocked: false })
-    expect(read(welcomeTourAfter(watching, detailsTabOpened)).step).toBe('panelWatch')
-    expect(read(welcomeTourAfter(watching, { kind: 'detailsChanged', open: false })).detailsOpen).toBe(false)
-    expect(read(welcomeTourAfter(atTabs, { kind: 'next' })).step).toBe('panelWatch')
+    expect(read(expanded)).toMatchObject({ step: 'panelTabs', detailsOpen: true, tabsLocked: false })
+    const allSet = welcomeTourAfter(expanded, { kind: 'next' })
+    expect(read(allSet)).toMatchObject({ step: 'allSet', detailsOpen: true, tabsLocked: false })
+    expect(read(welcomeTourAfter(allSet, { kind: 'detailsChanged', open: false })).detailsOpen).toBe(false)
   })
 
   it('plays each game in turn, favoring the open game while its event panel is open', () => {
@@ -136,7 +133,7 @@ describe('welcome tour lifecycle', () => {
 
   it.each<[TourProgress, TourProgress | null]>([
     ['welcome', 'welcome'], ['controls', 'controls'], ['scoreCard', 'scoreCard'],
-    ['eventPanel', 'scoreCard'], ['panelTabs', 'scoreCard'], ['panelWatch', 'scoreCard'],
+    ['eventPanel', 'scoreCard'], ['panelTabs', 'scoreCard'],
     ['allSet', null], ['finished', null],
   ])('reloads from %s into %s with no game open', (saved, step) => {
     const data = new Map<string, string>()
@@ -149,7 +146,7 @@ describe('welcome tour lifecycle', () => {
 
   it.each(['done', 'closed'] as const)('hands back the latest running games, changes and details state on %s', (kind) => {
     let tour = openFeatured()
-    for (let step = 0; step < 3; step++) tour = welcomeTourAfter(tour, { kind: 'next' })
+    for (let step = 0; step < 2; step++) tour = welcomeTourAfter(tour, { kind: 'next' })
     expect(read(tour).step).toBe('allSet')
     const runningGame: Game = { ...read(tour).games![0], id: 'running-game' }
     const running = {

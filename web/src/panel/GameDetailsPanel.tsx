@@ -1,69 +1,16 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { Game, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { RailIcon } from '../rail/railIcons'
-import { anchorWatchDialog, isWatchBackdrop } from './watchDialog'
 import type { GameDetails, GameDrive, GameScoringPlay, GameStatTeam } from './gameDetails'
 import { GameVideos } from './GameVideos'
+import { streamLinks } from './streamLinks'
 import './gameDetailsPanel.css'
 
-type DetailTab = 'Score' | 'Scoring' | 'Drives' | 'Stats' | 'Videos'
+type DetailTab = 'Score' | 'Scoring' | 'Drives' | 'Stats' | 'Watch'
 
-/** The TV button and its dialog with broadcast networks and watch links. */
-export function WatchInfo({ details, failed, onToggle, children }: {
-  details: GameDetails | null
-  failed: boolean
-  onToggle: (open: boolean) => void
-  children: ReactNode
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const pressedBackdrop = useRef(false)
-  const networks = details?.broadcasts ?? []
-  useLayoutEffect(() => {
-    if (dialog.current) return anchorWatchDialog(dialog.current)
-  }, [])
-
-  return (
-    <>
-      <button type="button" className="game-details-tv" aria-label="Watch and event info" data-tooltip="Watch and event info"
-        aria-haspopup="dialog" onClick={(event) => {
-          // Pointer dismissal doesn't return focus to the trigger. Keyboard dismissal does.
-          if (event.detail > 0) event.currentTarget.blur()
-          dialog.current?.showModal()
-          onToggle(true)
-        }}>
-        <TvIcon className="game-details-tv-icon" />
-      </button>
-      <dialog ref={dialog} className="game-details-dialog" aria-label="Where to watch" onClose={() => onToggle(false)}
-        onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation() }}
-        onPointerDown={(event) => { pressedBackdrop.current = event.button === 0 && isWatchBackdrop(event) }}
-        onClick={(event) => {
-          if (pressedBackdrop.current && isWatchBackdrop(event)) event.currentTarget.close()
-          pressedBackdrop.current = false
-        }}>
-        <button type="button" className="game-details-dialog-close" aria-label="Close watch and event info" onClick={() => dialog.current?.close()}>×</button>
-        <div className="game-details-tiles">
-          <div className="game-details-tile">
-            <div className="game-details-tv-label"><TvIcon className="game-details-tile-icon" /><span>TV</span></div>
-            {networks.length ? (
-              <ul className="game-details-networks" aria-label="Broadcast networks">
-                {networks.map((network) => <li key={network}>{network}</li>)}
-              </ul>
-            ) : <DetailsMessage details={details} failed={failed}>No broadcast network listed.</DetailsMessage>}
-          </div>
-          {children}
-        </div>
-      </dialog>
-    </>
-  )
-}
-
-function TvIcon({ className }: { className: string }) {
-  return <RailIcon className={className}><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></RailIcon>
-}
-
-export function GameDetailsPanel({ game, details, failed, open, locked = false, onToggle, onTabOpened, onVideosVisibility }: {
+export function GameDetailsPanel({ game, details, failed, open, locked = false, onToggle, onVideosVisibility }: {
   game: Game
   details: GameDetails | null
   failed: boolean
@@ -72,7 +19,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   /** Whether its tabs (and minimize button) can't be used yet, as in the welcome tour before Event details. */
   locked?: boolean
   onToggle: (open: boolean) => void
-  onTabOpened?: () => void
+  /** Whether the Watch tab is showing, so its highlights can be refreshed. */
   onVideosVisibility?: (visible: boolean) => void
 }) {
   const contest = game.contest.kind === 'sides' ? game.contest : null
@@ -81,20 +28,15 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   if (contest && periodSport) tabs.push('Score')
   if (contest && game.sport !== 'Tennis') tabs.push('Scoring')
   if (contest && game.sport === 'Football') tabs.push('Drives')
-  tabs.push('Stats', 'Videos')
+  tabs.push('Stats', 'Watch')
 
   const [selected, setSelected] = useState(tabs[0])
   const [expanded, setExpanded] = useState(open)
   const tabList = useRef<HTMLDivElement>(null)
   const id = useId()
   const active = tabs.includes(selected) ? selected : tabs[0]
-  const showingVideos = expanded && active === 'Videos' && !locked
-  useEffect(() => onVideosVisibility?.(showingVideos), [onVideosVisibility, showingVideos])
-  const videos = details?.videos.length
-    ? <GameVideos videos={details.videos} />
-    : details || failed
-      ? <DetailsMessage details={details} failed={failed}>No videos available.</DetailsMessage>
-      : <VideoRowsPlaceholder />
+  const showingWatch = expanded && active === 'Watch' && !locked
+  useEffect(() => onVideosVisibility?.(showingWatch), [onVideosVisibility, showingWatch])
 
   function collapse() {
     tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus()
@@ -133,7 +75,6 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
                 setSelected(tab)
                 setExpanded(true)
                 onToggle(true)
-                onTabOpened?.()
               }} onKeyDown={(event) => moveFocus(event, index)}>
               {tab}
             </button>
@@ -148,7 +89,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
       <div className="game-details-reveal" inert={!expanded}>
         <div className="game-details-reveal-inner">
           <div key={active} className="game-details-pane" data-panel-scroll data-tab={active} role="tabpanel"
-            tabIndex={active === 'Videos' ? -1 : 0}
+            tabIndex={0}
             id={`${id}-pane`} aria-labelledby={`${id}-tab-${active}`}>
             {active === 'Score' && (contest && details?.periodScores.length
               ? <LineScore game={game} contest={contest} details={details} />
@@ -160,7 +101,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
             {active === 'Stats' && (details?.stats.length
               ? <PlayerStats game={game} teams={details.stats} />
               : <DetailsMessage details={details} failed={failed}>No player stats available.</DetailsMessage>)}
-            {active === 'Videos' && videos}
+            {active === 'Watch' && <Watch game={game} details={details} failed={failed} />}
           </div>
         </div>
       </div>
@@ -304,6 +245,47 @@ function StatTable({ name, columns, players }: { name: string; columns: string[]
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** Broadcast networks and ways to watch above the scrolling ESPN highlights. */
+function Watch({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
+  const networks = details?.broadcasts ?? []
+  const links = streamLinks(game.streamLinks)
+  return (
+    <>
+      {(networks.length > 0 || links.length > 0 || game.espnUrl) && (
+        <div className="game-details-tiles">
+          {networks.length > 0 && (
+            <div className="game-details-tile game-details-tile--networks">
+              <RailIcon className="game-details-tile-icon"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></RailIcon>
+              <ul className="game-details-networks" aria-label="Broadcast networks">
+                {networks.map((network) => <li key={network}>{network}</li>)}
+              </ul>
+            </div>
+          )}
+          {links.map((link) => (
+            <a key={link.url} className="game-details-tile game-details-tile--link" href={link.url} target="_blank"
+              rel="noopener noreferrer nofollow" aria-label={`${link.site} (unofficial stream)`}>
+              <img className="game-details-stream-logo" src="/streameast-logo.png" alt="" />
+            </a>
+          ))}
+          {game.espnUrl && (
+            <a className="game-details-tile game-details-tile--link" href={game.espnUrl} target="_blank"
+              rel="noopener noreferrer" aria-label="The event on ESPN">
+              <img className="game-details-espn-logo" src="https://a.espncdn.com/redesign/assets/img/logos/espn-404@2x.png" alt="" />
+            </a>
+          )}
+        </div>
+      )}
+      <div className="game-details-highlights">
+        {details?.videos.length
+          ? <GameVideos videos={details.videos} />
+          : details || failed
+            ? <DetailsMessage details={details} failed={failed}>No highlights yet.</DetailsMessage>
+            : <VideoRowsPlaceholder />}
+      </div>
+    </>
   )
 }
 

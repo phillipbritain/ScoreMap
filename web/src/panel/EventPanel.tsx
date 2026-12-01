@@ -5,19 +5,11 @@ import { mapsSearchUrl, venuePlace } from './venuePlace'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { spotlightElapsed, type Scorer } from '../games/scorers'
-import { streamLinks } from './streamLinks'
-import type { StreamLink } from '../games/game'
 import { useSwipeToClose } from './useSwipeToClose'
 import { boutChip, chipSizers } from './panelLines'
-import { GameDetailsPanel, WatchInfo } from './GameDetailsPanel'
+import { GameDetailsPanel } from './GameDetailsPanel'
 import { useGameDetails } from './useGameDetails'
 import { panelClock } from './panelClock'
-
-/** ESPN's red wordmark, from ESPN's own image server, as the link to a game's page on ESPN. */
-const espnLogoUrl = 'https://a.espncdn.com/redesign/assets/img/logos/espn-404@2x.png'
-
-/** StreamEast's logo ("STREAM" and "EAST" on a pill, on its red), as the link to a game's stream there. */
-const streamEastLogoUrl = '/streameast-logo.png'
 
 /** How long a closed panel takes to go, in milliseconds: its way out is the CSS's (`.event-panel--leaving`). */
 export const panelLeaveDuration = 160
@@ -36,8 +28,6 @@ interface EventPanelProps {
   detailsOpen: boolean
   /** The viewer opened the details (a tab) or minimized them. */
   onDetailsOpenChange: (open: boolean) => void
-  /** The viewer opened an event details tab. */
-  onDetailsTabOpened?: () => void
   /** Whether the game is a demo's, whose details come from the demo board. */
   demo?: boolean
   /** Whether its tabs can't be used yet: the welcome tour, until its Event details step. */
@@ -57,14 +47,14 @@ interface EventPanelProps {
  * The selected game's score and venue above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, onDetailsTabOpened, demo = false, tabsLocked = false, onZoomToVenue, onClose, leaving = false, ref }: EventPanelProps) {
+export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, demo = false, tabsLocked = false, onZoomToVenue, onClose, leaving = false, ref }: EventPanelProps) {
   // Its details open as the last panel's were left.
-  const [shown, setShown] = useState({ gameId: game.id, details: detailsOpen, watch: false })
-  const [videoGame, setVideoGame] = useState<string | null>(null)
-  const onVideosVisibility = useCallback((visible: boolean) => setVideoGame(visible ? game.id : null), [game.id])
-  if (shown.gameId !== game.id) setShown({ gameId: game.id, details: detailsOpen, watch: false })
-  const showingDetails = !leaving && shown.gameId === game.id && (shown.details || shown.watch)
-  const { data: details, failed } = useGameDetails(game, showingDetails, demo, videoGame === game.id)
+  const [shown, setShown] = useState({ gameId: game.id, details: detailsOpen })
+  const [watchGame, setWatchGame] = useState<string | null>(null)
+  const onVideosVisibility = useCallback((visible: boolean) => setWatchGame(visible ? game.id : null), [game.id])
+  if (shown.gameId !== game.id) setShown({ gameId: game.id, details: detailsOpen })
+  const showingDetails = !leaving && shown.gameId === game.id && shown.details
+  const { data: details, failed } = useGameDetails(game, showingDetails, demo, watchGame === game.id)
   const { venue } = game
   const place = venuePlace(venue)
   // A tennis match's venue is its tournament, which its note already names, so it shows the court and city on one line.
@@ -73,8 +63,6 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
   // The place under the venue's name; in tennis, already on the venue's line.
   const placeLine = tennis ? '' : place
   const { contest } = game
-  // Unofficial stream links (ADR-0002: hobby v1 only); see streamLinks.ts for removal.
-  const links = streamLinks(game.streamLinks)
   // A photo that fails to load is left out rather than shown broken. Its credit isn't shown (ADR-0025).
   const [brokenPhotoUrl, setBrokenPhotoUrl] = useState<string | null>(null)
   const photo = venuePhotos && venue.photo && venue.photo.url !== brokenPhotoUrl ? venue.photo : null
@@ -112,7 +100,7 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
             {contest.kind === 'bouts' && <BoutRows bout={shownBout(contest)} />}
           </div>
 
-          {/* The venue and its watch links over the venue's photo, or a faint glow in its place when there's none or the viewer switched photos off. */}
+          {/* The clock and venue over the venue's photo, or a faint glow when there's no photo or the viewer switched photos off. */}
           <div className="event-panel__details">
             {photo && (
               <img className="event-panel__photo" src={photo.url} alt={venue.name ?? 'The venue'} onError={() => setBrokenPhotoUrl(photo.url)} />
@@ -132,17 +120,11 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
                 </button>
               )}
             </div>
-            <div className="event-panel__watch">
-              <WatchInfo key={game.id} details={details} failed={failed} onToggle={(watch) => setShown((current) => ({ ...current, watch }))}>
-                {(game.espnUrl || links.length > 0) && <WatchLinks links={links} espnUrl={game.espnUrl} />}
-              </WatchInfo>
-            </div>
           </div>
         </div>
 
         <GameBand game={game} />
         <GameDetailsPanel key={game.id} game={game} details={details} failed={failed} open={detailsOpen} locked={tabsLocked}
-          onTabOpened={onDetailsTabOpened}
           onVideosVisibility={onVideosVisibility}
           onToggle={(details) => {
             setShown((current) => ({ ...current, details }))
@@ -179,25 +161,6 @@ function MapsLink({ query, children }: { query: string; children: ReactNode }) {
     <a className="event-panel__maps-link" href={mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
-  )
-}
-
-/** The game's StreamEast and ESPN links, each a tile of the Where to watch dialog with its site's logo. */
-function WatchLinks({ links, espnUrl }: { links: StreamLink[]; espnUrl: string | null }) {
-  return (
-    <>
-      {links.map((link) => (
-        <a key={link.url} className="game-details-tile game-details-tile--link" href={link.url} target="_blank"
-          rel="noopener noreferrer nofollow" aria-label={`${link.site} (unofficial stream)`}>
-          <img className="event-panel__stream-logo" src={streamEastLogoUrl} alt="" />
-        </a>
-      ))}
-      {espnUrl && (
-        <a className="game-details-tile game-details-tile--link" href={espnUrl} target="_blank" rel="noopener noreferrer" aria-label="The event on ESPN">
-          <img className="event-panel__espn-logo" src={espnLogoUrl} alt="ESPN" />
-        </a>
-      )}
-    </>
   )
 }
 

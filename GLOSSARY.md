@@ -143,7 +143,7 @@ A person using ScoreMap in a browser.
 _Avoid_: User, visitor (in code, docs and UI copy)
 
 **Consent banner**:
-The small glass strip shown along the foot of the globe once ScoreMap is ready (outside the welcome tour and when no event panel is open) until the viewer chooses **Accept** or **Decline** for analytics cookies (ADR-0034). Page views and city/country counts run cookieless either way; only **Accept** enables cookies for unique and returning-viewer counts. The choice is remembered on the device and can be changed in Display Settings.
+The small glass strip shown along the foot of the globe once ScoreMap is ready (outside the welcome tour and when no event panel is open) until the viewer chooses **Accept** or **Decline** for analytics cookies (ADR-0036). Page views and city/country counts run cookieless either way; only **Accept** enables cookies for unique and returning-viewer counts. The choice is remembered on the device and can be changed in Display Settings.
 _Avoid_: Cookie popup, cookie modal, privacy dialog
 
 **City label**:
@@ -203,7 +203,7 @@ One of a theme's kinds of text, named as MUI's typography variants are (`body2`,
 _Avoid_: Variant, text size, font role
 
 **Glass**:
-What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups and the consent banner (ADR-0034) use the same unblurred glass, and on a desktop the event panel's score block is glass too, blurring the globe. Every other surface over the globe (the rest of the event panel, the rail's popovers, the scenario controls, tooltips) is solid (ADR-0023).
+What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups and the consent banner (ADR-0036) use the same unblurred glass, and on a desktop the event panel's score block is glass too, blurring the globe. Every other surface over the globe (the rest of the event panel, the rail's popovers, the scenario controls, tooltips) is solid (ADR-0023).
 _Avoid_: Background, see-through fill
 
 **Frost**:

@@ -55,7 +55,7 @@ interface RailProps {
   onTourAgain: () => void
   /** Installs ScoreMap as an app by the browser's own dialog, from More, or nothing where the browser hasn't offered (see offersInstall). */
   onInstall?: () => void
-  /** The viewer's cookie choice for telemetry (ADR-0034), changeable in Display Settings. */
+  /** The viewer's cookie choice for telemetry (ADR-0036), changeable in Display Settings. */
   telemetryConsent?: TelemetryConsent | null
   onTelemetryConsentChange?: (consent: TelemetryConsent) => void
 }

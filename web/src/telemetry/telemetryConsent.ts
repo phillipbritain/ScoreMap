@@ -1,5 +1,5 @@
 /**
- * Whether a viewer has allowed ScoreMap's telemetry cookies on this device (ADR-0034).
+ * Whether a viewer has allowed ScoreMap's telemetry cookies on this device (ADR-0036).
  * Null (undecided) and 'declined' both stay cookieless; only 'accepted' enables cookies for
  * unique and returning-viewer counts.
  */

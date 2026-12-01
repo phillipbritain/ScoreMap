@@ -3228,7 +3228,7 @@ body {
   user-select: none;
 }
 
-/* The consent banner (ADR-0034): a small glass strip along the foot of the globe, sharing
+/* The consent banner (ADR-0036): a small glass strip along the foot of the globe, sharing
    .score-card's unblurred glass treatment so the globe stays readable behind it. */
 .consent-banner {
   --frost: var(--score-card-frost);

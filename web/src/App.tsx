@@ -97,7 +97,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // reload too; collapsed until the viewer first opens them. During the welcome tour, its panels start
   // collapsed whatever was left, and what's done to them there isn't kept.
   const [detailsOpen, setDetailsOpen] = useState(store.loadDetailsOpen)
-  // Telemetry cookie consent (ADR-0034): cookieless until Accept, remembered on this device and
+  // Telemetry cookie consent (ADR-0036): cookieless until Accept, remembered on this device and
   // changeable in Display Settings.
   const [telemetryConsent, setTelemetryConsent] = useState<TelemetryConsent | null>(store.loadTelemetryConsent)
   const chooseTelemetryConsent = useCallback(
@@ -242,7 +242,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         </div>
         {/* Not during the welcome tour, whose own panels show its games off (ADR-0027). */}
         {demo && !touring && <DemoLabel />}
-        {/* Shown once ready and not touring or viewing an event panel, until the viewer answers (ADR-0034). */}
+        {/* Shown once ready and not touring or viewing an event panel, until the viewer answers (ADR-0036). */}
         {revealed && !touring && !panelGame && telemetryConsent === null && (
           <ConsentBanner onChoose={chooseTelemetryConsent} />
         )}

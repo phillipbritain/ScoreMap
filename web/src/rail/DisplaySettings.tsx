@@ -24,7 +24,7 @@ interface DisplaySettingsProps {
    * shows hollow: its games take the theme's color for their status.
    */
   accent: string
-  /** The viewer's cookie choice for telemetry (ADR-0034), changeable here at any time. */
+  /** The viewer's cookie choice for telemetry (ADR-0036), changeable here at any time. */
   telemetryConsent?: TelemetryConsent | null
   onTelemetryConsentChange?: (consent: TelemetryConsent) => void
 }

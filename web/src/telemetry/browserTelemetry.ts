@@ -61,7 +61,7 @@ function createAppInsightsSdk(config: AppInsightsInitConfig): AppInsightsLike {
 }
 
 /**
- * Manages browser Application Insights telemetry with cookieless-until-consent behavior (ADR-0034):
+ * Manages browser Application Insights telemetry with cookieless-until-consent behavior (ADR-0036):
  * - Starts cookieless before a viewer answers or when declined, recording page views (with
  *   ingestion-time city/country), sessions and browser errors without persistent user IDs.
  * - Enables cookies only after Accept, giving unique and returning-viewer counts.

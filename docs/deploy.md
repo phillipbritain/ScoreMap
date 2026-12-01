@@ -12,7 +12,7 @@ The application infrastructure is managed in [Terraform](terraform.md), in the r
 - **The environment** `scoremap-env`, on the consumption plan: no charge for the environment itself.
 - **A file share** (`data`, in a storage account named `scoremap<hash>`) mounted at `/data`, where the venue lookups, venue photos and event venues are saved (`Venues__Saved*Path`), so they survive a new revision.
 - **A Log Analytics workspace** `scoremap-logs`, holding the app's logs for 30 days, capped at 0.15 GB a day to stay within the free 5 GB a month.
-- **Application Insights** `scoremap-insights`, workspace-based on `scoremap-logs` (sharing its 0.15 GB daily cap and 30-day retention, with IP masking on so city and country are derived at ingestion and the IP is dropped, ADR-0034).
+- **Application Insights** `scoremap-insights`, workspace-based on `scoremap-logs` (sharing its 0.15 GB daily cap and 30-day retention, with IP masking on so city and country are derived at ingestion and the IP is dropped, ADR-0036).
 - **Azure Monitor alerts and a $5 monthly budget** (`infra/terraform/monitoring.tf`): one urgent action group (`scoremap-urgent`) sending email and Azure mobile app push notifications, scheduled query alerts for new server exceptions, failed revisions/crashing containers and error bursts, dynamic-threshold metric alerts for out-of-character CPU, memory and request traffic, and a $5 monthly resource group budget alert.
 - **The identity GitHub Actions deploys as**, `scoremap-github` (see "Deploy from GitHub Actions").
 - **A Key Vault for feedback**, with a separate managed identity that lets Container Apps read the GitHub token. The app's deployment identity has no Key Vault role.
@@ -34,7 +34,7 @@ Settings reach the server as environment variables, with `__` separating configu
 | `Venues__SavedPhotosPath` | `/data/venue-photos.json` | Where the venue photos found are saved. |
 | `Venues__SavedEventVenuesPath` | `/data/event-venues.json` | Where NASCAR races' and golf tournaments' venues, from ESPN's core API, are saved. |
 | `Feedback__GitHubToken` | the Container Apps secret reference `feedback-github-token-kv` | The token Container Apps reads from Key Vault. |
-| `APPLICATIONINSIGHTS_CONNECTION_STRING` | from `azurerm_application_insights.app` | Sends server OpenTelemetry logs, exceptions and sampled traces to `scoremap-insights`, and supplies the browser SDK through `GET /api/telemetry` (ADR-0034). |
+| `APPLICATIONINSIGHTS_CONNECTION_STRING` | from `azurerm_application_insights.app` | Sends server OpenTelemetry logs, exceptions and sampled traces to `scoremap-insights`, and supplies the browser SDK through `GET /api/telemetry` (ADR-0036). |
 
 The rest (`Espn__BaseUrl`, `Nominatim__BaseUrl` and so on) keep the defaults in `appsettings.json`. The venue corrections file and the IndyCar track list ship in the image: to change one, edit it in the repo and deploy.
 

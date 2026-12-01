@@ -22,7 +22,7 @@ export interface SettingsStore {
   /** Whether the event panel's details were left open, so the next panel opens them too: minimized on a first visit. */
   loadDetailsOpen(): boolean
   saveDetailsOpen(open: boolean): void
-  /** The viewer's cookie choice for telemetry (ADR-0034), or null until they answer. */
+  /** The viewer's cookie choice for telemetry (ADR-0036), or null until they answer. */
   loadTelemetryConsent(): TelemetryConsent | null
   saveTelemetryConsent(consent: TelemetryConsent): void
 }

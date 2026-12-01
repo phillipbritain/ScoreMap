@@ -5,7 +5,7 @@ interface ConsentBannerProps {
 }
 
 /**
- * The consent banner (ADR-0034): a small glass strip asking whether ScoreMap may use cookies to
+ * The consent banner (ADR-0036): a small glass strip asking whether ScoreMap may use cookies to
  * count returning viewers. Cookieless page views work either way, and the choice can be changed
  * later in Display Settings.
  */

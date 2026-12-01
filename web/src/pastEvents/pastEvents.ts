@@ -27,8 +27,8 @@ export function isDay(text: string): boolean {
 
 /**
  * The day a page opened at the query `search` (as `location.search` has it) shows Past events for, or
- * null for live: its `past` day, or today for a day still to come. A plain link, or one whose day can't
- * be read, opens live.
+ * null for the running game board: its `past` day, or today for a day still to come. A plain link, or one
+ * whose day can't be read, opens the running game board.
  */
 export function linkedPastDay(search: string, today: string): string | null {
   const day = new URLSearchParams(search).get(pastQuery)
@@ -36,7 +36,7 @@ export function linkedPastDay(search: string, today: string): string | null {
   return day > today ? today : day
 }
 
-/** The page's address `href` with Past events' `day` in it, or with none for live, the rest of it kept. */
+/** The page's address `href` with Past events' `day` in it, or with none for the running game board, the rest of it kept. */
 export function addressWithPastDay(href: string, day: string | null): string {
   const url = new URL(href)
   if (day === null) url.searchParams.delete(pastQuery)
@@ -58,7 +58,7 @@ export function withBoardFinals(fetched: readonly Game[], board: readonly Game[]
 
 /**
  * The Past events the globe shows under the viewer's settings: those in their leagues and conferences,
- * the same picks as live. Top Events and "Only show live events" are about the running game board, so
+ * the same picks as on the running game board. Top Events and "Only show live events" are about the running game board, so
  * they don't apply.
  */
 export function shownPastEvents(games: readonly Game[], settings: ViewerSettings): Game[] {

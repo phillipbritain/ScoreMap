@@ -28,7 +28,7 @@ public static class GameDetailsEndpoint
                 return Results.NotFound();
             var past = day is null && timeZone is null ? null : ViewerDay.Parse(day, timeZone);
             if (past is null && (day is not null || timeZone is not null))
-                return Results.BadRequest("Give the day as yyyy-MM-dd and the time zone by its IANA name");
+                return Results.BadRequest(ViewerDay.Expected);
 
             var (lookup, details) = past is { } span
                 ? await games.FetchPastGameDetailsAsync(configured, id, span.From, span.To, cancellationToken)

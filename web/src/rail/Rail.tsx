@@ -61,8 +61,8 @@ interface RailProps {
 /**
  * The rail: a column of icon buttons at the top right of the globe, in four groups: zoom in, zoom
  * out and Home, which move the camera, with only Home on a touchscreen (see shownRailButtons); Leagues, Events
- * (with its count of games on it) and Past events, which switches the globe to Past events and back to live; Display Settings (the map type among them); and More (installing the app, sending feedback, the welcome tour again), whose Send feedback opens
- * the Feedback panel in its place. Each of the last four opens a popover to the left of the rail: one at a time, closed by
+ * (with its count of games on it) and Past events, which switches the globe to Past events and back; Display Settings (the map type among them); and More (installing the app, sending feedback, the welcome tour again), whose Send feedback opens
+ * the Feedback panel in its place. Leagues, Events, Display Settings and More each open a popover to the left of the rail: one at a time, closed by
  * its button, Escape or a click away from it, but not by moving or zooming the globe; on a phone, the
  * Events popover closes on picking a game too. The arrow keys
  * move through an open popover's controls, coming in from its button (see moveByArrows).

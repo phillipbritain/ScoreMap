@@ -137,11 +137,11 @@ public class PastEventsTests
         var past = await http.GetAsync($"/api/game-details?id=friday-late&league=NFL&{day}", TestContext.Current.CancellationToken);
         var otherDay = await http.GetAsync("/api/game-details?id=friday-late&league=NFL&day=2026-10-01&timeZone=America/New_York",
             TestContext.Current.CancellationToken);
-        var live = await http.GetAsync("/api/game-details?id=friday-late&league=NFL", TestContext.Current.CancellationToken);
+        var onBoard = await http.GetAsync("/api/game-details?id=friday-late&league=NFL", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, past.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, otherDay.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, live.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, onBoard.StatusCode);
     }
 
     [Fact]
@@ -161,11 +161,14 @@ public class PastEventsTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
-    public async Task A_past_event_s_details_are_a_bad_gateway_while_its_league_s_feed_fails()
+    [Theory]
+    [InlineData(FeedFailure.ErrorStatus)]
+    [InlineData(FeedFailure.Timeout)]
+    public async Task A_past_event_s_details_are_a_bad_gateway_while_its_league_s_feed_fails(FeedFailure failure)
     {
         await using var server = new ScoreMapServer();
-        server.Feed.Fail(Nfl);
+        if (failure == FeedFailure.ErrorStatus) server.Feed.Fail(Nfl);
+        else server.Feed.TimeOut(Nfl);
         using var http = server.CreateClient();
 
         var response = await http.GetAsync("/api/game-details?id=friday-late&league=NFL&day=2026-10-02&timeZone=America/New_York",

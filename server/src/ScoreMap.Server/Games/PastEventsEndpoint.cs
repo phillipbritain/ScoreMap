@@ -17,7 +17,7 @@ public static class PastEventsEndpoint
             DemoBoard demos, CancellationToken cancellationToken) =>
         {
             if (ViewerDay.Parse(day, timeZone) is not { } span)
-                return Results.BadRequest("Give the day as yyyy-MM-dd and the time zone by its IANA name");
+                return Results.BadRequest(ViewerDay.Expected);
             var games = demo == true ? demos.Running : board;
             if (games is null)
                 return Results.Ok(Array.Empty<Game>());
@@ -30,6 +30,9 @@ public static class PastEventsEndpoint
 /// <summary>A viewer's own day: from its first moment in their time zone up to the next day's.</summary>
 public readonly record struct ViewerDay(DateTimeOffset From, DateTimeOffset To)
 {
+    /// <summary>What a request giving a bad day or time zone is told.</summary>
+    public const string Expected = "Give the day as yyyy-MM-dd and the time zone by its IANA name";
+
     /// <summary>The day <paramref name="day"/> (yyyy-MM-dd) in the IANA time zone <paramref name="timeZone"/>, or null if either is bad.</summary>
     public static ViewerDay? Parse(string? day, string? timeZone)
     {

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Game } from '../games/game'
 import { boardTime, type BoardClock } from '../live/boardClock'
 import type { ViewerSettings } from '../settings/viewerSettings'
-import { addressWithPastDay, dayIn, linkedPastDay, openingDay, shownPastEvents, withBoardFinals } from './pastEvents'
+import { addDays, addressWithPastDay, dayIn, linkedPastDay, openingDay, shownPastEvents, withBoardFinals } from './pastEvents'
 
-/** How often, in real time, today's Past events are fetched again while shown, as the server keeps today's that long. */
+/**
+ * How often, in real time, today's or yesterday's Past events are fetched again while shown (yesterday's late
+ * events can still be finishing just after midnight), as the server keeps those days' that long.
+ */
 const todayRefreshMs = 5 * 60_000
 
 /** How soon, in real time, a day whose events couldn't be fetched is tried again. */
@@ -13,10 +16,16 @@ const retryMs = 30_000
 /** How often, in real time, today is worked out again, so it moves on at midnight on the board's clock. */
 const todayTickMs = 60_000
 
+const noGames: readonly Game[] = []
+
+function sameGames(a: readonly Game[], b: readonly Game[]): boolean {
+  return a.length === b.length && a.every((game, i) => game === b[i])
+}
+
 /** The viewer's time zone, which their days are in. */
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-/** The page's day of Past events, from its link, or null for live (see linkedPastDay). */
+/** The page's day of Past events, from its link, or null for the running game board (see linkedPastDay). */
 function dayFromLink(): string | null {
   return linkedPastDay(window.location.search, dayIn(Date.now()))
 }
@@ -33,11 +42,11 @@ async function fetchPastEvents(day: string, demo: boolean, signal?: AbortSignal)
 export interface PastEvents {
   /** Whether the globe shows Past events rather than the running game board. */
   showing: boolean
-  /** The day shown, as "2026-11-28"; null while the day they open on is being found, and in live. */
+  /** The day shown, as "2026-11-28"; null while the day they open on is being found, and on the running game board. */
   day: string | null
   /** Today on the board's clock, in the viewer's time zone: the latest day that can be picked. */
   today: string
-  /** The day's events, today's joined by the board's as they turn Final; null while on their way. */
+  /** The day's events, a recent day's joined by the board's as they turn Final; null while on their way. */
   games: Game[] | null
   /** Whether the day's events couldn't be fetched (tried again shortly). */
   failed: boolean
@@ -54,7 +63,7 @@ export interface PastEvents {
 /**
  * Past events (see GLOSSARY.md): the globe showing one day's Final events, in place of the running game
  * board, which keeps running for when the viewer goes back to live. The day shown is in the page's link
- * (`?past=2026-11-28`), so a reload or a shared link opens it; a plain link opens live. Days are the
+ * (`?past=2026-11-28`), so a reload or a shared link opens it; a plain link opens the running game board. Days are the
  * viewer's own, on the board's clock (a scenario's or a demo's, where one runs).
  */
 export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null, boardClock: BoardClock | null, settings: ViewerSettings): PastEvents {
@@ -89,17 +98,26 @@ export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null,
 
   const current = fetched?.day === day ? fetched : null
   const failed = current?.failed ?? false
-  const isToday = day === today
+  // Today and yesterday, whose events may still be finishing.
+  const recent = day !== null && day >= addDays(today, -1)
   useEffect(() => {
-    if (day === null || !(failed || isToday)) return
+    if (day === null || !(failed || recent)) return
     const timer = setTimeout(() => setAsked((n) => n + 1), failed ? retryMs : todayRefreshMs)
     return () => clearTimeout(timer)
-  }, [day, failed, isToday, current])
+  }, [day, failed, recent, current])
+
+  // The board's events of the day as they turn Final, kept after the board drops them (5 minutes on), so
+  // none goes missing until a fetch of the day has it.
+  const [boardFinals, setBoardFinals] = useState<{ day: string | null; games: readonly Game[] }>({ day: null, games: noGames })
+  const keptFinals = boardFinals.day === day ? boardFinals.games : noGames
+  const joinedFinals = day !== null && recent && boardGames ? withBoardFinals(keptFinals, boardGames, day) : keptFinals
+  // Kept from the last render while the same, as React's pattern for state from earlier renders.
+  if (!sameGames(joinedFinals, keptFinals)) setBoardFinals({ day, games: joinedFinals })
 
   const games = useMemo(() => {
     if (day === null || !current?.games) return null
-    return isToday && boardGames ? withBoardFinals(current.games, boardGames, day) : current.games
-  }, [day, current, isToday, boardGames])
+    return keptFinals.length > 0 ? withBoardFinals(current.games, keptFinals, day) : current.games
+  }, [day, current, keptFinals])
 
   // The latest of these for the search for the opening day, which runs on after a render.
   const latest = useRef({ today, boardGames, settings })
@@ -113,7 +131,8 @@ export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null,
     setFinding(false)
   }
 
-  const open = useCallback(() => {
+  // New each render, as pick and close are: nothing holds on to them.
+  const open = () => {
     search.current?.abort()
     const controller = new AbortController()
     search.current = controller
@@ -124,7 +143,7 @@ export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null,
       try {
         const events = await fetchPastEvents(candidate, demo, controller.signal)
         const { boardGames: board, settings: picks } = latest.current
-        const all = candidate === from && board ? withBoardFinals(events, board, candidate) : events
+        const all = candidate >= addDays(from, -1) && board ? withBoardFinals(events, board, candidate) : events
         if (!controller.signal.aborted) setFetched({ day: candidate, games: events, failed: false })
         return shownPastEvents(all, picks)
       } catch {
@@ -136,17 +155,17 @@ export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null,
       setFinding(false)
       setDay(opening)
     })
-  }, [demo])
+  }
 
-  const pick = useCallback((picked: string) => {
+  const pick = (picked: string) => {
     stopSearch()
     setDay(picked)
-  }, [])
+  }
 
-  const close = useCallback(() => {
+  const close = () => {
     stopSearch()
     setDay(null)
-  }, [])
+  }
 
   return { showing: day !== null || finding, day, today, games, failed, timeZone: timeZone(), open, pick, close }
 }

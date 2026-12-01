@@ -46,7 +46,7 @@ public sealed partial class EspnGameFeedProvider
                 var summary = await http.GetFromJsonAsync<Summary>($"{key.League}/summary?event={key.Game}");
                 var now = clock.GetUtcNow();
                 details = summary is null ? null : ToGameDetails(summary, league, now);
-                if (summary is not null && FinishedBeforeYesterday(summary, now))
+                if (summary is not null && FinalFromBeforeYesterday(summary, now))
                     lifetime = FinishedDayLifetime;
             }
             catch (Exception error) when (error is HttpRequestException or JsonException or OperationCanceledException)
@@ -75,7 +75,7 @@ public sealed partial class EspnGameFeedProvider
     /// Whether the summary is of a Final event that started before yesterday, as a Past event's from a
     /// finished day is: its summary won't change, so it is kept as long as a finished day's scoreboard.
     /// </summary>
-    private static bool FinishedBeforeYesterday(Summary summary, DateTimeOffset now) =>
+    private static bool FinalFromBeforeYesterday(Summary summary, DateTimeOffset now) =>
         summary.Header?.Competitions?.FirstOrDefault() is { Status.Type.Completed: true, Date: { } start }
         && start < now.AddDays(-2);
 

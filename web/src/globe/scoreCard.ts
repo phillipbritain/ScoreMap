@@ -4,7 +4,7 @@ import { progressLine, type Viewer } from '../games/progressLine'
 import { sidesTopFirst } from '../games/sides'
 import { logoMark } from '../games/teamLogo'
 import { isHexColor, mixColors, textOn } from '../theme/palette'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type Theme } from '../theme/tokens'
 
 export interface ScoreCardRow {
   /**
@@ -61,8 +61,8 @@ export function scoreCard(game: Game, viewer: Viewer = {}): ScoreCard {
  * card's text where the theme gives its colors other than as #rrggbb, as the tint can't then be
  * worked out.
  */
-export function headerText(color: string, theme: Theme): string {
-  const card = theme.components.ScoreCard
+export function headerText(color: string, theme: Theme = defaultTheme): string {
+  const card = theme.scoreCard
   const { fill, text } = card
   if (![color, fill].every(isHexColor)) return text
   return textOn(mixColors(fill, color, card.header.tint), text, fill)

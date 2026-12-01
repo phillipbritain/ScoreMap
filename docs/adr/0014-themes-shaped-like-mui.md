@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0038
+---
+
 # Themes shaped like MUI's, without MUI
 
 ScoreMap's theme (ADR-0011) had grown by where things show: a palette of named colors and their steps, then settings for the globe, cards, the panel and menus, with scales of text sizes, spacing, radii and strokes, and a font for each kind of text. We reshaped it as a [Material UI](https://mui.com/material-ui/customization/theming/) theme is, so its parts are where someone who knows MUI looks for them: a `palette` of colors by what they're for (`primary`, `secondary`, `error`, `warning`, each `main`, `light`, `dark` and `contrastText`; `background`, `text`, `divider`, `action`), `typography` as one font family and type styles named as MUI's variants are (`h6`, `subtitle1`, `body2`, `button`, `caption`, `overline`…), a `spacing` unit every space is a number of, `shape` for the corner radius and line widths, and `components` holding each part's own look, from the globe to the game panel. The named colors and their OKLCH steps stay, as `colors`, much as MUI's own colors come in steps outside its palette. Each game status's color is a color of the palette's (`palette.live`), as MUI takes colors of a theme's own, and the rest of how a status looks is with the component it shows on (`components.Pin.live`, `components.ScoreCard.final`), as MUI's components style each color they come in: a component's settings hold all of how it looks. The page reads it through CSS custom properties named as MUI's CSS theme variables are (`--palette-text-primary`, `--spacing`).

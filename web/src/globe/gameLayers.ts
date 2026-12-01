@@ -1,5 +1,5 @@
 import type { LayerSpecification } from 'maplibre-gl'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { cardClusterFootprintLayerSpec, cardFootprintLayerSpec, cardLayoutLayers, cardlessPins } from './cardLayoutLayers'
 import { cardPinsLayerSpec, pinFootprintLayerSpec, selectedPinLayerSpec, smallPinLayers } from './pinLayers'
 
@@ -20,7 +20,7 @@ export interface GameLayers {
 }
 
 /** The trails are drawn by the trail layer (see trailLayer), which GlobeMap adds among these. */
-export function gameLayers(theme: Theme, selectedGameId: string | null): GameLayers {
+export function gameLayers(theme: Theme = defaultTheme, selectedGameId: string | null = null): GameLayers {
   return {
     belowNames: [
       cardPinsLayerSpec,

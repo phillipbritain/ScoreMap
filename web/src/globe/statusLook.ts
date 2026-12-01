@@ -1,23 +1,21 @@
 import type { ExpressionSpecification } from 'maplibre-gl'
 import type { GameStatus } from '../games/game'
 import { isHexColor, mixColors } from '../theme/palette'
-import { statusKey, type Theme } from '../theme/theme'
+import { statusKey, theme as defaultTheme, type PinStatusLook, type Theme } from '../theme/tokens'
 
 /**
  * How a game's status shows on the globe. Live stands out most, Upcoming is dimmer and Final fades,
- * alike on small pins, score cards and card clusters. Each
- * status's look comes from the theme, gathered here from where it sits there: its color from the
- * palette, the small pin's core and glow from the Pin component, a cluster's opacity from Cluster and a
- * score card's fade and glow from ScoreCard. What isn't look stays here: which status draws on top, the
- * order of prominence, and how a cluster picks its status. Map layers read the look through style
- * expressions (see byStatus), and the page's CSS through the theme's custom properties (see applyTheme).
+ * alike on small pins, score cards and card clusters. Each status's look comes from the theme: its
+ * color from the palette, the small pin's core and glow from `pin`, and a cluster's opacity from
+ * `cluster`. What isn't look stays here: which status draws on top, the order of prominence, and
+ * how a cluster picks its status. Map layers read the look through style expressions (see
+ * byStatus), and the page's CSS through the custom properties in tokens.css.
  */
 export interface StatusLook {
   color: string
-  core: Theme['components']['Pin']['live']['core']
-  glow: Theme['components']['Pin']['live']['glow']
+  core: PinStatusLook['core']
+  glow: PinStatusLook['glow']
   clusterOpacity: number
-  card: Theme['components']['ScoreCard']['live']
   /** Which draws on top where pins or score cards overlap: highest first. */
   stacking: number
 }
@@ -28,26 +26,23 @@ export const stacking: Readonly<Record<GameStatus, number>> = { Live: 2, Upcomin
 /** A status's look, from the theme. */
 export function statusLook(theme: Theme, status: GameStatus): StatusLook {
   const key = statusKey(status)
-  const { Pin, Cluster, ScoreCard } = theme.components
-  const { fade, glow } = ScoreCard[key]
   return {
     color: theme.palette[key].main,
-    ...Pin[key],
-    clusterOpacity: Cluster[key].opacity,
-    card: { fade, glow },
+    ...theme.pin[key],
+    clusterOpacity: theme.cluster[key].opacity,
     stacking: stacking[status],
   }
 }
 
 /**
  * A game's color as its status dims it on its small pin, venue dot or venue cluster, and trail
- * (Pin's `dim`): mixed toward the background's paper, solid rather than see-through, as a score
- * card fades (ADR-0012: status shows by brightness, color stands for the game's sport or league).
+ * (`pin.<status>.dim`): mixed toward the background's paper, solid rather than see-through, as a
+ * score card fades (ADR-0012: status shows by brightness, color stands for the game's sport).
  */
 export function dimmedColor(theme: Theme, color: string, status: GameStatus): string {
-  const dim = theme.components.Pin[statusKey(status)].dim
+  const dim = theme.pin[statusKey(status)].dim
   const paper = theme.palette.background.paper
-  // A color the theme gives directly, not as #rrggbb, can't be mixed, so it stays as it is.
+  // A color given other than as #rrggbb can't be mixed, so it stays as it is.
   return dim === 0 || !isHexColor(color) || !isHexColor(paper) ? color : mixColors(color, paper, dim)
 }
 
@@ -58,8 +53,8 @@ export const selectedStacking = Math.max(...Object.values(stacking)) + 1
  * How far across the widest small pin shows, by the widest glow in the theme. Its glow is blurred to
  * nothing at its edge, so only about the inner 60% of it shows.
  */
-export function smallPinWidth(theme: Theme): number {
-  const { live, upcoming, final } = theme.components.Pin
+export function smallPinWidth(theme: Theme = defaultTheme): number {
+  const { live, upcoming, final } = theme.pin
   return Math.round(2 * 0.6 * Math.max(...[live, upcoming, final].map((look) => look.glow.radius)))
 }
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { builtInTheme } from '../theme/builtInTheme'
+import { theme } from '../theme/tokens'
 import { gameLayers } from './gameLayers'
 
 const layers = () => {
-  const { belowNames, belowGameNames } = gameLayers(builtInTheme, null)
+  const { belowNames, belowGameNames } = gameLayers(theme, null)
   return [...belowNames, ...belowGameNames]
 }
 

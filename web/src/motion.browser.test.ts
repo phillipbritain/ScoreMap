@@ -1,16 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
 import './index.css'
-import { applyTheme } from './theme/applyTheme'
-import { builtInTheme } from './theme/builtInTheme'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
     reduceMotion: (reduce: boolean) => Promise<void>
   }
 }
-
-applyTheme(document.documentElement, builtInTheme)
 
 afterEach(async () => {
   document.body.replaceChildren()

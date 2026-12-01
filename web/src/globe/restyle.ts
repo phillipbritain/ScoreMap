@@ -1,6 +1,6 @@
 import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl'
 
-/** One property of a map layer to set, to restyle the layer from one theme's look to another's. */
+/** One property of a map layer to set, to restyle the layer in place (e.g. switching map type). */
 export interface LayerChange {
   layer: string
   kind: 'paint' | 'layout'
@@ -10,10 +10,9 @@ export interface LayerChange {
 }
 
 /**
- * The paint and layout properties that differ between layers as made in one theme and as made in
- * another, by layer id: what to set on the map to restyle it in place. Only layers in both count.
- * Compared as made, not as the map has them now, so what the globe sets as it runs (the selected
- * pin's filter, say) is left alone unless the theme changes it.
+ * The paint and layout properties that differ between two versions of the same layers, by layer
+ * id: what to set on the map to restyle it in place. Only layers in both count. Compared as made,
+ * not as the map has them now, so runtime state on a layer is left alone unless the style changes it.
  */
 export function layerChanges(before: readonly LayerSpecification[], after: readonly LayerSpecification[]): LayerChange[] {
   const was = new Map(before.map((layer) => [layer.id, layer]))

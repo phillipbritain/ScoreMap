@@ -103,9 +103,9 @@ describe('cardLayoutDrawing', () => {
   })
 
   it("dims an Upcoming or Final game's color toward the paper, as far as its status's dim, on its trail, small pin and venue cluster", () => {
-    const dimmed = themeWith((json) => {
-      json.components.Pin.upcoming.dim = 0.5
-      json.components.Pin.final.dim = 1
+    const dimmed = themeWith((draft) => {
+      draft.pin.upcoming.dim = 0.5
+      draft.pin.final.dim = 1
     })
     const paper = dimmed.palette.background.paper
     const draw = (cards: CardOnGlobe[], layout: Pick<CardLayout, 'shows' | 'gatherings'>) => cardLayoutDrawing(cards, layout, unproject, dimmed)

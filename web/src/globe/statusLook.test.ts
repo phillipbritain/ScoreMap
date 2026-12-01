@@ -1,7 +1,7 @@
 import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
 import { describe, expect, it } from 'vitest'
-import builtIn from '../theme/builtInTheme.json'
-import { resolveTheme, type Theme } from '../theme/theme'
+import { themeWith } from '../theme/testTheme'
+import type { Theme } from '../theme/tokens'
 import {
   byStatus,
   groupStatus,
@@ -14,25 +14,22 @@ import {
 
 /** A theme whose status looks are each unlike the built-in theme's, and unlike each other's. */
 function testTheme(): Theme {
-  const json = structuredClone(builtIn) as Record<string, any>
-  const looks = {
-    live: ['#ff0000', 4, 20],
-    upcoming: ['#00ff00', 3, 12],
-    final: ['#0000ff', 2, 6],
-  } as const
-  for (const [status, [color, coreRadius, glowRadius]] of Object.entries(looks)) {
-    json.palette[status].main = color
-    json.components.Pin[status] = {
-      core: { color: '#ffffff', radius: coreRadius, opacity: 0.9, ring: 1 },
-      glow: { radius: glowRadius, opacity: 0.5 },
-      dim: 0,
+  return themeWith((draft) => {
+    const looks = {
+      live: ['#ff0000', 4, 20],
+      upcoming: ['#00ff00', 3, 12],
+      final: ['#0000ff', 2, 6],
+    } as const
+    for (const [status, [color, coreRadius, glowRadius]] of Object.entries(looks) as [keyof typeof looks, (typeof looks)[keyof typeof looks]][]) {
+      draft.palette[status].main = color
+      draft.pin[status] = {
+        core: { color: '#ffffff', radius: coreRadius, opacity: 0.9, ring: 1 },
+        glow: { radius: glowRadius, opacity: 0.5 },
+        dim: 0,
+      }
+      draft.cluster[status].opacity = coreRadius / 4
     }
-    json.components.Cluster[status].opacity = coreRadius / 4
-    Object.assign(json.components.ScoreCard[status], { fade: 0, glow: { radius: glowRadius / 2, opacity: 0.5 } })
-  }
-  const result = resolveTheme(json)
-  if (!result.ok) throw new Error(result.problems.join('\n'))
-  return result.theme
+  })
 }
 
 const theme = testTheme()
@@ -71,10 +68,10 @@ describe('byStatus', () => {
 })
 
 describe('the status look', () => {
-  it("is each status's look, gathered from the palette, Pin, Cluster and ScoreCard", () => {
+  it("is each status's look, gathered from the palette, pin and cluster tokens", () => {
     expect(statusLook(theme, 'Live')).toMatchObject({ color: '#ff0000', glow: { radius: 20 }, clusterOpacity: 1 })
     expect(statusLook(theme, 'Upcoming')).toMatchObject({ color: '#00ff00', core: { radius: 3 } })
-    expect(statusLook(theme, 'Final')).toMatchObject({ color: '#0000ff', clusterOpacity: 0.5, glow: { radius: 6 }, card: { fade: 0, glow: { radius: 3 } } })
+    expect(statusLook(theme, 'Final')).toMatchObject({ color: '#0000ff', clusterOpacity: 0.5, glow: { radius: 6 } })
   })
 
   it('draws Live on top, then Upcoming, then Final', () => {
@@ -88,9 +85,9 @@ describe('the status look', () => {
 
   it("measures a small pin by the widest glow in the theme, of which the inner part shows", () => {
     expect(smallPinWidth(theme)).toBe(Math.round(2 * 0.6 * 20))
-    const json = structuredClone(builtIn) as Record<string, any>
-    json.components.Pin.final.glow.radius = 30
-    const wideFinal = resolveTheme(json)
-    expect(wideFinal.ok && smallPinWidth(wideFinal.theme)).toBe(36)
+    const wideFinal = themeWith((draft) => {
+      draft.pin.final.glow.radius = 30
+    })
+    expect(smallPinWidth(wideFinal)).toBe(36)
   })
 })

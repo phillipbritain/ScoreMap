@@ -2,13 +2,9 @@ import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { Game } from '../games/game'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
 import { GlobeMap } from './globeMap'
 import { zoomSettings } from './zoomLevels'
 import '../index.css'
-
-applyTheme(document.documentElement, builtInTheme)
 
 const plainStyle: StyleSpecification = {
   version: 8,
@@ -66,7 +62,6 @@ function openGlobe(
   const onSelect = vi.fn()
   globe = new GlobeMap(container, {
     style: plainStyle,
-    theme: builtInTheme,
     zoomSettings,
     startCamera,
     onSelect,

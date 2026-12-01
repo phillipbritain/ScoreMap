@@ -203,27 +203,19 @@ _Avoid_: Pause time, session timeout
 ### Look
 
 **Theme**:
-The whole of how ScoreMap looks, the globe included, as one JSON file checked when it's loaded, shaped as a Material UI theme is: its colors, a palette, typography, spacing and shape, each status's look, and each part's own look under its components. ScoreMap has one, built in.
+The whole of how ScoreMap looks, the globe included, held as static design tokens (ADR-0038): CSS custom properties (`web/src/theme/tokens.css`) for the page and DOM surfaces, and a typed TypeScript config (`web/src/theme/tokens.ts`) for MapLibre, Canvas and layout values, reading any shared tokens from `tokens.css`. ScoreMap has one dark look, built in.
 _Avoid_: Skin, style (the globe's map style is MapLibre's), card style
 
-**Theme colors**:
-A theme's named base colors (`colors`), each worked out into steps from light (100) to dark (900), its base color at 500, such as `navy.700`.
-_Avoid_: Color scheme, swatches, tokens
-
 **Palette**:
-What a theme's main colors are for, as MUI's palette has them: primary, secondary, error and warning, and a color for each event status (each a main shade, a lighter and a darker one, and the text on it), the background, text, the divider and hover. Each names a step of the theme colors. The rest of how a status looks is each component's own: a pin's, a cluster's, a score card's.
-_Avoid_: Color scheme, tokens
-
-**Color job**:
-What a color in a theme is for, such as the globe's surface, Live's color or main text, rather than which color it is. It names a step of the theme colors, such as `navy.700`, or one of the palette's colors, such as `primary.dark`, or gives a color directly. An event's status shows by its glow and brightness; its color stands for its sport (see Event color).
-_Avoid_: Token, semantic color
+The theme's main colors by role: primary, secondary, error, warning, each event status (`live`, `upcoming`, `final`), each sport (`palette.sports`), the background, text, the divider and hover. The rest of how a status looks is each part's own: a pin's, a cluster's, a score card's.
+_Avoid_: Color scheme, swatches
 
 **Event color**:
 The color an event shows in on its pin, score card, trail and pulses, on its list card, in the legend and in the event panel: the theme's color for its sport, the same whatever its league or status (ADR-0037). A sport the theme has no color for takes the theme's accent, as does a cluster of events of different sports.
 _Avoid_: Status color (for an event's color), team color
 
 **Type style**:
-One of a theme's kinds of text, named as MUI's typography variants are (`body2`, `button`, `caption`…): a weight, a size and a letter spacing, in the theme's one font family. Each kind of text on the page is one, and text on the globe takes one's size.
+One of the theme's kinds of text (`body2`, `button`, `caption`…): a weight, a size and a letter spacing, in the theme's one font family. Each kind of text on the page uses its CSS custom properties, and text on the globe reads the same sizes from `tokens.css`.
 _Avoid_: Variant, text size, font role
 
 **Glass**:

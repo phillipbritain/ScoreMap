@@ -1,0 +1,230 @@
+/* ScoreMap's static design tokens. Imported before the app's stylesheets so the page's first paint
+   is dark and every DOM surface, text style, size and color reads from one place. Values shared with
+   MapLibre, Canvas or card layout are read from this file by web/src/theme/tokens.ts so CSS and
+   TypeScript stay in sync. */
+
+:root {
+  /* Palette */
+  --palette-primary-main: #333842;
+  --palette-primary-light: #68707d;
+  --palette-primary-dark: #111317;
+  --palette-secondary-main: #a78bfa;
+  --palette-secondary-light: #c4b5fd;
+  --palette-secondary-contrast-text: #0c081a;
+  --palette-error-main: #ef4444;
+  --palette-error-light: #fca5a5;
+  --palette-warning-main: #f97316;
+  --palette-live-main: #cbd5e1;
+  --palette-upcoming-main: #cbd5e1;
+  --palette-final-main: #cbd5e1;
+  --palette-background-default: #030406;
+  --palette-background-paper: #0f1115;
+  --palette-text-primary: #f8fafc;
+  --palette-text-secondary: #949ca8;
+  --palette-text-link: #c4b5fd;
+  --palette-divider: #22262e;
+  --palette-action-hover: #22262e;
+
+  /* Typography */
+  --typography-font-family: 'Open Sans Variable', 'Open Sans', sans-serif;
+  --typography-h6-font-weight: 700;
+  --typography-h6-font-size: 20px;
+  --typography-subtitle1-font-weight: 700;
+  --typography-subtitle1-font-size: 16px;
+  --typography-subtitle2-font-weight: 600;
+  --typography-body1-font-weight: 400;
+  --typography-body1-font-size: 16px;
+  --typography-body2-font-weight: 400;
+  --typography-body2-font-size: 14px;
+  --typography-button-font-weight: 600;
+  --typography-button-font-size: 14px;
+  --typography-caption-font-weight: 400;
+  --typography-caption-font-size: 12px;
+  --typography-caption-letter-spacing: 0em;
+  --typography-overline-font-weight: 700;
+  --typography-overline-font-size: 12px;
+  --typography-overline-letter-spacing: 0.14em;
+  --typography-footnote-font-size: 11px;
+  --typography-small-font-size: 10px;
+  --typography-tiny-font-weight: 400;
+  --typography-tiny-font-size: 9px;
+
+  /* Spacing & shape */
+  --spacing: 4px;
+  --shape-border-radius: 4px;
+  --shape-border-width-thin: 1px;
+  --shape-border-width-medium: 2px;
+  --shape-border-width-thick: 3px;
+
+  /* Globe & sky (plain-map preview, starfield, and shared with MapLibre) */
+  --globe-surface: #1b232d;
+  --globe-sea: #031022;
+  --globe-coastlines-color: rgba(115, 165, 220, 0.38);
+  --globe-country-borders-color: #688098;
+  --sky-color: #020306;
+  --sky-glow: #061224;
+  --sky-stars-size-small: 1px;
+  --sky-stars-size-large: 1.5px;
+
+  /* Trails, selection, hover & pulses */
+  --trail-card-dot-radius: 2px;
+  --selection-color: #ffffff;
+  --selection-width: 2px;
+  --hover-card-border-width: 2.5px;
+  --hover-card-solid: 1;
+  --hover-card-dot-radius: 2.75px;
+  --pulse-size-pin: 16px;
+  --pulse-size-cluster: 23px;
+  --pulse-ring: 3px;
+
+  /* Score cards */
+  --score-card-fill: #0d0f13;
+  --score-card-text: var(--palette-text-primary);
+  --score-card-frost: 0.62;
+  --score-card-header-tint: 0;
+  --score-card-header-letter-spacing: 0.06em;
+  --score-card-corner: 7px;
+  --score-card-size-min-width: 64px;
+  --score-card-size-logo: 12px;
+  --score-card-logo-plate-fill: #f8fafc;
+  --score-card-logo-plate-padding: 1px;
+  --score-card-logo-plate-corner: 2px;
+  --score-card-hot-indicator-tint: 0.28;
+  --score-card-hot-indicator-spectrum-pink: #9333ea;
+  --score-card-hot-indicator-spectrum-yellow: #7c3aed;
+  --score-card-hot-indicator-spectrum-aqua: #3b82f6;
+  --score-card-hot-indicator-spectrum-blue: #6366f1;
+  --score-card-hot-indicator-spectrum-violet: #a855f7;
+  --score-card-live-fade: 0;
+  --score-card-live-glow-radius: 11px;
+  --score-card-live-glow-opacity: 0.68;
+  --score-card-upcoming-fade: 0.15;
+  --score-card-upcoming-glow-radius: 4px;
+  --score-card-upcoming-glow-opacity: 0.25;
+  --score-card-final-fade: 0.45;
+  --score-card-final-glow-radius: 0px;
+  --score-card-final-glow-opacity: 0;
+
+  /* Event panel */
+  --event-panel-surface-top: var(--palette-background-paper);
+  --event-panel-surface-bottom: var(--palette-background-paper);
+  --event-panel-score-block-top: #090b0e;
+  --event-panel-score-block-bottom: #090b0e;
+  --event-panel-score-fill: #1c2028;
+  --event-panel-score-text: var(--palette-text-primary);
+  --event-panel-unofficial: var(--palette-text-secondary);
+  --event-panel-photo-glow: #252a34;
+  --event-panel-photo-opacity: 0.4;
+  --event-panel-frost: 0.55;
+  --event-panel-shadow: 0px 0px 0px transparent;
+  --event-panel-glow-y: 0px;
+  --event-panel-glow-blur: 0px;
+  --event-panel-glow-opacity: 0;
+  --event-panel-corner: 8px;
+  --event-panel-cut-corner-on: 0;
+  --event-panel-cut-corner-size: 16px;
+  --event-panel-logo-plate-fill: #f8fafc;
+  --event-panel-logo-plate-padding: 4px;
+  --event-panel-logo-plate-corner: 4px;
+  --event-panel-watch-tile-size: 88px;
+  --event-panel-watch-tile-tint: 0.06;
+  --event-panel-watch-tile-outline: 0.1;
+  --event-panel-watch-logo-width: 72px;
+  --event-panel-watch-logo-height: 20px;
+  --event-panel-size-width: 900px;
+  --event-panel-size-height: 128px;
+  --event-panel-size-score-block: 504px;
+  --event-panel-size-slant: 16px;
+  --event-panel-size-logo: 28px;
+  --event-panel-size-close-width: 30px;
+  --event-panel-size-close-height: 26px;
+  --event-panel-size-score-width: 2.6em;
+  --event-panel-size-clock-large: 30px;
+  --event-panel-size-clock-small: 22px;
+
+  /* Menus & rail */
+  --menu-corner: 8px;
+  --menu-item-corner: 6px;
+  --rail-surface: var(--palette-background-paper);
+  --rail-outline: var(--palette-primary-light);
+  --rail-shadow: 0px 0px 0px transparent;
+  --rail-open: var(--palette-secondary-main);
+  --rail-count: var(--palette-text-secondary);
+  --rail-hint: var(--palette-text-secondary);
+  --rail-chip-outline: var(--palette-primary-main);
+  --rail-chip-badge: var(--palette-primary-dark);
+  --rail-on-fill: var(--palette-primary-dark);
+  --rail-on-outline: var(--palette-secondary-main);
+  --rail-on-tint: 0.14;
+  --rail-on-text: var(--palette-secondary-light);
+  --rail-on-glow-radius: 8px;
+  --rail-on-glow-opacity: 0.35;
+  --rail-size-button: 36px;
+  --rail-size-icon: 18px;
+  --rail-size-width: 320px;
+  --rail-size-all-leagues: 32px;
+  --rail-size-count-width: 3.2em;
+  --rail-size-map-type: 64px;
+
+  /* Controls */
+  --controls-surface: var(--palette-background-paper);
+  --controls-shadow: 0px 0px 0px transparent;
+  --controls-on-fill: #f8fafc;
+  --controls-on-text: #040507;
+  --controls-off-opacity: 0.6;
+  --controls-corner: 999px;
+  --controls-message-corner: 8px;
+  --controls-size-key: 34px;
+  --controls-size-icon: 14px;
+
+  /* Page & events list */
+  --page-background-top: #08090c;
+  --page-background-bottom: #020305;
+  --page-glow-start: #08101c;
+  --page-glow-end: #0c0e12;
+  --events-list-surface: #090a0d;
+  --events-list-line: #ffffff1f;
+  --events-list-muted: #949ca8;
+  --events-list-live: #ff334b;
+  --events-list-link: #c4b5fd;
+  --events-list-on-start: #2563eb;
+  --events-list-on-end: #9333ea;
+  --events-list-on-glow: #8b5cf6;
+  --events-list-card-top: #ffffff0f;
+  --events-list-card-bottom: #ffffff04;
+  --events-list-card-corner: 14px;
+  --events-list-card-live-glow-radius: 14px;
+  --events-list-card-live-glow-opacity: 0.28;
+  --events-list-size-width: 400px;
+  --events-list-size-card: 320px;
+  --events-list-size-logo: 28px;
+
+  /* Tooltip */
+  --tooltip-surface: #171a20;
+  --tooltip-outline: #3b414d;
+
+  /* Loading screen */
+  --loading-screen-dim-color: var(--palette-background-default);
+  --loading-screen-dim-opacity: 0.6;
+  --loading-screen-rocket-color: var(--palette-text-primary);
+  --loading-screen-rocket-flame-outer: var(--palette-warning-main);
+  --loading-screen-rocket-flame-inner: #fde047;
+  --loading-screen-rocket-size: 64px;
+  --loading-screen-message: var(--palette-text-primary);
+  --loading-screen-glow-color: var(--palette-secondary-main);
+  --loading-screen-glow-radius: 14px;
+  --loading-screen-glow-opacity: 0.45;
+  --loading-screen-dot: 5px;
+
+  /* Welcome tour */
+  --welcome-tour-dim-opacity: 0.6;
+  --welcome-tour-arrow-width: 2.5px;
+  --welcome-tour-choice-top-events: #a78bfa;
+  --welcome-tour-choice-my-leagues: #68707d;
+  --welcome-tour-choice-everything: #22f58a;
+}
+
+/* Dark first paint before any script runs. */
+html {
+  background: var(--palette-background-default);
+}

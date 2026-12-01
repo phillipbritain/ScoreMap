@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0038
+---
+
 # Themes as checked JSON, with a palette worked out in OKLCH
 
 ADR-0014 has since reshaped the theme as MUI's is: what this calls the palette (the base colors and their steps) is now the theme's `colors`, a `palette` says what they're for, and the settings are the typography, spacing, shape, statuses and components. What follows still holds of it.

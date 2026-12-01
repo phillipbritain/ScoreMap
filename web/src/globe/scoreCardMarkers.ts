@@ -8,7 +8,7 @@ import { logoFailed, shownLogo } from '../games/teamLogo'
 import { noneJustHappened, scorerOf, type JustHappened } from '../games/justHappened'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import { spotlightElapsed, type Scorer } from '../games/scorers'
-import { statusKey, type Theme } from '../theme/theme'
+import { statusKey, type Theme } from '../theme/tokens'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
 import { cardPins } from './cardPins'
 import type { CardLayout, Showing, VenueSizes } from './cardLayout'
@@ -74,7 +74,7 @@ export class ScoreCardMarkers {
   /** Whether the viewer asks for less motion: cards then go straight where they're moved. */
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly map: MapLibreMap
-  private readonly theme: () => Theme
+  private readonly theme: Theme
   private readonly colorOf: (game: Game) => string
   /** Whether a game's card shows the hot indicator now (see GlobeMap.setHotIndicators). */
   private readonly hotIndicatorOf: (game: Game) => boolean
@@ -110,7 +110,7 @@ export class ScoreCardMarkers {
    */
   constructor(
     map: MapLibreMap,
-    theme: () => Theme,
+    theme: Theme,
     colorOf: (game: Game) => string,
     hotIndicatorOf: (game: Game) => boolean,
     placeNames: PlaceNames,
@@ -230,15 +230,12 @@ export class ScoreCardMarkers {
       },
       venue: (lngLat) => map.project(lngLat),
       screen,
-      layoutScene: () => {
-        const theme = this.theme()
-        return {
-          venueGap: theme.components.ScoreCard.size.venueGap,
-          names: this.placeNames.layOutCityNames(),
-          cameraMoving: map.isMoving(),
-          venueSizes: venueSizes(theme),
-        }
-      },
+      layoutScene: () => ({
+        venueGap: this.theme.scoreCard.size.venueGap,
+        names: this.placeNames.layOutCityNames(),
+        cameraMoving: map.isMoving(),
+        venueSizes: venueSizes(this.theme),
+      }),
     })
     this.keyboard?.afterSync({
       placed: this.placed,
@@ -317,14 +314,13 @@ export class ScoreCardMarkers {
     const color = this.colorOf(game)
     const hotIndicator = this.hotIndicatorOf(game)
     const selected = gameId === this.selectedGameId
-    const theme = this.theme()
     const scorer = scorerOf(this.justHappened, gameId)
     const from = placed.drawnFrom
-    if (from?.game === game && from.color === color && from.hotIndicator === hotIndicator && from.selected === selected && from.theme === theme && from.scorer === scorer) return false
-    placed.drawnFrom = { game, color, hotIndicator, selected, theme, scorer }
+    if (from?.game === game && from.color === color && from.hotIndicator === hotIndicator && from.selected === selected && from.scorer === scorer) return false
+    placed.drawnFrom = { game, color, hotIndicator, selected, scorer }
     const card = { ...scoreCard(game), hotIndicator }
     placed.element.setAttribute('aria-label', gameLabel(game))
-    const header = headerText(color, theme)
+    const header = headerText(color, this.theme)
     const drawn = JSON.stringify({ card, color, header, selected, scorer })
     if (placed.drawn === drawn) return false
     // Live cards draw on top, as Live small pins do; the selected card above all.
@@ -358,7 +354,7 @@ export class ScoreCardMarkers {
       onScreen.set(lngLat, [x, y])
       return lngLat
     }
-    const { source: features, trails, cardClusters, smallPins } = cardLayoutDrawing(cards, layout, unproject, this.theme())
+    const { source: features, trails, cardClusters, smallPins } = cardLayoutDrawing(cards, layout, unproject, this.theme)
     this.cardClustersDrawn = cardClusters
     this.smallPinsDrawn = smallPins
     const source = this.map.getSource<GeoJSONSource>(cardLayoutSource)
@@ -470,7 +466,7 @@ export class ScoreCardMarkers {
 
 /** How far what the card layout gathers into reaches on screen (see VenueSizes), as cardLayoutLayers draws it. */
 function venueSizes(theme: Theme): VenueSizes {
-  const { ring } = theme.components.Trail.venue
+  const { ring } = theme.trail.venue
   return {
     dot: ring.radius + ring.width,
     // A venue cluster is drawn as a venue dot is (see cardLayoutLayers).

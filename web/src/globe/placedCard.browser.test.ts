@@ -2,15 +2,12 @@ import { Map as MapLibreMap, Marker, setWorkerUrl, type StyleSpecification } fro
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../index.css'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
 import { cardComingDuration } from './cardComings'
 import { PlacedCard, type PlacedCardEvents } from './placedCard'
 import type { TrailOnGlobe } from './trailLayer'
 
 // MapLibre's default worker path doesn't survive Vite's bundling (see globeMap).
 setWorkerUrl(workerUrl)
-applyTheme(document.documentElement, builtInTheme)
 
 /** Nothing to fetch: the card only needs a map to sit on. */
 const plainStyle: StyleSpecification = {

@@ -1,5 +1,5 @@
 import type { CustomLayerInterface, Map as MapLibreMap } from 'maplibre-gl'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { comingOpacity, stillComing, type CardComing } from './cardComings'
 import { moveLag, stillMoving, type CardMove } from './cardMoves'
 import { trailPoints, type FirstLeg } from './trailRoute'
@@ -65,7 +65,7 @@ export interface TrailLayer extends CustomLayerInterface {
  * to a point ringed in it; while the pointer is on its card, or its game is selected, the trail and dot
  * are bolder, the dot lit in a glow of its own.
  */
-export function trailLayer(theme: () => Theme): TrailLayer {
+export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
   let map: MapLibreMap | null = null
   let program: WebGLProgram | null = null
   let buffer: WebGLBuffer | null = null
@@ -123,7 +123,7 @@ export function trailLayer(theme: () => Theme): TrailLayer {
       const now = performance.now()
       // While a trail fades in or out with its card, or glides with it, each frame draws it a little further along.
       if (trails.some(({ coming, move }) => (coming && stillComing(coming, now)) || (move && stillMoving(move, now)))) map.triggerRepaint()
-      const shapes = trailShapes(onScreen(now), trails.map(({ color }) => color), [hovered, selected], theme().components)
+      const shapes = trailShapes(onScreen(now), trails.map(({ color }) => color), [hovered, selected], theme)
       const triangles = vertices(shapes, pixelRatio)
       context.useProgram(program)
       context.uniform2f(uniforms.viewport, map.getCanvas().width / pixelRatio, map.getCanvas().height / pixelRatio)
@@ -192,7 +192,7 @@ export function trailShapes(
   screen: readonly TrailOnScreen[],
   colors: readonly string[],
   pickedOut: readonly (string | null)[],
-  { Trail: trail, Hover: hover }: Theme['components'],
+  { trail, hover }: Pick<Theme, 'trail' | 'hover'> = defaultTheme,
 ): TrailShape[] {
   const shapes: TrailShape[] = []
   const isPickedOut = (i: number) => pickedOut.includes(screen[i].gameId)

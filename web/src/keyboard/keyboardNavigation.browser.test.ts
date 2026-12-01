@@ -13,8 +13,6 @@ import { TopRail } from '../rail/TopRail'
 import { ScenarioPill } from '../scenarios/ScenarioPill'
 import type { ScenarioListing } from '../scenarios/scenarioPicker'
 import { firstVisitSettings } from '../settings/viewerSettings'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
 import { Tooltips } from '../tooltip/Tooltips'
 import { WelcomeTourScreen } from '../welcomeTour/WelcomeTourScreen'
 import { readWelcomeTour, startWelcomeTour, welcomeTourAfter } from '../welcomeTour/welcomeTourLifecycle'
@@ -22,7 +20,6 @@ import { siteEscapeStack } from './escapeStack'
 import '../index.css'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-applyTheme(document.documentElement, builtInTheme)
 
 let root: Root | undefined
 let host: HTMLElement | undefined

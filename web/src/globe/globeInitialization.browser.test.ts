@@ -10,8 +10,6 @@ import { cityLabelSettings } from './cityLabels'
 import { zoomSettings } from './zoomLevels'
 import { LoadingScreen } from '../loading/LoadingScreen'
 import { loadingPhrases } from '../loading/loadingPhrases'
-import { builtInTheme } from '../theme/builtInTheme'
-import { applyTheme } from '../theme/applyTheme'
 import '../index.css'
 
 // The base-style service's smallest valid answer. No remote tiles or fonts are needed at zoom 2.
@@ -27,7 +25,6 @@ let root: Root | undefined
 let container: HTMLDivElement
 
 function open(startZoom = 2) {
-  applyTheme(document.documentElement, builtInTheme)
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 800px; height: 600px'
   document.body.append(container)
@@ -43,7 +40,6 @@ function LoadingGlobe({ startZoom }: { startZoom: number }) {
   return createElement('div', null,
     createElement(Globe, {
       key: `globe-${attempt}`,
-      theme: builtInTheme,
       cityLabels: cityLabelSettings,
       zoomSettings: { ...zoomSettings, minZoom: 2 },
       hotIndicator: true, mapType: 'plain', cardCount: 'default',

@@ -1,7 +1,7 @@
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
 import type { Game } from '../games/game'
 import type { PlacedGame } from '../games/placedGames'
-import type { Theme } from '../theme/theme'
+import type { Theme } from '../theme/tokens'
 import { addBlankImage } from './blankImage'
 import { cardlessSelectedPinLayer } from './cardLayoutLayers'
 import { pinFeatures } from './pinFeatures'
@@ -21,11 +21,6 @@ export interface PinSource {
    * pins change. Most changes are to a Live game's clock or score, which pins don't show.
    */
   showGames(games: readonly PlacedGame[]): void
-  /**
-   * The theme changed: the small pins' footprint is made for its widths, and the pins are given
-   * again, as they carry colors that may be the theme's.
-   */
-  themeChanged(theme: Theme): void
   /** Rings this game's small pin, or none. */
   select(gameId: string | null): void
   /** Whether the source has loaded the games last given it, for the globe's settling. */
@@ -71,17 +66,6 @@ export function addPinSource(map: MapLibreMap, { games, theme, colorOf, hotIndic
   return {
     showGames(games) {
       shown = games
-      showPins()
-    },
-    themeChanged(changed) {
-      if (changed === theme) return
-      const was = theme
-      theme = changed
-      const footprint = pinFootprint(theme)
-      if (footprint.size !== pinFootprint(was).size && map.hasImage(footprint.image)) {
-        map.removeImage(footprint.image)
-        addBlankImage(map, footprint.image, footprint.size, footprint.size)
-      }
       showPins()
     },
     select(gameId) {

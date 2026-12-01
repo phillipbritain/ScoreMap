@@ -247,9 +247,10 @@ describe('scoreCard for a fight card', () => {
 
 describe("a score card's header text", () => {
   // A dark card with light text, its header strongly tinted with the game's color.
-  const theme = themeWith((json) => {
-    Object.assign(json.components.ScoreCard, { fill: '#101828', text: '#eeeeee' })
-    json.components.ScoreCard.header.tint = 0.8
+  const theme = themeWith((draft) => {
+    draft.scoreCard.fill = '#101828'
+    draft.scoreCard.text = '#eeeeee'
+    draft.scoreCard.header.tint = 0.8
   })
 
   it("is the card's text on a header tinted with a dark color", () => {

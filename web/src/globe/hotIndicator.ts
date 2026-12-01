@@ -1,8 +1,5 @@
 import type { Map as MapLibreMap, StyleImageInterface } from 'maplibre-gl'
-import type { Theme } from '../theme/theme'
-
-type HotIndicatorHalo = Theme['components']['Pin']['hotIndicator']
-type HotIndicatorSpectrum = Theme['components']['ScoreCard']['hotIndicator']['spectrum']
+import { theme as defaultTheme, type HotIndicatorHalo, type HotIndicatorSpectrum, type Theme } from '../theme/tokens'
 
 // Smooth breathing aura: 120 frames, 50 ms apart, once through the spectrum in 6 s.
 const frameMs = 50
@@ -12,12 +9,12 @@ const frames = 120
 const spectrumOrder = ['pink', 'yellow', 'aqua', 'blue', 'violet'] as const satisfies readonly (keyof HotIndicatorSpectrum)[]
 
 /**
- * The hot indicator wrapping a pin or cluster, reaching this far beyond its middle. The image id carries its
- * geometry and colors, so changing the theme asks for a new image. Animation updates its pixels,
- * keeping a single image per size and color rather than filling the atlas with animation frames.
+ * The hot indicator wrapping a pin or cluster, reaching this far beyond its middle. Animation
+ * updates its pixels, keeping a single image per size and color rather than filling the atlas with
+ * animation frames.
  */
-export function hotIndicatorImage(theme: Theme, { size, opacity }: HotIndicatorHalo, reach: number): string {
-  const { spectrum } = theme.components.ScoreCard.hotIndicator
+export function hotIndicatorImage(theme: Theme = defaultTheme, { size, opacity }: HotIndicatorHalo, reach: number): string {
+  const { spectrum } = theme.scoreCard.hotIndicator
   return ['hot-indicator', reach, size, opacity, ...spectrumOrder.map((hue) => spectrum[hue])].join('|')
 }
 

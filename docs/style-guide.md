@@ -1,69 +1,44 @@
 # Style guide
 
-How ScoreMap's look is made, so a theme can be made or changed without reading the code. It describes the theme as built: the settings in [`web/src/theme/theme.ts`](../web/src/theme/theme.ts) and the built-in dark theme, [`web/src/theme/builtInTheme.json`](../web/src/theme/builtInTheme.json). When they and this guide disagree, the code is right and this guide is stale.
+How ScoreMap's look is built and where each visual setting lives: plain CSS custom properties in [`web/src/theme/tokens.css`](../web/src/theme/tokens.css) for the page and DOM surfaces, and a typed TypeScript config in [`web/src/theme/tokens.ts`](../web/src/theme/tokens.ts) for MapLibre, Canvas and layout values. When they and this guide disagree, the code is right and this guide is stale.
 
-The decisions behind it: [ADR-0011](adr/0011-themes-as-checked-json-with-a-palette.md) (themes as checked JSON, with colors worked out in OKLCH), [ADR-0014](adr/0014-themes-shaped-like-mui.md) (a theme shaped as MUI's is), [ADR-0012](adr/0012-color-for-league-status-by-glow.md) (color will stand for league; status shows by brightness and glow), [ADR-0037](adr/0037-scoremap-picks-a-color-per-sport.md) (ScoreMap picks a color for each sport), [ADR-0006](adr/0006-map-fonts-from-openmaptiles.md) (the globe's fonts come from OpenFreeMap), [ADR-0018](adr/0018-surfaces-are-glass.md) (the original glass treatment, which score cards keep) and [ADR-0023](adr/0023-solid-backgrounds-for-panels.md) (solid backgrounds for everything else). The words **theme**, **theme colors**, **palette**, **color job** and **type style** are the glossary's ([`GLOSSARY.md`](../GLOSSARY.md)).
+The decisions behind it: [ADR-0038](adr/0038-static-css-and-typescript-tokens.md) (static CSS custom properties and typed TypeScript tokens, superseding ADR-0011 and ADR-0014), [ADR-0012](adr/0012-color-for-league-status-by-glow.md) (color stands for sport; status shows by brightness and glow), [ADR-0037](adr/0037-scoremap-picks-a-color-per-sport.md) (ScoreMap picks a color for each sport), [ADR-0006](adr/0006-map-fonts-from-openmaptiles.md) (the globe's fonts come from OpenFreeMap), [ADR-0018](adr/0018-surfaces-are-glass.md) (the original glass treatment, which score cards keep) and [ADR-0023](adr/0023-solid-backgrounds-for-panels.md) (solid backgrounds for everything else). The words **theme**, **palette**, **event color** and **type style** are the glossary's ([`GLOSSARY.md`](../GLOSSARY.md)).
 
 ## Contents
 
 The guide is long: read this list, then only the sections the task needs (`grep -n '^## ' docs/style-guide.md` gives each one's line).
 
-- [What a theme is](#what-a-theme-is): the theme's JSON shape and parts, where it reaches (CSS custom properties, the globe, switching themes), and motion: score changes, cards coming and going, an event's celebration, the first load's reveal, switching map type, reduce motion.
-- [The theme's colors](#the-themes-colors): base colors and how their light-to-dark steps are worked out; the dark theme's colors.
-- [The palette](#the-palette): what each main color is for (`primary`, status colors, sport colors, background, text), with the dark theme's values.
-- [Color jobs](#color-jobs): what a color job may name, and every part's color jobs: the globe, events on the globe, panels and controls, the page and the events list.
+- [How the theme is organized](#how-the-theme-is-organized): `tokens.css` and `tokens.ts`, how shared values stay in one place, and motion: score changes, cards coming and going, an event's celebration, the first load's reveal, switching map type, reduce motion.
+- [The palette](#the-palette): what each main color is for (`primary`, `secondary`, status colors, sport colors, background, text), with the dark look's values.
+- [Component colors](#component-colors): colors for the globe, events on the globe, panels and controls, the page and the events list.
 - [How an event's status shows](#how-an-events-status-shows): Live, upcoming and final by brightness and glow; the hot event indicator, glass, tooltips, hover and focus.
 - [Typography](#typography): the font family and each type style, and which text uses it.
 - [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; the cut corner and logo plates.
 - [Other sizes](#other-sizes): free sizes on the globe (pins, clusters, trails, halo) and on the page.
 - [Text on the globe](#text-on-the-globe): globe fonts from the map's font server, and which it has.
-- [What checking rejects](#what-checking-rejects): every way a theme fails its check.
-- [Making or changing a theme](#making-or-changing-a-theme): editing the built-in theme, trying it on a local run, adding a setting, and what stays in code.
+- [Changing the look](#changing-the-look): editing tokens, trying changes on a local run, and what stays in code.
 
-## What a theme is
+## How the theme is organized
 
-A **theme** is the whole of how ScoreMap looks, the globe included: one JSON file, checked when it's loaded. ScoreMap has one, the dark theme — an Abyssal deep-navy globe in black space with neutral obsidian surfaces and purple-blue accents — built into the app and resolved as it starts, so the first paint is themed with no wait on the network. Loading other themes, a theme setting and a theme picker are later work.
+ScoreMap has one dark look — an Abyssal deep-navy globe in black space with neutral obsidian surfaces and purple-blue accents — defined as static tokens (ADR-0038):
 
-A theme is shaped as a [Material UI](https://mui.com/material-ui/customization/theming/) theme is, so its parts are where someone who knows MUI would look for them, though ScoreMap doesn't use MUI itself:
+- **Page and DOM styling (`web/src/theme/tokens.css`)**: plain `:root` CSS custom properties (`--palette-text-primary`, `--typography-body2-font-size`, `--spacing`, `--shape-border-width-thin`, `--score-card-corner`, `--event-panel-shadow`, `--rail-surface`, and so on) plus `html { background: var(--palette-background-default); }`. Linked in `web/index.html` and imported at the top of `web/src/index.css`, so the first paint is dark with no flash and browser tests receive every token automatically.
+- **Globe, Canvas and layout (`web/src/theme/tokens.ts`)**: a typed `theme` constant checked by `tsc` at build time, holding what MapLibre, Canvas and layout code read in JS: sport colors (`theme.palette.sports`), globe and street-detail layers (`theme.globe`), place names (`theme.placeNames`), small pins (`theme.pin`), clusters (`theme.cluster`), trails (`theme.trail`), selection (`theme.selection`), hover (`theme.hover`) and score card layout measurements (`theme.scoreCard`).
+- **One source of truth for shared values**: values read by both CSS and TypeScript (such as `--globe-surface`, `--globe-sea`, `--selection-color`, `--score-card-fill`, `--score-card-hot-indicator-spectrum-*`, and the typography font sizes used on the globe) live in `tokens.css` and are read from it by `tokens.ts`, so CSS and MapLibre stay in sync.
 
-```json
-{
-  "colors": { "navy": { "base": "#2b4d7d" }, "...": {} },
-  "palette": { "primary": { "main": "navy.500", "...": "" }, "live": { "main": "gold.500", "...": "" }, "...": {} },
-  "typography": { "fontFamily": "'Open Sans Variable', …", "body2": { "fontWeight": 400, "fontSize": 14, "letterSpacing": 0 }, "...": {} },
-  "spacing": 4,
-  "shape": { "borderRadius": 4, "borderWidth": { "thin": 1, "medium": 2, "thick": 3 } },
-  "components": { "ScoreCard": { "fill": "primary.dark", "final": { "fade": 0.45, "...": {} }, "...": {} }, "...": {} }
-}
-```
+### Motion and behavior
 
-- The **theme colors** (`colors`) name a few base colors. Each is worked out into steps from light to dark (see [The theme's colors](#the-themes-colors)), as MUI's own colors (`@mui/material/colors`) come in steps.
-- The **palette** says what the main colors are for, as MUI's does: `primary`, `secondary`, `error` and `warning`, each a `main` shade, a `light` and a `dark` one and the `contrastText` written on it; a color for each event status (`live`, `upcoming`, `final`), as MUI takes colors of a theme's own, each a `main`, `light` and `dark` shade; and the `background`, `text`, `divider` and `action.hover`. Each names a step of the theme's colors (see [The palette](#the-palette)).
-- The **typography** is one font family and the type styles, MUI's typography variants: `h6`, `subtitle1`, `body2` and so on (see [Typography](#typography)).
-- **`spacing`** is the spacing unit every space on the page is a number of, as MUI's `theme.spacing` is, and **`shape`** the corner radius every corner is a number of and the page's line widths (see [Spacing and shape](#spacing-and-shape)).
-- **`components`** has each part of ScoreMap's own look, by part, as MUI's `components` has each component's: the globe, place names, pins, clusters, trails, score cards, the event panel, the menus, the controls and the loading screen. A part that looks different by event status has a group for each (`components.Pin.live`, `components.ScoreCard.final`), as MUI's components style each color they come in (see [How an event's status shows](#how-an-events-status-shows)). A part's color jobs name a step or one of the palette's colors (`primary.dark`, `text.secondary`), so changing the palette changes every part that uses it.
-
-Every setting is required, and nothing else is allowed: a theme missing a setting, or with one it doesn't know, is rejected (see [What checking rejects](#what-checking-rejects)). This is where a theme differs most from MUI's, which fills in whatever it isn't given: ScoreMap's built-in theme is the only one, so a setting left out is a mistake, not a default.
-
-### Where the theme reaches
-
-The code reads only the resolved theme, never the JSON:
-
-- **The page** (the event panel, score cards, the rail, the scenario controls, the loading screen): the resolved theme is written to the page's root as CSS custom properties, one per setting, named by where it sits in the theme in kebab case, as MUI's CSS theme variables are. `palette.text.primary` is `--palette-text-primary`, `typography.body2.fontSize` is `--typography-body2-font-size`, `spacing` is `--spacing`, `palette.live.main` is `--palette-live-main`. A component's are named by the component alone: `components.ScoreCard.fill` is `--score-card-fill`, `components.EventPanel.surface.top` is `--event-panel-surface-top`. Sizes are written in pixels (`12px`), or in ems where they go with their text (`0.14em`), on or off as `1` or `0`, and a shadow as one CSS shadow (`0px 8px 30px #000e28`). A globe font is written as its `-name`, `-family`, `-weight` and `-style`. The page's CSS (`web/src/index.css`) reads a settled look's colors, fonts, text sizes, spacing, corners, sizes and opacities through these, rather than naming its own (see [What stays in code](#what-stays-in-code) for what it may name, and for a look still being tried). A space is a number of spacing units, `calc(3 * var(--spacing))`, as MUI's `theme.spacing(3)` gives it.
-- **The globe**: its map style (land, sea, coastlines and borders), place names, the halo, pins, clusters, trails, the selected pin's ring and pulses read the resolved theme directly, since MapLibre needs the values themselves, not CSS custom properties. Widths and text sizes that change with zoom, the disputed borders' dash pattern and the halo's sizes are read only by the globe and aren't written to CSS.
-- **The theme is chosen** to start in, in `web/src/main.tsx`, and **changes one way**, as the app runs: through `useTheme` (`web/src/theme/useTheme.ts`), which writes it to the page before the page paints and hands it down through `App` and `Globe` to the globe. The globe restyles itself in place (`GlobeMap.setTheme`): it sets just the map layer properties that differ between the two themes, redraws the halo, reclusters small pins and measures score cards afresh. Nothing is made again and the camera stays where it is.
-
-Motion isn't part of a theme: durations, easings and the animations' shapes stay in the CSS.
+Motion isn't part of the tokens: durations, easings and the animations' shapes stay in the CSS.
 
 When an event's score changes, nothing on its score card moves: the card's edge glows in the event's color and fades over 1.6 seconds, and the score takes that color as it fades. When a two-sided event's score changes, the side that scored is also lit for 3 seconds, on its score card's row and in the event panel: a tint and inner glow in the event's color, its name and score brighter and glowing, steady for two seconds and then fading. A card redrawn, or a panel opened, partway through carries on from there rather than starting over. A field or a fight card has no scorer to light.
 
 A score card comes in when its event arrives on the board, or is shown again from Leagues on the rail: it drops in from a little above as it fades in, landing on its trail, its trail and venue dot fading in with it. It lifts up and away as it fades out when its event drops off after finishing or is hidden, its trail and venue dot fading with it, out of the card layout at once so it holds no room as the others move in. Each takes 300 ms (`cardComingDuration`, in `web/src/globe/cardComings.ts`, as the trails need it too). A card that comes or goes as the camera moves (its venue crossing the horizon or the edge of the screen, as a venue out of view has no card but the selected event's) fades in or out in place over the same 300 ms, its trail with it; one moving into or out of a card cluster fades out or in over 200 ms (the CSS's `[data-in-card-cluster]`). A card the card layout moves further than a few pixels (`cardMoveStep`) glides there over 300 ms, easing out, its trail's start with it (`web/src/globe/cardMoves.ts`); the small steps of a card pushed along as the globe turns follow at once. While the camera moves, cards can move to keep clear of each other, come back over their venues, or come within 80 px of them where there's room (`venueReach` in `web/src/globe/cardLayout.ts`). Pinning, revealing, and changing the card count can also rearrange the view while the camera is still. A pinned card holds its position relative to its venue. Its heading shows a small tilted pushpin on the right. A card keeps the size it was first drawn at, with room for a three-digit score, so no score, clock or selection resizes it: a clock line or a name that grows after is cut short with an ellipsis. Neither fades nor glides play until ScoreMap is ready: behind the loading screen, cards are just there.
 
-The loading screen's rocket, and the cut-off note's, flies up and to the right, bobbing as it goes, its flame of two layers (`components.LoadingScreen.rocket.flame.outer` around `.inner`) flickering out of step, and stars streaming past it, nearer ones bigger and quicker, fading out toward the edge of a circle around it. The user picked this, today's rocket with a new flame and stars in place of its speed lines, from two rounds prototyped on November 19, 2026, preserved on the throwaway branch `phillipbritain/rocket-loader-prototype`.
+The loading screen's rocket, and the cut-off note's, flies up and to the right, bobbing as it goes, its flame of two layers (`--loading-screen-rocket-flame-outer` around `-inner`) flickering out of step, and stars streaming past it, nearer ones bigger and quicker, fading out toward the edge of a circle around it. The user picked this, today's rocket with a new flame and stars in place of its speed lines, from two rounds prototyped on November 19, 2026, preserved on the throwaway branch `phillipbritain/rocket-loader-prototype`.
 
-The message under the loading screen's rocket, and the cut-off note's, drifts in a word at a time: each word rises into place out of a blur over 0.3 seconds, 35 ms after the one before, glowing in `components.LoadingScreen.glow`. A message ending in an ellipsis ends instead in three dots in the glow's color, lit one after another for as long as it shows. This is variant E2 of the comparison preserved on the throwaway branch `prototype/loading-text`, chosen by the user on November 14, 2026.
+The message under the loading screen's rocket, and the cut-off note's, drifts in a word at a time: each word rises into place out of a blur over 0.3 seconds, 35 ms after the one before, glowing in `--loading-screen-glow-color`. A message ending in an ellipsis ends instead in three dots in the glow's color, lit one after another for as long as it shows. This is variant E2 of the comparison preserved on the throwaway branch `prototype/loading-text`, chosen by the user on November 14, 2026.
 
-ScoreMap comes in as one on its first load. From its first paint the page is the theme's background (the theme is written into `index.html`, so it never flashes white), and the loading screen is solid, hiding the globe as it draws, its rocket alone in the middle: the rail, the top rail and any message wait out of sight. When ScoreMap is ready, the loading screen fades away over 0.4 s, and as it does the rail, the top rail, the events list's contents, the welcome tour on a first visit and any message fade in over the same 0.4 s, so the globe, its score cards and place names, and the controls arrive together (`web/src/loading/revealPhase.ts`). This was the user's pick of three prototyped on November 18, 2026, preserved on the throwaway branch `phillipbritain/load-reveal-prototype`.
+ScoreMap comes in as one on its first load. From its first paint the page is the theme's background (`web/src/theme/tokens.css` is linked in `index.html`, so it never flashes white), and the loading screen is solid, hiding the globe as it draws, its rocket alone in the middle: the rail, the top rail and any message wait out of sight. When ScoreMap is ready, the loading screen fades away over 0.4 s, and as it does the rail, the top rail, the events list's contents, the welcome tour on a first visit and any message fade in over the same 0.4 s, so the globe, its score cards and place names, and the controls arrive together (`web/src/loading/revealPhase.ts`). This was the user's pick of three prototyped on November 18, 2026, preserved on the throwaway branch `phillipbritain/load-reveal-prototype`.
 
 Switching map type cross-fades. The old map stays on screen while the new one's tiles load out of sight; then the satellite imagery, which lies over the plain map's land and sea, fades in over it, or out from over it, in one go over 0.4 s, and the old map's layers go once they're covered (`web/src/globe/mapTypeFade.ts`). Tiles still missing after 4 seconds don't hold the switch up: it fades then, and they arrive as they load.
 
@@ -83,68 +58,29 @@ An event finishing celebrates (`GLOSSARY.md`, "Celebration"; `web/src/celebratio
 
 With the device's reduce motion setting on, changes still show but nothing moves or blinks. An event finishing plays no confetti or fireworks, and its panel closing itself goes at once. A score's glow fades in place without shrinking. A score card coming in or going out fades in place, without dropping in or lifting away, and one the card layout moves goes straight there without gliding. The side that scored stays lit, steady, for its 3 seconds, then goes at once. A hot event's holo glass and holo halo stay, standing still. Every pulse over a small pin or a cluster is a still ring that fades in and out in place without growing. The loading screen's rocket fades in and out in place instead of flying, its flame steady and the stars standing still, its message is there at once with its dots steady, and it goes at once when ScoreMap is ready instead of fading, everything it hid there at once with it. Drilling into a phone Menu panel or going Back swaps panels at once without sliding. An event panel let go after a swipe closes or springs back at once. Camera moves jump instead of easing: MapLibre does this for any camera move not marked `essential`, so none is.
 
-## The theme's colors
-
-Each of the theme's colors (`colors`) has a `base`, a `#rrggbb` color, and optional hand-set `steps`:
-
-```json
-"navy": { "base": "#2b4d7d", "steps": { "900": "#020814" } }
-```
-
-**Steps** run from `100`, the lightest, to `900`, the darkest; `500` is the base color itself. A color job names one as `<color>.<step>`, such as `navy.700`. The other steps are worked out in OKLCH, at the base color's hue:
-
-- lighter steps (100 to 400) go evenly in lightness from the base toward white, darker ones (600 to 900) evenly toward black, the lightest and darkest stopping a fifth of the way short of white and black;
-- each keeps the base color's chroma, or as much of it as sRGB can show at that lightness, so its hue doesn't drift.
-
-OKLCH because its lightness looks even and its hue holds as a color lightens, where mixing with white or black in sRGB, or HSL's lightness, drifts. A step that looks off can be **hand-set** under `steps`: it replaces that one step and leaves the rest as worked out. A hand-set step must be one of `100` to `900` and a `#rrggbb` color. A color can't be named as one of the palette's parts are (`primary`, `text`, `divider` and so on), so a color job naming it is never unclear.
-
-Two things follow from the working-out:
-
-- A very light base, like off-white, has steps 100 to 400 that are practically white: only its darker steps are useful.
-- A saturated base keeps its chroma into the dark steps, so navy's 700 to 900 are deep, saturated blues rather than near-blacks. Hand-set them if a darker step looks too blue.
-
-### The dark theme's colors
-
-No step is hand-set. The steps as worked out (the base in bold):
-
-| Color | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gold` | `#ece8ff` | `#dad2ff` | `#c8baff` | `#b7a2ff` | **`#a78bfa`** | `#7d5fca` | `#56349b` | `#33006d` | `#0d0026` |
-| `red` | `#ffd9d9` | `#ffb1b3` | `#ff838b` | `#ff4560` | **`#e11d48`** | `#aa0030` | `#73001e` | `#3f000c` | `#130002` |
-| `orange` | `#ffe6d9` | `#ffcbb2` | `#ffb087` | `#ff9156` | **`#f97316`** | `#bb5200` | `#7e3500` | `#461a00` | `#160400` |
-| `navy` | `#cdd4e0` | `#a4aab6` | `#7c828d` | `#565b66` | **`#333842`** | `#222730` | `#131720` | `#050810` | `#000104` |
-| `offWhite` | `#fdfeff` | `#fbfdff` | `#fafcfe` | `#f9fbfd` | **`#f8fafc`** | `#b8babc` | `#7c7e7f` | `#454648` | `#141517` |
-
 ## The palette
 
-The **palette** says what the theme's main colors are for, shaped as MUI's palette is. Each of its colors names a step of the theme's colors, or gives a color directly; it can't name another of the palette's.
+The **palette** defines the main colors by role in `tokens.css` (`--palette-*`), with sport colors in `tokens.ts` (`theme.palette.sports`):
 
-| Setting | What it's for | Dark theme |
+| Token | What it's for | Value |
 | --- | --- | --- |
-| `palette.primary` | Neutral obsidian/charcoal chrome and outlines: `main`, `light`, `dark`, and `contrastText`, text on `main` | `#333842`, `#68707d`, `#111317`; `#f8fafc` |
-| `palette.secondary` | The violet-lavender UI accent: a league chip that's on (`main` for its outline and glow, `light` for its text), Display Settings' "Display venue photo on Event Panel" (`main` when on, with a knob in `contrastText`) and "Card count" heading (`main`), open rail buttons, and the event panel's consistent non-sport accent (top edge, active tab highlight, scoring period highlights) | `#a78bfa`, `#c4b5fd`, `#6d28d9`; `#0c081a` |
-| `palette.live`, `.upcoming`, `.final` | Each status's color. Live's is brushed silver: a cluster of events of different sports shows in it. A small pin's core that's its status's color is drawn in its event's color instead; any other color (Live's `#ffffff`) stays as given (see [How an event's status shows](#how-an-events-status-shows)) | `#cbd5e1`, `#ffffff`, `#475569` for each |
-| `palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): its small pin's ring and glow, its score card's outline and glow, its trail, a single-sport cluster's disc, outline and glow, its pulse, its list card's border and live glow, and its sport's chip and dot in the events list and the legend. Event panels use the theme's consistent `palette.secondary` accent rather than a sport's color. One for each of ScoreMap's eleven sports, tuned to stand apart on the dark Abyssal globe; a sport the theme has none for takes the accent. Text written on it is `text.primary` or `background.paper`, whichever reads better, so a sport has no `contrastText` | Football `#ff6b2b`, Basketball `#ffaa1d`, Baseball `#ff3358`, Hockey `#29d3ff`, Soccer `#22f58a`, Cricket `#b8ff2e`, Rugby `#14d9c4`, Tennis `#ff47b6`, Racing `#e2e8f0`, Golf `#3b82f6`, MMA `#e879f9`, given directly |
-| `palette.error`, `palette.warning` | Errors and warnings: the Feedback panel's error, and its counter past the limit, in `error.light`; nothing uses `warning` yet (league colors are the viewer's, in Display Settings on the rail) | `#ef4444` / `#fca5a5` / `#991b1b` (`#ffffff`) and `#f97316` / `#fdba74` / `#9a3412` (`#040507`) |
-| `palette.background.default` | The page behind everything, before it draws (see `components.Page` for its gradient) | `#030406`, given directly |
-| `palette.background.paper` | The surfaces on it: the event panel, the menus and the controls | `#0f1115`, given directly |
-| `palette.text.primary` | Main text on the event panel, the rail and the scenario controls | `#f8fafc` |
-| `palette.text.secondary` | Secondary text: the event panel's league and labels and the lines under a venue or a time; league chips that are off, and the count on the "All leagues" chip; a ranked team's poll place on a score card | `#949ca8` |
-| `palette.text.link` | Links (the feedback form's thanks) | `#c4b5fd` |
-| `palette.divider` | The lines between a menu's parts (under "All leagues", running on from Display Settings' headings) | `#22262e` |
-| `palette.action.hover` | Behind a control under the pointer (a scenario in the list, a speed key) | `#22262e` |
+| `--palette-primary-main`, `-light`, `-dark` | Neutral obsidian/charcoal chrome, outlines, and 3D buildings | `#333842`, `#68707d`, `#111317` |
+| `--palette-secondary-main`, `-light`, `-contrast-text` | The violet-lavender UI accent: active league chips (`main` for outline and glow, `light` for text), Display Settings switches (`main` with knob in `contrast-text`), open rail buttons, and the event panel's consistent non-sport accent | `#a78bfa`, `#c4b5fd`, `#0c081a` |
+| `--palette-live-main`, `-upcoming-main`, `-final-main` | Each status's color. Live's is brushed silver: a mixed-sport cluster shows in it. A small pin's core matching its status color draws in the event's sport color instead; any other color (Live's `#ffffff`) stays as given | `#cbd5e1` for each |
+| `theme.palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): small pin ring and glow, score card outline and glow, trail, single-sport cluster, pulse, list card border and live glow, sport chip and legend. Event panels use `--palette-secondary-main`. One for each of ScoreMap's eleven sports; an unknown sport takes the accent (`--palette-live-main`). Text on it picks light or dark by WCAG contrast (`textOn`) | Football `#ff6b2b`, Basketball `#ffaa1d`, Baseball `#ff3358`, Hockey `#29d3ff`, Soccer `#22f58a`, Cricket `#b8ff2e`, Rugby `#14d9c4`, Tennis `#ff47b6`, Racing `#e2e8f0`, Golf `#3b82f6`, MMA `#e879f9` |
+| `--palette-error-main`, `-light` | Errors and live clock dot: live clock dot in `main`, Feedback panel error and over-limit counter in `light` | `#ef4444`, `#fca5a5` |
+| `--palette-warning-main` | Loading rocket's outer flame | `#f97316` |
+| `--palette-background-default` | Page background on first paint (see `--page-background-*` for its gradient) | `#030406` |
+| `--palette-background-paper` | Solid panel, popover, and control surfaces, and the mix target when dimming pins/trails | `#0f1115` |
+| `--palette-text-primary` | Main text across panels, rail, score cards, and controls | `#f8fafc` |
+| `--palette-text-secondary` | Secondary text: panel labels, venue subtitles, inactive chips, ranked team numbers | `#949ca8` |
+| `--palette-text-link` | Links (feedback form thanks) | `#c4b5fd` |
+| `--palette-divider` | Lines between menu parts and panel bands | `#22262e` |
+| `--palette-action-hover` | Control hover background | `#22262e` |
 
-The statuses' colors and `text.link` are ScoreMap's own, beside MUI's. MUI works out a color's `light`, `dark` and `contrastText` from its `main` when they're left out; ScoreMap's palette gives them all (a status's color has no `contrastText`), so each is a step that can be seen and changed.
+## Component colors
 
-## Color jobs
-
-A **color job** is what a color is for (the globe's surface, Live's color, main text), not which color it is. Each takes one of:
-
-- a step of the theme's colors by name: `"navy.700"`;
-- outside the palette, one of the palette's colors by name, as MUI's `sx` takes one: `"primary.dark"`, `"text.secondary"`, `"background.paper"`, `"divider"`; or
-- a color given directly, in a form both CSS and MapLibre read, since it's passed on to both as written: a hex color of 3, 4, 6 or 8 digits (`#abc`, `#abcd`, `#0b1526`, `#0b152680`); `rgb(…)` or `rgba(…)`, its three channels all numbers or all percentages; `hsl(…)` or `hsla(…)`, a hue (in degrees, `deg` optional) and two percentages; each function's arguments comma-separated with an optional fourth for alpha (`rgba(255, 255, 255, 0.7)`), or space-separated with an optional `/ alpha` (`rgb(10% 20% 30% / 50%)`); or `transparent` (for a shadow or glow that isn't there). Named colors such as `red` aren't taken: `red` would read as a step's name. This is the escape hatch for a one-off the theme's colors don't fit, at the cost of that color no longer following them.
-
-The dark theme names one of the palette's colors where a job is what that palette color is for (a surface is `background.paper`, main text `text.primary`), gives the Abyssal globe, obsidian surfaces and events list colors directly where exact shades matter, and gives the four shadows `transparent`. Every color job, by where it shows:
+Each part's colors live in `tokens.css` (referencing palette tokens via `var(--palette-...)` where they match) or in `tokens.ts` for MapLibre-only layers:
 
 ### The globe
 
@@ -378,9 +314,9 @@ Every team logo, on a score card and in the event panel, sits on a **plate**: a 
 
 | Setting | What it is | Dark theme |
 | --- | --- | --- |
-| `components.ScoreCard.logo.plate.fill`, `components.EventPanel.logo.plate.fill` | The plate's color (a color job) | `offWhite.500`, `offWhite.500` |
-| `components.ScoreCard.logo.plate.padding`, `components.EventPanel.logo.plate.padding` | How far the plate reaches past the logo on each side, in spacing units. The logo keeps its size (`size.logo`); the plate adds to it | 0.25 (1px), 1 (4px) |
-| `components.ScoreCard.logo.plate.corner`, `components.EventPanel.logo.plate.corner` | The plate's corners, in corner radii or `"pill"` | 0.5 (2px), 1 (4px) |
+| `--score-card-logo-plate-fill`, `--event-panel-logo-plate-fill` | The plate's color | `#f8fafc`, `#f8fafc` |
+| `--score-card-logo-plate-padding`, `--event-panel-logo-plate-padding` | How far the plate reaches past the logo on each side. The logo keeps its size; the plate adds to it | `1px`, `4px` |
+| `--score-card-logo-plate-corner`, `--event-panel-logo-plate-corner` | The plate's corners | `2px`, `4px` |
 
 The logos are ESPN's usual ones, drawn for a light background, which the plate gives them. ESPN also lists a logo for dark backgrounds for most teams, but for about half of them it's the same picture, and the feed's scoreboard doesn't carry it, so ScoreMap doesn't use it: the plate is the fix for every team alike.
 
@@ -463,68 +399,36 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 
 ## Text on the globe
 
-MapLibre draws place names and cluster counts with glyphs from OpenFreeMap’s Liberty style. Theme settings accept the font names Liberty uses, listed in [ADR-0006](adr/0006-map-fonts-from-openmaptiles.md).
+MapLibre draws place names and cluster counts with glyphs from OpenFreeMap’s Liberty style ([ADR-0006](adr/0006-map-fonts-from-openmaptiles.md)), configured in `theme.placeNames` and `theme.cluster.count` (`web/src/theme/tokens.ts`) using faces from `web/src/theme/globeFonts.ts`:
 
 | Setting | Which text | Dark theme |
 | --- | --- | --- |
-| `components.PlaceNames.<kind>.font` | A kind of place's name | city `Noto Sans Regular`, state `Noto Sans Regular`, country `Noto Sans Bold` |
-| `components.PlaceNames.<kind>.size` | Its size by zoom: a type style, whose size it takes, at each of some zoom levels (`{ "4": "caption", "11": "h6" }`), growing evenly between them | city `caption` at zoom 4, `body2` at 7, `h6` at 11; state `footnote` at 3 to `body2` at 8; country `footnote` at 1 to `body1` at 4 |
-| `components.PlaceNames.<kind>.letterSpacing` | How far apart its letters are spaced, in ems. State and country names are always in capitals, which want more | city 0, state 0.18, country 0.12 |
-| `components.Cluster.count.font` | The count on a pin or card cluster | `Noto Sans Bold` |
-| `components.Cluster.count.size` | Its size, a type style's | `small` |
+| `theme.placeNames.<kind>.font` | A kind of place's name | city `Noto Sans Regular`, state `Noto Sans Regular`, country `Noto Sans Bold` |
+| `theme.placeNames.<kind>.size` | Size by zoom, reading type-style pixel sizes from `tokens.css` | city `caption` at zoom 4, `body2` at 7, `h6` at 11; state `footnote` at 3 to `body2` at 8; country `footnote` at 1 to `body1` at 4 |
+| `theme.placeNames.<kind>.letterSpacing` | Letter spacing in ems (state and country names are uppercase) | city 0, state 0.18, country 0.12 |
+| `theme.cluster.count.font` | Count on a card cluster | `Noto Sans Bold` |
+| `theme.cluster.count.size` | Count size, reading `--typography-small-font-size` from `tokens.css` | `10` |
 
-## What checking rejects
+## Changing the look
 
-A theme is checked when it's resolved, and every problem is listed, not just the first; checking never throws, whatever it's given. Checking rejects:
-
-- a theme that isn't an object, or that has anything but `colors`, `palette`, `typography`, `spacing`, `shape` and `components`;
-- missing colors, or colors, one of the theme's colors or a group of settings that isn't an object, or a color named as one of the palette's parts are;
-- a missing setting anywhere in the theme, and **a setting the theme doesn't know** (a misspelled one shows as itself, as well as the real one missing), or a part of one of the theme's colors other than `base` and `steps`;
-- one of the theme's colors whose base isn't a `#rrggbb` color, or a hand-set step that isn't `100` to `900` or isn't a `#rrggbb` color;
-- a color job naming a color the theme doesn't have (an unknown color, an unknown step, or, in the palette, another of the palette's colors), or giving a color directly that isn't well formed (see [Color jobs](#color-jobs): `#12` or `rgb(1, 2)` is rejected), or that isn't a string. A job naming one of the palette's colors that has a problem of its own isn't rejected as well: the problem is listed once, where it is;
-- a text size that isn't a type style, a spacing or corner that isn't a number (or, for a corner, `"pill"`), and a type style's size, the spacing unit or the corner radius that isn't a number of pixels;
-- a size that isn't a number of pixels (or ems) from 0 up, an offset or letter spacing that isn't a number, an opacity or fade that isn't from 0 to 1, or a font weight that isn't from 1 to 1000;
-- an on or off setting that isn't `true` or `false`, or a font family that's empty;
-- a size by zoom with no zoom levels, or with a zoom level that isn't a number;
-- a dash pattern that isn't two or more lengths from 0 up, or a halo size's share of the globe that isn't a number from 0 up;
-- a globe font outside the supported OpenFreeMap set.
-
-It doesn't check how a theme looks: whether text reads against its surface, or whether the statuses can be told apart. That's for looking at it running (see [Making or changing a theme](#making-or-changing-a-theme)).
-
-The built-in theme has a test (`web/src/theme/theme.test.ts`), so a broken theme fails its tests rather than shipping.
-
-## Making or changing a theme
-
-ScoreMap has one theme, built in, so making a theme today means changing `web/src/theme/builtInTheme.json`.
-
-To try a change, edit the JSON on a local run: Vite reloads the page with it, on the page and on the globe alike. To see the loading screen, which shows once a page, use the `slow-initial-load` scenario ([scenarios](scenarios.md)), which holds it up for 15 seconds with its slow message.
-
-1. **Colors first.** Choose the base colors and look at their worked-out steps (`paletteSteps` in `web/src/theme/palette.ts` works them out). Hand-set a step only where the worked-out one looks off.
-2. **Then the palette:** which steps are the primary and secondary colors, each status's color, the background, the text, the divider and hover.
-3. **Point every color job at one of the palette's colors or a step**, using the tables above. Keep a color given directly for a true one-off.
-4. **Set the typography, spacing, shape, and each component's sizes, fonts and looks by status.** Status shows by glow and brightness: if the theme's glows don't show (a light theme), give status its own way through the statuses' colors and the pins', clusters' and score cards' opacities and cores.
-5. **Run the tests** (`npm test` in `web/`). Checking reports what's wrong with the theme (see [What checking rejects](#what-checking-rejects)). No test holds the theme's choices, so a different look changes no test.
-6. **Look at it running.** How the app looks isn't tested automatically: check it in the `worldwide`, `crowded` and `edge-cases` scenarios ([scenarios](scenarios.md)), on the globe zoomed out and in, with the event panel and the rail's popovers open, and on a phone-sized window.
-
-### Adding a setting
-
-A new setting goes in the settings in `web/src/theme/theme.ts` and in every theme's JSON, since a theme without it is rejected; its custom property then appears on the page by itself. A part's own look goes in its component, under `components`; what's shared goes where MUI keeps it, in the palette, the typography, `spacing` or `shape`. The page's CSS reads it through that custom property. Likewise a setting taken out must leave every theme's JSON, since a theme with a setting it doesn't know is rejected. Either way, change its count in the "writes every setting" test (`web/src/theme/applyTheme.test.ts`), which counts every setting written to the page by hand.
+- **CSS-only look** (surfaces, text, spacing, borders, panels, rail, events list, loading screen, welcome tour): edit [`web/src/theme/tokens.css`](../web/src/theme/tokens.css) directly, or the rule in `web/src/index.css` / `web/src/eventsList/eventsList.css` / `web/src/panel/gameDetailsPanel.css`.
+- **Globe, Canvas or layout look** (map layers, pins, clusters, trails, sport colors, card layout gaps): edit [`web/src/theme/tokens.ts`](../web/src/theme/tokens.ts). Values shared with CSS are read straight from `tokens.css`, so editing them in `tokens.css` updates both CSS and the globe together.
+- **Try it on a local run**: Vite reloads changes immediately. To see the loading screen, use the `slow-initial-load` scenario ([scenarios](scenarios.md)). Check the `worldwide`, `crowded` and `edge-cases` scenarios zoomed out and in, with the event panel and rail popovers open, and at phone width.
+- **Run checks**: `npm run lint`, `npx tsc -b`, and `npm test` in `web/` verify types, token references, and core behavior. No test asserts a choice of look (#141).
 
 ### What stays in code
 
-Some of the look is in code on purpose, as behavior or layout rather than a theme's choices:
+Some of the look is in code on purpose, as behavior or layout rather than tokens:
 
 - motion: durations, easings and the shapes of the animations, including the sizes and opacities inside their keyframes;
 - how a score card's glass works out from its frost (see [Glass](#glass)): how bright the edges and sheen are, and the shadow it casts; and the event panel score block's: how far it blurs, its lit edges, and its score boxes' panes and lifted records;
 - the event panel's fade behind each line on a phone, and how far a scoring row's light reaches;
 - the starfield's pattern (where each star sits in its tile, how bright it is, the tile's size) and skew angles;
 - layout: line heights, percentages, and slots sized in lines (`lh`, such as the event panel's room for two lines of a venue);
-- score card and pin footprints, card layout distances (`cardLayout.ts`), how far the selected pin's ring reaches, and where a city's name sits from its dot (`cityNameOffset` in `placeNames.ts`, 1 em) and where it wraps (as the base map style has them);
-- that a glow on the globe (a small pin's or a card cluster's) fades out all the way to its edge (`circle-blur: 1`): how far it reaches and how strongly it glows are the theme's;
+- score card and pin footprints, card layout distances (`cardLayout.ts`), how far the selected pin's ring reaches, and where a city's name sits from its dot (`cityNameOffset` in `placeNames.ts`) and where it wraps (as the base map style has them);
+- that a glow on the globe (a small pin's or a card cluster's) fades out all the way to its edge (`circle-blur: 1`): how far it reaches and how strongly it glows are in `tokens.ts`;
 - the hot indicator's drawing: its gradients, and its highlights' pace (see [The hot event indicator](#the-hot-event-indicator));
-- icons' drawings: their shapes and line widths, in the units of their own `viewBox`, which the CSS sizes to the theme's sizes;
+- icons' drawings: their shapes and line widths, in the units of their own `viewBox`, which the CSS sizes to the tokens' sizes;
 - which kinds of place are named in capitals (states and countries);
 - that a text box is at least 16px on a touch screen, so Safari on an iPhone doesn't zoom the page in on focusing it;
-- which type style, how many spacing units and which border width each thing on the page uses (the CSS), and which status is most prominent and draws on top (the status look, `web/src/globe/statusLook.ts`).
-
-No test holds the code to this list; that's for review. While a look is being tried, a value may go straight into the CSS or the TypeScript. Once it's settled, it moves into the theme (see [Adding a setting](#adding-a-setting)), unless it belongs on this list.
+- which type style, how many spacing units and which border width each thing on the page uses (the CSS), and which status is most prominent and draws on top (`web/src/globe/statusLook.ts`).

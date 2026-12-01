@@ -4,7 +4,6 @@ import type { PinnedEvents } from '../games/pinnedEvents'
 import { panelBox } from '../panel/panelBox'
 import type { JustHappened } from '../games/justHappened'
 import type { CardCount, CardPositionPriority, MapType } from '../settings/viewerSettings'
-import type { Theme } from '../theme/theme'
 import type { Camera } from './camera'
 import type { CityLabelSettings } from './cityLabels'
 import { GlobeMap, type LoadingStage } from './globeMap'
@@ -13,8 +12,6 @@ import type { ZoomSettings } from './zoomLevels'
 import { baseStyleUrl } from './globeStyle'
 
 interface GlobeProps {
-  /** The look of the globe and everything on it. A change restyles the globe in place (see GlobeMap.setTheme). */
-  theme: Theme
   /** What decides which cities are labeled. A change relabels them in place (see GlobeMap.setCityLabelSettings). */
   cityLabels: CityLabelSettings
   /** How far out and in the globe zooms. A change applies at once (see GlobeMap.setZoomLimits). */
@@ -81,14 +78,14 @@ export interface GlobeHandle {
 }
 
 /** The globe with the games' pins on it (see GlobeMap), kept in step with the app's state. */
-export function Globe({ theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
+export function Globe({ cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
   const container = useRef<HTMLDivElement>(null)
   const globe = useRef<GlobeMap | null>(null)
-  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins })
+  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins })
 
   useEffect(() => {
-    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins }
-  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins])
+    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins }
+  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins])
 
   useEffect(() => {
     if (!container.current) return
@@ -96,7 +93,6 @@ export function Globe({ theme, cityLabels, zoomSettings, hotIndicator, mapType, 
     try {
       instance = new GlobeMap(container.current, {
         style: { url: baseStyleUrl },
-        theme: latest.current.theme,
         cityLabels: latest.current.cityLabels,
         zoomSettings: latest.current.zoomSettings,
         mapType: latest.current.mapType,
@@ -144,7 +140,6 @@ export function Globe({ theme, cityLabels, zoomSettings, hotIndicator, mapType, 
     [panel],
   )
 
-  useEffect(() => globe.current?.setTheme(theme), [theme])
   useEffect(() => globe.current?.setCityLabelSettings(cityLabels), [cityLabels])
   useEffect(() => globe.current?.setZoomLimits(zoomSettings), [zoomSettings])
   useEffect(() => globe.current?.setCardEvents(cardEvents), [cardEvents])

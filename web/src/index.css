@@ -1,12 +1,11 @@
-/* Every color, font, size, spacing, corner, line width, letter spacing, fade and shadow here comes
-   from the theme, which is written to the page's root as custom properties, one per setting, named as
-   MUI's CSS theme variables are (see theme/theme.ts' customProperties): --palette-text-primary,
-   --typography-body2-font-size, --spacing, --shape-border-width-thin, --palette-live-main, and a
-   component's own as --score-card-corner, --event-panel-shadow, --score-card-size-logo and so on.
-   Text takes its weight and size from the theme's type styles, every space is a number of its spacing
-   unit (calc(3 * var(--spacing))), and corners are a component's own. Motion (durations, easings and
-   the animations' own shapes), the starfield's pattern, and layout (percentages, line counts in lh, a
-   line height) stay here. */
+@import './theme/tokens.css';
+
+/* Design tokens (colors, fonts, sizes, spacing, corners, line widths, letter spacing, fades and
+   shadows) come from theme/tokens.css: --palette-text-primary, --typography-body2-font-size,
+   --spacing, --shape-border-width-thin, --palette-live-main, and component tokens such as
+   --score-card-corner, --event-panel-shadow, --score-card-size-logo and so on. Motion (durations,
+   easings and animation shapes), the starfield's pattern, and layout (percentages, line counts in
+   lh, line heights) stay here. */
 
 html,
 body,

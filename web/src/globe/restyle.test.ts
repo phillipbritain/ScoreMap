@@ -1,8 +1,8 @@
 import type { LayerSpecification } from 'maplibre-gl'
 import { describe, expect, it } from 'vitest'
-import { builtInTheme } from '../theme/builtInTheme'
+import { notoSansRegular } from '../theme/globeFonts'
 import { themeWith } from '../theme/testTheme'
-import type { Theme } from '../theme/theme'
+import { theme as builtInTheme, type Theme } from '../theme/tokens'
 import { gameLayers } from './gameLayers'
 import { layerChanges } from './restyle'
 
@@ -12,12 +12,14 @@ const layersIn = (theme: Theme): LayerSpecification[] => {
 }
 
 describe('layerChanges', () => {
-  it('finds nothing to change between a theme and itself', () => {
+  it('finds nothing to change between identical layers', () => {
     expect(layerChanges(layersIn(builtInTheme), layersIn(builtInTheme))).toEqual([])
   })
 
-  it('sets just the properties a change of theme changes, on each layer that has them', () => {
-    const wider = themeWith((json) => (json.components.Cluster.outlineWidth = 3))
+  it('sets just the paint properties that differ, on each layer that has them', () => {
+    const wider = themeWith((draft) => {
+      draft.cluster.outlineWidth = 3
+    })
     expect(layerChanges(layersIn(builtInTheme), layersIn(wider))).toEqual([
       // A card cluster's outline is inside its size, so its footprint doesn't change.
       { layer: 'card-clusters', kind: 'paint', property: 'circle-radius', value: 5 },
@@ -26,7 +28,9 @@ describe('layerChanges', () => {
   })
 
   it('sets a layout property too, such as a cluster count’s font', () => {
-    const regular = themeWith((json) => (json.components.Cluster.count.font = 'Noto Sans Regular'))
+    const regular = themeWith((draft) => {
+      draft.cluster.count.font = notoSansRegular
+    })
     const changes = layerChanges(layersIn(builtInTheme), layersIn(regular))
     expect(changes).toContainEqual({
       layer: 'card-cluster-counts',

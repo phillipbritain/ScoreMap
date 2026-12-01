@@ -21,7 +21,7 @@ Every scenario's games carry made-up links for the event panel's logos, picked b
 
 Every event in a scenario, a demo or the welcome tour also has made-up event details, for each tab its sport has (none but a preview video and its networks before it starts): picked by its id, so it shows the same ones each time, growing as it goes on. Its videos open ESPN's home page. A scenario's events carry the same networks on their list cards (TV).
 
-The football drive chart advances play by play on the event clock in scenarios and demos, and on each play of its event in the welcome tour. The scenario team list supplies the end zone colors when it has the teams.
+A football event's drives advance play by play on the event clock in scenarios and demos, and on each play of its event in the welcome tour.
 
 Everything happens on the scenario clock, which reads noon Eastern on 4 August 2026 (12:00:00 PM EDT) whenever a scenario starts, is switched to or is reset (real games show the real time), so an event comes at the same reading every time: note it on the clock, press Reset, and watch for it again. At Faster (32×) a Final game drops out under 2 s (1.875 s) after it finishes. Switching to the running scenario starts it afresh; switching keeps the speed.
 

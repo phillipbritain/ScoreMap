@@ -8,6 +8,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* Its own width on a wide screen, not its track's, so it slides in and out whole as the track opens
+     and closes between the views (see .app), rather than squeezing. */
+  width: var(--events-list-size-width);
   min-width: 0;
   min-height: 0;
   overflow: clip;
@@ -21,14 +24,24 @@
   font-size: var(--typography-body2-font-size);
 }
 
+/* Hidden in globe view once it has slid out (see .app), and seen at once on the way back. */
 .events-list[hidden] {
-  display: none;
+  visibility: hidden;
+  transition: visibility 0s var(--view-slide);
 }
 
 @media (max-width: 640px) {
   .events-list {
+    width: auto;
     border-top: var(--shape-border-width-thin) solid var(--events-list-line);
     border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app,
+  .events-list[hidden] {
+    transition: none;
   }
 }
 
@@ -53,6 +66,7 @@
 
 /* All / Live / Upcoming: a row of pills in a track, the one picked lit. */
 .events-list__statuses {
+  position: relative;
   display: flex;
   align-self: flex-start;
   padding: calc(0.75 * var(--spacing));
@@ -74,13 +88,36 @@
   font-size: var(--typography-button-font-size);
   font-weight: var(--typography-button-font-weight);
   cursor: pointer;
+  transition: color 220ms;
 }
 
-.events-list__statuses button[aria-pressed='true'],
+.events-list__statuses button[aria-pressed='true'] {
+  color: var(--palette-text-primary);
+}
+
+/* The pressed status's highlight, which slides from one status to the next under the buttons. Before
+   it's placed (see useSlidingThumb), the pressed button has the highlight itself. */
+.events-list__statuses:not([data-thumb]) button[aria-pressed='true'],
+.events-list__status-thumb,
 .list-card__pin[aria-pressed='true'] {
   background: linear-gradient(135deg, var(--events-list-on-start), var(--events-list-on-end));
   color: var(--palette-text-primary);
   box-shadow: 0 0 12px color-mix(in srgb, var(--events-list-on-glow) 50%, transparent);
+}
+
+.events-list__status-thumb {
+  position: absolute;
+  top: calc(0.75 * var(--spacing));
+  bottom: calc(0.75 * var(--spacing));
+  left: 0;
+  width: var(--thumb-width);
+  border-radius: 999px;
+  translate: var(--thumb-left) 0;
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.events-list__statuses button {
+  position: relative;
 }
 
 /* The sport chips, in a row that scrolls sideways when it's too long. */
@@ -337,23 +374,49 @@
   font-size: var(--typography-caption-font-size);
 }
 
-.list-card__place {
-  flex: 1;
+/* The venue's city and the TV networks sit together at the left, each after its icon; Details,
+   with its outside link mark, goes to the right. */
+.list-card__place,
+.list-card__tv {
+  display: flex;
+  align-items: center;
+  gap: calc(0.75 * var(--spacing));
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+}
+
+.list-card__place {
+  flex: 0 1 auto;
 }
 
 .list-card__tv {
-  overflow: hidden;
+  flex: 0 1 auto;
   max-width: 40%;
+}
+
+.list-card__foot-text {
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.list-card__details {
+.list-card__foot-icon {
   flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.list-card__place .list-card__foot-icon,
+.list-card__tv .list-card__foot-icon {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.list-card__details {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  margin-left: auto;
   color: var(--events-list-link);
   font-weight: var(--typography-button-font-weight);
   text-decoration: none;
@@ -375,6 +438,12 @@
   background: none;
   color: var(--events-list-muted);
   cursor: pointer;
+  /* At the right on its own when an event has no Details link. */
+  margin-left: auto;
+}
+
+.list-card__details + .list-card__pin {
+  margin-left: 0;
 }
 
 .list-card__pin[aria-pressed='true'] {
@@ -426,6 +495,10 @@
 @media (prefers-reduced-motion: reduce) {
   .live-chip__dot {
     animation: none;
+  }
+
+  .events-list__status-thumb {
+    transition: none;
   }
 }
 

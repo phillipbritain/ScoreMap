@@ -236,12 +236,14 @@ export interface GameScoreline {
 }
 
 /**
- * A tennis set: its name ("1st"), its score in games with the loser's tiebreak points after a tiebreak
- * ("7-6(5)"), and its winner (their abbreviation). A won set's score has the winner's games first; a set
- * still being played has no winner, and its score has the top side's games first.
+ * A tennis set: each side's games, the losing side's tiebreak points after a tiebreak (the winner's are
+ * left out, as a scoreline writes it: 7-6⁵), and whether the home side won it, null while it's still
+ * being played.
  */
 export interface GameSet {
-  name: string
-  score: string
-  winner: string | null
+  home: number
+  away: number
+  homeTiebreak: number | null
+  awayTiebreak: number | null
+  homeWon: boolean | null
 }

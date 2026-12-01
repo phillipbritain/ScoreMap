@@ -3,194 +3,162 @@
     {
       "name": "Arizona Cardinals",
       "abbreviation": "ARI",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ari.png",
-      "color": "#a40227"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ari.png"
     },
     {
       "name": "Atlanta Falcons",
       "abbreviation": "ATL",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/atl.png",
-      "color": "#a71930"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/atl.png"
     },
     {
       "name": "Baltimore Ravens",
       "abbreviation": "BAL",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/bal.png",
-      "color": "#29126f"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/bal.png"
     },
     {
       "name": "Buffalo Bills",
       "abbreviation": "BUF",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/buf.png",
-      "color": "#00338d"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/buf.png"
     },
     {
       "name": "Carolina Panthers",
       "abbreviation": "CAR",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/car.png",
-      "color": "#0085ca"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/car.png"
     },
     {
       "name": "Chicago Bears",
       "abbreviation": "CHI",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/chi.png",
-      "color": "#0b1c3a"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/chi.png"
     },
     {
       "name": "Cincinnati Bengals",
       "abbreviation": "CIN",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/cin.png",
-      "color": "#fb4f14"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/cin.png"
     },
     {
       "name": "Cleveland Browns",
       "abbreviation": "CLE",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/cle.png",
-      "color": "#472a08"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/cle.png"
     },
     {
       "name": "Dallas Cowboys",
       "abbreviation": "DAL",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/dal.png",
-      "color": "#002a5c"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/dal.png"
     },
     {
       "name": "Denver Broncos",
       "abbreviation": "DEN",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/den.png",
-      "color": "#0a2343"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/den.png"
     },
     {
       "name": "Detroit Lions",
       "abbreviation": "DET",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/det.png",
-      "color": "#0076b6"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/det.png"
     },
     {
       "name": "Green Bay Packers",
       "abbreviation": "GB",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/gb.png",
-      "color": "#204e32"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/gb.png"
     },
     {
       "name": "Houston Texans",
       "abbreviation": "HOU",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/hou.png",
-      "color": "#021018"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/hou.png"
     },
     {
       "name": "Indianapolis Colts",
       "abbreviation": "IND",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ind.png",
-      "color": "#003b75"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ind.png"
     },
     {
       "name": "Jacksonville Jaguars",
       "abbreviation": "JAX",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/jax.png",
-      "color": "#007487"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/jax.png"
     },
     {
       "name": "Kansas City Chiefs",
       "abbreviation": "KC",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/kc.png",
-      "color": "#e31837"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/kc.png"
     },
     {
       "name": "Las Vegas Raiders",
       "abbreviation": "LV",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/lv.png",
-      "color": "#000000"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/lv.png"
     },
     {
       "name": "Los Angeles Chargers",
       "abbreviation": "LAC",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/lac.png",
-      "color": "#0080c6"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/lac.png"
     },
     {
       "name": "Los Angeles Rams",
       "abbreviation": "LAR",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/lar.png",
-      "color": "#003594"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/lar.png"
     },
     {
       "name": "Miami Dolphins",
       "abbreviation": "MIA",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/mia.png",
-      "color": "#008e97"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/mia.png"
     },
     {
       "name": "Minnesota Vikings",
       "abbreviation": "MIN",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/min.png",
-      "color": "#4f2683"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/min.png"
     },
     {
       "name": "New England Patriots",
       "abbreviation": "NE",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ne.png",
-      "color": "#002a5c"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ne.png"
     },
     {
       "name": "New Orleans Saints",
       "abbreviation": "NO",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/no.png",
-      "color": "#d3bc8d"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/no.png"
     },
     {
       "name": "New York Giants",
       "abbreviation": "NYG",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/nyg.png",
-      "color": "#003c7f"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/nyg.png"
     },
     {
       "name": "New York Jets",
       "abbreviation": "NYJ",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/nyj.png",
-      "color": "#115740"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/nyj.png"
     },
     {
       "name": "Philadelphia Eagles",
       "abbreviation": "PHI",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/phi.png",
-      "color": "#06424d"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/phi.png"
     },
     {
       "name": "Pittsburgh Steelers",
       "abbreviation": "PIT",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/pit.png",
-      "color": "#000000"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/pit.png"
     },
     {
       "name": "San Francisco 49ers",
       "abbreviation": "SF",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/sf.png",
-      "color": "#aa0000"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/sf.png"
     },
     {
       "name": "Seattle Seahawks",
       "abbreviation": "SEA",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/sea.png",
-      "color": "#002a5c"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/sea.png"
     },
     {
       "name": "Tampa Bay Buccaneers",
       "abbreviation": "TB",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/tb.png",
-      "color": "#bd1c36"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/tb.png"
     },
     {
       "name": "Tennessee Titans",
       "abbreviation": "TEN",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ten.png",
-      "color": "#4495d2"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/ten.png"
     },
     {
       "name": "Washington Commanders",
       "abbreviation": "WSH",
-      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/wsh.png",
-      "color": "#5a1414"
+      "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/wsh.png"
     }
   ],
   "NCAA Football": [
@@ -198,477 +166,409 @@
       "name": "Alabama Crimson Tide",
       "abbreviation": "ALA",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/333.png",
-      "conferenceId": "8",
-      "color": "#9e1b32"
+      "conferenceId": "8"
     },
     {
       "name": "Arizona State Sun Devils",
       "abbreviation": "ASU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/9.png",
-      "conferenceId": "4",
-      "color": "#ffc627"
+      "conferenceId": "4"
     },
     {
       "name": "Arizona Wildcats",
       "abbreviation": "ARIZ",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/12.png",
-      "conferenceId": "4",
-      "color": "#cc0033"
+      "conferenceId": "4"
     },
     {
       "name": "Arkansas Razorbacks",
       "abbreviation": "ARK",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/8.png",
-      "conferenceId": "8",
-      "color": "#a32136"
+      "conferenceId": "8"
     },
     {
       "name": "Auburn Tigers",
       "abbreviation": "AUB",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2.png",
-      "conferenceId": "8",
-      "color": "#002b5c"
+      "conferenceId": "8"
     },
     {
       "name": "BYU Cougars",
       "abbreviation": "BYU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/252.png",
-      "conferenceId": "4",
-      "color": "#0047ba"
+      "conferenceId": "4"
     },
     {
       "name": "Baylor Bears",
       "abbreviation": "BAY",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/239.png",
-      "conferenceId": "4",
-      "color": "#154734"
+      "conferenceId": "4"
     },
     {
       "name": "Boston College Eagles",
       "abbreviation": "BC",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/103.png",
-      "conferenceId": "1",
-      "color": "#8c2232"
+      "conferenceId": "1"
     },
     {
       "name": "California Golden Bears",
       "abbreviation": "CAL",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/25.png",
-      "conferenceId": "1",
-      "color": "#041e42"
+      "conferenceId": "1"
     },
     {
       "name": "Cincinnati Bearcats",
       "abbreviation": "CIN",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2132.png",
-      "conferenceId": "4",
-      "color": "#000000"
+      "conferenceId": "4"
     },
     {
       "name": "Clemson Tigers",
       "abbreviation": "CLEM",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/228.png",
-      "conferenceId": "1",
-      "color": "#f56600"
+      "conferenceId": "1"
     },
     {
       "name": "Colorado Buffaloes",
       "abbreviation": "COLO",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/38.png",
-      "conferenceId": "4",
-      "color": "#cfb87c"
+      "conferenceId": "4"
     },
     {
       "name": "Duke Blue Devils",
       "abbreviation": "DUKE",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/150.png",
-      "conferenceId": "1",
-      "color": "#00539b"
+      "conferenceId": "1"
     },
     {
       "name": "Florida Gators",
       "abbreviation": "FLA",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/57.png",
-      "conferenceId": "8",
-      "color": "#0021a5"
+      "conferenceId": "8"
     },
     {
       "name": "Florida State Seminoles",
       "abbreviation": "FSU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/52.png",
-      "conferenceId": "1",
-      "color": "#782f40"
+      "conferenceId": "1"
     },
     {
       "name": "Georgia Bulldogs",
       "abbreviation": "UGA",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png",
-      "conferenceId": "8",
-      "color": "#ba0c2f"
+      "conferenceId": "8"
     },
     {
       "name": "Georgia Tech Yellow Jackets",
       "abbreviation": "GT",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/59.png",
-      "conferenceId": "1",
-      "color": "#b3a369"
+      "conferenceId": "1"
     },
     {
       "name": "Houston Cougars",
       "abbreviation": "HOU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/248.png",
-      "conferenceId": "4",
-      "color": "#c8102e"
+      "conferenceId": "4"
     },
     {
       "name": "Illinois Fighting Illini",
       "abbreviation": "ILL",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/356.png",
-      "conferenceId": "5",
-      "color": "#ff5f05"
+      "conferenceId": "5"
     },
     {
       "name": "Indiana Hoosiers",
       "abbreviation": "IU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/84.png",
-      "conferenceId": "5",
-      "color": "#970310"
+      "conferenceId": "5"
     },
     {
       "name": "Iowa Hawkeyes",
       "abbreviation": "IOWA",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2294.png",
-      "conferenceId": "5",
-      "color": "#231f20"
+      "conferenceId": "5"
     },
     {
       "name": "Iowa State Cyclones",
       "abbreviation": "ISU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/66.png",
-      "conferenceId": "4",
-      "color": "#ae192d"
+      "conferenceId": "4"
     },
     {
       "name": "Kansas Jayhawks",
       "abbreviation": "KU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2305.png",
-      "conferenceId": "4",
-      "color": "#0051ba"
+      "conferenceId": "4"
     },
     {
       "name": "Kansas State Wildcats",
       "abbreviation": "KSU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2306.png",
-      "conferenceId": "4",
-      "color": "#330a57"
+      "conferenceId": "4"
     },
     {
       "name": "Kentucky Wildcats",
       "abbreviation": "UK",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/96.png",
-      "conferenceId": "8",
-      "color": "#0033a0"
+      "conferenceId": "8"
     },
     {
       "name": "LSU Tigers",
       "abbreviation": "LSU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/99.png",
-      "conferenceId": "8",
-      "color": "#461d76"
+      "conferenceId": "8"
     },
     {
       "name": "Louisville Cardinals",
       "abbreviation": "LOU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/97.png",
-      "conferenceId": "1",
-      "color": "#c9001f"
+      "conferenceId": "1"
     },
     {
       "name": "Maryland Terrapins",
       "abbreviation": "MD",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/120.png",
-      "conferenceId": "5",
-      "color": "#ce1126"
+      "conferenceId": "5"
     },
     {
       "name": "Miami Hurricanes",
       "abbreviation": "MIA",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2390.png",
-      "conferenceId": "1",
-      "color": "#f47423"
+      "conferenceId": "1"
     },
     {
       "name": "Michigan State Spartans",
       "abbreviation": "MSU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/127.png",
-      "conferenceId": "5",
-      "color": "#173f35"
+      "conferenceId": "5"
     },
     {
       "name": "Michigan Wolverines",
       "abbreviation": "MICH",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/130.png",
-      "conferenceId": "5",
-      "color": "#00274c"
+      "conferenceId": "5"
     },
     {
       "name": "Minnesota Golden Gophers",
       "abbreviation": "MINN",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/135.png",
-      "conferenceId": "5",
-      "color": "#5e0a2f"
+      "conferenceId": "5"
     },
     {
       "name": "Mississippi State Bulldogs",
       "abbreviation": "MSST",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/344.png",
-      "conferenceId": "8",
-      "color": "#5d1725"
+      "conferenceId": "8"
     },
     {
       "name": "Missouri Tigers",
       "abbreviation": "MIZ",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/142.png",
-      "conferenceId": "8",
-      "color": "#f1b82d"
+      "conferenceId": "8"
     },
     {
       "name": "NC State Wolfpack",
       "abbreviation": "NCSU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/152.png",
-      "conferenceId": "1",
-      "color": "#cc0000"
+      "conferenceId": "1"
     },
     {
       "name": "Nebraska Cornhuskers",
       "abbreviation": "NEB",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/158.png",
-      "conferenceId": "5",
-      "color": "#e31937"
+      "conferenceId": "5"
     },
     {
       "name": "North Carolina Tar Heels",
       "abbreviation": "UNC",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/153.png",
-      "conferenceId": "1",
-      "color": "#7bafd4"
+      "conferenceId": "1"
     },
     {
       "name": "Northwestern Wildcats",
       "abbreviation": "NU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/77.png",
-      "conferenceId": "5",
-      "color": "#492f92"
+      "conferenceId": "5"
     },
     {
       "name": "Notre Dame Fighting Irish",
       "abbreviation": "ND",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/87.png",
-      "conferenceId": "18",
-      "color": "#062340"
+      "conferenceId": "18"
     },
     {
       "name": "Ohio State Buckeyes",
       "abbreviation": "OSU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
-      "conferenceId": "5",
-      "color": "#ba0c2f"
+      "conferenceId": "5"
     },
     {
       "name": "Oklahoma Sooners",
       "abbreviation": "OU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/201.png",
-      "conferenceId": "8",
-      "color": "#990000"
+      "conferenceId": "8"
     },
     {
       "name": "Oklahoma State Cowboys",
       "abbreviation": "OKST",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/197.png",
-      "conferenceId": "4",
-      "color": "#fe5c00"
+      "conferenceId": "4"
     },
     {
       "name": "Ole Miss Rebels",
       "abbreviation": "MISS",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/145.png",
-      "conferenceId": "8",
-      "color": "#13294b"
+      "conferenceId": "8"
     },
     {
       "name": "Oregon Ducks",
       "abbreviation": "ORE",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2483.png",
-      "conferenceId": "5",
-      "color": "#00934b"
+      "conferenceId": "5"
     },
     {
       "name": "Penn State Nittany Lions",
       "abbreviation": "PSU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/213.png",
-      "conferenceId": "5",
-      "color": "#061440"
+      "conferenceId": "5"
     },
     {
       "name": "Pittsburgh Panthers",
       "abbreviation": "PITT",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/221.png",
-      "conferenceId": "1",
-      "color": "#003594"
+      "conferenceId": "1"
     },
     {
       "name": "Purdue Boilermakers",
       "abbreviation": "PUR",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2509.png",
-      "conferenceId": "5",
-      "color": "#ceb888"
+      "conferenceId": "5"
     },
     {
       "name": "Rutgers Scarlet Knights",
       "abbreviation": "RUTG",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/164.png",
-      "conferenceId": "5",
-      "color": "#ce0e2d"
+      "conferenceId": "5"
     },
     {
       "name": "SMU Mustangs",
       "abbreviation": "SMU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2567.png",
-      "conferenceId": "1",
-      "color": "#a80000"
+      "conferenceId": "1"
     },
     {
       "name": "South Carolina Gamecocks",
       "abbreviation": "SC",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2579.png",
-      "conferenceId": "8",
-      "color": "#73000a"
+      "conferenceId": "8"
     },
     {
       "name": "Stanford Cardinal",
       "abbreviation": "STAN",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/24.png",
-      "conferenceId": "1",
-      "color": "#8c1515"
+      "conferenceId": "1"
     },
     {
       "name": "Syracuse Orange",
       "abbreviation": "SYR",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/183.png",
-      "conferenceId": "1",
-      "color": "#000e54"
+      "conferenceId": "1"
     },
     {
       "name": "TCU Horned Frogs",
       "abbreviation": "TCU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2628.png",
-      "conferenceId": "4",
-      "color": "#4d1979"
+      "conferenceId": "4"
     },
     {
       "name": "Tennessee Volunteers",
       "abbreviation": "TENN",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2633.png",
-      "conferenceId": "8",
-      "color": "#ff8200"
+      "conferenceId": "8"
     },
     {
       "name": "Texas A&M Aggies",
       "abbreviation": "TA&M",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/245.png",
-      "conferenceId": "8",
-      "color": "#500000"
+      "conferenceId": "8"
     },
     {
       "name": "Texas Longhorns",
       "abbreviation": "TEX",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/251.png",
-      "conferenceId": "8",
-      "color": "#af5c37"
+      "conferenceId": "8"
     },
     {
       "name": "Texas Tech Red Raiders",
       "abbreviation": "TTU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2641.png",
-      "conferenceId": "4",
-      "color": "#da291c"
+      "conferenceId": "4"
     },
     {
       "name": "UCF Knights",
       "abbreviation": "UCF",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/2116.png",
-      "conferenceId": "4",
-      "color": "#000000"
+      "conferenceId": "4"
     },
     {
       "name": "UCLA Bruins",
       "abbreviation": "UCLA",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/26.png",
-      "conferenceId": "5",
-      "color": "#2774ae"
+      "conferenceId": "5"
     },
     {
       "name": "USC Trojans",
       "abbreviation": "USC",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/30.png",
-      "conferenceId": "5",
-      "color": "#9d2235"
+      "conferenceId": "5"
     },
     {
       "name": "Utah Utes",
       "abbreviation": "UTAH",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png",
-      "conferenceId": "4",
-      "color": "#be0000"
+      "conferenceId": "4"
     },
     {
       "name": "Vanderbilt Commodores",
       "abbreviation": "VAN",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/238.png",
-      "conferenceId": "8",
-      "color": "#000000"
+      "conferenceId": "8"
     },
     {
       "name": "Virginia Cavaliers",
       "abbreviation": "UVA",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/258.png",
-      "conferenceId": "1",
-      "color": "#232d4b"
+      "conferenceId": "1"
     },
     {
       "name": "Virginia Tech Hokies",
       "abbreviation": "VT",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/259.png",
-      "conferenceId": "1",
-      "color": "#6a2c3e"
+      "conferenceId": "1"
     },
     {
       "name": "Wake Forest Demon Deacons",
       "abbreviation": "WAKE",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/154.png",
-      "conferenceId": "1",
-      "color": "#ceb888"
+      "conferenceId": "1"
     },
     {
       "name": "Washington Huskies",
       "abbreviation": "WASH",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/264.png",
-      "conferenceId": "5",
-      "color": "#33006f"
+      "conferenceId": "5"
     },
     {
       "name": "West Virginia Mountaineers",
       "abbreviation": "WVU",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/277.png",
-      "conferenceId": "4",
-      "color": "#eaaa00"
+      "conferenceId": "4"
     },
     {
       "name": "Wisconsin Badgers",
       "abbreviation": "WIS",
       "logoUrl": "https://a.espncdn.com/i/teamlogos/ncaa/500/275.png",
-      "conferenceId": "5",
-      "color": "#a00000"
+      "conferenceId": "5"
     }
   ],
   "NBA": [

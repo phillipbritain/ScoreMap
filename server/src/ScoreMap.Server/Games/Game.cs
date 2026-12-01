@@ -123,12 +123,11 @@ public sealed record GameScoreline(IReadOnlyList<GameSet> Sets, string? Ending, 
 }
 
 /// <summary>
-/// A tennis set: its <see cref="Name"/> ("1st"), its <see cref="Score"/> in games with the loser's
-/// tiebreak points after a tiebreak ("7-6(5)"), and its <see cref="Winner"/> (their abbreviation). A won
-/// set's score has the winner's games first; a set still being played has no winner, and its score has
-/// the home side's games first, as it's shown on top.
+/// A tennis set: each side's games, the losing side's tiebreak points after a tiebreak (the winner's
+/// are left out, as a scoreline writes it: 7-6⁵), and whether the home side won it, null while it's
+/// still being played.
 /// </summary>
-public sealed record GameSet(string Name, string Score, string? Winner);
+public sealed record GameSet(int Home, int Away, int? HomeTiebreak, int? AwayTiebreak, bool? HomeWon);
 
 /// <summary>
 /// A team in a game, or in tennis a player: their short name ("J. Sinner") is the abbreviation and their

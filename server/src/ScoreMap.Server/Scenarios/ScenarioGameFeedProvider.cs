@@ -18,13 +18,11 @@ public sealed class ScenarioGameFeedProvider : IGameFeedProvider
     private readonly DateTimeOffset _startedAt;
     private readonly ScenarioPlay? _play;
     private readonly ScenarioDetails _details;
-    private readonly ScenarioTeamList? _teams;
 
-    public ScenarioGameFeedProvider(Scenario scenario, TimeProvider clock, IReadOnlyList<League> leagues, ScenarioTeamList? teams = null)
+    public ScenarioGameFeedProvider(Scenario scenario, TimeProvider clock, IReadOnlyList<League> leagues)
     {
         _scenario = scenario;
         _clock = clock;
-        _teams = teams;
         _startedAt = clock.GetUtcNow();
         if (scenario.Play is not null)
             _play = new ScenarioPlay(scenario, _startedAt, new Random(Scenario.StableSeed(scenario.Name)));
@@ -72,7 +70,7 @@ public sealed class ScenarioGameFeedProvider : IGameFeedProvider
             var now = _clock.GetUtcNow();
             var all = _play is not null ? _play.FinalGamesAt(now).Concat(_play.GamesAt(now)) : _scenario.GamesAt(_startedAt, now);
             var game = all.LastOrDefault(game => game.Id == id && game.LeagueKey == league.Key);
-            return Task.FromResult<GameDetails?>(game is null ? GameDetails.Empty : ScenarioGameDetails.For(league, game, _teams));
+            return Task.FromResult<GameDetails?>(game is null ? GameDetails.Empty : ScenarioGameDetails.For(league, game));
         }
     }
 

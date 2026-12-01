@@ -120,21 +120,26 @@ public class ScenarioGameDetailsTests
         var cancellationToken = TestContext.Current.CancellationToken;
         const string url = "/api/game-details?id=the-game&league=NFL";
 
-        var before = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
+        // The drive under way is the last listed.
+        async Task<(GameDrive Drive, int Count)> LastDrive()
+        {
+            var drives = (await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))!.Drives;
+            return (drives[^1], drives.Count);
+        }
+
+        var before = await LastDrive();
         server.Clock.Advance(TimeSpan.FromMinutes(1));
-        var after = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
-        Assert.Equal((before.Id, before.StartYard, before.Drive.Team), (after.Id, after.StartYard, after.Drive.Team));
+        var after = await LastDrive();
+        Assert.Equal((before.Count, before.Drive.Start, before.Drive.Team), (after.Count, after.Drive.Start, after.Drive.Team));
         Assert.Equal((1, 2), (before.Drive.Plays, after.Drive.Plays));
-        Assert.NotEqual(before.BallYard, after.BallYard);
-        Assert.Equal(new GameDrivePlay(before.BallYard, after.BallYard), after.LastPlay);
+        Assert.NotEqual(before.Drive.End, after.Drive.End);
 
         server.Clock.Advance(TimeSpan.FromMinutes(1));
-        var half = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
+        var half = await LastDrive();
         Assert.NotNull(half.Drive.Outcome);
-        Assert.Null(half.Down);
         server.Clock.Advance(TimeSpan.FromMinutes(1));
-        var next = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
-        Assert.NotEqual(half.Id, next.Id);
+        var next = await LastDrive();
+        Assert.Equal(half.Count + 1, next.Count);
         Assert.NotEqual(half.Drive.Team, next.Drive.Team);
         Assert.Equal(1, next.Drive.Plays);
     }
@@ -330,7 +335,6 @@ public class ScenarioGameDetailsTests
 
         Assert.NotNull(details);
         Assert.NotEmpty(details.Drives);
-        Assert.NotNull(details.DriveChart);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/game-details?id=the-game&league=NFL", cancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/game-details?id=real-game&league=NFL&demo=true", cancellationToken)).StatusCode);
     }
@@ -362,22 +366,23 @@ public class ScenarioGameDetailsTests
         await using var server = new ScoreMapServer { Environment = "Production" };
         using var http = server.CreateClient();
         var cancellationToken = TestContext.Current.CancellationToken;
-        async Task<GameDriveChart> Chart(int footballPlays)
+        // The drive under way, the last listed, and how many drives there are.
+        async Task<(GameDrive Drive, int Count)> LastDrive(int footballPlays)
         {
             using var response = await http.PostAsJsonAsync("/api/tour-game-details",
                 TourGame("tour-nfl-pit", "NFL", period: 3, footballPlays: footballPlays), cancellationToken);
             response.EnsureSuccessStatusCode();
-            var details = await response.Content.ReadFromJsonAsync<GameDetails>(cancellationToken);
-            return Assert.IsType<GameDriveChart>(details?.DriveChart);
+            var drives = (await response.Content.ReadFromJsonAsync<GameDetails>(cancellationToken))!.Drives;
+            return (drives[^1], drives.Count);
         }
 
-        var charts = new List<GameDriveChart>();
+        var lasts = new List<(GameDrive Drive, int Count)>();
         // If the first drive ends, the first two plays of the new drive always move the ball.
         for (var plays = 0; plays < 4; plays++)
-            charts.Add(await Chart(plays));
+            lasts.Add(await LastDrive(plays));
 
-        Assert.Contains(charts.Zip(charts.Skip(1)), pair => pair.First.Id == pair.Second.Id
-            && pair.First.BallYard != pair.Second.BallYard && pair.First.Drive.Plays + 1 == pair.Second.Drive.Plays);
+        Assert.Contains(lasts.Zip(lasts.Skip(1)), pair => pair.First.Count == pair.Second.Count
+            && pair.First.Drive.End != pair.Second.Drive.End && pair.First.Drive.Plays + 1 == pair.Second.Drive.Plays);
     }
 
     [Fact]

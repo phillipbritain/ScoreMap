@@ -54,6 +54,12 @@ import { useWelcomeTour } from './welcomeTour/welcomeTourLifecycle'
 // The width below which the page takes its phone layout, as index.css has it.
 const phoneLayout = '(max-width: 640px)'
 
+function subscribePhoneLayout(onChange: () => void): () => void {
+  const query = window.matchMedia(phoneLayout)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
 // Prototype: try a venue zoom button by opening the local app with ?venueZoomProto.
 const venueZoomPrototype = import.meta.env.DEV && new URLSearchParams(window.location.search).has('venueZoomProto')
 
@@ -203,8 +209,11 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   const panelLeave = useCallback((game: Game) => (celebrated.has(game.id) ? celebratedPanelLeaveDuration : panelLeaveDuration), [celebrated])
   const { shown: panelGame, leaving: panelLeaving, key: panelKey } = useLeaving(selectedGame, panelLeave)
   const panelColor = panelGame && gameColor(panelGame, theme)
-  // The event panel, in its own box (see .event-panel-host): over the events list in split view, across
-  // the foot of the globe in globe view.
+  // The event panel, in its own box (see .event-panel-host): across the foot of the globe in globe view,
+  // and over the events list in split view, but for a phone's, where it opens from the globe as in globe
+  // view, over the whole screen, so it's the same size in both views.
+  const phone = useSyncExternalStore(subscribePhoneLayout, () => window.matchMedia(phoneLayout).matches)
+  const panelOverGlobe = view === 'globe' || phone
   const eventPanel = panelGame && panelColor && (
     <div className="event-panel-host">
           <EventPanel
@@ -308,7 +317,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
           <ConsentBanner onChoose={chooseTelemetryConsent} />
         )}
         {/* Over the bottom of the globe in globe view. Before the rail, so an open popover lies over it on a phone. */}
-        {view === 'globe' && eventPanel}
+        {panelOverGlobe && eventPanel}
         {/* The globe's own: the legend in globe view, and the button between the views. */}
         {revealed && !touring && (
           <>
@@ -406,7 +415,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         hidden={view !== 'split'}
         reveal={reveal}
       >
-        {view === 'split' && eventPanel}
+        {!panelOverGlobe && eventPanel}
       </EventsList>
     </div>
   )

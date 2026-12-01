@@ -3,6 +3,7 @@ import type { Game } from '../games/game'
 import { boardTime, type BoardClock } from '../live/boardClock'
 import type { RevealPhase } from '../loading/revealPhase'
 import { statusFilters, type ListFilters, type Screen } from '../settings/screenModel'
+import { useSlidingThumb } from '../motion/useSlidingThumb'
 import { ListCard } from './ListCard'
 import './eventsList.css'
 
@@ -40,6 +41,8 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
   }, [])
   const now = boardTime(clock, realNow)
   const list = useRef<HTMLDivElement>(null)
+  const statuses = useRef<HTMLDivElement>(null)
+  const thumb = useSlidingThumb(statuses, 'button[aria-pressed="true"]', filters.status)
   // A pin pressed from the keyboard moves its card to or from Pinned: focus follows it there.
   const movingPin = useRef<string | null>(null)
   useLayoutEffect(() => {
@@ -52,7 +55,12 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
   return (
     <section className={`events-list events-list--${reveal}`} hidden={hidden} aria-label="Events">
       <div className="events-list__head">
-        <div className="events-list__statuses" role="group" aria-label="Status">
+        <div ref={statuses} className="events-list__statuses" role="group" aria-label="Status"
+          data-thumb={thumb ? '' : undefined}>
+          {thumb && (
+            <span className="events-list__status-thumb" aria-hidden="true"
+              style={{ '--thumb-left': `${thumb.left}px`, '--thumb-width': `${thumb.width}px` } as CSSProperties} />
+          )}
           {statusFilters.map((status) => (
             <button key={status} type="button" aria-pressed={filters.status === status} onClick={() => onFiltersChange({ ...filters, status })}>
               {status === 'Live' && <span className="live-chip__dot" aria-hidden="true" />}
@@ -117,3 +125,4 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
     </section>
   )
 }
+

@@ -110,8 +110,7 @@ public sealed partial class EspnGameFeedProvider
             (competition?.Broadcasts ?? []).Concat(summary.Broadcasts ?? [])
                 .Where(broadcast => !string.Equals(broadcast.Type?.ShortName, "Radio", StringComparison.OrdinalIgnoreCase))
                 .Select(broadcast => broadcast.Media?.ShortName ?? broadcast.Name)
-                .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-            ReadDriveChart(football, away?.Team, home?.Team));
+                .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
     }
 
     private static List<GamePeriodScore> PeriodScores(League league, List<SummaryLinescore> home, List<SummaryLinescore> away)

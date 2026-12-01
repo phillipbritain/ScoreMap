@@ -1,6 +1,6 @@
 // Makes the checked-in scenario team list (ADR-0009): asks ESPN's teams endpoint for each league in
 // server/src/ScoreMap.Server/appsettings.json and writes their teams to scenario-teams.json beside it,
-// each with its name, abbreviation and logo as ESPN gives them, and football teams' colors. Run it when a league's teams change
+// each with its name, abbreviation and logo as ESPN gives them. Run it when a league's teams change
 // (a new season's Champions League clubs, an expansion team) or a league is configured, then check
 // the file in:
 //
@@ -129,18 +129,12 @@ foreach (var (name, key) in leagues)
 
     list[name] = new JsonArray(teams
         .Select(team =>
-        {
-            var entry = new JsonObject
+            new JsonObject
             {
                 ["name"] = (string)team["displayName"]!,
                 ["abbreviation"] = (string?)team["abbreviation"],
                 ["logoUrl"] = (string?)team["logos"]?[0]?["href"],
-            };
-            if (key.StartsWith("football/", StringComparison.Ordinal)
-                && (string?)team["color"] is { Length: 6 } color && color.All(char.IsAsciiHexDigit))
-                entry["color"] = "#" + color;
-            return entry;
-        })
+            })
         .OrderBy(team => (string)team["name"]!, StringComparer.Ordinal)
         .ToArray<JsonNode?>());
     Console.WriteLine($"{name}: {teams.Count} teams");

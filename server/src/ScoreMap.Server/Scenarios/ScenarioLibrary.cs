@@ -40,5 +40,5 @@ public sealed class ScenarioLibrary
     /// Scenario <paramref name="scenario"/>'s game feed provider, starting it now on <paramref name="clock"/>
     /// (the scenario clock).
     /// </summary>
-    public ScenarioGameFeedProvider Start(Scenario scenario, TimeProvider clock) => new(scenario, clock, _leagues, Teams);
+    public ScenarioGameFeedProvider Start(Scenario scenario, TimeProvider clock) => new(scenario, clock, _leagues);
 }

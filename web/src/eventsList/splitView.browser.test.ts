@@ -89,7 +89,8 @@ afterEach(async () => {
 
 const toggle = () => host!.querySelector<HTMLButtonElement>('.view-toggle')!
 const list = () => host!.querySelector<HTMLElement>('.events-list')!
-const visible = (element: HTMLElement) => element.checkVisibility()
+// Hidden in globe view once the list has slid out (see .events-list[hidden]).
+const visible = (element: HTMLElement) => element.checkVisibility({ visibilityProperty: true })
 const pinnedIds = () => [...host!.querySelectorAll('.events-list__section--pinned .list-card__main')].map((card) => card.getAttribute('data-game-id'))
 
 it('opens in split view, expands to globe view and goes back to the list where it was', async () => {
@@ -104,7 +105,7 @@ it('opens in split view, expands to globe view and goes back to the list where i
 
   await act(async () => toggle().click())
   expect(toggle().textContent).toBe('Show list')
-  expect(visible(list())).toBe(false)
+  await expect.poll(() => visible(list())).toBe(false)
 
   await act(async () => toggle().click())
   expect(toggle().textContent).toBe('Expand globe')

@@ -181,8 +181,8 @@ describe('applyTheme', () => {
       // logo plate of three and hot indicator's six (its tint and the spectrum's five colors); for each of three statuses its fade and glow of two.
       scoreCard: 3 + 1 + 2 + 1 + 4 + 3 + 6 + 3 * 3,
       // The event panel's eight colors and shadows, the photo's opacity, the score block's frost, glow of
-      // three, corner, cut corner's two, ten sizes, the logo plate's three, five drive chart settings and five watch strip settings.
-      eventPanel: 8 + 1 + 1 + 3 + 1 + 2 + 10 + 3 + 5 + 5,
+      // three, corner, cut corner's two, ten sizes, the logo plate's three and five watch strip settings.
+      eventPanel: 8 + 1 + 1 + 3 + 1 + 2 + 10 + 3 + 5,
       // A menu's corner and a menu item's.
       menus: 2,
       // The rail's eleven colors and shadows, a lit chip's outline, tint and glow of two, and six sizes.

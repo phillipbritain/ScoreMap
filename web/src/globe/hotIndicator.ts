@@ -4,7 +4,7 @@ import type { Theme } from '../theme/theme'
 type HotIndicatorHalo = Theme['components']['Pin']['hotIndicator']
 type HotIndicatorSpectrum = Theme['components']['ScoreCard']['hotIndicator']['spectrum']
 
-// Holo halo, picked as look B (#510): 120 frames, 50 ms apart, once through the spectrum in 6 s.
+// Smooth breathing aura: 120 frames, 50 ms apart, once through the spectrum in 6 s.
 const frameMs = 50
 const frames = 120
 
@@ -50,9 +50,9 @@ function rgbOf(context: CanvasRenderingContext2D, color: string): Rgb {
 }
 
 /**
- * A soft glow in the spectrum's colors around the pin or cluster, with no hard ring, its colors shifting
- * through the spectrum: a glow fading out from behind the middle to `size` beyond `reach`, and two lobes
- * circling inside it, so it never looks flat.
+ * A soft breathing aura in the spectrum's colors around the pin or cluster, with no hard ring, its
+ * colors shifting smoothly: a glow fading out from behind the middle to `size` beyond `reach`, and
+ * two lobes circling inside it, so it never looks flat.
  */
 function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: string[], pixelRatio: number, reducedMotion: MediaQueryList, repaint: () => void): StyleImageInterface | null {
   const radius = reach + halo.size
@@ -79,6 +79,7 @@ function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: stri
 
   const draw = (frame: number) => {
     const turn = frame / frames
+    const breathe = reducedMotion.matches ? 1 : 0.85 + 0.15 * Math.sin(turn * 2 * Math.PI * 2)
     context.clearRect(0, 0, side, side)
     context.save()
     context.scale(pixelRatio, pixelRatio)
@@ -89,7 +90,7 @@ function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: stri
     glow.addColorStop(0.42, colorAt(turn + 0.26, 0.55))
     glow.addColorStop(0.75, colorAt(turn + 0.56, 0.22))
     glow.addColorStop(1, 'transparent')
-    context.globalAlpha = halo.opacity
+    context.globalAlpha = halo.opacity * breathe
     context.fillStyle = glow
     context.beginPath()
     context.arc(0, 0, radius, 0, 2 * Math.PI)
@@ -102,7 +103,7 @@ function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: stri
       lobe.addColorStop(0, colorAt(turn + color, 0.5))
       lobe.addColorStop(0.55, colorAt(turn + color + 0.125, 0.16))
       lobe.addColorStop(1, 'transparent')
-      context.globalAlpha = halo.opacity * 0.7
+      context.globalAlpha = halo.opacity * 0.7 * breathe
       context.fillStyle = lobe
       context.beginPath()
       context.arc(x, y, lobeRadius, 0, 2 * Math.PI)

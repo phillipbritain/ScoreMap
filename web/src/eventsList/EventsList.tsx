@@ -91,10 +91,13 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
       <div ref={list} className="events-list__scroll" tabIndex={-1} data-game-navigation>
         {screen.sections.map(({ name, groups }) => (
           <section key={name} className={`events-list__section events-list__section--${name.toLowerCase()}`} aria-label={name}>
-            <h2 className="events-list__section-title">
-              {name}
-              <span className="events-list__count">{groups.reduce((count, group) => count + group.games.length, 0)}</span>
-            </h2>
+            {/* Live cards each carry their own LIVE chip, so only Pinned, Upcoming and Final need a section heading. */}
+            {name !== 'Live' && (
+              <h2 className="events-list__section-title">
+                {name}
+                <span className="events-list__count">{groups.reduce((count, group) => count + group.games.length, 0)}</span>
+              </h2>
+            )}
             {groups.map(({ league, games }) => (
               <div key={league ?? 'pinned'} className="events-list__league">
                 {league && <h3 className="events-list__league-title">{league}</h3>}

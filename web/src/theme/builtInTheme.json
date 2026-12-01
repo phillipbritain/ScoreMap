@@ -1,36 +1,36 @@
 {
   "colors": {
-    "gold": { "base": "#ffc857" },
-    "red": { "base": "#cd2435" },
-    "orange": { "base": "#e56335" },
-    "navy": { "base": "#3d2a8a" },
-    "offWhite": { "base": "#fbf7ff" }
+    "gold": { "base": "#a78bfa" },
+    "red": { "base": "#e11d48" },
+    "orange": { "base": "#f97316" },
+    "navy": { "base": "#333842" },
+    "offWhite": { "base": "#f8fafc" }
   },
   "palette": {
-    "primary": { "main": "navy.500", "light": "navy.300", "dark": "navy.700", "contrastText": "offWhite.500" },
-    "secondary": { "main": "gold.500", "light": "gold.300", "dark": "gold.700", "contrastText": "navy.800" },
-    "error": { "main": "red.500", "light": "red.300", "dark": "red.700", "contrastText": "offWhite.500" },
-    "warning": { "main": "orange.500", "light": "orange.300", "dark": "orange.700", "contrastText": "navy.800" },
-    "live": { "main": "gold.500", "light": "gold.300", "dark": "gold.700" },
-    "upcoming": { "main": "gold.500", "light": "gold.300", "dark": "gold.700" },
-    "final": { "main": "gold.500", "light": "gold.300", "dark": "gold.700" },
+    "primary": { "main": "#333842", "light": "#68707d", "dark": "#111317", "contrastText": "#f8fafc" },
+    "secondary": { "main": "#a78bfa", "light": "#c4b5fd", "dark": "#6d28d9", "contrastText": "#0c081a" },
+    "error": { "main": "#ef4444", "light": "#fca5a5", "dark": "#991b1b", "contrastText": "#ffffff" },
+    "warning": { "main": "#f97316", "light": "#fdba74", "dark": "#9a3412", "contrastText": "#040507" },
+    "live": { "main": "#cbd5e1", "light": "#ffffff", "dark": "#475569" },
+    "upcoming": { "main": "#cbd5e1", "light": "#ffffff", "dark": "#475569" },
+    "final": { "main": "#cbd5e1", "light": "#ffffff", "dark": "#475569" },
     "sports": {
-      "Football": "#ff7a45",
-      "Basketball": "#ffc53d",
-      "Baseball": "#ff4d6d",
-      "Hockey": "#5cd6ff",
-      "Soccer": "#3dff9a",
-      "Cricket": "#c6ff4d",
-      "Rugby": "#2fd4b4",
-      "Tennis": "#ff6bd6",
-      "Racing": "#b8c4ff",
-      "Golf": "#4d8bff",
-      "MMA": "#b06bff"
+      "Football": "#ff6b2b",
+      "Basketball": "#ffaa1d",
+      "Baseball": "#ff3358",
+      "Hockey": "#29d3ff",
+      "Soccer": "#22f58a",
+      "Cricket": "#b8ff2e",
+      "Rugby": "#14d9c4",
+      "Tennis": "#ff47b6",
+      "Racing": "#e2e8f0",
+      "Golf": "#3b82f6",
+      "MMA": "#e879f9"
     },
-    "background": { "default": "#0a061c", "paper": "#150f32" },
-    "text": { "primary": "offWhite.500", "secondary": "offWhite.600", "link": "offWhite.500" },
-    "divider": "navy.600",
-    "action": { "hover": "navy.600" }
+    "background": { "default": "#030406", "paper": "#0f1115" },
+    "text": { "primary": "#f8fafc", "secondary": "#949ca8", "link": "#c4b5fd" },
+    "divider": "#22262e",
+    "action": { "hover": "#22262e" }
   },
   "typography": {
     "fontFamily": "'Open Sans Variable', 'Open Sans', sans-serif",
@@ -53,95 +53,95 @@
   },
   "components": {
     "Globe": {
-      "surface": "#1c1446",
-      "sea": "#090520",
+      "surface": "#1b232d",
+      "sea": "#031022",
       "streetDetail": {
-        "builtUpAreas": "#536482",
-        "buildingFootprints": "#8ca3ba",
-        "mainRoads": "#91a3bc",
-        "localStreets": "#788ca5"
+        "builtUpAreas": "#2a3642",
+        "buildingFootprints": "#617488",
+        "mainRoads": "#869bb0",
+        "localStreets": "#495b6e"
       },
-      "coastlines": { "color": "navy.200", "width": { "2": 0.9, "8": 1.6 } },
-      "countryBorders": { "color": "navy.200", "width": { "2": 0.9, "8": 1.8 } },
-      "stateLines": { "color": "navy.300", "width": { "3": 0.6, "8": 1.2 } },
-      "disputedBorders": { "color": "navy.300", "width": { "0": 0.8 }, "dash": [2, 2] },
+      "coastlines": { "color": "rgba(115, 165, 220, 0.38)", "width": { "2": 0.7, "8": 1.2 } },
+      "countryBorders": { "color": "#688098", "width": { "2": 0.75, "8": 1.4 } },
+      "stateLines": { "color": "#384b5e", "width": { "3": 0.55, "8": 1.0 } },
+      "disputedBorders": { "color": "#556c82", "width": { "0": 0.8 }, "dash": [2, 2] },
       "halo": {
-        "inner": { "color": "#7c5cff", "blur": { "share": 0.12, "max": 60 }, "spread": { "share": 0.04, "max": 20 } },
-        "outer": { "color": "#c99a2e", "blur": { "share": 0.35, "max": 160 }, "spread": { "share": 0.08, "max": 40 } }
+        "inner": { "color": "rgba(98, 170, 245, 0.52)", "blur": { "share": 0.065, "max": 24 }, "spread": { "share": 0.007, "max": 3 } },
+        "outer": { "color": "rgba(22, 82, 160, 0.44)", "blur": { "share": 0.22, "max": 84 }, "spread": { "share": 0.025, "max": 12 } }
       }
     },
     "PlaceNames": {
       "city": {
-        "color": "navy.200",
-        "outline": { "color": "navy.800", "width": 2, "blur": 0.5 },
+        "color": "#cad7e6",
+        "outline": { "color": "#020914", "width": 2, "blur": 0.5 },
         "font": "Noto Sans Regular",
         "size": { "4": "caption", "7": "body2", "11": "h6" },
         "letterSpacing": 0,
         "dot": { "radius": 2.25, "ring": 0.75 }
       },
       "state": {
-        "color": "navy.200",
-        "outline": { "color": "navy.800", "width": 1.5, "blur": 0.5 },
+        "color": "#cad7e6",
+        "outline": { "color": "#020914", "width": 1.5, "blur": 0.5 },
         "font": "Noto Sans Regular",
         "size": { "3": "footnote", "8": "body2" },
         "letterSpacing": 0.18
       },
       "country": {
-        "color": "navy.200",
-        "outline": { "color": "navy.800", "width": 2, "blur": 0.5 },
+        "color": "#cad7e6",
+        "outline": { "color": "#020914", "width": 2, "blur": 0.5 },
         "font": "Noto Sans Bold",
         "size": { "1": "footnote", "4": "body1" },
         "letterSpacing": 0.12
       }
     },
     "Sky": {
-      "color": "#060316",
-      "glow": "#2a1a78",
-      "stars": { "white": "offWhite.500", "cool": "navy.100", "warm": "gold.100", "size": { "small": 1, "large": 1.5 } }
+      "color": "#020306",
+      "glow": "#061224",
+      "stars": { "white": "#ffffff", "cool": "#e4effa", "warm": "#f5f7fa", "size": { "small": 1, "large": 1.5 } }
     },
     "Pin": {
       "live": {
-        "core": { "color": "live.main", "radius": 3, "opacity": 1, "ring": 1.5 },
-        "glow": { "radius": 15, "opacity": 0.45 },
+        "core": { "color": "#ffffff", "radius": 2.5, "opacity": 1, "ring": 1.75 },
+        "glow": { "radius": 14, "opacity": 0.48 },
         "dim": 0
       },
       "upcoming": {
-        "core": { "color": "upcoming.main", "radius": 3, "opacity": 1, "ring": 1.5 },
-        "glow": { "radius": 9, "opacity": 0.2 },
+        "core": { "color": "upcoming.main", "radius": 2.5, "opacity": 1, "ring": 1.75 },
+        "glow": { "radius": 8, "opacity": 0.2 },
         "dim": 0.35
       },
       "final": {
-        "core": { "color": "final.main", "radius": 3, "opacity": 1, "ring": 1.5 },
+        "core": { "color": "final.main", "radius": 2.5, "opacity": 1, "ring": 1.75 },
         "glow": { "radius": 0, "opacity": 0 },
         "dim": 0.6
       },
-      "hotIndicator": { "size": 8.25, "opacity": 0.78 }
+      "hotIndicator": { "size": 9, "opacity": 0.85 }
     },
     "Cluster": {
-      "fill": "primary.dark",
+      "fill": "#08101c",
       "fillWithGameColor": true,
       "radius": 8,
-      "glowRadius": 16,
+      "glowRadius": 15,
       "matchPinGlow": true,
       "outlineWidth": 1.5,
-      "glowOpacity": 1,
-      "count": { "font": "Noto Sans Bold", "size": "small", "color": "#000000" },
-      "hotIndicator": { "size": 9, "opacity": 0.78 },
+      "glowOpacity": 0.85,
+      "count": { "font": "Noto Sans Bold", "size": "small", "color": "#030812" },
+      "hotIndicator": { "size": 10, "opacity": 0.85 },
       "live": { "opacity": 1 },
       "upcoming": { "opacity": 0.9 },
       "final": { "opacity": 0.55 }
     },
     "Trail": {
       "width": 1.25,
-      "opacity": 0.63,
-      "glow": { "width": 4, "blur": 3, "opacity": 0.25 },
+      "opacity": 0.65,
+      "glow": { "width": 4, "blur": 3, "opacity": 0.24 },
       "venue": {
         "radius": 1.75,
         "ring": { "radius": 4, "width": 1 }
       },
       "cardDot": { "radius": 2 }
     },
-    "Selection": { "color": "offWhite.500", "width": 2 },
+    "Selection": { "color": "#ffffff", "width": 2 },
     "Hover": {
       "card": { "borderWidth": 2.5, "solid": true },
       "trail": { "width": 2.5, "opacity": 1 },
@@ -150,25 +150,25 @@
     },
     "Pulse": { "size": { "pin": 16, "cluster": 23 }, "ring": 3 },
     "ScoreCard": {
-      "fill": "#17113a",
+      "fill": "#0d0f13",
       "text": "text.primary",
       "shadow": "background.default",
-      "frost": 0.35,
-      "header": { "tint": 0.28, "letterSpacing": 0.06 },
+      "frost": 0.62,
+      "header": { "tint": 0, "letterSpacing": 0.06 },
       "corner": 1.75,
       "size": { "minWidth": 64, "logo": 12, "venueGap": 16, "nameClearance": 4 },
       "logo": { "plate": { "fill": "offWhite.500", "padding": 0.25, "corner": 0.5 } },
-      "hotIndicator": { "tint": 0.4, "spectrum": { "pink": "#ff5ec4", "yellow": "#ffd85e", "aqua": "#4df7d8", "blue": "#5cb8ff", "violet": "#b975ff" } },
-      "live": { "fade": 0, "glow": { "radius": 12, "opacity": 0.8 } },
-      "upcoming": { "fade": 0.15, "glow": { "radius": 4, "opacity": 0.3 } },
+      "hotIndicator": { "tint": 0.28, "spectrum": { "pink": "#9333ea", "yellow": "#7c3aed", "aqua": "#3b82f6", "blue": "#6366f1", "violet": "#a855f7" } },
+      "live": { "fade": 0, "glow": { "radius": 11, "opacity": 0.68 } },
+      "upcoming": { "fade": 0.15, "glow": { "radius": 4, "opacity": 0.25 } },
       "final": { "fade": 0.45, "glow": { "radius": 0, "opacity": 0 } }
     },
     "EventPanel": {
       "surface": { "top": "background.paper", "bottom": "background.paper" },
-      "scoreBlock": { "top": "primary.dark", "bottom": "primary.dark" },
-      "score": { "fill": "navy.600", "text": "text.primary" },
+      "scoreBlock": { "top": "#090b0e", "bottom": "#090b0e" },
+      "score": { "fill": "#1c2028", "text": "text.primary" },
       "unofficial": "text.secondary",
-      "photo": { "glow": "navy.600", "opacity": 0.4 },
+      "photo": { "glow": "#252a34", "opacity": 0.4 },
       "frost": 0.55,
       "shadow": { "x": 0, "y": 0, "blur": 0, "color": "transparent" },
       "glow": { "y": 0, "blur": 0, "opacity": 0 },
@@ -206,27 +206,27 @@
     "Controls": {
       "surface": "background.paper",
       "shadow": { "x": 0, "y": 0, "blur": 0, "color": "transparent" },
-      "on": { "fill": "offWhite.500", "text": "navy.800" },
+      "on": { "fill": "#f8fafc", "text": "#040507" },
       "off": { "opacity": 0.6 },
       "corner": "pill",
       "message": { "corner": 2 },
       "size": { "key": 34, "icon": 14 }
     },
     "Page": {
-      "background": { "top": "#140c38", "bottom": "#0a061c" },
-      "glow": { "start": "#2a1a78", "end": "#3a1f6a" }
+      "background": { "top": "#08090c", "bottom": "#020305" },
+      "glow": { "start": "#08101c", "end": "#0c0e12" }
     },
     "EventsList": {
-      "surface": "#110a30",
-      "line": "#a78bfa3d",
-      "muted": "#b8acd6",
-      "live": "#ff4d5e",
-      "link": "#fde68a",
-      "on": { "start": "#6d28d9", "end": "#d97706", "glow": "#f5b83d" },
-      "card": { "top": "#ffffff17", "bottom": "#ffffff06", "corner": 3.5, "liveGlow": { "radius": 18, "opacity": 0.3 } },
+      "surface": "#090a0d",
+      "line": "#ffffff1f",
+      "muted": "#949ca8",
+      "live": "#ff334b",
+      "link": "#c4b5fd",
+      "on": { "start": "#2563eb", "end": "#9333ea", "glow": "#8b5cf6" },
+      "card": { "top": "#ffffff0f", "bottom": "#ffffff04", "corner": 3.5, "liveGlow": { "radius": 14, "opacity": 0.28 } },
       "size": { "width": 400, "card": 320, "logo": 28 }
     },
-    "Tooltip": { "surface": "navy.700", "outline": "navy.500" },
+    "Tooltip": { "surface": "#171a20", "outline": "#3b414d" },
     "LoadingScreen": {
       "dim": { "color": "background.default", "opacity": 0.6 },
       "rocket": { "color": "text.primary", "flame": { "outer": "warning.main", "inner": "secondary.main" }, "size": 64 },
@@ -237,7 +237,7 @@
     "WelcomeTour": {
       "dim": { "opacity": 0.6 },
       "arrow": { "width": 2.5 },
-      "choice": { "topEvents": "gold.500", "myLeagues": "navy.300", "everything": "#6dbb8a" }
+      "choice": { "topEvents": "#a78bfa", "myLeagues": "#68707d", "everything": "#22f58a" }
     }
   }
 }

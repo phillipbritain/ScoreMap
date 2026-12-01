@@ -22,6 +22,13 @@ export function addGlobeGlow(map: MapLibreMap, theme: () => Theme): GlobeGlow {
   // Before the canvas, so the globe draws over it and only the halo shows.
   container.insertBefore(glow, container.firstChild)
 
+  // Soft inner atmospheric Fresnel limb over the globe canvas and beneath score card markers.
+  const atmosphere = document.createElement('div')
+  atmosphere.className = 'globe-atmosphere'
+  const canvasContainer = container.querySelector('.maplibregl-canvas-container')
+  if (canvasContainer) canvasContainer.after(atmosphere)
+  else container.appendChild(atmosphere)
+
   // The globe's size on screen changes only with the zoom, the latitude the view is centered on, the
   // map's size and its projection (see idle, below), so it's worked out again only when one of them
   // changes: not as a pan along a parallel goes.
@@ -40,14 +47,17 @@ export function addGlobeGlow(map: MapLibreMap, theme: () => Theme): GlobeGlow {
     // Each glow grows with the globe on screen, up to the theme's most.
     const size = ({ share, max }: { share: number; max: number }) => Math.min(radius * share, max)
     const shadow = ({ color, blur, spread }: Theme['components']['Globe']['halo']['inner']) => `0 0 ${size(blur)}px ${size(spread)}px ${color}`
-    Object.assign(glow.style, {
-      backgroundColor: globe.surface,
+    const rect = {
       width: `${2 * radius}px`,
       height: `${2 * radius}px`,
       left: `${center.x - radius}px`,
       top: `${center.y - radius}px`,
+    }
+    Object.assign(glow.style, rect, {
+      backgroundColor: globe.surface,
       boxShadow: `${shadow(globe.halo.inner)}, ${shadow(globe.halo.outer)}`,
     })
+    Object.assign(atmosphere.style, rect)
   }
   map.on('move', place)
   map.on('resize', place)
@@ -62,6 +72,7 @@ export function addGlobeGlow(map: MapLibreMap, theme: () => Theme): GlobeGlow {
       map.off('resize', place)
       map.off('idle', place)
       glow.remove()
+      atmosphere.remove()
     },
   }
 }

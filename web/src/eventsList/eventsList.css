@@ -100,9 +100,14 @@
 .events-list__statuses:not([data-thumb]) button[aria-pressed='true'],
 .events-list__status-thumb,
 .list-card__pin[aria-pressed='true'] {
-  background: linear-gradient(135deg, var(--events-list-on-start), var(--events-list-on-end));
+  background: linear-gradient(
+    125deg,
+    var(--events-list-on-start) 0%,
+    color-mix(in srgb, var(--events-list-on-start) 35%, var(--events-list-on-end)) 42%,
+    var(--events-list-on-end) 100%
+  );
   color: var(--palette-text-primary);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--events-list-on-glow) 50%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--events-list-on-glow) 52%, transparent);
 }
 
 .events-list__status-thumb {
@@ -145,9 +150,17 @@
 }
 
 .events-list__sport[aria-pressed='true'] {
-  border-color: var(--sport, var(--events-list-on-start));
-  background: color-mix(in srgb, var(--sport, var(--events-list-on-start)) 18%, transparent);
+  border-color: var(--sport, var(--palette-secondary-main));
+  background: color-mix(in srgb, var(--sport, var(--events-list-on-end)) 18%, transparent);
   color: var(--palette-text-primary);
+}
+
+.events-list__sport[aria-pressed='true']:not([style*='--sport']) {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--events-list-on-start) 22%, transparent),
+    color-mix(in srgb, var(--events-list-on-end) 26%, transparent)
+  );
 }
 
 /* A sport's color: a dot glowing in it, on its chip and in the legend. */
@@ -184,8 +197,8 @@
   text-transform: uppercase;
 }
 
-.events-list__section--live .events-list__section-title {
-  color: color-mix(in srgb, var(--events-list-live) 35%, var(--palette-text-primary));
+.events-list__section--live:first-child {
+  padding-top: calc(1.5 * var(--spacing));
 }
 
 .events-list__count {
@@ -219,13 +232,13 @@
   text-align: center;
 }
 
-/* A list card: frosted glass on the list, a Live one glowing in its sport's color. */
+/* A list card: uniform dark glass with its sport's color on the border alone, a Live one brighter and glowing. */
 .list-card {
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: var(--shape-border-width-thin) solid var(--events-list-line);
+  border: var(--shape-border-width-thin) solid color-mix(in srgb, var(--sport) 38%, var(--events-list-line));
   border-radius: var(--events-list-card-corner);
   background: linear-gradient(160deg, var(--events-list-card-top), var(--events-list-card-bottom));
   -webkit-backdrop-filter: blur(10px);
@@ -234,7 +247,7 @@
 }
 
 .list-card--live {
-  border-color: color-mix(in srgb, var(--sport) 55%, transparent);
+  border-color: color-mix(in srgb, var(--sport) 78%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--palette-text-primary) 12%, transparent),
     0 0 var(--events-list-card-live-glow-radius) color-mix(in srgb, var(--sport) calc(var(--events-list-card-live-glow-opacity) * 100%), transparent),

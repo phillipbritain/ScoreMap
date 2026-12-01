@@ -95,6 +95,51 @@ public class ScenarioGameDetailsTests
     }
 
     [Fact]
+    public async Task A_scenario_advances_the_same_drive_as_its_football_clock_ticks()
+    {
+        await using var server = new ScoreMapServer { Scenario = "details" };
+        server.WriteScenario("details", """
+            {
+              "games": [{
+                "id": "the-game", "league": "NFL",
+                "home": { "name": "Kansas City Chiefs", "abbreviation": "KC", "score": 0 },
+                "away": { "name": "Buffalo Bills", "abbreviation": "BUF", "score": 0 },
+                "venue": { "name": "Test Ground", "city": "Somewhere", "notInVenueList": true },
+                "startsIn": "-1m", "status": "live", "clock": "14:50", "period": 1
+              }],
+              "timeline": { "length": "1h", "changes": [
+                { "at": "1m", "game": "the-game", "clock": "14:30" },
+                { "at": "2m", "game": "the-game", "clock": "0:00", "period": 2, "phase": "Break" },
+                { "at": "3m", "game": "the-game", "clock": "14:50", "period": 3, "phase": "Playing" }
+              ] }
+            }
+            """);
+        await using var viewer = await server.ConnectClientAsync();
+        await viewer.NextSnapshotAsync();
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        const string url = "/api/game-details?id=the-game&league=NFL";
+
+        var before = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
+        server.Clock.Advance(TimeSpan.FromMinutes(1));
+        var after = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
+        Assert.Equal((before.Id, before.StartYard, before.Drive.Team), (after.Id, after.StartYard, after.Drive.Team));
+        Assert.Equal((1, 2), (before.Drive.Plays, after.Drive.Plays));
+        Assert.NotEqual(before.BallYard, after.BallYard);
+        Assert.Equal(new GameDrivePlay(before.BallYard, after.BallYard), after.LastPlay);
+
+        server.Clock.Advance(TimeSpan.FromMinutes(1));
+        var half = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
+        Assert.NotNull(half.Drive.Outcome);
+        Assert.Null(half.Down);
+        server.Clock.Advance(TimeSpan.FromMinutes(1));
+        var next = Assert.IsType<GameDriveChart>((await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))?.DriveChart);
+        Assert.NotEqual(half.Id, next.Id);
+        Assert.NotEqual(half.Drive.Team, next.Drive.Team);
+        Assert.Equal(1, next.Drive.Plays);
+    }
+
+    [Fact]
     public async Task A_basketball_game_has_its_line_score_scoring_and_box_score_but_no_drives()
     {
         var details = await DetailsAsync(OneGame("NBA",
@@ -285,12 +330,14 @@ public class ScenarioGameDetailsTests
 
         Assert.NotNull(details);
         Assert.NotEmpty(details.Drives);
+        Assert.NotNull(details.DriveChart);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/game-details?id=the-game&league=NFL", cancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/game-details?id=real-game&league=NFL&demo=true", cancellationToken)).StatusCode);
     }
 
     /// <summary>The facts the browser sends for a tour game, with display text supplied to test that it has no effect.</summary>
-    private static object TourGame(string id, string league, int period = 2, string phase = "Playing", string? clock = null) => new
+    private static object TourGame(string id, string league, int period = 2, string phase = "Playing", string? clock = null,
+        int? footballPlays = null) => new
     {
         id,
         league,
@@ -304,9 +351,34 @@ public class ScenarioGameDetailsTests
         clock,
         period,
         phase,
+        footballPlays,
         homeScore = 17,
         awayScore = 10,
     };
+
+    [Fact]
+    public async Task The_tour_football_drive_advances_when_the_browser_sends_another_play()
+    {
+        await using var server = new ScoreMapServer { Environment = "Production" };
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        async Task<GameDriveChart> Chart(int footballPlays)
+        {
+            using var response = await http.PostAsJsonAsync("/api/tour-game-details",
+                TourGame("tour-nfl-pit", "NFL", period: 3, footballPlays: footballPlays), cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var details = await response.Content.ReadFromJsonAsync<GameDetails>(cancellationToken);
+            return Assert.IsType<GameDriveChart>(details?.DriveChart);
+        }
+
+        var charts = new List<GameDriveChart>();
+        // If the first drive ends, the first two plays of the new drive always move the ball.
+        for (var plays = 0; plays < 4; plays++)
+            charts.Add(await Chart(plays));
+
+        Assert.Contains(charts.Zip(charts.Skip(1)), pair => pair.First.Id == pair.Second.Id
+            && pair.First.BallYard != pair.Second.BallYard && pair.First.Drive.Plays + 1 == pair.Second.Drive.Plays);
+    }
 
     [Fact]
     public async Task A_tour_game_sent_by_the_browser_gets_made_up_details_on_the_live_site()

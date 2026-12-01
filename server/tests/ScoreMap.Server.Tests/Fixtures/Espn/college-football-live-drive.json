@@ -1,0 +1,155 @@
+{
+  "header": {
+    "id": "401858483",
+    "competitions": [
+      {
+        "status": {
+          "type": {
+            "name": "STATUS_IN_PROGRESS",
+            "state": "in"
+          }
+        },
+        "competitors": [
+          {
+            "homeAway": "home",
+            "team": {
+              "id": "194",
+              "abbreviation": "OSU",
+              "color": "ba0c2f"
+            }
+          },
+          {
+            "homeAway": "away",
+            "team": {
+              "id": "120",
+              "abbreviation": "MD",
+              "color": "ce1126"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "drives": {
+    "previous": [
+      {
+        "id": "40185848312",
+        "offensivePlays": 3,
+        "yards": 24,
+        "timeElapsed": {
+          "displayValue": "0:00"
+        },
+        "isScore": false,
+        "team": {
+          "id": "120",
+          "abbreviation": "MD"
+        },
+        "start": {
+          "yardLine": 0,
+          "text": "OSU 0"
+        }
+      }
+    ],
+    "current": {
+      "id": "40185848312",
+      "offensivePlays": 3,
+      "yards": 24,
+      "timeElapsed": {
+        "displayValue": "0:00"
+      },
+      "isScore": false,
+      "team": {
+        "id": "120",
+        "abbreviation": "MD"
+      },
+      "start": {
+        "yardLine": 0,
+        "text": "OSU 0"
+      },
+      "plays": [
+        {
+          "type": {
+            "id": "53"
+          },
+          "start": {
+            "yardLine": 35
+          },
+          "end": {
+            "yardLine": 75,
+            "possessionText": "MD 25",
+            "downDistanceText": "1st & 10 at MD 25",
+            "shortDownDistanceText": "1st & 10"
+          }
+        },
+        {
+          "type": {
+            "id": "24"
+          },
+          "start": {
+            "yardLine": 75,
+            "possessionText": "MD 25",
+            "downDistanceText": "1st & 10 at MD 25",
+            "shortDownDistanceText": "1st & 10"
+          },
+          "end": {
+            "yardLine": 71,
+            "possessionText": "MD 29",
+            "downDistanceText": "2nd & 6 at MD 29",
+            "shortDownDistanceText": "2nd & 6"
+          }
+        },
+        {
+          "type": {
+            "id": "24"
+          },
+          "start": {
+            "yardLine": 71,
+            "possessionText": "MD 29",
+            "downDistanceText": "2nd & 6 at MD 29",
+            "shortDownDistanceText": "2nd & 6"
+          },
+          "end": {
+            "yardLine": 69,
+            "possessionText": "MD 31",
+            "downDistanceText": "3rd & 4 at MD 31",
+            "shortDownDistanceText": "3rd & 4"
+          }
+        },
+        {
+          "type": {
+            "id": "8"
+          },
+          "start": {
+            "yardLine": 69,
+            "possessionText": "MD 31",
+            "downDistanceText": "3rd & 4 at MD 31",
+            "shortDownDistanceText": "3rd & 4"
+          },
+          "end": {
+            "yardLine": 54,
+            "possessionText": "MD 46",
+            "downDistanceText": "1st & 10 at MD 46",
+            "shortDownDistanceText": "1st & 10"
+          }
+        },
+        {
+          "type": {
+            "id": "5"
+          },
+          "start": {
+            "yardLine": 54,
+            "possessionText": "MD 46",
+            "downDistanceText": "1st & 10 at MD 46",
+            "shortDownDistanceText": "1st & 10"
+          },
+          "end": {
+            "yardLine": 51,
+            "possessionText": "MD 49",
+            "downDistanceText": "2nd & 7 at MD 49",
+            "shortDownDistanceText": "2nd & 7"
+          }
+        }
+      ]
+    }
+  }
+}

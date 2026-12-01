@@ -35,13 +35,13 @@ async function showVideos(videos: GameVideo[]) {
   document.body.append(container)
   const mounted = createRoot(container)
   root = mounted
-  const game = { ...tourGames(Date.now())[0], id: '401001234', league: 'NFL' }
+  const game = { ...tourGames(Date.now())[0], id: '401001234', league: 'NFL', streamLinks: [], espnUrl: null }
   const render = (next: GameVideo[]) => act(() => mounted.render(
     createElement(GameDetailsPanel, { game, details: { ...details, videos: next } satisfies GameDetails,
       failed: false, open: true, onToggle: () => {} }),
   ))
   await render(videos)
-  const tab = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Videos')!
+  const tab = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Watch')!
   await act(() => tab.click())
   const panel = container.querySelector('[role=tabpanel]')!
   return { panel, render, links: () => [...panel.querySelectorAll('a')].map((link) => link.getAttribute('href')) }

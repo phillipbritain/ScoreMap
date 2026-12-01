@@ -334,7 +334,8 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         {(!look || look.look.controls === 'rail') && rail}
         {look && !touring && revealed && (
           <>
-            <LookLegend games={visible} />
+            {/* Only in globe view: in split view the list's sport chips show the colors. */}
+            {look.view === 'globe' && <LookLegend games={visible} />}
             <LookGlobeButtons
               view={look.view}
               onHome={look.look.controls === 'bar' ? () => globe.current?.flyTo(homeCamera(viewerPlace(), zoom)) : undefined}

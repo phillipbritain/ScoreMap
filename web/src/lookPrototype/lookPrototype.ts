@@ -2,7 +2,7 @@
 // purple, behind ?lookProto=. Dev runs only. Locked in by the maintainer: the list beside the globe on a
 // wide screen (~400px), glass cards and the plain map. Still open, each a pill in the switcher bar at the
 // top of the page (click one to cycle it); [ and ] cycle the color scheme:
-//   palette  neon | ultraviolet | electric | royal | dusk   the color scheme
+//   palette  royal (the maintainer's pick, first) | neon | ultraviolet | electric | dusk   the color scheme
 //   controls bar | rail       a slim top app bar, or today's rail on the globe minus Events
 // The URL holds the choice (?lookProto=neon.bar), never localStorage, so a changed default always shows.
 // The view (split or globe) is the app's own state, kept in memory.
@@ -12,7 +12,7 @@ import { resolveTheme, type Theme } from '../theme/theme'
 
 // An axis with one option is locked in: it stays off the switcher bar.
 export const axes = {
-  palette: ['neon', 'ultraviolet', 'electric', 'royal', 'dusk'],
+  palette: ['royal', 'neon', 'ultraviolet', 'electric', 'dusk'],
   controls: ['bar', 'rail'],
   layout: ['side'],
   cards: ['glass'],
@@ -116,7 +116,7 @@ export const sportColors: Record<string, string> = {
 }
 
 /** The theme's colors for each color scheme: the globe, score cards and panels (the look's own are in lookPrototype.css). */
-const palettes: Record<Look['palette'], { navy: string; accent: string; text: string; land: string; sea: string; haloInner: string; haloOuter: string; card: string; sky: string; page: string; paper: string }> = {
+const palettes: Record<(typeof axes)['palette'][number], { navy: string; accent: string; text: string; land: string; sea: string; haloInner: string; haloOuter: string; card: string; sky: string; page: string; paper: string }> = {
   neon: { navy: '#4a3aa0', accent: '#c77dff', text: '#f3f0ff', land: '#1d1650', sea: '#0a0626', haloInner: '#8a5cff', haloOuter: '#5a22c8', card: '#1a1240', sky: '#07041a', page: '#0b0720', paper: '#161036' },
   ultraviolet: { navy: '#6a1f8f', accent: '#ff5cc8', text: '#fff0fb', land: '#2a1040', sea: '#0d0418', haloInner: '#d14dff', haloOuter: '#8a1fa8', card: '#200c36', sky: '#080312', page: '#0d0516', paper: '#1c0c30' },
   electric: { navy: '#2f3aa8', accent: '#4de1ff', text: '#eef6ff', land: '#141a4f', sea: '#050824', haloInner: '#4d8bff', haloOuter: '#6a3cff', card: '#10163d', sky: '#03051a', page: '#060a20', paper: '#101638' },

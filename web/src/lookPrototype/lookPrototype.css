@@ -847,3 +847,51 @@
   --lp-muted: #aaa5c4;
   --lp-line-base: #b4a9e0;
 }
+
+/* Split view with the rail: the rail sits on the list's half, not over the globe. In globe view it
+   stays at the globe's top right. A phone (or a narrow window) stacks the list under the globe and
+   shows one Menu button, at the right of the list's first row; a wider screen lays the rail out in a
+   row across the top of the list column, above its filters. The popovers still open to the rail's left. */
+@media (max-width: 640px) {
+  .look-proto.lp-controls-rail.lp-view-split > .globe-area > .rail {
+    top: calc(100% + 10px);
+    right: 12px;
+  }
+
+  .look-proto.lp-controls-rail.lp-view-split > .globe-area > .rail .rail__popover {
+    max-height: calc(55dvh - 24px);
+  }
+}
+
+@media (min-width: 641px) {
+  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split > .globe-area > .rail {
+    top: 10px;
+    right: calc(12px - var(--lp-list-width));
+    flex-direction: row;
+  }
+
+  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split > .globe-area > .rail .rail__buttons-inner,
+  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split > .globe-area > .rail .rail__group {
+    flex-direction: row;
+  }
+
+  .look-proto.lp-layout-side.lp-controls-rail.lp-view-split .lp-list__head {
+    padding-top: 58px;
+  }
+}
+
+/* The globe's own buttons (Home, Expand globe / Show list) are glass, as the rail's groups are. */
+.look-proto .lp-pill,
+.look-proto .lp-pill--strong {
+  --frost: var(--score-card-frost);
+  --glass-shine: calc(1 - var(--frost));
+  --glass-fill: color-mix(in srgb, var(--score-card-fill) calc(var(--frost) * 100%), transparent);
+  border: 0;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) calc(10% * var(--glass-shine)), transparent) 0%, transparent 35%),
+    linear-gradient(315deg, color-mix(in srgb, var(--palette-text-primary) calc(8% * var(--glass-shine)), transparent) 0%, transparent 30%),
+    var(--glass-fill);
+  box-shadow:
+    inset 1px 1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(18% + 50% * var(--glass-shine)), transparent),
+    inset -1px -1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(6% + 22% * var(--glass-shine)), transparent);
+}

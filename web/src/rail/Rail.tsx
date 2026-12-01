@@ -1,9 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Feedback } from '../feedback/Feedback'
 import type { FeedbackContext } from '../feedback/feedbackForm'
-import type { Game } from '../games/game'
-import { GameNavigation } from '../games/GameNavigation'
-import type { PinnedCards } from '../games/pinnedCards'
 import type { Camera } from '../globe/camera'
 import type { ZoomSettings } from '../globe/zoomLevels'
 import { trapTab } from '../keyboard/focusTrap'
@@ -39,11 +36,6 @@ interface RailProps {
   leagues: readonly League[]
   settings: ViewerSettings
   onChange: (settings: ViewerSettings) => void
-  /**
-   * The theme's accent (see accentColor), as #rrggbb, which a sport or league with no color picked
-   * shows hollow in Display Settings.
-   */
-  accent: string
   /** Where the globe's camera last settled, or null while the globe can't be moved yet (loading). */
   camera: Camera | null
   /** How far out and in the globe zooms, which the zoom buttons stop at. */
@@ -64,13 +56,8 @@ interface RailProps {
    * light and explain each entry, then closes it when the viewer moves on.
    */
   tourControls?: boolean
-  /** The games shown on the globe, which the Events popover lists. */
-  games: readonly Game[]
-  scoreCardPins?: PinnedCards
-  /** Whether the games are in yet, so the Events button can be used (not under the loading screen). */
+  /** Whether the games are in yet, so Past events can be used (not under the loading screen). */
   gamesReady: boolean
-  /** Opens a game picked from the Events popover. */
-  onSelectGame: (gameId: string) => void
   /** Past events: whether the globe shows them, and going to them or back to live (see usePastEvents). */
   pastEvents?: { showing: boolean; toggle: () => void }
   /** What the viewer is looking at, sent with their feedback (see Feedback). */
@@ -86,17 +73,16 @@ interface RailProps {
 
 /**
  * The rail: on desktop and tablets, a column of icon buttons at the top right of the globe, in four
- * groups: zoom in, zoom out and Home (only Home on a touchscreen); Leagues, Events (with its
- * count) and Past events, which switches the globe to Past events and back; Display Settings; and
- * More. On a phone (640px wide or narrower, or landscape 500px tall or shorter), a single Menu
- * button that opens a list of Home, Leagues, Events, Past events, Display Settings and More's own
- * entries in a sheet, drilling into panels from the right with Back to return.
+ * groups: zoom in, zoom out and Home (only Home on a touchscreen); Leagues and Past events, which
+ * switches the globe to Past events and back; Display Settings; and More. On a phone (640px wide or
+ * narrower, or landscape 500px tall or shorter), a single Menu button that opens a list of Home,
+ * Leagues, Past events, Display Settings and More's own entries in a sheet, drilling into panels from
+ * the right with Back to return. The events list, beside or below the globe, is where events are found.
  */
 export function Rail({
   leagues,
   settings,
   onChange,
-  accent,
   camera,
   zoomSettings,
   onZoomIn,
@@ -105,10 +91,7 @@ export function Rail({
   orbit,
   touring = false,
   tourControls = false,
-  games,
-  scoreCardPins,
   gamesReady,
-  onSelectGame,
   pastEvents,
   feedbackContext,
   onTourAgain,
@@ -215,28 +198,13 @@ export function Rail({
     if (panel === 'leagues') return <Leagues leagues={leagues} settings={settings} onChange={onChange} />
     if (panel === 'display') return (
       <DisplaySettings
-        leagues={leagues}
         settings={settings}
         onChange={onChange}
-        accent={accent}
         telemetryConsent={telemetryConsent}
         onTelemetryConsentChange={onTelemetryConsentChange}
       />
     )
-    if (panel === 'feedback') {
-      return <Feedback context={feedbackContext} draft={feedbackDraft} onDraftChange={setFeedbackDraft} onClose={closePopover} />
-    }
-    return (
-      <GameNavigation
-        games={games}
-        scoreCardPins={scoreCardPins}
-        onSelect={(gameId) => {
-          onSelectGame(gameId)
-          // On a phone the list closes, as it and the event panel would cover the whole globe.
-          if (phone) closePopover()
-        }}
-      />
-    )
+    return <Feedback context={feedbackContext} draft={feedbackDraft} onDraftChange={setFeedbackDraft} onClose={closePopover} />
   }
 
   const renderPhoneMenu = () => (
@@ -245,7 +213,6 @@ export function Rail({
       canHome={Boolean(camera)}
       leaguesFiltered={leaguesFiltered}
       gamesReady={gamesReady}
-      gamesCount={games.length}
       orbit={orbit ? {
         active: orbit.active,
         toggle: (fromKeyboard) => {
@@ -284,7 +251,7 @@ export function Rail({
   const renderPhoneSubPanel = (panel: PhoneSubPanel, isLeaving: boolean) => (
     <div
       key={subKey}
-      className={`phone-sheet__panel${panel === 'games' ? ' phone-sheet__panel--games' : ''}${isLeaving ? ' phone-sheet__panel--leaving' : ''}`}
+      className={`phone-sheet__panel${isLeaving ? ' phone-sheet__panel--leaving' : ''}`}
       aria-hidden={isLeaving || undefined}
       inert={isLeaving}
     >
@@ -363,14 +330,6 @@ export function Rail({
                   open={open}
                   note={leaguesFiltered ? 'events filtered' : undefined}
                   onClick={() => popoverEvent({ press: 'leagues' })}
-                />
-                <RailButton
-                  label="Events"
-                  popover="games"
-                  open={open}
-                  disabled={!gamesReady}
-                  badge={gamesReady ? games.length : undefined}
-                  onClick={() => popoverEvent({ press: 'games' })}
                 />
                 {pastEvents && (
                   <RailButton
@@ -499,19 +458,18 @@ function popoverClassName(popover: RailPopover, leaving: boolean, phone: boolean
 }
 
 /** The popovers with a look of their own, by their class's modifier. */
-const popoverClasses: Partial<Record<RailPopover, string>> = { games: 'games', more: 'more' }
+const popoverClasses: Partial<Record<RailPopover, string>> = { more: 'more' }
 
 /**
  * The popovers that are panels, with a header of their name and a close button, as the event panel and
  * the welcome tour have: More is a menu beside its button, closed by a pick or a click away, and Feedback has its own Cancel.
  */
-const closable: readonly RailPopover[] = ['leagues', 'display', 'games']
+const closable: readonly RailPopover[] = ['leagues', 'display']
 
 const popoverNames: Record<RailPopover, string> = {
   menu: 'Menu',
   leagues: 'Leagues',
   display: 'Display Settings',
-  games: 'Events',
   more: 'More',
   feedback: 'Feedback',
 }
@@ -519,7 +477,7 @@ const popoverNames: Record<RailPopover, string> = {
 /**
  * One of the rail's icon buttons, its icon found by its name, which is its tooltip too. A popover's
  * button says whether its popover is open. A badge is a count on its
- * corner (the Events button's games), part of its name for a screen reader. A note is a dot on its corner
+ * corner, part of its name for a screen reader. A note is a dot on its corner
  * instead (the Leagues button's, while the viewer's leagues keep games off the globe), the note itself
  * part of its name and tooltip.
  */
@@ -562,7 +520,7 @@ export function RailButton({
       aria-controls={popover && open === popover ? `${tooltipSide === 'left' ? 'rail' : 'top-rail'}-popover` : undefined}
       data-popover-button={popover}
       // Where keyboard focus goes back to from a game (see focusGameNavigation).
-      data-game-navigation={popover === 'games' || popover === 'menu' || undefined}
+      data-game-navigation={popover === 'menu' || undefined}
       onClick={onClick}
     >
       <RailIcon className="rail__icon">{railIcon(label)}</RailIcon>

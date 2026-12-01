@@ -30,7 +30,7 @@ body {
   outline-offset: var(--focus-ring-offset, var(--shape-border-width-medium));
 }
 
-/* Every scrollbar (the welcome tour's panel, the event panel, the Games list, the rail's popovers):
+/* Every scrollbar (the welcome tour's panel, the event panel, the events list, the rail's popovers):
    slim, a soft thumb in the theme's text color on no track, so it sits in the dark surfaces rather
    than standing out as the browser's light one. */
 * {
@@ -74,10 +74,65 @@ body {
   }
 }
 
-/* The globe fills the screen; an open event panel lies over the bottom of it. */
+/* The page (see View): in split view the globe and the events list, side by side on a wide screen (the
+   list a column at the right) and stacked on a phone (the globe on top); in globe view the globe alone,
+   across the whole screen. Behind them, the page's background, lit by a glow from each corner. */
 .app {
-  display: flex;
+  display: grid;
+  grid-template: 'globe' minmax(0, 1fr) / minmax(0, 1fr);
   height: 100%;
+  background:
+    radial-gradient(120% 80% at 0% 0%, var(--page-glow-start) 0%, transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, var(--page-glow-end) 0%, transparent 60%),
+    linear-gradient(160deg, var(--page-background-top) 0%, var(--page-background-bottom) 100%);
+}
+
+.app--split {
+  grid-template: 'globe list' minmax(0, 1fr) / minmax(0, 1fr) var(--events-list-size-width);
+}
+
+@media (max-width: 640px) {
+  .app--split {
+    grid-template: 'globe' minmax(0, 1fr) 'list' minmax(0, 1.15fr) / minmax(0, 1fr);
+  }
+}
+
+.app > .globe-area {
+  grid-area: globe;
+}
+
+.app > .events-list {
+  grid-area: list;
+}
+
+/* In split view the rail's popovers can hang out of the globe's half, over the list (a phone's Menu
+   sheet does): the globe's half lies over the list. The event panel clips itself (see .event-panel-host). */
+.app--split > .globe-area {
+  z-index: 2;
+  overflow: visible;
+}
+
+/* The event panel's box: the whole of where it lies (the globe's area in globe view, the events list's in
+   split view), out of the pointer's way but for the panel. The panel is laid out by this box's size, not
+   the screen's, so in the list's narrow column on a wide screen it takes the narrow layout, its details
+   under its names. It clips the panel as it slides in and out past its foot. */
+.event-panel-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container: event-panel / size;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.event-panel-host > .event-panel {
+  pointer-events: auto;
+}
+
+/* The phone's Menu button is a circle. */
+.rail .rail__group--menu,
+.rail .rail__group--menu > .rail__button {
+  border-radius: 50%;
 }
 
 /* Focusable controls placed over card clusters and small pins: transparent and pass-through to the
@@ -103,7 +158,7 @@ body {
   --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
-/* Space behind the globe: the theme's sky with a scattering of faint stars, repeated in tiles. Each
+/* Space behind the globe: the theme's sky, its glow in the middle, with a scattering of faint stars, repeated in tiles. Each
    star is the theme's small or large star, its brightness mixed into the theme's white, cool or warm
    star; where they are in the tile is the pattern's own. */
 .globe {
@@ -123,8 +178,10 @@ body {
     radial-gradient(var(--big-star) var(--big-star) at 160px 72px, color-mix(in srgb, var(--sky-stars-white) 90%, transparent), transparent),
     radial-gradient(var(--star) var(--star) at 211px 188px, color-mix(in srgb, var(--sky-stars-cool) 70%, transparent), transparent),
     radial-gradient(var(--star) var(--star) at 61px 219px, color-mix(in srgb, var(--sky-stars-white) 50%, transparent), transparent),
-    radial-gradient(var(--big-star) var(--big-star) at 132px 11px, color-mix(in srgb, var(--sky-stars-warm) 70%, transparent), transparent);
-  background-size: 240px 240px;
+    radial-gradient(var(--big-star) var(--big-star) at 132px 11px, color-mix(in srgb, var(--sky-stars-warm) 70%, transparent), transparent),
+    radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--sky-glow) 67%, transparent) 0%, transparent 70%);
+  background-size: 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 100% 100%;
+  background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, no-repeat;
 }
 
 /* The globe-sized circle behind the map that carries the halo, colored from the theme (see globe/globeGlow.ts). */
@@ -216,7 +273,7 @@ body {
 
 /* The bottom left corner cut off, like a broadcast graphic, where the theme cuts it: beveled rather than
    clipped, as a clip path would stop the score block's glass seeing the globe behind the panel. */
-@media (min-width: 961px), (orientation: landscape) and (max-height: 500px) {
+@container event-panel (min-width: 961px) or ((orientation: landscape) and (max-height: 500px)) {
   @container style(--event-panel-cut-corner-on: 1) {
     .event-panel__body {
       border-bottom-left-radius: var(--event-panel-cut-corner-size);
@@ -264,7 +321,7 @@ body {
 /* On a desktop, and on a short screen on its side, which takes the desktop's strip (see "A short screen"
    at the end), the score block is glass (ADR-0023's exception): the globe shows through it, blurred, under
    its colors as solid as the panel's frost, its outer edges lit by the panel's edge line. */
-@media (min-width: 961px), (orientation: landscape) and (max-height: 500px) {
+@container event-panel (min-width: 961px) or ((orientation: landscape) and (max-height: 500px)) {
   .event-panel__score {
     background: linear-gradient(
       180deg,
@@ -714,7 +771,7 @@ body {
    tighter spacing than on a desktop, so the panel takes less of the screen. Not on a short screen on its
    side, such as a phone in landscape, which has the width for the desktop's strip but not the height for
    this (see "A short screen" at the end). */
-@media (max-width: 960px) and (orientation: portrait), (max-width: 960px) and (min-height: 501px) {
+@container event-panel ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px)) {
   .event-panel__main {
     flex-direction: column;
     min-height: 0;
@@ -1411,7 +1468,7 @@ body {
 
 /* On a phone the score block's padding is tighter, so the light reaches less far out to stay within it, still
    as far beyond the logo as beyond the score. */
-@media (max-width: 960px) and (orientation: portrait), (max-width: 960px) and (min-height: 501px) {
+@container event-panel ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px)) {
   .event-panel__team--scored {
     --reach-x: var(--spacing);
   }
@@ -1576,7 +1633,7 @@ body {
   z-index: 3;
 }
 
-/* The rail's buttons. The inner box's padding, reaching past them, leaves room for the Events count's
+/* The rail's buttons. The inner box's padding, reaching past them, leaves room for a badge's
    corner where the box clips (scrolling on a short screen, see below), and takes no pointer itself, so
    the globe beside the rail stays usable. */
 .rail__buttons {
@@ -1684,9 +1741,11 @@ body {
 
 /* The rail's and the top rail's groups of buttons are glass, as a score card is (see .score-card): its
    fill as solid as its frost, a sheen from the top left and lit edges, with the globe behind left
-   sharp. Unlike a card, they cast no shadow. Their popovers stay solid (ADR-0023). So is the Games count (see .rail__badge). */
+   sharp. Unlike a card, they cast no shadow. Their popovers stay solid (ADR-0023). So are a badge (see
+   .rail__badge) and the globe's Expand globe / Show list button (see .view-toggle). */
 .rail__group,
-.rail__badge {
+.rail__badge,
+.view-toggle {
   --frost: var(--score-card-frost);
   --glass-shine: calc(1 - var(--frost));
   --glass-fill: color-mix(in srgb, var(--score-card-fill) calc(var(--frost) * 100%), transparent);
@@ -1695,7 +1754,8 @@ body {
     inset -1px -1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(6% + 22% * var(--glass-shine)), transparent);
 }
 
-.rail__group {
+.rail__group,
+.view-toggle {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) calc(10% * var(--glass-shine)), transparent) 0%, transparent 35%),
     linear-gradient(315deg, color-mix(in srgb, var(--palette-text-primary) calc(8% * var(--glass-shine)), transparent) 0%, transparent 30%),
@@ -1755,7 +1815,7 @@ body {
 }
 
 
-/* A count on a button's corner (the Events button's games): a chip of the rail's glass, ringed and
+/* A count on a button's corner: a chip of the rail's glass, ringed and
    numbered in the open color, as a score card is outlined in its game's. */
 .rail__button { position: relative; }
 
@@ -1955,7 +2015,7 @@ body {
   pointer-events: none;
 }
 
-/* A panel drilled into from the phone Menu list (Leagues, Events, Display Settings, Feedback): slides
+/* A panel drilled into from the phone Menu list (Leagues, Display Settings, Feedback): slides
    in from the right over the list, and slides back out to the right on Back (phoneSlideDuration). */
 .phone-sheet__panel {
   position: relative;
@@ -1966,20 +2026,6 @@ body {
   padding: var(--rail-popover-padding);
   background: var(--rail-surface);
   animation: phone-sheet-in 200ms ease-out;
-}
-
-.phone-sheet__panel--games {
-  --rail-popover-padding: calc(1.5 * var(--spacing));
-  display: flex;
-  flex-direction: column;
-  max-height: min(70dvh, calc(100dvh - 6 * var(--spacing)));
-  overflow: hidden;
-  padding: var(--rail-popover-padding) 0 0;
-}
-
-.phone-sheet__panel--games > .rail__popover-header {
-  position: static;
-  margin-inline: 0;
 }
 
 .phone-sheet__panel--leaving {
@@ -2559,116 +2605,6 @@ body {
   background: var(--palette-divider);
 }
 
-/* Display Settings: a sport's or league's name, then the swatch of its games' color and its clear control. */
-.colors-row {
-  display: flex;
-  align-items: center;
-  gap: calc(2 * var(--spacing));
-  min-height: calc(7 * var(--spacing));
-}
-
-.colors-row__name {
-  flex: 1;
-}
-
-.colors-row--sport .colors-row__name {
-  font-size: var(--typography-button-font-size);
-  font-weight: var(--typography-button-font-weight);
-}
-
-/* A league, set in under its sport. */
-.colors-row--league {
-  padding-left: calc(3 * var(--spacing));
-  color: var(--palette-text-secondary);
-}
-
-/* The swatch, then the clear control or room for it, so swatches line up whether picked or not. */
-.color {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing);
-  min-width: calc(8 * var(--spacing));
-}
-
-/* The swatch, which opens its grid of colors. Hollow, a ring of the theme's color, while no color
-   is picked; filled with the color once one is. */
-.color__swatch {
-  box-sizing: border-box;
-  width: calc(4 * var(--spacing));
-  height: calc(4 * var(--spacing));
-  padding: 0;
-  border: var(--shape-border-width-medium) solid var(--swatch-color);
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-
-.color__swatch--picked {
-  background: var(--swatch-color);
-}
-
-/* A league with no color of its own: hollow and dashed in its sport's color, as taken from it. */
-.colors-row--league .color__swatch:not(.color__swatch--picked) {
-  border-style: dashed;
-}
-
-.color__swatch[aria-expanded='true'],
-.color-grid__option[aria-pressed='true'] {
-  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
-  outline-offset: var(--shape-border-width-medium);
-}
-
-/* The colors there are to pick, under a sport's or league's row: a row of each tone. */
-.color-grid {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: calc(1.5 * var(--spacing));
-  padding: calc(1.5 * var(--spacing)) 0 calc(2 * var(--spacing));
-}
-
-.color-grid__option {
-  aspect-ratio: 1;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--swatch-color);
-  cursor: pointer;
-}
-
-.color-grid__option:hover {
-  transform: scale(1.15);
-}
-
-.color__clear {
-  padding: 0 var(--spacing);
-  border: none;
-  background: none;
-  color: var(--palette-text-secondary);
-  font-family: var(--typography-font-family);
-  font-size: var(--typography-button-font-size);
-  line-height: 1;
-  cursor: pointer;
-}
-
-/* "Reset colors", under the sports. */
-.colors-reset {
-  margin-top: calc(3 * var(--spacing));
-  padding: var(--spacing) calc(3 * var(--spacing));
-  border: var(--shape-border-width-thin) solid var(--rail-chip-outline);
-  border-radius: var(--controls-corner);
-  background: transparent;
-  color: var(--palette-text-secondary);
-  font-family: var(--typography-font-family);
-  font-size: var(--typography-button-font-size);
-  font-weight: var(--typography-button-font-weight);
-  cursor: pointer;
-}
-
-.colors-reset:disabled {
-  opacity: var(--controls-off-opacity);
-  cursor: default;
-}
-
 /* The Scenario popover (see TopRail, local runs only): the scenario pill, the media keys and the clock,
    one under another on the popover's glass, with a line at each join. The pill's list opens below it,
    pushing the keys and clock down. */
@@ -3159,7 +3095,7 @@ body {
 }
 
 /* A tooltip (see tooltip/Tooltips.tsx): a small solid panel, outlined to stand off a panel under it, above what it's for, or below where
-   there's no room, on its left for the rail's buttons, or on the right of the Games list for its games, easing in from it. Over everything but the local-run tools' own. */
+   there's no room, on its left for the rail's buttons, easing in from it. Over everything but the local-run tools' own. */
 .tooltip {
   position: fixed;
   top: 0;
@@ -4042,194 +3978,10 @@ body {
   }
 }
 
-/* The Events popover (see Rail): the search, then the games scrolling under it while the popover stays
-   still. Keyboard selection stays available for games in a card cluster. */
-.rail__popover--games {
-  --rail-popover-padding: calc(1.5 * var(--spacing));
-  display: flex;
-  flex-direction: column;
-  width: min(360px, calc(100vw - var(--rail-size-button) - 8 * var(--spacing)));
-  max-height: min(70dvh, calc(100dvh - 6 * var(--spacing)));
-  overflow: hidden;
-  padding: var(--rail-popover-padding) 0 0;
-}
-
-/* Its header in the popover's flow, which doesn't scroll, above the search. */
-.rail__popover--games > .rail__popover-header {
-  position: static;
-  margin-inline: 0;
-}
-
-.game-navigation {
-  display: flex;
-  flex-direction: column;
-  gap: calc(2 * var(--spacing));
-  min-height: 0;
-}
-
-/* Its focus ring drawn inside it (see below), clear of the list under it. */
-.game-navigation__search {
-  flex: none;
-  box-sizing: border-box;
-  margin-inline: var(--rail-popover-padding, 0);
-  padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
-  border: var(--shape-border-width-thin) solid var(--palette-divider);
-  border-radius: var(--menu-item-corner);
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-.game-navigation__search::placeholder { color: var(--palette-text-secondary); }
-
-/* The games, scrolling under the search. Its own stacking context, so the pinned league headings, lifted
-   over the games, stay under its scrollbar: Safari on iPhone draws the scrollbar over the list, and
-   drew it behind them. */
-.game-navigation ul {
-  isolation: isolate;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  /* A game the arrow keys move to scrolls into view clear of the pinned league heading. */
-  scroll-padding-top: calc(2 * var(--spacing) + 1.5em);
-}
-
-/* A league's heading, pinned to the top of the list while its games scroll under it, solid so they
-   don't show through it. */
-.game-navigation__league {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: var(--spacing) calc(2 * var(--spacing));
-  background: var(--controls-surface);
-  color: var(--palette-text-secondary);
-  font-size: var(--typography-caption-font-size);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.game-navigation__game + .game-navigation__game {
-  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
-}
-
-/* A game: the two logos, the matchup (cut short to fit, see GameNavigation) and a chevron. */
-.game-navigation button {
-  display: flex;
-  align-items: center;
-  gap: calc(2 * var(--spacing));
-  width: 100%;
-  padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.game-navigation button:hover { background: var(--palette-action-hover); }
-
-.game-navigation__game:has(.game-navigation__pin) {
-  display: flex;
-  align-items: stretch;
-}
-
-.game-navigation__game:has(.game-navigation__pin) > [data-game-id] { min-width: 0; }
-
-.game-navigation button.game-navigation__pin {
-  width: calc(7 * var(--spacing));
-  padding: 0;
-  flex: none;
-  justify-content: center;
-}
-
-@media (pointer: coarse) {
-  .game-navigation button.game-navigation__pin {
-    width: calc(9 * var(--spacing));
-    min-height: calc(9 * var(--spacing));
-  }
-}
-
-.game-navigation__pin-icon {
-  display: block;
-  width: calc(3.75 * var(--spacing));
-  height: calc(3.75 * var(--spacing));
-  transform: rotate(27deg);
-}
-
-.game-navigation__pin[aria-pressed="true"] { color: var(--palette-secondary-main); }
-.game-navigation__pin[aria-pressed="true"] .game-navigation__pin-icon { fill: currentColor; }
-
-.game-navigation__logos {
-  display: inline-flex;
-  flex: none;
-  width: 32px;
-  height: 22px;
-}
-
-.game-navigation__logo {
-  box-sizing: border-box;
-  width: 22px;
-  height: 22px;
-  padding: 2px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--palette-text-primary) 12%, var(--controls-surface));
-  box-shadow: 0 0 0 1.5px var(--controls-surface);
-  object-fit: contain;
-}
-
-.game-navigation__logo + .game-navigation__logo { margin-left: -12px; }
-
-.game-navigation__logo--none {
-  display: inline-grid;
-  place-items: center;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.game-navigation__matchup {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--typography-caption-font-size);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.game-navigation__matchup-name {
-  font-weight: var(--typography-button-font-weight);
-}
-
-.game-navigation__versus {
-  color: var(--palette-text-secondary);
-  font-size: var(--typography-small-font-size);
-}
-
-.game-navigation__chevron {
-  flex: none;
-  color: var(--palette-text-secondary);
-  font-size: 1.2em;
-  line-height: 1;
-}
-
-/* Focus rings drawn inside the search and the games, so they never reach over the list's edge or each other. */
-.game-navigation__search,
-.game-navigation button {
-  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
-}
-
-.game-navigation__none {
-  padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
-  color: var(--palette-text-secondary);
-}
-
 /* A short screen: a phone on its side, or a short desktop window. Here, after the rules it changes, so it
    wins over them. The screen is wide but short, so things lie side by side rather than stacked: the game
    panel takes the desktop's strip (see .event-panel__main) at the screen's foot left of the rail, as tall as
-   it needs rather than stopping short of the rail's foot; the popovers, the Games list and the welcome
+   it needs rather than stopping short of the rail's foot; the popovers and the welcome
    tour's steps use the height there is (the dynamic viewport's, so not under a phone browser's bars). */
 @media (orientation: landscape) and (max-height: 500px) {
   .event-panel {
@@ -4292,9 +4044,7 @@ body {
     padding-block: calc(2 * var(--spacing));
   }
 
-  .rail__popover,
-  .rail__popover--games,
-  .phone-sheet__panel--games {
+  .rail__popover {
     max-width: calc(100vw - var(--rail-left-inset, 0px) - 5 * var(--spacing));
     max-height: calc(100dvh - 6 * var(--spacing));
   }

@@ -11,7 +11,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Game } from '../games/game'
 import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
-import { gameColor, type PickedColors } from '../settings/gameColor'
+import { gameColor } from '../settings/gameColor'
 import type { CardCount, CardPositionPriority, MapType } from '../settings/viewerSettings'
 import type { Theme } from '../theme/theme'
 import { addBlankImage } from './blankImage'
@@ -29,7 +29,7 @@ import { globeSettling, type GlobeSettling } from './globeSettling'
 import { clearCenter, type ScreenBox } from './panelClearance'
 import { Orbit } from './orbit'
 import { pinAnimation, type PinAnimation } from './pinAnimation'
-import type { PinnedCards } from '../games/pinnedCards'
+import type { PinnedEvents } from '../games/pinnedEvents'
 import { cardPinMenu } from './cardPinMenu'
 import { drawHotIndicatorsOnDemand } from './hotIndicator'
 import {
@@ -70,8 +70,6 @@ export interface GlobeMapOptions {
   theme: Theme
   /** What decides which cities are labeled, to start with: the app's own unless given. It changes with setCityLabelSettings. */
   cityLabels?: CityLabelSettings
-  /** The colors the viewer picked for games, to start with: none unless given. They change with setColors. */
-  colors?: PickedColors
   /** Whether hot games show their indicator, to start with: on unless given. It changes with setHotIndicators. */
   hotIndicator?: boolean
   /**
@@ -82,7 +80,7 @@ export interface GlobeMapOptions {
   /** How many score cards show at once where it's busy, to start with (see mostCards): Default unless given. It changes with setCardCount. */
   cardCount?: CardCount
   cardPositionPriority?: CardPositionPriority
-  scoreCardPins?: PinnedCards
+  scoreCardPins?: PinnedEvents
   /**
    * How far out and in the globe zooms to start with: the app's own for a laptop unless given. They
    * change with setZoomLimits.
@@ -119,8 +117,6 @@ export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'styleError
 export class GlobeMap {
   private readonly map: MapLibreMap
   private theme: Theme
-  /** The colors the viewer picked for games (see gameColor). */
-  private colors: PickedColors
   /** Whether hot games show their indicator (see hotIndicatorOf). */
   private hotIndicator: boolean
   /** The map type the globe's style is made in (see globeStyle). */
@@ -164,9 +160,8 @@ export class GlobeMap {
 
   constructor(
     container: HTMLElement,
-    { style, theme, cityLabels = cityLabelSettings, colors = noColors, hotIndicator = true, mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
+    { style, theme, cityLabels = cityLabelSettings, hotIndicator = true, mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
   ) {
-    this.colors = colors
     this.hotIndicator = hotIndicator
     this.mapType = mapType
     this.onSelect = onSelect
@@ -335,12 +330,12 @@ export class GlobeMap {
     }
   }
 
-  /** Highlights the selected game, leaving the camera where it is unless it was picked from the Games list (see pickGame) or `intent` is 'center'. */
+  /** Highlights the selected game, leaving the camera where it is unless it was picked from the events list (see pickGame) or `intent` says to move it. */
   select(gameId: string | null, panel: ScreenBox | null = null, intent?: SelectionIntent): void {
     this.moves.select(gameId, panel, intent)
   }
 
-  /** Picks a game from the Games list, opening its panel before centering it above the panel. */
+  /** Picks a game from the events list, opening its panel before turning the globe to center it clear of the panel, at the zoom it has. */
   pickGame(gameId: string, panel: ScreenBox | null): void {
     this.stopOrbit()
     this.moves.pickGame(gameId, panel)
@@ -414,17 +409,17 @@ export class GlobeMap {
     this.cards.setCardPositionPriority(priority)
   }
 
-  /** Shows each game in these colors from now on (see gameColor): its pin, score card, trail and pulses. */
-  setColors(colors: PickedColors): void {
-    if (colors === this.colors) return
-    this.colors = colors
+  /**
+   * Which events may have a score card from now on: only these (in split view, the pinned events), or
+   * any (null, in globe view), pinned events first (see ScoreCardScene.setCardEvents).
+   */
+  setCardEvents(gameIds: readonly string[] | null): void {
     this.unsettle()
-    this.pins?.showGames([...this.shown.values()])
-    this.cards.restyle()
+    this.cards.setCardEvents(gameIds)
   }
 
-  /** A game's color, in the colors and theme the globe has now. */
-  private readonly colorOf = (game: Game): string => gameColor(this.colors, game, this.theme)
+  /** A game's color, in the theme the globe has now (see gameColor). */
+  private readonly colorOf = (game: Game): string => gameColor(game, this.theme)
 
   /**
    * Shows the hot indicator on hot games from now on, or no longer: on their score cards, small pins and the
@@ -677,8 +672,6 @@ export class GlobeMap {
   }
 }
 
-/** No colors picked: every game in the theme's colors. */
-const noColors: PickedColors = { sportColors: {}, leagueColors: {} }
 
 /** Every layer the globe adds for the games in a theme, as gameLayers makes them. */
 function gameLayersIn(theme: Theme, selectedGameId: string | null): LayerSpecification[] {

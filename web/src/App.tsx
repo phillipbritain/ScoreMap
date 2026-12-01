@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { accentColor, gameColor, type PickedColors } from './settings/gameColor'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { EventsList } from './eventsList/EventsList'
+import { Legend } from './eventsList/Legend'
+import { ViewToggle } from './eventsList/ViewToggle'
+import { gameColor } from './settings/gameColor'
+import { noListFilters, screenModel, type ListFilters } from './settings/screenModel'
 import { useLeagues } from './settings/leagues'
 import { settingsStore, unsavedSettingsStore, type SettingsStore } from './settings/settingsStore'
 import { noPinsMessage } from './settings/visibleGames'
@@ -8,7 +12,7 @@ import { noneJustHappened, scorerOf } from './games/justHappened'
 import type { Game } from './games/game'
 import { noneCelebrated, withCelebrated, withoutCelebrated, type Celebrated } from './celebration/celebrated'
 import { useGameSelection } from './games/useGameSelection'
-import { pinnedCards } from './games/pinnedCards'
+import { pinnedEvents } from './games/pinnedEvents'
 import type { Camera } from './globe/camera'
 import { Globe, type GlobeHandle } from './globe/Globe'
 import type { LoadingStage } from './globe/globeMap'
@@ -95,7 +99,11 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   const globe = useRef<GlobeHandle>(null)
   const [orbiting, setOrbiting] = useState(false)
   const [viewerSettings, setViewerSettings] = useState(store.load)
-  const [scoreCardPins] = useState(pinnedCards)
+  // Pinned events (see GLOSSARY.md), saved as they change, so they last across reloads.
+  const [scoreCardPins] = useState(() => pinnedEvents(store.loadPinnedEvents(), (gameIds) => store.savePinnedEvents(gameIds)))
+  const pinned = useSyncExternalStore(scoreCardPins.subscribe, scoreCardPins.games)
+  // What the events list is narrowed to: kept for the visit, not saved.
+  const [listFilters, setListFilters] = useState<ListFilters>(noListFilters)
   // Whether a event panel's details were left open: the next panel opens them the same way, after a
   // reload too; collapsed until the viewer first opens them. During the welcome tour, its panels start
   // collapsed whatever was left, and what's done to them there isn't kept.
@@ -132,10 +140,6 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // in the viewer's leagues and conferences, with no celebration or pulse.
   const past = usePastEvents(demo, games, boardClock, viewerSettings)
   const pastShown = useMemo(() => past.games && shownPastEvents(past.games, viewerSettings), [past.games, viewerSettings])
-  useEffect(() => {
-    if (!games || !scoreCardPins.games().length) return
-    scoreCardPins.retain(new Set([...games, ...(past.games ?? [])].map(game => game.id)))
-  }, [games, past.games, scoreCardPins])
   useEffect(() => store.save(viewerSettings), [store, viewerSettings])
   useEffect(() => store.saveDetailsOpen(detailsOpen), [store, detailsOpen])
   // Installing ScoreMap as an app: More's Install app, where the browser can be asked (ADR-0030).
@@ -164,9 +168,21 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   const visible = shownGames ?? noGames
   const [camera] = useState(() => tour.camera ?? openingCamera(store, zoom))
   const [cameraNow, setCameraNow] = useState<Camera>(camera)
-  // Changing only when a color does, so other settings don't recolor the globe.
-  const { sportColors, leagueColors } = viewerSettings
-  const colors = useMemo((): PickedColors => ({ sportColors, leagueColors }), [sportColors, leagueColors])
+  // Globe view during the welcome tour, whose steps point at score cards on the globe.
+  const view = touring ? 'globe' : viewerSettings.view
+  // What the globe, the events list and the legend show, so they always agree (see screenModel).
+  const screen = useMemo(() => screenModel({ games: visible, pinned, view, filters: listFilters }), [visible, pinned, view, listFilters])
+  const cardEventsKey = screen.cardEvents.onlyThese ? screen.cardEvents.games.join('\u0001') : null
+  // The same array while the same events, so the globe isn't told again for nothing.
+  const cardEvents = useMemo(() => (cardEventsKey === null ? null : cardEventsKey.split('\u0001').filter(Boolean)), [cardEventsKey])
+  // A pinned event drops once it leaves the globe: only on the running game board's own events, not the
+  // welcome tour's or Past events', and not before they've arrived.
+  const pinnedOnGlobe = screen.pinnedOnGlobe
+  useEffect(() => {
+    if (touring || past.showing || shownGames === null) return
+    scoreCardPins.retain(new Set(pinnedOnGlobe))
+  }, [touring, past.showing, shownGames, pinnedOnGlobe, scoreCardPins])
+  const colorOf = useCallback((game: Pick<Game, 'sport'>) => gameColor(game, theme), [theme])
   // Not before the reveal, nor during the welcome tour.
   const message = !revealed || touring
     ? null
@@ -181,18 +197,43 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // A game finishing while its panel is open celebrates there, then the panel closes itself and the game
   // leaves the globe with it (see usePanelCelebration).
   const celebrate = useCallback((gameId: string) => setCelebrated((before) => withCelebrated(before, gameId, games ?? [])), [games])
-  usePanelCelebration(past.showing ? null : selectedGame, panel, selectedGame && gameColor(colors, selectedGame, theme), celebrate)
+  usePanelCelebration(past.showing ? null : selectedGame, panel, selectedGame && gameColor(selectedGame, theme), celebrate)
   // A closed panel stays a moment as it goes (see .event-panel--leaving), out of reach: longer when it
   // closed itself after its game's celebration, as it slides away slower.
   const panelLeave = useCallback((game: Game) => (celebrated.has(game.id) ? celebratedPanelLeaveDuration : panelLeaveDuration), [celebrated])
   const { shown: panelGame, leaving: panelLeaving, key: panelKey } = useLeaving(selectedGame, panelLeave)
-  const panelColor = panelGame && gameColor(colors, panelGame, theme)
+  const panelColor = panelGame && gameColor(panelGame, theme)
+  // The event panel, in its own box (see .event-panel-host): over the events list in split view, across
+  // the foot of the globe in globe view.
+  const eventPanel = panelGame && panelColor && (
+    <div className="event-panel-host">
+          <EventPanel
+            key={panelKey}
+            ref={panelLeaving ? undefined : panel}
+            game={panelGame}
+            scorer={scorerOf(justHappened, panelGame.id)}
+            color={panelColor}
+            textOnColor={textOn(panelColor, theme.palette.text.primary, theme.palette.background.paper)}
+            venuePhotos={viewerSettings.venuePhotos}
+            detailsOpen={tour.detailsOpen}
+            onDetailsOpenChange={tour.onDetailsOpenChange}
+            tabsLocked={tour.tabsLocked}
+            inTour={touring}
+            opener={panelOpener}
+            demo={demo}
+            pastDay={past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : undefined}
+            onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
+            onClose={closeGame}
+            leaving={panelLeaving}
+          />
+    </div>
+  )
   // Where the rail ends, so the event panel stops short of it.
   const globeArea = useRef<HTMLDivElement>(null)
   useRailClearance(globeArea)
 
   return (
-    <div className="app">
+    <div className={`app app--${view}`}>
       <Tooltips />
       <div
         ref={globeArea}
@@ -211,7 +252,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
           theme={theme}
           cityLabels={cityLabelSettings}
           zoomSettings={zoom}
-          colors={colors}
+          cardEvents={cardEvents}
           mapType={viewerSettings.mapType}
           cardCount={viewerSettings.cardCount}
           cardPositionPriority={viewerSettings.cardPositionPriority}
@@ -266,33 +307,19 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         {revealed && !touring && !panelGame && telemetryConsent === null && (
           <ConsentBanner onChoose={chooseTelemetryConsent} />
         )}
-        {/* Over the bottom of the globe. Before the rail, so an open popover lies over it on a phone. */}
-        {panelGame && panelColor && (
-          <EventPanel
-            key={panelKey}
-            ref={panelLeaving ? undefined : panel}
-            game={panelGame}
-            scorer={scorerOf(justHappened, panelGame.id)}
-            color={panelColor}
-            textOnColor={textOn(panelColor, theme.palette.text.primary, theme.palette.background.paper)}
-            venuePhotos={viewerSettings.venuePhotos}
-            detailsOpen={tour.detailsOpen}
-            onDetailsOpenChange={tour.onDetailsOpenChange}
-            tabsLocked={tour.tabsLocked}
-            inTour={touring}
-            opener={panelOpener}
-            demo={demo}
-            pastDay={past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : undefined}
-            onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
-            onClose={closeGame}
-            leaving={panelLeaving}
-          />
+        {/* Over the bottom of the globe in globe view. Before the rail, so an open popover lies over it on a phone. */}
+        {view === 'globe' && eventPanel}
+        {/* The globe's own: the legend in globe view, and the button between the views. */}
+        {revealed && !touring && (
+          <>
+            <Legend sports={screen.legend} colorOf={colorOf} />
+            <ViewToggle view={view} onChange={(next) => setViewerSettings((settings) => ({ ...settings, view: next }))} />
+          </>
         )}
         <Rail
           leagues={leagues}
           settings={viewerSettings}
           onChange={setViewerSettings}
-          accent={accentColor(theme)}
           // The camera can't move until the globe is ready, as on the globe itself.
           camera={revealed ? cameraNow : null}
           zoomSettings={zoom}
@@ -311,10 +338,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
           }}
           touring={touring}
           tourControls={tourStep === 'controls'}
-          games={visible}
-          scoreCardPins={scoreCardPins}
           gamesReady={revealed}
-          onSelectGame={(gameId) => globe.current?.pickGame(gameId)}
           pastEvents={{ showing: past.showing, toggle: past.showing ? past.close : past.open }}
           feedbackContext={() =>
             feedbackContext({
@@ -369,6 +393,21 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
           />
         )}
       </div>
+      {/* Kept while hidden in globe view, so Show list brings it back where it was. */}
+      <EventsList
+        screen={screen}
+        filters={listFilters}
+        onFiltersChange={setListFilters}
+        colorOf={colorOf}
+        selectedGameId={selectedGame?.id ?? null}
+        clock={boardClock}
+        onSelect={(gameId) => globe.current?.pickGame(gameId)}
+        onPin={scoreCardPins.toggle}
+        hidden={view !== 'split'}
+        reveal={reveal}
+      >
+        {view === 'split' && eventPanel}
+      </EventsList>
     </div>
   )
 }

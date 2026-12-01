@@ -1,11 +1,11 @@
-import type { PinnedCards } from '../games/pinnedCards'
+import type { PinnedEvents } from '../games/pinnedEvents'
 import { siteEscapeStack } from '../keyboard/escapeStack'
 import { moveByArrows } from '../menus/arrowKeys'
 
 let nextMenuId = 0
 
 /** Right-click, long-press, and keyboard access to this globe's score-card actions. */
-export function cardPinMenu(container: HTMLElement, pins: PinnedCards, zoomToVenue: (gameId: string) => void): () => void {
+export function cardPinMenu(container: HTMLElement, pins: PinnedEvents, zoomToVenue: (gameId: string) => void): () => void {
   const menu = document.createElement('div')
   menu.className = 'card-pin-menu'
   menu.hidden = true

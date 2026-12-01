@@ -1,5 +1,5 @@
 /**
- * Arrow keys in the app's menus and popovers (the Games list, Leagues, Display Settings, the scenario
+ * Arrow keys in the app's menus and popovers (Leagues, Display Settings, the scenario
  * pill's list): ↓ and ↑ move focus to the next and previous control that can be used, in page order,
  * stopping at the ends; Home and End to the first and last. Coming in from outside the controls (the
  * button that opened them), ↓ goes to the first and ↑ to the last.

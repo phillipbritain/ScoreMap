@@ -4,8 +4,12 @@ import type { ScoreCardMarkers } from './scoreCardMarkers'
 import { clearCenter, type ScreenBox } from './panelClearance'
 import { centerLatitude, zoomAt, zoomAtEquator } from './zoomLevels'
 
-/** Whether selecting a game leaves the camera where it is, or centers the game above its panel. */
-export type SelectionIntent = 'still' | 'center'
+/**
+ * Whether selecting a game leaves the camera where it is, turns the globe to center the game clear of
+ * its panel at the zoom it has (a pick from the events list), or centers it there zoomed in to where its
+ * score card has room.
+ */
+export type SelectionIntent = 'still' | 'pan' | 'center'
 
 interface CameraMovesOptions {
   game: (gameId: string) => PlacedGame | undefined
@@ -15,7 +19,7 @@ interface CameraMovesOptions {
 }
 
 /**
- * Selection intent and its camera moves. A list pick opens the panel first; select supplies its
+ * Selection intent and its camera moves. A pick from the events list opens the panel first; select supplies its
  * box once React has put it on the page. All repeated moves share one pending completion, stopped
  * by a new selection, another camera move or disposal. MapLibre remains the camera itself.
  */
@@ -34,7 +38,7 @@ export class CameraMoves {
     map.on('move', this.moved)
   }
 
-  /** A Games-list pick: asks for its panel, or centers at once if that panel is already open. */
+  /** A pick from the events list: asks for its panel, or pans to it at once if that panel is already open. */
   pickGame(gameId: string, panel: ScreenBox | null): void {
     if (this.destroyed) return
     this.cancel()
@@ -46,7 +50,7 @@ export class CameraMoves {
   /** The current selection and its rendered panel, or a selection with an explicit camera intent. */
   select(gameId: string | null, panel: ScreenBox | null, intent?: SelectionIntent): void {
     if (this.destroyed) return
-    const move = intent ?? (gameId !== null && this.pendingPick === gameId ? 'center' : 'still')
+    const move = intent ?? (gameId !== null && this.pendingPick === gameId ? 'pan' : 'still')
     this.pendingPick = null
     const changed = gameId !== this.selectedGameId
     if (!changed && move === 'still') return
@@ -55,7 +59,8 @@ export class CameraMoves {
     if (changed) this.options.onSelection(gameId)
     if (move === 'still') return
     const game = gameId === null ? undefined : this.options.game(gameId)
-    if (game) this.center(game, panel)
+    if (game && move === 'pan') this.pan(game, panel)
+    else if (game) this.center(game, panel)
   }
 
   /** A different camera command or changed zoom limits retires the pending retry. */
@@ -91,11 +96,24 @@ export class CameraMoves {
     this.map.once('idle', completed)
   }
 
-  private center(game: PlacedGame, panel: ScreenBox | null, atEquator = this.atEquator()): void {
+  /** Where to center a game clear of its panel: the venue, and the offset from the globe's middle. */
+  private target(game: PlacedGame, panel: ScreenBox | null): { center: LngLat; offset: [number, number] } {
     const globe = this.map.getContainer().getBoundingClientRect()
     const { x, y } = clearCenter(globe, panel)
-    const offset: [number, number] = [x - (globe.left + globe.width / 2), y - (globe.top + globe.height / 2)]
-    const center = new LngLat(game.venue.longitude, game.venue.latitude)
+    return {
+      center: new LngLat(game.venue.longitude, game.venue.latitude),
+      offset: [x - (globe.left + globe.width / 2), y - (globe.top + globe.height / 2)],
+    }
+  }
+
+  /** Turns the globe to center the game clear of its panel, at the zoom it has. */
+  private pan(game: PlacedGame, panel: ScreenBox | null): void {
+    this.cancel()
+    this.map.easeTo({ ...this.target(game, panel), duration: 600 }, { cameraMoves: this })
+  }
+
+  private center(game: PlacedGame, panel: ScreenBox | null, atEquator = this.atEquator()): void {
+    const { center, offset } = this.target(game, panel)
     const view = { height: this.map.getContainer().clientHeight, fov: this.map.getVerticalFieldOfView() }
     const zoom = Math.min(this.map.getMaxZoom(), zoomAt(centerLatitude(center.lat, offset[1], atEquator, view), atEquator))
     this.ease({ center, offset, zoom, duration: 600 }, () => {

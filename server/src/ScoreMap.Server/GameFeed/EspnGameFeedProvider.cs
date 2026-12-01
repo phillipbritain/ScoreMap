@@ -110,8 +110,8 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
         var games = new List<ProviderGame>();
         foreach (var e in scoreboards.SelectMany(s => s?.Events ?? []).DistinctBy(e => e.Id))
         {
-            var page = EspnUrl(e);
-            games.AddRange((await EventGamesAsync(e, league, leagueKey, cancellationToken)).Select(game => game with { EspnUrl = page }));
+            var (page, tv) = (EspnUrl(e), Tv(e));
+            games.AddRange((await EventGamesAsync(e, league, leagueKey, cancellationToken)).Select(game => game with { EspnUrl = page, Tv = tv }));
         }
         return games;
     }
@@ -171,6 +171,19 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
         return EspnPageKinds
             .Select(kind => pages.FirstOrDefault(link => link.Rel!.Contains(kind))?.Href)
             .FirstOrDefault(href => href is not null);
+    }
+
+    /// <summary>
+    /// The TV networks showing the event, from its scoreboard <c>broadcasts</c>: the national ones, else the
+    /// local ones, each once, joined ("ESPN, ABC"); null when it lists none.
+    /// </summary>
+    private static string? Tv(Event e)
+    {
+        var broadcasts = e.Competitions?.FirstOrDefault()?.Broadcasts ?? [];
+        var national = broadcasts.Where(b => string.Equals(b.Market, "national", StringComparison.OrdinalIgnoreCase)).ToList();
+        var names = (national.Count > 0 ? national : broadcasts)
+            .SelectMany(b => b.Names ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct().ToList();
+        return names.Count > 0 ? string.Join(", ", names) : null;
     }
 
     /// <summary>
@@ -897,7 +910,10 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
         string? Name, List<EventGrouping>? Groupings, Venue? Circuit, List<Link>? Links);
     private sealed record Link(List<string>? Rel, string? Href);
     private sealed record Competition(string? Id, DateTimeOffset? Date, Venue? Venue, List<Competitor>? Competitors, Status? Status,
-        Situation? Situation, List<Detail>? Details, List<Note>? Notes, CompetitionType? Type, Format? Format);
+        Situation? Situation, List<Detail>? Details, List<Note>? Notes, CompetitionType? Type, Format? Format,
+        List<Broadcast>? Broadcasts);
+    // The networks showing an event, by market ("national", "home", "away").
+    private sealed record Broadcast(string? Market, List<string>? Names);
     // F1: which session of the weekend a competition is ("FP1", "Qual", "Race"); MMA: a bout's weight class.
     private sealed record CompetitionType(string? Abbreviation);
     private sealed record Note(string? Headline);

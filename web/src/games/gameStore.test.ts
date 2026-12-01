@@ -37,6 +37,7 @@ function game(id: string, homeScore: string | null = null): Game {
     topEvent: false,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 

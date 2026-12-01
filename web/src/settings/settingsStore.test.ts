@@ -23,14 +23,13 @@ describe('settingsStore', () => {
       hiddenLeagues: ['NBA', 'MLS'],
       topEventsOnly: true,
       onlyLiveEvents: true,
-      sportColors: { Football: '#123456', Soccer: '#abcdef' },
-      leagueColors: { NFL: '#fedcba' },
       mapType: 'satellite' as const,
       venuePhotos: false,
       chosenConferences: { 'NCAA Football': ['SEC', 'ACC'] },
       cardCount: 'fewer' as const,
       cardPositionPriority: 'fewer-adjustments' as const,
       hotEventIndicator: false,
+      view: 'globe' as const,
     }
 
     settingsStore(() => storage).save(chosen)
@@ -179,61 +178,38 @@ describe('settingsStore', () => {
       hiddenLeagues: ['NBA'],
       topEventsOnly: false,
       onlyLiveEvents: false,
-      sportColors: {},
-      leagueColors: {},
       mapType: 'plain',
       venuePhotos: true,
       chosenConferences: {},
       cardCount: 'default',
       cardPositionPriority: 'venue',
       hotEventIndicator: true,
+      view: 'split',
     })
   })
 
-  it('loads settings saved before colors could be picked with no colors', () => {
+  it('ignores the sport and league colors viewers once picked', () => {
     const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ hiddenLeagues: ['NBA'], topEventsOnly: true }))
-
-    expect(settingsStore(() => storage).load()).toEqual({
-      hiddenLeagues: ['NBA'],
-      topEventsOnly: true,
-      onlyLiveEvents: false,
-      sportColors: {},
-      leagueColors: {},
-      mapType: 'plain',
-      venuePhotos: true,
-      chosenConferences: {},
-      cardCount: 'default',
-      cardPositionPriority: 'venue',
-      hotEventIndicator: true,
-    })
-  })
-
-  it('keeps each saved color it understands and drops the rest', () => {
-    const storage = memoryStorage()
-    storage.setItem(
-      'scoremap.settings',
-      JSON.stringify({ sportColors: { Football: '#123456', Soccer: 'red', Hockey: 7, Baseball: '#12345' } }),
-    )
-
-    expect(settingsStore(() => storage).load().sportColors).toEqual({ Football: '#123456' })
-  })
-
-  it('loads settings saved before leagues could be colored with no league colors, keeping sport colors', () => {
-    const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ sportColors: { Football: '#123456' } }))
+    storage.setItem('scoremap.settings', JSON.stringify({ hiddenLeagues: ['NBA'], sportColors: { Football: '#123456' }, leagueColours: { NFL: '#abcdef' } }))
 
     const loaded = settingsStore(() => storage).load()
 
-    expect(loaded.sportColors).toEqual({ Football: '#123456' })
-    expect(loaded.leagueColors).toEqual({})
+    expect(loaded).toEqual({ ...firstVisitSettings, hiddenLeagues: ['NBA'] })
+    expect(loaded).not.toHaveProperty('sportColors')
   })
 
-  it('keeps each saved league color it understands and drops the rest', () => {
+  it.each([['split'], ['globe']] as const)('remembers the %s view', (view) => {
     const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ leagueColors: { NFL: '#abcdef', NBA: 'blue', MLS: 3 } }))
+    settingsStore(() => storage).save({ ...firstVisitSettings, view })
 
-    expect(settingsStore(() => storage).load().leagueColors).toEqual({ NFL: '#abcdef' })
+    expect(settingsStore(() => storage).load().view).toBe(view)
+  })
+
+  it.each([['map'], [null], [3]])('opens in split view when the saved view is %j', (view) => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.settings', JSON.stringify({ view }))
+
+    expect(settingsStore(() => storage).load().view).toBe('split')
   })
 
   it('keeps each saved conference choice it understands and drops the rest', () => {
@@ -253,36 +229,20 @@ describe('settingsStore', () => {
     expect(settingsStore(() => storage).load().chosenConferences).toEqual({})
   })
 
-  it('loads colors saved under their old British names, sportColours and leagueColours', () => {
+  it('remembers pinned events in pin order after a reload, none on a first visit', () => {
     const storage = memoryStorage()
-    storage.setItem(
-      'scoremap.settings',
-      JSON.stringify({ sportColours: { Football: '#123456' }, leagueColours: { NFL: '#abcdef', NBA: 'blue' } }),
-    )
+    expect(settingsStore(() => storage).loadPinnedEvents()).toEqual([])
 
-    const loaded = settingsStore(() => storage).load()
+    settingsStore(() => storage).savePinnedEvents(['b', 'a'])
 
-    expect(loaded.sportColors).toEqual({ Football: '#123456' })
-    expect(loaded.leagueColors).toEqual({ NFL: '#abcdef' })
+    expect(settingsStore(() => storage).loadPinnedEvents()).toEqual(['b', 'a'])
   })
 
-  it('saves colors loaded from their old names under the new ones', () => {
+  it.each([['{'], ['"a"'], ['[1, "a", "a", null]']])('keeps each saved pinned event it understands when what was saved is %s', (saved) => {
     const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ sportColours: { Football: '#123456' } }))
-    const store = settingsStore(() => storage)
+    storage.setItem('scoremap.pinnedEvents', saved)
 
-    store.save(store.load())
-
-    const saved = JSON.parse(storage.getItem('scoremap.settings') ?? '{}') as Record<string, unknown>
-    expect(saved.sportColors).toEqual({ Football: '#123456' })
-    expect(saved).not.toHaveProperty('sportColours')
-  })
-
-  it.each([['red'], [['#123456']], [null]])('loads no colors when what was saved for them is %j', (sportColors) => {
-    const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ sportColors }))
-
-    expect(settingsStore(() => storage).load().sportColors).toEqual({})
+    expect(settingsStore(() => storage).loadPinnedEvents()).toEqual(saved.startsWith('[') ? ['a'] : [])
   })
 
   it.each(['hud', 'led', 'broadcast', 'tactical', 'neon', 'white'])(
@@ -298,14 +258,13 @@ describe('settingsStore', () => {
         hiddenLeagues: ['NBA', 'MLS'],
         topEventsOnly: true,
         onlyLiveEvents: false,
-        sportColors: {},
-        leagueColors: {},
         mapType: 'plain',
         venuePhotos: true,
         chosenConferences: {},
         cardCount: 'default',
         cardPositionPriority: 'venue',
         hotEventIndicator: true,
+        view: 'split',
       })
     },
   )

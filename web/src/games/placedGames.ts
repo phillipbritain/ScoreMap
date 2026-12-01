@@ -9,7 +9,7 @@ export type PlacedGame = Game & { venue: PlacedVenue }
 /**
  * The games that go on the globe: those whose venues are placed. A game whose venue lookup is still
  * pending, or found nothing, has no position, so it gets no pin until it's placed, though it stays in
- * the Games list and its panel.
+ * the events list and its panel.
  */
 export function placedGames(games: readonly Game[]): PlacedGame[] {
   return games.filter(isPlaced)

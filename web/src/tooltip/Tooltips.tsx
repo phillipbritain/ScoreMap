@@ -21,7 +21,7 @@ interface Shown {
  * meanwhile shows at once. The app sets no `title`, so the browser never shows a tooltip of its own;
  * only the local-run tools, which keep the browser's, do. An element marked
  * data-tooltip-side="left" or "right" has its tooltip on that side (see tooltipPlace), past that edge
- * of the nearest element marked data-tooltip-edge around it, if any (the Games list), rather than its own. One marked data-tooltip-when-clipped shows its tooltip only while its
+ * of the nearest element marked data-tooltip-edge around it, if any (a list it should stay clear of), rather than its own. One marked data-tooltip-when-clipped shows its tooltip only while its
  * text is cut off (see isClipped); on a touch screen, where nothing hovers, a tap on it shows the tooltip
  * then, in place of whatever the tap would do, for a few seconds, and a second tap does what a tap does
  * (a link goes where it goes).

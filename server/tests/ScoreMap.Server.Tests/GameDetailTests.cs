@@ -49,6 +49,14 @@ public class GameDetailTests
     }
 
     [Fact]
+    public async Task Game_carries_its_TV_networks()
+    {
+        var sent = await SnapshotOfAsync(Live(Nfl) with { Tv = "ESPN, ABC" });
+
+        Assert.Equal("ESPN, ABC", sent.Tv);
+    }
+
+    [Fact]
     public async Task Situation_is_sent_while_the_game_is_live()
     {
         var situation = new ProviderSituation("Mahomes pass short right to Kelce for 8 yards", "2nd & 2 at BUF 34", "KC");

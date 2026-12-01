@@ -2,7 +2,6 @@ import {
   ChevronRightIcon,
   DisplaySettingsIcon,
   FeedbackIcon,
-  GamesIcon,
   HomeIcon,
   InstallIcon,
   LeaguesIcon,
@@ -14,12 +13,12 @@ import {
 import type { PhoneSubPanel } from './railControls'
 
 interface PhoneMenuProps {
-  /** Whether the welcome tour shows: Home, Leagues, Events, Past events, Display Settings and Orbit are disabled. */
+  /** Whether the welcome tour shows: Home, Leagues, Past events, Display Settings and Orbit are disabled. */
   touring: boolean
   canHome: boolean
   leaguesFiltered: boolean
+  /** Whether the games are in yet, so Past events can be used (not under the loading screen). */
   gamesReady: boolean
-  gamesCount: number
   orbit?: { active: boolean; toggle: (fromKeyboard: boolean) => void }
   /** Past events: whether the globe shows them, and going to them or back to live, as the rail's button does. */
   pastEvents?: { showing: boolean; toggle: (fromKeyboard: boolean) => void }
@@ -30,7 +29,7 @@ interface PhoneMenuProps {
 }
 
 /**
- * The phone rail's Menu list: Home, Leagues (with its filter dot), Events (with its count), Past
+ * The phone rail's Menu list: Home, Leagues (with its filter dot), Past
  * events (pressed, with a dot, while the globe shows them), Display Settings, then a divider, then More's entries (Orbit, Send feedback, Install app when offered,
  * Welcome tour). During the welcome tour the full list shows, with only Send feedback, Install app
  * and Welcome tour enabled.
@@ -40,7 +39,6 @@ export function PhoneMenu({
   canHome,
   leaguesFiltered,
   gamesReady,
-  gamesCount,
   orbit,
   pastEvents,
   onHome,
@@ -49,7 +47,6 @@ export function PhoneMenu({
   onTourAgain,
 }: PhoneMenuProps) {
   const leaguesLabel = leaguesFiltered ? 'Leagues (events filtered)' : undefined
-  const eventsLabel = gamesReady ? `Events (${gamesCount})` : undefined
   return (
     <ul className="phone-menu">
       <li>
@@ -71,22 +68,6 @@ export function PhoneMenu({
           <RailIcon className="phone-menu__icon"><LeaguesIcon /></RailIcon>
           <span className="phone-menu__label">Leagues</span>
           {leaguesFiltered && <span className="phone-menu__dot" aria-hidden="true" />}
-          <RailIcon className="phone-menu__chevron"><ChevronRightIcon /></RailIcon>
-        </button>
-      </li>
-      <li>
-        <button
-          type="button"
-          className="phone-menu__item"
-          data-phone-entry="games"
-          aria-label={eventsLabel}
-          aria-haspopup="dialog"
-          disabled={touring || !gamesReady}
-          onClick={(event) => onOpen('games', event.detail === 0)}
-        >
-          <RailIcon className="phone-menu__icon"><GamesIcon /></RailIcon>
-          <span className="phone-menu__label">Events</span>
-          {gamesReady && <span className="phone-menu__badge" aria-hidden="true">{gamesCount}</span>}
           <RailIcon className="phone-menu__chevron"><ChevronRightIcon /></RailIcon>
         </button>
       </li>

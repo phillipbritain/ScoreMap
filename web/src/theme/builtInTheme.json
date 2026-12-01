@@ -1,10 +1,10 @@
 {
   "colors": {
-    "gold": { "base": "#d4ac63" },
+    "gold": { "base": "#ffc857" },
     "red": { "base": "#cd2435" },
     "orange": { "base": "#e56335" },
-    "navy": { "base": "#2b4d7d" },
-    "offWhite": { "base": "#f4f5f7" }
+    "navy": { "base": "#3d2a8a" },
+    "offWhite": { "base": "#fbf7ff" }
   },
   "palette": {
     "primary": { "main": "navy.500", "light": "navy.300", "dark": "navy.700", "contrastText": "offWhite.500" },
@@ -14,7 +14,20 @@
     "live": { "main": "gold.500", "light": "gold.300", "dark": "gold.700" },
     "upcoming": { "main": "gold.500", "light": "gold.300", "dark": "gold.700" },
     "final": { "main": "gold.500", "light": "gold.300", "dark": "gold.700" },
-    "background": { "default": "navy.900", "paper": "navy.800" },
+    "sports": {
+      "Football": "#ff7a45",
+      "Basketball": "#ffc53d",
+      "Baseball": "#ff4d6d",
+      "Hockey": "#5cd6ff",
+      "Soccer": "#3dff9a",
+      "Cricket": "#c6ff4d",
+      "Rugby": "#2fd4b4",
+      "Tennis": "#ff6bd6",
+      "Racing": "#b8c4ff",
+      "Golf": "#4d8bff",
+      "MMA": "#b06bff"
+    },
+    "background": { "default": "#0a061c", "paper": "#150f32" },
     "text": { "primary": "offWhite.500", "secondary": "offWhite.600", "link": "offWhite.500" },
     "divider": "navy.600",
     "action": { "hover": "navy.600" }
@@ -40,8 +53,8 @@
   },
   "components": {
     "Globe": {
-      "surface": "navy.600",
-      "sea": "#071a3c",
+      "surface": "#1c1446",
+      "sea": "#090520",
       "streetDetail": {
         "builtUpAreas": "#536482",
         "buildingFootprints": "#8ca3ba",
@@ -53,8 +66,8 @@
       "stateLines": { "color": "navy.300", "width": { "3": 0.6, "8": 1.2 } },
       "disputedBorders": { "color": "navy.300", "width": { "0": 0.8 }, "dash": [2, 2] },
       "halo": {
-        "inner": { "color": "navy.400", "blur": { "share": 0.12, "max": 60 }, "spread": { "share": 0.04, "max": 20 } },
-        "outer": { "color": "primary.dark", "blur": { "share": 0.35, "max": 160 }, "spread": { "share": 0.08, "max": 40 } }
+        "inner": { "color": "#7c5cff", "blur": { "share": 0.12, "max": 60 }, "spread": { "share": 0.04, "max": 20 } },
+        "outer": { "color": "#c99a2e", "blur": { "share": 0.35, "max": 160 }, "spread": { "share": 0.08, "max": 40 } }
       }
     },
     "PlaceNames": {
@@ -82,7 +95,8 @@
       }
     },
     "Sky": {
-      "color": "background.default",
+      "color": "#060316",
+      "glow": "#2a1a78",
       "stars": { "white": "offWhite.500", "cool": "navy.100", "warm": "gold.100", "size": { "small": 1, "large": 1.5 } }
     },
     "Pin": {
@@ -136,12 +150,12 @@
     },
     "Pulse": { "size": { "pin": 16, "cluster": 23 }, "ring": 3 },
     "ScoreCard": {
-      "fill": "primary.dark",
+      "fill": "#17113a",
       "text": "text.primary",
       "shadow": "background.default",
-      "frost": 0.6,
+      "frost": 0.35,
       "header": { "tint": 0.28, "letterSpacing": 0.06 },
-      "corner": 1.5,
+      "corner": 1.75,
       "size": { "minWidth": 64, "logo": 12, "venueGap": 16, "nameClearance": 4 },
       "logo": { "plate": { "fill": "offWhite.500", "padding": 0.25, "corner": 0.5 } },
       "hotIndicator": { "tint": 0.4, "spectrum": { "pink": "#ff5ec4", "yellow": "#ffd85e", "aqua": "#4df7d8", "blue": "#5cb8ff", "violet": "#b975ff" } },
@@ -198,6 +212,20 @@
       "corner": "pill",
       "message": { "corner": 2 },
       "size": { "key": 34, "icon": 14 }
+    },
+    "Page": {
+      "background": { "top": "#140c38", "bottom": "#0a061c" },
+      "glow": { "start": "#2a1a78", "end": "#3a1f6a" }
+    },
+    "EventsList": {
+      "surface": "#110a30",
+      "line": "#a78bfa3d",
+      "muted": "#b8acd6",
+      "live": "#ff4d5e",
+      "link": "#fde68a",
+      "on": { "start": "#6d28d9", "end": "#d97706", "glow": "#f5b83d" },
+      "card": { "top": "#ffffff17", "bottom": "#ffffff06", "corner": 3.5, "liveGlow": { "radius": 18, "opacity": 0.3 } },
+      "size": { "width": 400, "card": 320, "logo": 28 }
     },
     "Tooltip": { "surface": "navy.700", "outline": "navy.500" },
     "LoadingScreen": {

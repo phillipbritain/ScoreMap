@@ -355,7 +355,7 @@ it.each([
   const items = [...document.querySelectorAll('.welcome-tour__control')].map((el) => el.textContent?.trim())
   expect(items.some((text) => text?.startsWith('Home:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Leagues:'))).toBe(true)
-  expect(items.some((text) => text?.startsWith('Events:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Events:'))).toBe(false)
   expect(items.some((text) => text?.startsWith('Display Settings:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Orbit:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Send feedback:'))).toBe(true)
@@ -382,11 +382,11 @@ it('opens the phone Menu list for Your controls, keeps it open on panel clicks, 
     const [step, setStep] = useState<Exclude<TourProgress, 'finished'>>('controls')
     return createElement('div', { className: 'globe-area globe-area--touring' },
       createElement(Rail, {
-        leagues, settings: firstVisitSettings, onChange: () => {}, accent: '#fff',
+        leagues, settings: firstVisitSettings, onChange: () => {},
         camera: { longitude: 0, latitude: 0, zoom: 5 }, zoomSettings,
         onZoomIn: () => {}, onZoomOut: () => {}, onHome: () => {},
         touring: true, tourControls: step === 'controls',
-        games: [], gamesReady: true, onSelectGame: () => {},
+        gamesReady: true,
         feedbackContext: () => { throw new Error('not sent') }, onTourAgain: () => {},
       }),
       createElement(WelcomeTourScreen, {

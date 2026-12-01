@@ -1,9 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, type Ref, type RefObject } from 'react'
 import type { Game } from '../games/game'
-import type { PinnedCards } from '../games/pinnedCards'
+import type { PinnedEvents } from '../games/pinnedEvents'
 import { panelBox } from '../panel/panelBox'
 import type { JustHappened } from '../games/justHappened'
-import type { PickedColors } from '../settings/gameColor'
 import type { CardCount, CardPositionPriority, MapType } from '../settings/viewerSettings'
 import type { Theme } from '../theme/theme'
 import type { Camera } from './camera'
@@ -20,14 +19,17 @@ interface GlobeProps {
   cityLabels: CityLabelSettings
   /** How far out and in the globe zooms. A change applies at once (see GlobeMap.setZoomLimits). */
   zoomSettings: ZoomSettings
-  /** The colors the viewer picked for games. A change recolors them in place (see GlobeMap.setColors). */
-  colors: PickedColors
   /** What the globe is drawn as (see globeStyle). A change restyles it in place (see GlobeMap.setMapType). */
   mapType: MapType
   /** How many score cards show at once where it's busy (see mostCards). A change lays them out afresh (see GlobeMap.setCardCount). */
   cardCount: CardCount
   cardPositionPriority: CardPositionPriority
-  scoreCardPins?: PinnedCards
+  scoreCardPins?: PinnedEvents
+  /**
+   * Which events may have a score card: only these (in split view, the pinned events; see screenModel),
+   * or any (null, in globe view). A change lays the cards out afresh (see GlobeMap.setCardEvents).
+   */
+  cardEvents?: readonly string[] | null
   /** Whether hot games show their indicator. A change shows or clears them in place (see GlobeMap.setHotIndicators). */
   hotIndicator: boolean
   /** The games to show, or null until the server's first snapshot has arrived (see GlobeMap.stage). */
@@ -39,8 +41,8 @@ interface GlobeProps {
    */
   justHappened: JustHappened
   /**
-   * The game whose panel is open: its pin is highlighted. One picked from the Games list is centered
-   * above the panel (see GlobeMap.pickGame).
+   * The game whose panel is open: its pin is highlighted. One picked from the events list is centered
+   * clear of the panel (see GlobeMap.pickGame).
    */
   selectedGameId: string | null
   /** The event panel's element, there once the panel has opened. */
@@ -72,21 +74,21 @@ export interface GlobeHandle {
   zoomToVenue: (gameId: string) => void
   startOrbit: () => void
   stopOrbit: () => void
-  /** Opens a game picked from the Games list and centers it clear of its panel (see GlobeMap.pickGame). */
+  /** Opens a game picked from the events list and turns the globe to center it clear of its panel (see GlobeMap.pickGame). */
   pickGame: (gameId: string) => void
   /** The score cards a viewer can see now, none before the globe is made (see GlobeMap.shownScoreCards). */
   shownScoreCards: () => ShownScoreCard[]
 }
 
 /** The globe with the games' pins on it (see GlobeMap), kept in step with the app's state. */
-export function Globe({ theme, cityLabels, zoomSettings, colors, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
+export function Globe({ theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
   const container = useRef<HTMLDivElement>(null)
   const globe = useRef<GlobeMap | null>(null)
-  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, colors, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins })
+  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins })
 
   useEffect(() => {
-    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, colors, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins }
-  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, colors, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins])
+    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins }
+  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, theme, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins])
 
   useEffect(() => {
     if (!container.current) return
@@ -97,7 +99,6 @@ export function Globe({ theme, cityLabels, zoomSettings, colors, hotIndicator, m
         theme: latest.current.theme,
         cityLabels: latest.current.cityLabels,
         zoomSettings: latest.current.zoomSettings,
-        colors: latest.current.colors,
         mapType: latest.current.mapType,
         cardCount: latest.current.cardCount,
         cardPositionPriority: latest.current.cardPositionPriority,
@@ -146,13 +147,13 @@ export function Globe({ theme, cityLabels, zoomSettings, colors, hotIndicator, m
   useEffect(() => globe.current?.setTheme(theme), [theme])
   useEffect(() => globe.current?.setCityLabelSettings(cityLabels), [cityLabels])
   useEffect(() => globe.current?.setZoomLimits(zoomSettings), [zoomSettings])
-  useEffect(() => globe.current?.setColors(colors), [colors])
+  useEffect(() => globe.current?.setCardEvents(cardEvents), [cardEvents])
   useEffect(() => globe.current?.setMapType(mapType), [mapType])
   useEffect(() => globe.current?.setCardCount(cardCount), [cardCount])
   useEffect(() => globe.current?.setCardPositionPriority(cardPositionPriority), [cardPositionPriority])
   useEffect(() => globe.current?.setHotIndicators(hotIndicator), [hotIndicator])
-  // In this order, so a game picked from the Games list is among the games shown when the globe centers
-  // it above the panel. The panel opens in the same render, so it's on the page by now, though only
+  // In this order, so a game picked from the events list is among the games shown when the globe centers
+  // it clear of the panel. The panel opens in the same render, so it's on the page by now, though only
   // starting to slide in: it's measured where it comes to rest (see panelBox).
   useEffect(() => globe.current?.show(games, justHappened), [games, justHappened])
   useEffect(

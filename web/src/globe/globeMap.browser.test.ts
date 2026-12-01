@@ -7,7 +7,7 @@ import type { Game, GameStatus } from '../games/game'
 import type { GameChangeKind } from '../games/gameChange'
 import { noneJustHappened, recordJustHappened, type JustHappened } from '../games/justHappened'
 import type { PlacedGame } from '../games/placedGames'
-import { pinnedCards, type PinnedCards } from '../games/pinnedCards'
+import { pinnedEvents, type PinnedEvents } from '../games/pinnedEvents'
 import { applyTheme } from '../theme/applyTheme'
 import { builtInTheme } from '../theme/builtInTheme'
 import { themeWith } from '../theme/testTheme'
@@ -118,6 +118,7 @@ function game(id: string, { longitude = 0, latitude = 0, status = 'Live', home =
     topEvent: false,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 
@@ -140,7 +141,7 @@ afterEach(() => {
 const testZoom = { ...zoomSettings, minZoom: Math.min(zoomSettings.minZoom, 2) }
 
 /** Opens a globe on the page, 800 × 600 unless given a size, looking at the given place. */
-function openGlobe(startCamera: Camera, { width = 800, height = 600, scoreCardPins }: { width?: number; height?: number; scoreCardPins?: PinnedCards } = {}) {
+function openGlobe(startCamera: Camera, { width = 800, height = 600, scoreCardPins }: { width?: number; height?: number; scoreCardPins?: PinnedEvents } = {}) {
   container = document.createElement('div')
   container.style.cssText = `position: relative; width: ${width}px; height: ${height}px`
   document.body.append(container)
@@ -283,7 +284,7 @@ describe('score cards', () => {
   })
 
   it.each(['right-click', 'long press'])('zooms to the card’s venue from its %s menu', async (gesture) => {
-    const pins = pinnedCards()
+    const pins = pinnedEvents()
     const { globe, map, onSelect } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom }, { scoreCardPins: pins })
     const longitude = 12
     const latitude = 8
@@ -627,7 +628,7 @@ describe('camera movement lifetime', () => {
     ...Array.from({ length: 40 }, (_, i) => game(`V${i}`)),
   ]
 
-  it('opens a list pick before centering it with the rendered panel, and centers a repeated pick', async () => {
+  it('opens a list pick before turning to center it with the rendered panel at the same zoom, and centers a repeated pick', async () => {
     const { globe, map, onSelect } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
     const a = game('A', { longitude: 30, latitude: 10 })
     globe.show([a])
@@ -642,6 +643,7 @@ describe('camera movement lifetime', () => {
     await new Promise((resolve) => map.once('idle', resolve))
     const page = container.getBoundingClientRect()
     expect(offBy(venueOnPage(map, a).y, (page.top + panel.top) / 2)).toBeLessThan(2)
+    expect(map.getZoom()).toBeCloseTo(2)
     map.jumpTo({ center: [0, 0] })
 
     globe.pickGame('A', panel)
@@ -857,7 +859,7 @@ describe('revealing score cards', () => {
 
 describe('score cards', () => {
   it('pins a card from its context menu without selecting the game and cleans up with the globe', async () => {
-    const pins = pinnedCards()
+    const pins = pinnedEvents()
     const { globe, onSelect } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom }, { scoreCardPins: pins })
     globe.show([game('A')])
     const scoreCard = await cardShown('A')

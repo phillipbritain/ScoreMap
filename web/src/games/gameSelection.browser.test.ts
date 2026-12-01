@@ -1,4 +1,4 @@
-import { createElement, act } from 'react'
+import { createElement, act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Map as MapLibreMap } from 'maplibre-gl'
@@ -8,7 +8,9 @@ import { zoomSettings } from '../globe/zoomLevels'
 import { userEvent } from 'vitest/browser'
 import type { Game } from './game'
 import type { GameDetails } from '../panel/gameDetails'
-import { GameNavigation } from './GameNavigation'
+import { EventsList } from '../eventsList/EventsList'
+import { noListFilters, screenModel } from '../settings/screenModel'
+import { pinnedEvents } from './pinnedEvents'
 import { useGameSelection } from './useGameSelection'
 import { EventPanel } from '../panel/EventPanel'
 import { applyTheme } from '../theme/applyTheme'
@@ -43,20 +45,31 @@ function game(id: string): Game {
     topEvent: false,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 
 let root: Root
 let container: HTMLElement
-/** The Events popover open, as the rail shows it, beside a stand-in for the rail's Events button. */
+/**
+ * The events list in split view, the event panel over it as App has it, beside a stand-in for the phone
+ * rail's Menu button, where keyboard focus goes when nothing else is left (see focusGameNavigation).
+ */
 function Selection({ games }: { games: Game[] }) {
   const { selectedGame, panel, selectGame, closeGame } = useGameSelection(games)
-  return createElement('div', null,
-    createElement('button', { type: 'button', 'data-game-navigation': true }, 'Events'),
-    createElement(GameNavigation, { games, onSelect: selectGame }),
-    selectedGame && createElement(EventPanel, { ref: panel, game: selectedGame,
+  const [pins] = useState(() => pinnedEvents())
+  const pinned = useSyncExternalStore(pins.subscribe, pins.games)
+  const screen = screenModel({ games, pinned, view: 'split', filters: noListFilters })
+  return createElement('div', { style: { position: 'relative', height: '400px', display: 'flex' } },
+    createElement('button', { type: 'button', 'data-game-navigation': true }, 'Menu'),
+    createElement(EventsList, {
+      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: selectedGame?.id ?? null,
+      clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown',
+    },
+    selectedGame && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { ref: panel, game: selectedGame,
       color: '#d4ac63', textOnColor: '#000e28', venuePhotos: true, detailsOpen: false, onDetailsOpenChange: () => {},
-      onClose: closeGame }),
+      onClose: closeGame })),
+    ),
   )
 }
 async function show(games: Game[]) {
@@ -67,9 +80,17 @@ async function show(games: Game[]) {
   }
   await act(async () => root.render(createElement(Selection, { games })))
 }
-const search = () => container.querySelector<HTMLInputElement>('input[type="search"]')!
-const choice = (id: string) => container.querySelector<HTMLButtonElement>(`[data-game-id="${id}"]`)!
+const choice = (id: string) => container.querySelector<HTMLButtonElement>(`.list-card__main[data-game-id="${id}"]`)!
+const pin = (id: string) => container.querySelector<HTMLButtonElement>(`[data-pin-game-id="${id}"]`)!
 const close = () => container.querySelector<HTMLButtonElement>('.event-panel__close')!
+const menu = () => container.querySelector<HTMLButtonElement>('[data-game-navigation]')!
+
+/** Keyboard focus on a game's list card, as Tab brings it there (so it's :focus-visible). */
+async function focusCard(id: string) {
+  choice(id).focus()
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Tab}')
+  expect(document.activeElement).toBe(choice(id))
+}
 
 afterEach(async () => {
   await act(async () => root?.unmount())
@@ -78,21 +99,19 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-it('opens the current game with Enter and Space and restores focus on close', async () => {
+it('opens an event from its list card with Enter and Space, over the list, and restores focus on close', async () => {
   await show([game('A'), game('B')])
-  expect(document.activeElement).toBe(search())
-  await userEvent.keyboard('{ArrowDown}')
-  expect(document.activeElement).toBe(choice('A'))
+  await focusCard('A')
   await userEvent.keyboard('{Enter}')
   expect(document.activeElement).toBe(close())
-  expect(container.querySelector('.event-panel')).not.toBeNull()
+  expect(container.querySelector('.events-list .event-panel')).not.toBeNull()
   await userEvent.keyboard('{Escape}')
   expect(document.activeElement).toBe(choice('A'))
-  await userEvent.keyboard('{ArrowDown}')
   const updated = game('B')
   if (updated.contest.kind === 'sides') updated.contest.home.fullName = 'Updated Chiefs'
   await show([game('A'), updated])
-  expect(choice('B').textContent).toContain('Updated Chiefs')
+  expect(choice('B').closest('.list-card')!.textContent).toContain('Updated Chiefs')
+  await focusCard('B')
   await userEvent.keyboard(' ')
   expect(document.activeElement).toBe(close())
   expect(container.querySelector('.event-panel')!.textContent).toContain('Updated Chiefs')
@@ -104,67 +123,59 @@ it('opens the current game with Enter and Space and restores focus on close', as
   expect(document.activeElement).toBe(choice('B'))
 })
 
-it('recovers focus when filtering/removal detaches a list control or its open panel', async () => {
+it('brings the list back where it was on closing the event panel', async () => {
+  await show(Array.from({ length: 30 }, (_, i) => game(`G${i}`)))
+  const scroll = container.querySelector<HTMLElement>('.events-list__scroll')!
+  expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight)
+  scroll.scrollTop = 600
+  const scrolled = scroll.scrollTop
+
+  await act(async () => choice('G12').click())
+  expect(container.querySelector('.events-list .event-panel')).not.toBeNull()
+  await act(async () => close().click())
+  await vi.waitFor(() => expect(container.querySelector('.event-panel')).toBeNull())
+
+  expect(container.querySelector('.events-list__scroll')).toBe(scroll)
+  expect(scroll.scrollTop).toBe(scrolled)
+})
+
+it('pins an event from its list card to the top of the list, and unpins it, focus following its pin', async () => {
+  const other = { ...game('C'), league: 'NBA', sport: 'Basketball' }
+  await show([game('A'), game('B'), other])
+  const sections = () => [...container.querySelectorAll('.events-list__section')].map((section) =>
+    [section.getAttribute('aria-label'), [...section.querySelectorAll('.list-card__main')].map((card) => card.getAttribute('data-game-id'))])
+  expect(sections()).toEqual([['Live', ['C', 'A', 'B']]])
+
+  pin('B').focus()
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Tab}{Enter}')
+  expect(sections()).toEqual([['Pinned', ['B']], ['Live', ['C', 'A']]])
+  expect(pin('B').getAttribute('aria-pressed')).toBe('true')
+  expect(document.activeElement).toBe(pin('B'))
+
+  await userEvent.keyboard('{Enter}')
+  expect(sections()).toEqual([['Live', ['C', 'A', 'B']]])
+  expect(document.activeElement).toBe(pin('B'))
+})
+
+it('recovers focus when a removal detaches a list card or its open panel', async () => {
   await show([game('A'), game('B')])
-  await userEvent.keyboard('{ArrowDown}')
-  expect(document.activeElement).toBe(choice('A'))
+  await focusCard('A')
   await show([game('B')])
-  expect(document.activeElement).toBe(search())
-  await userEvent.keyboard('{ArrowDown}{Enter}')
+  expect(document.activeElement).toBe(menu())
+  await focusCard('B')
+  await userEvent.keyboard('{Enter}')
   expect(document.activeElement).toBe(close())
   await show([])
   expect(container.querySelector('.event-panel')).toBeNull()
-  // The list is still open, so back to its search.
-  expect(document.activeElement).toBe(search())
+  expect(document.activeElement).toBe(menu())
   await show([game('B')])
   expect(container.querySelector('.event-panel')).toBeNull()
-})
-
-it('puts the cursor in the search on opening and narrows the list as the viewer types', async () => {
-  const bills = game('A')
-  const lions = game('B')
-  if (lions.contest.kind === 'sides') lions.contest.away.fullName = 'Detroit Lions'
-  await show([bills, lions])
-  expect(document.activeElement).toBe(search())
-
-  await userEvent.keyboard('lions')
-  expect(choice('A')).toBeNull()
-  expect(choice('B')).not.toBeNull()
-
-  await userEvent.keyboard(' raiders')
-  expect(container.querySelector('ul')!.textContent).toBe('No events match your search.')
-})
-
-it('moves through the games with the arrow keys, across leagues, and Tab leaves the list', async () => {
-  const other = { ...game('C'), league: 'NBA' }
-  await show([game('A'), game('B'), other])
-  const after = document.createElement('button')
-  after.textContent = 'After the list'
-  document.body.append(after)
-  try {
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
-    expect(document.activeElement).toBe(choice('C'))
-    await userEvent.keyboard('{ArrowDown}')
-    expect(document.activeElement).toBe(choice('C'))
-    await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}')
-    expect(document.activeElement).toBe(search())
-    await userEvent.keyboard('{ArrowUp}')
-    expect(document.activeElement).toBe(search())
-    await userEvent.keyboard('{ArrowDown}{End}')
-    expect(document.activeElement).toBe(choice('C'))
-    await userEvent.keyboard('{Home}')
-    expect(document.activeElement).toBe(search())
-
-    await userEvent.keyboard('{Tab}')
-    expect(container.contains(document.activeElement)).toBe(false)
-  } finally {
-    after.remove()
-  }
 })
 
 it('keeps filter focus when a filter hides the selected game', async () => {
   await show([game('A')])
-  await userEvent.keyboard('{ArrowDown}{Enter}')
+  await focusCard('A')
+  await userEvent.keyboard('{Enter}')
   const filter = document.createElement('button')
   filter.textContent = 'A filter'
   document.body.append(filter)
@@ -196,8 +207,7 @@ it('selects a game from the list while it is in a card cluster', async () => {
       expect(map.queryRenderedFeatures([[x - 30, y - 30], [x + 30, y + 30]], { layers: [cardClusterLayer] }).length).toBeGreaterThan(0)
     }, { timeout: 10_000 })
     await show(games)
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
-    expect(document.activeElement).toBe(close())
+    await act(async () => choice('B').click())
     expect(container.querySelector('.event-panel')!.textContent).toContain('Second game Chiefs')
   } finally {
     globe.destroy()

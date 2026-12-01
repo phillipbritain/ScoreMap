@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import {
   DisplaySettingsIcon,
   FeedbackIcon,
-  GamesIcon,
   HomeIcon,
   InstallIcon,
   LeaguesIcon,
@@ -25,7 +24,6 @@ export const railButtons = [
   { name: 'Zoom out', icon: <ZoomOutIcon /> },
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Leagues', icon: <LeaguesIcon /> },
-  { name: 'Events', icon: <GamesIcon /> },
   { name: 'Past events', icon: <PastEventsIcon /> },
   { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
   { name: 'More', icon: <MoreIcon /> },
@@ -66,7 +64,6 @@ export function railIcon(name: RailButtonName): ReactNode {
 const phoneMenuItems = [
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Leagues', icon: <LeaguesIcon /> },
-  { name: 'Events', icon: <GamesIcon /> },
   { name: 'Past events', icon: <PastEventsIcon /> },
   { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
   { name: 'Orbit', icon: <OrbitIcon /> },

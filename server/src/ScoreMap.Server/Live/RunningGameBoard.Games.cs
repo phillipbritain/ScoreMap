@@ -230,6 +230,7 @@ public sealed partial class RunningGameBoard
                 TopEvent = _topEvents.Contains(game.Id),
                 Scoreline = Scoreline.For(game, league),
                 EspnUrl = game.EspnUrl,
+                Tv = game.Tv,
             };
         }
 

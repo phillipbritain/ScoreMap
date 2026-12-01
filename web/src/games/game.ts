@@ -221,6 +221,8 @@ export interface Game {
   scoreline: GameScoreline | null
   /** The game's page on ESPN's website, linked from the event panel; null when ESPN lists none. */
   espnUrl: string | null
+  /** The TV networks showing the game ("ESPN, ABC"), on its list card; null when none is listed. */
+  tv: string | null
 }
 
 /**

@@ -58,4 +58,16 @@ public class ScenarioLinksTests
             Assert.Equal(links.Streams, sent.StreamLinks);
         }
     }
+
+    [Fact]
+    public async Task A_scenarios_games_are_sent_with_made_up_TV_networks()
+    {
+        await using var server = new ScoreMapServer { Scenario = "tv" };
+        server.WriteScenario("tv", Games(["game-0"]));
+        await using var client = await server.ConnectClientAsync();
+
+        var sent = await client.GameMatchingAsync(g => g.Id == "game-0");
+
+        Assert.False(string.IsNullOrWhiteSpace(sent.Tv));
+    }
 }

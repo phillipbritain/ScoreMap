@@ -17,15 +17,14 @@ export function canZoom({ latitude, zoom }: Camera, limits: ZoomSettings = zoomS
 
 /**
  * The rail's popovers: on desktop and tablets, Leagues (which leagues show), Display Settings (the
- * map type, and the colors picked for sports and leagues), Games (every game shown, to find one and
- * go to it), More (what's rarely needed: Orbit, Install app, sending feedback, seeing the welcome
- * tour again) and the Feedback panel, which opens from More in its place. On a phone, Menu opens the
- * list of entries, and Leagues, Display Settings, Games and Feedback drill in over it.
+ * map type, the card count and the like), More (what's rarely needed: Orbit, Install app, sending
+ * feedback, seeing the welcome tour again) and the Feedback panel, which opens from More in its place.
+ * On a phone, Menu opens the list of entries, and Leagues, Display Settings and Feedback drill in over it.
  */
-export type RailPopover = 'menu' | 'leagues' | 'display' | 'games' | 'more' | 'feedback'
+export type RailPopover = 'menu' | 'leagues' | 'display' | 'more' | 'feedback'
 
 /** The panels that drill in over the phone Menu list, with Back to return. */
-export type PhoneSubPanel = 'leagues' | 'display' | 'games' | 'feedback'
+export type PhoneSubPanel = 'leagues' | 'display' | 'feedback'
 
 /**
  * The screen sizes where the rail is a single Menu button instead of a column: phones held upright
@@ -63,7 +62,7 @@ export function menuPress(open: RailPopover | null): PopoverEvent {
 
 /** Whether a popover is one of the panels that drills in over the phone Menu list. */
 export function isPhoneSubPanel(popover: RailPopover | null): popover is PhoneSubPanel {
-  return popover === 'leagues' || popover === 'display' || popover === 'games' || popover === 'feedback'
+  return popover === 'leagues' || popover === 'display' || popover === 'feedback'
 }
 
 /**

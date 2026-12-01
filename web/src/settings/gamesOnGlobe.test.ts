@@ -33,6 +33,7 @@ function game(id: string, status: GameStatus, startsIn: number, league = 'NFL'):
     topEvent: false,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 

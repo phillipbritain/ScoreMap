@@ -43,6 +43,7 @@ const arrowhead: PlacedGame = {
   topEvent: false,
   scoreline: null,
   espnUrl: null,
+  tv: null,
 }
 
 describe('pinFeatures', () => {

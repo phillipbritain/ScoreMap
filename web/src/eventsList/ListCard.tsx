@@ -1,0 +1,100 @@
+import type { CSSProperties } from 'react'
+import type { Game } from '../games/game'
+import { TeamLogoImage } from '../games/TeamLogoImage'
+import { RailIcon } from '../rail/railIcons'
+import { listCardRows, situationLine, statusLine } from './listCardLines'
+
+interface ListCardProps {
+  game: Game
+  /** Its sport's color (see gameColor): a Live card glows in it. */
+  color: string
+  pinned: boolean
+  selected: boolean
+  /** The board's time now, for an Upcoming event's day (see statusLine). */
+  now: number
+  onSelect: (gameId: string) => void
+  onPin: (gameId: string) => void
+}
+
+/**
+ * An event in the events list: its league, and a LIVE chip with its clock, its start time or Final;
+ * each side's logo, name and score (a field's top three, a fight card's bout on now), the losing side
+ * faded once Final; a Live event's situation in one line; and a footer with its venue's city, its TV
+ * networks, a Details link to ESPN and its pin button. Selecting it opens the event's panel.
+ */
+export function ListCard({ game, color, pinned, selected, now, onSelect, onPin }: ListCardProps) {
+  const rows = listCardRows(game)
+  const situation = situationLine(game)
+  const status = statusLine(game, now)
+  const live = game.status === 'Live'
+  const names = `${game.league}: ${rows.map((row) => row.name).join(' and ')}`
+  return (
+    <article
+      className={['list-card', `list-card--${game.status.toLowerCase()}`, selected && 'list-card--selected'].filter(Boolean).join(' ')}
+      style={{ '--sport': color } as CSSProperties}
+    >
+      <button type="button" className="list-card__main" data-game-id={game.id} aria-label={names} onClick={() => onSelect(game.id)}>
+        <span className="list-card__top">
+          <span className="list-card__league">{game.league}</span>
+          <span className="list-card__status">
+            {live && (
+              <span className="live-chip">
+                <span className="live-chip__dot" aria-hidden="true" />
+                LIVE
+              </span>
+            )}
+            {status && <span className={live ? 'list-card__clock' : undefined}>{status}</span>}
+          </span>
+        </span>
+        {game.note && <span className="list-card__note">{game.note}</span>}
+        <span className="list-card__rows">
+          {rows.map((row) => (
+            <span key={row.key} className={row.lost ? 'list-card__row list-card__row--lost' : 'list-card__row'}>
+              {row.team ? (
+                <TeamLogoImage team={row.team} className="list-card__logo" markClassName="list-card__logo--mark" />
+              ) : row.logoUrl ? (
+                <img className="list-card__logo" src={row.logoUrl} alt="" />
+              ) : (
+                <span className="list-card__logo list-card__logo--mark" aria-hidden="true" />
+              )}
+              <span className="list-card__name">
+                {row.rank && <span className="list-card__rank">{row.rank}</span>}
+                {row.name}
+              </span>
+              {game.status !== 'Upcoming' && <span className="list-card__score">{row.score}</span>}
+            </span>
+          ))}
+        </span>
+        {situation && <span className="list-card__situation">{situation}</span>}
+      </button>
+      <footer className="list-card__foot">
+        <span className="list-card__place" data-tooltip={game.venue.name ?? undefined}>
+          {game.venue.city ?? game.venue.name ?? ''}
+        </span>
+        {game.tv && (
+          <span className="list-card__tv" aria-label={`On ${game.tv}`}>
+            {game.tv}
+          </span>
+        )}
+        {game.espnUrl && (
+          <a className="list-card__details" href={game.espnUrl} target="_blank" rel="noreferrer">
+            Details ↗
+          </a>
+        )}
+        <button
+          type="button"
+          className="list-card__pin"
+          data-pin-game-id={game.id}
+          aria-pressed={pinned}
+          aria-label={`Pin ${names}`}
+          data-tooltip={pinned ? 'Unpin event' : 'Pin event'}
+          onClick={() => onPin(game.id)}
+        >
+          <RailIcon className="list-card__pin-icon">
+            <path d="M8 4h8l-1 7 3 4v1H6v-1l3-4L8 4ZM12 16v5" />
+          </RailIcon>
+        </button>
+      </footer>
+    </article>
+  )
+}

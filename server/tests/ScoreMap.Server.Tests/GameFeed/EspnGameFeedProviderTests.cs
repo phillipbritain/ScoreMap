@@ -516,6 +516,24 @@ public class EspnGameFeedProviderTests
         Assert.Equal(page, games[0].EspnUrl);
     }
 
+    [Theory]
+    [InlineData("mlb-live.json", "baseball/mlb", "FS1")]
+    [InlineData("nfl-scheduled-odds.json", Nfl, "Prime Video")]
+    public async Task Game_carries_its_TV_networks(string fixture, string leagueKey, string tv)
+    {
+        var games = await FetchFixtureAsync(fixture, leagueKey);
+
+        Assert.Equal(tv, games[0].Tv);
+    }
+
+    [Fact]
+    public async Task Game_with_no_broadcasts_listed_has_no_TV_network()
+    {
+        var games = await FetchFixtureAsync("nba-live.json", "basketball/nba");
+
+        Assert.Null(games[0].Tv);
+    }
+
     [Fact]
     public async Task Game_with_no_ESPN_page_listed_has_none()
     {

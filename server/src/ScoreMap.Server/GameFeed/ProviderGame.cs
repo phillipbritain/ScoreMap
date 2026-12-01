@@ -46,6 +46,9 @@ public sealed record ProviderGame(
 
     /// <summary>The game's page on ESPN's website (its summary or gamecast); null when ESPN lists none.</summary>
     public string? EspnUrl { get; init; }
+
+    /// <summary>The TV networks showing the game, as the provider lists them ("ESPN, ABC"); null when it lists none.</summary>
+    public string? Tv { get; init; }
 }
 
 /// <summary>

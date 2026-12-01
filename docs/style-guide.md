@@ -2,7 +2,7 @@
 
 How ScoreMap's look is made, so a theme can be made or changed without reading the code. It describes the theme as built: the settings in [`web/src/theme/theme.ts`](../web/src/theme/theme.ts) and the built-in dark theme, [`web/src/theme/builtInTheme.json`](../web/src/theme/builtInTheme.json). When they and this guide disagree, the code is right and this guide is stale.
 
-The decisions behind it: [ADR-0011](adr/0011-themes-as-checked-json-with-a-palette.md) (themes as checked JSON, with colors worked out in OKLCH), [ADR-0014](adr/0014-themes-shaped-like-mui.md) (a theme shaped as MUI's is), [ADR-0012](adr/0012-color-for-league-status-by-glow.md) (color will stand for league; status shows by brightness and glow), [ADR-0017](adr/0017-viewers-pick-the-colors.md) (viewers pick the colors events show in) [ADR-0006](adr/0006-map-fonts-from-openmaptiles.md) (the globe's fonts come from OpenFreeMap), [ADR-0018](adr/0018-surfaces-are-glass.md) (the original glass treatment, which score cards keep) and [ADR-0023](adr/0023-solid-backgrounds-for-panels.md) (solid backgrounds for everything else). The words **theme**, **theme colors**, **palette**, **color job** and **type style** are the glossary's ([`GLOSSARY.md`](../GLOSSARY.md)).
+The decisions behind it: [ADR-0011](adr/0011-themes-as-checked-json-with-a-palette.md) (themes as checked JSON, with colors worked out in OKLCH), [ADR-0014](adr/0014-themes-shaped-like-mui.md) (a theme shaped as MUI's is), [ADR-0012](adr/0012-color-for-league-status-by-glow.md) (color will stand for league; status shows by brightness and glow), [ADR-0037](adr/0037-scoremap-picks-a-color-per-sport.md) (ScoreMap picks a color for each sport), [ADR-0006](adr/0006-map-fonts-from-openmaptiles.md) (the globe's fonts come from OpenFreeMap), [ADR-0018](adr/0018-surfaces-are-glass.md) (the original glass treatment, which score cards keep) and [ADR-0023](adr/0023-solid-backgrounds-for-panels.md) (solid backgrounds for everything else). The words **theme**, **theme colors**, **palette**, **color job** and **type style** are the glossary's ([`GLOSSARY.md`](../GLOSSARY.md)).
 
 ## Contents
 
@@ -10,8 +10,8 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 
 - [What a theme is](#what-a-theme-is): the theme's JSON shape and parts, where it reaches (CSS custom properties, the globe, switching themes), and motion: score changes, cards coming and going, an event's celebration, the first load's reveal, switching map type, reduce motion.
 - [The theme's colors](#the-themes-colors): base colors and how their light-to-dark steps are worked out; the dark theme's colors.
-- [The palette](#the-palette): what each main color is for (`primary`, status colors, background, text), with the dark theme's values.
-- [Color jobs](#color-jobs): what a color job may name, and every part's color jobs: the globe, events on the globe, panels and controls.
+- [The palette](#the-palette): what each main color is for (`primary`, status colors, sport colors, background, text), with the dark theme's values.
+- [Color jobs](#color-jobs): what a color job may name, and every part's color jobs: the globe, events on the globe, panels and controls, the page and the events list.
 - [How an event's status shows](#how-an-events-status-shows): Live, upcoming and final by brightness and glow; the hot event indicator, glass, tooltips, hover and focus.
 - [Typography](#typography): the font family and each type style, and which text uses it.
 - [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; the cut corner and logo plates.
@@ -22,7 +22,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 
 ## What a theme is
 
-A **theme** is the whole of how ScoreMap looks, the globe included: one JSON file, checked when it's loaded. ScoreMap has one, the dark theme, built into the app and resolved as it starts, so the first paint is themed with no wait on the network. Loading other themes, a theme setting and a theme picker are later work.
+A **theme** is the whole of how ScoreMap looks, the globe included: one JSON file, checked when it's loaded. ScoreMap has one, the dark theme, in its royal palette (deep violet with gold accents, picked in the #519 prototype), built into the app and resolved as it starts, so the first paint is themed with no wait on the network. Loading other themes, a theme setting and a theme picker are later work.
 
 A theme is shaped as a [Material UI](https://mui.com/material-ui/customization/theming/) theme is, so its parts are where someone who knows MUI would look for them, though ScoreMap doesn't use MUI itself:
 
@@ -63,7 +63,7 @@ The loading screen's rocket, and the cut-off note's, flies up and to the right, 
 
 The message under the loading screen's rocket, and the cut-off note's, drifts in a word at a time: each word rises into place out of a blur over 0.3 seconds, 35 ms after the one before, glowing in `components.LoadingScreen.glow`. A message ending in an ellipsis ends instead in three dots in the glow's color, lit one after another for as long as it shows. This is variant E2 of the comparison preserved on the throwaway branch `prototype/loading-text`, chosen by the user on November 14, 2026.
 
-ScoreMap comes in as one on its first load. From its first paint the page is the theme's background (the theme is written into `index.html`, so it never flashes white), and the loading screen is solid, hiding the globe as it draws, its rocket alone in the middle: the rail, the top rail and any message wait out of sight. When ScoreMap is ready, the loading screen fades away over 0.4 s, and as it does the rail (its Events count with it), the top rail, the welcome tour on a first visit and any message fade in over the same 0.4 s, so the globe, its score cards and place names, and the controls arrive together (`web/src/loading/revealPhase.ts`). This was the user's pick of three prototyped on November 18, 2026, preserved on the throwaway branch `phillipbritain/load-reveal-prototype`.
+ScoreMap comes in as one on its first load. From its first paint the page is the theme's background (the theme is written into `index.html`, so it never flashes white), and the loading screen is solid, hiding the globe as it draws, its rocket alone in the middle: the rail, the top rail and any message wait out of sight. When ScoreMap is ready, the loading screen fades away over 0.4 s, and as it does the rail, the top rail, the events list's contents, the welcome tour on a first visit and any message fade in over the same 0.4 s, so the globe, its score cards and place names, and the controls arrive together (`web/src/loading/revealPhase.ts`). This was the user's pick of three prototyped on November 18, 2026, preserved on the throwaway branch `phillipbritain/load-reveal-prototype`.
 
 Switching map type cross-fades. The old map stays on screen while the new one's tiles load out of sight; then the satellite imagery, which lies over the plain map's land and sea, fades in over it, or out from over it, in one go over 0.4 s, and the old map's layers go once they're covered (`web/src/globe/mapTypeFade.ts`). Tiles still missing after 4 seconds don't hold the switch up: it fades then, and they arrive as they load.
 
@@ -75,7 +75,7 @@ Double-click or double-tap the map to zoom in one step. Double-right-click the m
 
 Home on the rail returns the globe to the first-visit view for the viewer's region. It's available on both desktop and touchscreens.
 
-A rail popover (Leagues, Display Settings, Events, More, Feedback, the phone Menu sheet, and the top rail's Scenario) opening slides out a little from the rail, or down from the top rail's row, as it fades in over 160 ms; closed, it slides back as it fades out over 120 ms, out of reach as it goes. On a phone (640 px wide or narrower, or landscape 500 px tall or shorter), the rail is a single glass Menu button at the top right with Feather's "menu" icon: it turns gold (`components.Rail.open`) while open and carries no badge or dot (the Events count and Leagues filter dot sit on their list entries instead, as does Past events' dot while they show). Opening it shows the phone sheet across the width left of the button from its top down, hiding the top rail while open and growing or shrinking to fit. Picking Leagues, Events, Display Settings or Send feedback drills in, sliding that panel in from the right over the list over 200 ms, and tapping Back slides it back out to the right over 200 ms; with reduce motion the panels swap at once. The event panel opening slides up into place from below the screen's foot over 220 ms, and closed, slides back down off it over 160 ms. It doesn't fade, as the score block's glass would flash as its blur stopped seeing the globe. Picking another event while it's open changes it in place. With reduce motion a popover fades in place as it opens, the panel is there at once, and either goes at once.
+A rail popover (Leagues, Display Settings, More, Feedback, the phone Menu sheet, and the top rail's Scenario) opening slides out a little from the rail, or down from the top rail's row, as it fades in over 160 ms; closed, it slides back as it fades out over 120 ms, out of reach as it goes. On a phone (640 px wide or narrower, or landscape 500 px tall or shorter), the rail is a single round glass Menu button at the top right of the globe with Feather's "menu" icon: it turns gold (`components.Rail.open`) while open and carries no badge or dot (the Leagues filter dot sits on its list entry instead, as does Past events' dot while they show). Opening it shows the phone sheet across the width left of the button from its top down, hiding the top rail while open and growing or shrinking to fit. Picking Leagues, Display Settings or Send feedback drills in, sliding that panel in from the right over the list over 200 ms, and tapping Back slides it back out to the right over 200 ms; with reduce motion the panels swap at once. The event panel opening slides up into place from below the foot of where it lies (the events list in split view, the globe in globe view) over 220 ms, and closed, slides back down off it over 160 ms. It doesn't fade, as the score block's glass would flash as its blur stopped seeing the globe. Picking another event while it's open changes it in place. With reduce motion a popover fades in place as it opens, the panel is there at once, and either goes at once.
 
 On a phone, where the event panel is a bottom sheet, it can be swiped down to close as well as by its close button: a drag down from anywhere on it but its band (which scrolls) moves the panel with the finger, giving only a little upward. Let go past 30% of its height, or flicked down, it slides off the screen over 180 ms and closes; otherwise it springs back over 260 ms, overshooting slightly. There's no handle. This is variant B of the comparison preserved on the throwaway branch `phillipbritain/swipe-close-proto`, chosen by the user on November 14, 2026.
 
@@ -109,11 +109,11 @@ No step is hand-set. The steps as worked out (the base in bold):
 
 | Color | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gold` | `#ffedcf` | `#ffda9a` | `#f3ca81` | `#e3bb72` | **`#d4ac63`** | `#a37d32` | `#725100` | `#3f2b00` | `#120a00` |
+| `gold` | `#fff5e2` | `#ffeac4` | `#ffdfa4` | `#ffd481` | **`#ffc857`** | `#c69100` | `#866100` | `#4b3500` | `#170e00` |
 | `red` | `#ffd6d3` | `#ffaaa6` | `#ff7776` | `#ee484f` | **`#cd2435`** | `#9d001e` | `#6a0011` | `#3a0005` | `#100001` |
 | `orange` | `#ffe1d7` | `#ffc1ad` | `#ff9f7f` | `#fe794c` | **`#e56335`** | `#b53b00` | `#7a2500` | `#441100` | `#140200` |
-| `navy` | `#c1dbff` | `#8fb6ed` | `#6c91c6` | `#4b6ea1` | **`#2b4d7d`** | `#153664` | `#00204c` | `#000e28` | `#000209` |
-| `offWhite` | `#fcfdff` | `#fafbfd` | `#f8f9fb` | `#f6f7f9` | **`#f4f5f7`** | `#b5b6b8` | `#7a7b7d` | `#444446` | `#141516` |
+| `navy` | `#d1d0ff` | `#a6a0ff` | `#8076dd` | `#5d50b3` | **`#3d2a8a`** | `#2c1173` | `#1c0053` | `#0b002c` | `#01000a` |
+| `offWhite` | `#fefdff` | `#fdfcff` | `#fdfaff` | `#fcf9ff` | **`#fbf7ff`** | `#bbb7bf` | `#7f7b82` | `#47444a` | `#171419` |
 
 ## The palette
 
@@ -122,15 +122,16 @@ The **palette** says what the theme's main colors are for, shaped as MUI's palet
 | Setting | What it's for | Dark theme |
 | --- | --- | --- |
 | `palette.primary` | The globe and every surface: `main`, `light`, `dark`, and `contrastText`, text on `main` | `navy.500`, `navy.300`, `navy.700`; `offWhite.500` |
-| `palette.secondary` | The accent: gold, as every event is today. The statuses' colors name gold's steps themselves; a league chip that's on names it (`main` for its outline and glow, `light` for its text), as does Display Settings' "Display venue photo on Event Panel" (`main` when on, with a knob in `contrastText`) and Display Settings' "Card count" and "Card colors" headings (`main`) | `gold.500`, `gold.300`, `gold.700`; `navy.800` |
-| `palette.live`, `.upcoming`, `.final` | An event's color, by status, unless the viewer picked one for its sport or league: its small pin's ring and glow, its score card's outline, header and glow, its trail, a cluster's outline, glow and count, its pulse, and the event panel's top edge and the line over its open tab. Text written on it is `text.primary` or `background.paper`, whichever reads better, so a status has no `contrastText` (see [How an event's status shows](#how-an-events-status-shows)) | `gold.500`, `.300`, `.700` for each |
+| `palette.secondary` | The accent: gold. The statuses' colors name gold's steps themselves; a league chip that's on names it (`main` for its outline and glow, `light` for its text), as does Display Settings' "Display venue photo on Event Panel" (`main` when on, with a knob in `contrastText`) and Display Settings' "Card count" heading (`main`) | `gold.500`, `gold.300`, `gold.700`; `navy.800` |
+| `palette.live`, `.upcoming`, `.final` | Each status's color. Live's is the theme's accent: a cluster of events of different sports shows in it. A small pin's core that's its status's color is drawn in its event's color instead (see [How an event's status shows](#how-an-events-status-shows)) | `gold.500`, `.300`, `.700` for each |
+| `palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): its small pin's ring and glow, its score card's outline, header and glow, its trail, a cluster's outline, glow and count, its pulse, its list card's glow, its sport's chip and dot in the events list and the legend, and the event panel's top edge and the line over its open tab. One for each of ScoreMap's eleven sports, picked in the #519 prototype to stand apart on the deep violet globe; a sport the theme has none for takes the accent. Text written on it is `text.primary` or `background.paper`, whichever reads better, so a sport has no `contrastText` | Football `#ff7a45`, Basketball `#ffc53d`, Baseball `#ff4d6d`, Hockey `#5cd6ff`, Soccer `#3dff9a`, Cricket `#c6ff4d`, Rugby `#2fd4b4`, Tennis `#ff6bd6`, Racing `#b8c4ff`, Golf `#4d8bff`, MMA `#b06bff`, given directly |
 | `palette.error`, `palette.warning` | Errors and warnings: the Feedback panel's error, and its counter past the limit, in `error.light`; nothing uses `warning` yet (league colors are the viewer's, in Display Settings on the rail) | `red` and `orange`, at 500, 300 and 700; `offWhite.500` and `navy.800` |
-| `palette.background.default` | The page behind everything | `navy.900` |
-| `palette.background.paper` | The surfaces on it: the event panel, the menus and the controls | `navy.800` |
+| `palette.background.default` | The page behind everything, before it draws (see `components.Page` for its gradient) | `#0a061c`, given directly |
+| `palette.background.paper` | The surfaces on it: the event panel, the menus and the controls | `#150f32`, given directly |
 | `palette.text.primary` | Main text on the event panel, the rail and the scenario controls | `offWhite.500` |
 | `palette.text.secondary` | Secondary text: the event panel's league and labels and the lines under a venue or a time; league chips that are off, and the count on the "All leagues" chip; a ranked team's poll place on a score card | `offWhite.600` |
 | `palette.text.link` | Links (the feedback form's thanks) | `offWhite.500` |
-| `palette.divider` | The lines between a menu's parts (under "All leagues", running on from "Card colors") | `navy.600` |
+| `palette.divider` | The lines between a menu's parts (under "All leagues", running on from Display Settings' headings) | `navy.600` |
 | `palette.action.hover` | Behind a control under the pointer (a scenario in the list, a speed key) | `navy.600` |
 
 The statuses' colors and `text.link` are ScoreMap's own, beside MUI's. MUI works out a color's `light`, `dark` and `contrastText` from its `main` when they're left out; ScoreMap's palette gives them all (a status's color has no `contrastText`), so each is a step that can be seen and changed.
@@ -143,36 +144,37 @@ A **color job** is what a color is for (the globe's surface, Live's color, main 
 - outside the palette, one of the palette's colors by name, as MUI's `sx` takes one: `"primary.dark"`, `"text.secondary"`, `"background.paper"`, `"divider"`; or
 - a color given directly, in a form both CSS and MapLibre read, since it's passed on to both as written: a hex color of 3, 4, 6 or 8 digits (`#abc`, `#abcd`, `#0b1526`, `#0b152680`); `rgb(…)` or `rgba(…)`, its three channels all numbers or all percentages; `hsl(…)` or `hsla(…)`, a hue (in degrees, `deg` optional) and two percentages; each function's arguments comma-separated with an optional fourth for alpha (`rgba(255, 255, 255, 0.7)`), or space-separated with an optional `/ alpha` (`rgb(10% 20% 30% / 50%)`); or `transparent` (for a shadow or glow that isn't there). Named colors such as `red` aren't taken: `red` would read as a step's name. This is the escape hatch for a one-off the theme's colors don't fit, at the cost of that color no longer following them.
 
-The dark theme names one of the palette's colors where a job is what that palette color is for (a surface is `background.paper`, main text `text.primary`) and a step where it's a shade of its own (place names' paler navies, the globe's land and lines), gives the sea a color directly, as no step falls where it should, and gives the four shadows `transparent`. Every color job, by where it shows:
+The dark theme names one of the palette's colors where a job is what that palette color is for (a surface is `background.paper`, main text `text.primary`) and a step where it's a shade of its own (place names' paler navies, the globe's land and lines), gives the royal palette's own colors directly (the land, sea, halo, sky, score card fill and backgrounds, and the page's and events list's), as no step falls where they should, and gives the four shadows `transparent`. Every color job, by where it shows:
 
 ### The globe
 
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |
-| `components.Globe.surface` | The globe's land, a step darker than `primary.main` so the globe reads behind score cards | `navy.600` |
-| `components.Globe.sea` | Oceans and lakes, plus local water at street zoom | `#071a3c`, given directly, between `navy.700` and `navy.800` |
+| `components.Globe.surface` | The globe's land, darker than `primary.main` so the globe reads behind score cards | `#1c1446` |
+| `components.Globe.sea` | Oceans and lakes, plus local water at street zoom | `#090520` |
 | `components.Globe.streetDetail` | Built-up areas, building footprints, main roads and local streets on the plain map | `#536482`, `#8ca3ba`, `#91a3bc`, and `#788ca5` |
 | `components.Globe.coastlines.color` | The edges of the sea (lakes and rivers aren't outlined) | `navy.200` |
 | `components.Globe.countryBorders.color` | Country borders | `navy.200` |
 | `components.Globe.stateLines.color` | State and province lines, the United States' and Canada's only (ADR-0026) | `navy.300` |
 | `components.Globe.disputedBorders.color` | Disputed borders, dashed | `navy.300` |
-| `components.Globe.halo.inner.color` | The halo close around the globe's edge | `navy.400` |
-| `components.Globe.halo.outer.color` | The halo's wider, fainter outer glow | `primary.dark` |
+| `components.Globe.halo.inner.color` | The halo close around the globe's edge | `#7c5cff`, violet |
+| `components.Globe.halo.outer.color` | The halo's wider, fainter outer glow | `#c99a2e`, gold |
 | `components.PlaceNames.<kind>.color` | A kind of place's name: `city` (national capitals included), `state`, `country` | `navy.200` for every kind: state names stay quieter than city names by their smaller size and capitals, not a dimmer color, which got lost on the land |
 | `components.PlaceNames.<kind>.outline.color` | The outline around its letters | `navy.800` for every kind |
-| `components.Sky.color` | The sky around the globe | `background.default` |
+| `components.Sky.color` | The sky around the globe | `#060316` |
+| `components.Sky.glow` | A glow in the middle of the sky, behind the globe | `#2a1a78` |
 | `components.Sky.stars.white`, `.cool`, `.warm` | The scattering of stars in the sky | `offWhite.500`, `navy.100`, `gold.100` |
 
 ### Events on the globe
 
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |
-| `palette.<status>.main` | An event's color, by status (`live`, `upcoming`, `final`; see [The palette](#the-palette)) | `gold.500` for each |
+| `palette.sports.<sport>` | An event's color, by its sport (see [The palette](#the-palette)) | Each sport's own |
 | `components.Pin.<status>.core.color` | A small pin's core. One that's its status's color is drawn in the event's color, dimmed by its status; any other color stays as given | Each its status's color (`live.main` and so on), so every small pin is a solid dot in its event's color |
 | `components.Cluster.fill`, `.fillWithGameColor` | A card cluster's disc color. With `fillWithGameColor` on, it uses the same event color as its ring | `primary.dark`, on |
 | `components.Cluster.count.color` | The number on a card cluster. A theme that leaves it out uses the ring's color | Black |
 | `components.Selection.color` | The selected event's pin ring and score card outline | `offWhite.500` |
-| `components.ScoreCard.fill` | A score card's fill, tinting its glass (see [Glass](#glass)) | `primary.dark` |
+| `components.ScoreCard.fill` | A score card's fill, tinting its glass (see [Glass](#glass)) | `#17113a` |
 | `components.ScoreCard.text` | A score card's text | `text.primary` |
 | `components.ScoreCard.shadow` | The drop shadow a starting event's score card settles with | `background.default` |
 
@@ -193,14 +195,14 @@ Beside the palette's background, text, divider and hover:
 | `components.EventPanel.unofficial` | The note on unofficial stream links | `text.secondary` |
 | `components.EventPanel.photo.glow` | The glow behind the venue and its links when the venue has no photo | `navy.600` |
 | `components.EventPanel.shadow.color` | The event panel's drop shadow | `transparent` |
-| `components.Rail.surface` | The rail's popovers (Leagues, Display Settings, Events, More, the phone Menu sheet and the Feedback panel); on local runs, the top rail's Scenario popover too. The rail's groups of buttons (including the phone Menu button) are score cards' glass instead (see [Glass](#glass)) | `background.paper` |
+| `components.Rail.surface` | The rail's popovers (Leagues, Display Settings, More, the phone Menu sheet and the Feedback panel); on local runs, the top rail's Scenario popover too. The rail's groups of buttons (including the phone Menu button) are score cards' glass instead (see [Glass](#glass)) | `background.paper` |
 | `components.Rail.outline` | The thin outline round the rail's popovers, lighter than the globe's land and sea so a popover stands off the globe under it, on the plain map and the satellite map alike, at desktop size and as a phone's sheet | `primary.light` |
 | `components.Tooltip.surface`, `.outline` | A tooltip (see [Tooltips](#tooltips)), a step lighter than the panels it may sit over, and its thin outline, which sets it off from them | `navy.700`, `navy.500` |
 | `components.Rail.shadow.color` | Their drop shadow | `transparent` |
-| `components.Rail.open` | A rail button's icon while its popover is open (including the phone Menu button); the count on the Events button or phone Menu entry and its ring; the dot on the Leagues button or phone Menu entry while events are filtered, and on the phone Menu's Orbit and Past events entries while they're on; and the ring round the map showing in Display Settings' Map type | `secondary.main` (gold) |
+| `components.Rail.open` | A rail button's icon while its popover is open (including the phone Menu button); the dot on the Leagues button or phone Menu entry while events are filtered, and on the phone Menu's Orbit and Past events entries while they're on; and the ring round the map showing in Display Settings' Map type | `secondary.main` (gold) |
 | `components.Rail.count` | The count of leagues that are on, after a sport's name and on the "All leagues" chip (in `Rail.on.text` while a sport's are all on) | `text.secondary` |
 | `components.Rail.hint` | The hint beside "All leagues" | `text.secondary` |
-| `components.Rail.chip.outline` | A league chip's outline, and "Reset colors"' | `primary.main` |
+| `components.Rail.chip.outline` | A league chip's outline | `primary.main` |
 | `components.Rail.chip.badge` | The badge counting leagues, after a sport's name and on the "All leagues" chip | `primary.dark` |
 | `components.Rail.on.fill`, `.outline`, `.text` | A league chip that's on, lit as a Live score card is: its fill, with `Rail.on.tint` of its outline's color mixed in (0.14), its outline and glow (`Rail.on.glow.radius` and `.opacity`, 8 and 0.35), and its text. The chosen "Top Events" or "My leagues" in Leagues, and the card count picked in Display Settings, are lit the same way, its radio dot filled in the outline's color, and the welcome tour's Next and Done buttons are lit the same way | `primary.dark`, `secondary.main`, `secondary.light` |
 | `components.LoadingScreen.dim.color` | The loading screen, solid, hiding the globe while ScoreMap loads; and the cut-off note's dim over the globe, as opaque as `components.LoadingScreen.dim.opacity` (see [On the page](#on-the-page)) so the globe shows through | `background.default`, as the sky |
@@ -211,9 +213,34 @@ Beside the palette's background, text, divider and hover:
 
 A league that's on is lit in gold, as an event is, rather than filled in off-white: a white chip stood out against the dark theme. A lit speed key and the selection stay off-white; a rail button whose popover is open is gold.
 
+### The page and the events list
+
+The new look's own parts, from the #519 prototype (preserved on the throwaway branch `519-look-prototype`): the page behind the globe and the list, the events list and its list cards, the legend and the globe's Expand globe / Show list button. The theme gives their colors directly, as no step of its colors falls where they should.
+
+| Setting | What it colors | Dark theme |
+| --- | --- | --- |
+| `components.Page.background.top`, `.bottom` | The page behind the globe and the events list, shading from its top left to its bottom right | `#140c38`, `#0a061c` |
+| `components.Page.glow.start`, `.end` | A glow from the page's top left corner, and another from its bottom right | `#2a1a78`, `#3a1f6a` |
+| `components.EventsList.surface` | The events list (shading into the page's bottom color), its sticky section titles, and the legend, at 80% | `#110a30` |
+| `components.EventsList.line` | The thin lines: between the list and the globe, under its filters, round its chips and cards and across a card's foot | `#a78bfa3d` (violet at 24%) |
+| `components.EventsList.muted` | Quieter text: a list card's league, status and foot, league titles, counts, chips that are off, the legend | `#b8acd6` |
+| `components.EventsList.live` | The LIVE chip, its blinking dot and glow, and the Live section's title | `#ff4d5e` |
+| `components.EventsList.link` | A list card's Details link to ESPN | `#fde68a` |
+| `components.EventsList.on.start`, `.end`, `.glow` | A control that's on, lit in a gradient from start to end with a glow: the status toggle's choice and a pinned event's pin button | `#6d28d9`, `#d97706`, `#f5b83d` |
+| `components.EventsList.card.top`, `.bottom` | A list card's frosted glass: a light tint shading from top to bottom over the list, blurred behind | `#ffffff17`, `#ffffff06` |
+| `components.EventsList.card.liveGlow.radius`, `.opacity` | How far and how strongly a Live list card glows in its sport's color, its border tinted with it | 18, 0.3 |
+| `components.EventsList.size.width` | The list's width beside the globe on a wide screen, in pixels | 400 |
+| `components.EventsList.size.card`, `.logo` | A list card's narrowest (a wider list fits more cards across) and a team's logo on it, in pixels | 320, 28 |
+
+How the list is laid out stays in code: side by side with the globe on a screen wider than 640 px, the list a column at the right; stacked on a phone, the globe on top with a little less than half the height; in globe view, the globe alone. A first visit opens in split view; later ones in the view last used. The list's sections (Pinned, Live, Upcoming, Final) keep their titles at the top as their cards scroll under them, each grouped under its league's name. A list card shows its league, a LIVE chip with its clock (or its start time, with its weekday when it isn't today, or its final line), each side's logo, name and score (no score before it starts), the losing side at 45% once Final, a Live event's situation in one line on a faint tint, and a foot with its venue's city, its TV networks, a Details link and its pin button; a Final card is at 80%. The selected event's card is outlined in `components.Selection.color`.
+
+The event panel opens over the list in split view, laid out by the size of where it lies rather than the screen's: in the list's 400 px column on a wide screen it takes the narrow layout a phone held upright has, its details under the names, so long team names aren't cut short. Closing it leaves the list where it was.
+
+The legend shows in globe view only, at the globe's bottom left, giving way to an event panel across the globe's foot; Expand globe / Show list sits at the globe's bottom right, giving way to it on a phone. The rail stays at the top right of the globe in both views.
+
 ## How an event's status shows
 
-An event's status shows by **brightness and glow, not color** (ADR-0012). Color is the strongest signal on a map, so it's kept to stand for an event's sport or league, in a color the viewer picks in Display Settings on the rail (ADR-0017). With none picked, the dark theme gives every event the one gold. Disrupted events (postponed, suspended or canceled) aren't shown, so have no look (ADR-0021).
+An event's status shows by **brightness and glow, not color** (ADR-0012). Color is the strongest signal on a map, so it's kept to stand for an event's sport, in the theme's color for it (`palette.sports`, ADR-0037), the same whatever its status. The events list's sport chips and, in globe view, the legend say which color is which sport. Disrupted events (postponed, suspended or canceled) aren't shown, so have no look (ADR-0021).
 
 - **Live** glows widest and its small pin has a bright core.
 - **Upcoming** glows less and is a little dimmer.
@@ -223,7 +250,7 @@ In the dark theme Live small pins and card clusters have a soft glow, Upcoming h
 
 A score card fades by color, not by being see-through: its event's color, text and logos are mixed into its fill. A card of clear glass (see [Glass](#glass)) fades the same way, keeping its status look.
 
-Each status still has its own color in the palette, though all three are the same gold, so a theme that shows status its own way (a light theme, where glows barely show) can change them without a new setting. A color the viewer picks takes the place of its status's, and text written on it (a tennis set in the event panel's band) is the theme's main text or its paper surface, whichever stands out from it more.
+Each status still has its own color in the palette, though all three are the same gold, so a theme that shows status its own way (a light theme, where glows barely show) can change them without a new setting. An event's sport color takes the place of its status's, and text written on it (a tennis set in the event panel's band) is the theme's main text or its paper surface, whichever stands out from it more.
 
 A status's color is the palette's; the rest of its look is each component's own, as MUI's components style each color they come in, so a component's settings hold all of how it looks:
 
@@ -252,7 +279,7 @@ How status reaches the rest of the globe:
 
 - **Clusters** show as the most prominent status among their events (Live, then Upcoming, then Final). A pin or card cluster glows as strongly as `components.Cluster.glowOpacity` times its status's pin glow opacity, so a cluster of a status whose pins don't glow doesn't either. In the dark theme it's 0 and the pins don't glow, so no cluster does. A cluster's color (outline, glow and count; a venue cluster's dot and ring) is the event color its events share, or the accent (`palette.live.main`) when their colors differ; a venue cluster's is dimmed by the status it shows as.
 - **Pulses** play in the event's color, over its small pin, score card or cluster alike. A score and a start play the same pulse: one small ring over a small pin or a cluster, and the card's edge lit over a score card, which doesn't move (a pop there made cards jump). A finish plays none; it celebrates instead (see [Where the theme reaches](#where-the-theme-reaches)).
-- **The selected event** is outlined in `components.Selection.color`, off-white, apart from the gold of every other event, and its score card and trail are picked out as a hovered one's (see [Hover](#hover)).
+- **The selected event** is outlined in `components.Selection.color`, off-white, apart from the sport colors of every other event (and its list card is outlined in it too), and its score card and trail are picked out as a hovered one's (see [Hover](#hover)).
 - **Glow means an event.** Panels and controls have no glow: in the dark theme the event panel's glow has opacity 0, and their drop shadows are `transparent`, so they cast none (see [Glass](#glass)).
 
 ### The hot event indicator
@@ -276,9 +303,9 @@ The gradients' shapes, the card's sheen and paler border, the halo's lobes, and 
 
 ### Glass
 
-Score cards are glass (ADR-0018): a pane the globe shows through, tinted with the card's fill (`components.ScoreCard.fill`). So are the consent banner (ADR-0036) and the rail's groups of buttons (and the top rail's, on local runs), as a score card's glass, tinted with its fill as solid as its frost (the rail groups casting no shadow, the lines between their buttons faint and straight across), and the count on the Events button, a chip of the same glass ringed and numbered in `components.Rail.open`. So, on a desktop and on a short screen on its side, is the event panel's score block: the globe shows through it blurred, tinted with the score block's colors as solid as `components.EventPanel.frost` (0.55 in the dark theme), its outer edges lit by the panel's edge line; its scores sit on panes of the same glass, a faint light tint with a hairline rim, and its records are lifted off it. The rest of the panel, and the score block on a phone (where the venue's photo fills the panel), is solid. Everything else over the globe is solid, its theme surface color with nothing behind it blurred, so its contents stay readable (ADR-0023): the rest of the event panel, the rail's popovers (Events, Leagues, Display Settings, More and the Feedback panel, and the top rail's Scenario popover on local runs), welcome tour panels, the no-pins message, the demo label, Past events' bar, and tooltips. Pins are unchanged.
+Score cards are glass (ADR-0018): a pane the globe shows through, tinted with the card's fill (`components.ScoreCard.fill`). So are the consent banner (ADR-0036) and the rail's groups of buttons (and the top rail's, on local runs), as a score card's glass, tinted with its fill as solid as its frost (the rail groups casting no shadow, the lines between their buttons faint and straight across), and the globe's Expand globe / Show list button, a pill of the same glass with words only. So, on a desktop and on a short screen on its side, is the event panel's score block: the globe shows through it blurred, tinted with the score block's colors as solid as `components.EventPanel.frost` (0.55 in the dark theme), its outer edges lit by the panel's edge line; its scores sit on panes of the same glass, a faint light tint with a hairline rim, and its records are lifted off it. The rest of the panel, and the score block on a phone (where the venue's photo fills the panel), is solid. Everything else over the globe is solid, its theme surface color with nothing behind it blurred, so its contents stay readable (ADR-0023): the rest of the event panel, the rail's popovers (Leagues, Display Settings, More and the Feedback panel, and the top rail's Scenario popover on local runs), welcome tour panels, the no-pins message, the demo label, Past events' bar, and tooltips. Pins are unchanged. Off the globe, list cards are frosted glass of their own, blurring the list behind them (see [The page and the events list](#the-page-and-the-events-list)).
 
-A score card's glass has a **frost**, from 0 to 1 (`components.ScoreCard.frost`, 0.6 in the dark theme):
+A score card's glass has a **frost**, from 0 to 1 (`components.ScoreCard.frost`, 0.35 in the dark theme, the glass look picked in the #519 prototype):
 
 - at **0**, clear glass: the globe behind is sharp, its color lifted; the edges catch the light, brightest at the top left, with a faint sheen across;
 - at **1**, opaque: the card's fill, solid.
@@ -306,13 +333,13 @@ The page's text is one font family, `typography.fontFamily`, in **type styles**,
 | Type style | Which text | Dark theme |
 | --- | --- | --- |
 | `h6` | Scores on the event panel; a score card's scores take its weight; the event panel's and the rail's panels' close buttons and the loading screen's message take its size | 700, 20 |
-| `subtitle1` | Team names on the event panel; the name heading Leagues, Display Settings and Events, over a line, with a close button at its right, pinned as they scroll (More, a menu beside its button, and Feedback, with its Cancel, have none); a score card's team abbreviations take its weight | 700, 16 |
+| `subtitle1` | Team names on the event panel; the name heading Leagues and Display Settings, over a line, with a close button at its right, pinned as they scroll (More, a menu beside its button, and Feedback, with its Cancel, have none); a score card's team abbreviations take its weight | 700, 16 |
 | `subtitle2` | A score card's text and the loading screen's message take its weight | 600, 12 |
 | `body1` | Body text | 400, 16 |
 | `body2` | The event panel (its close button takes its weight), the rail's popovers, the scenario clock and the loading screen's error | 400, 14 |
 | `button` | Buttons: sport names in Display Settings, league chips, card count's (joined as one toggle button group), the scenario pill and the scenario it has on | 600, 14 |
 | `caption` | Secondary lines: the event panel's notes and stream links, the counts and hint in Leagues; tooltips | 400, 12 |
-| `overline` | The event panel's headings: its league and labels, tracked out, the clock's period and the stats' categories; a sport's name in Leagues, and Display Settings' "Card count" and "Card colors" headings, in capitals | 700, 12, 0.14em |
+| `overline` | The event panel's headings: its league and labels, tracked out, the clock's period and the stats' categories; a sport's name in Leagues, Display Settings' headings, and the events list's section titles, in capitals | 700, 12, 0.14em |
 | `footnote` | The event panel's labels on a phone | 400, 11 |
 | `small` | A score card's text: its team abbreviations and scores, in their own weights, and the rest in `subtitle2`'s | 600, 10 |
 | `tiny` | The smallest on the page: a score card's header line, and a ranked college team's poll place before its abbreviation (in `text.secondary`) | 400, 9 |
@@ -321,7 +348,7 @@ The page's text is one font family, `typography.fontFamily`, in **type styles**,
 
 Text on the globe is drawn in other fonts (see [Text on the globe](#text-on-the-globe)), but its sizes are type styles' sizes.
 
-In the Events list, matchup names use `caption` at `button` weight, with a smaller `vs` in `small` size and `text.secondary`. Event titles without a matchup use plain `caption`. This was variant D of the comparison preserved on `phillipbritain/event-list-text-prototype` at `28dfa88`.
+On a list card, team names are `body1` at `subtitle2`'s weight and scores `h6`; its league, status and section titles are `footnote` and `overline`, in capitals; its situation line and foot are `caption`; the status toggle and sport chips are `button` and `caption` at `button` weight.
 
 ## Spacing and shape
 
@@ -335,18 +362,19 @@ Each component's corners are a number of corner radii, or `"pill"`, round enough
 
 | Setting | Which corners | Dark theme |
 | --- | --- | --- |
-| `components.ScoreCard.corner` | A score card's | 1.5 (6px) |
+| `components.ScoreCard.corner` | A score card's | 1.75 (7px) |
+| `components.EventsList.card.corner` | A list card's | 3.5 (14px) |
 | `components.EventPanel.corner` | The event panel's | 2 (8px) |
 | `components.Menu.corner` | A menu's: the rail's groups, buttons and popovers (More's rows too), the Feedback panel's text box, a tooltip | 2 (8px) |
 | `components.MenuItem.corner` | An item's in a menu | 1.5 (6px) |
 | `components.Controls.message.corner` | A message's, such as "No events right now." | 2 (8px) |
-| `components.Controls.corner` | A control's: a speed key, league chips, "Reset colors", the Feedback panel's buttons | `pill` |
+| `components.Controls.corner` | A control's: a speed key, league chips, the Feedback panel's buttons | `pill` |
 
 The **cut corner** cuts off the event panel's bottom left corner, like a broadcast graphic, for a more angular theme: `components.EventPanel.cutCorner.on` (`true` or `false`) and `.size`, how far along each side, in spacing units. It's beveled (CSS `corner-shape`) rather than clipped, which would stop the score block's glass seeing the globe, and only on a desktop. The dark theme has it off (size 4, unused). The panel's top right corner is square, where the close button's tab rises from it, and on a phone (640px wide or less) every corner is.
 
 ### Logo plates
 
-Every team logo, on a score card and in the event panel, sits on a **plate**: a block of a color that contrasts with the card's fill and the panel, so that a logo near their color (a navy logo on a navy card) can still be seen. A team with no logo (ESPN gives none for most college basketball opponents from outside Division I), or whose logo won't load, shows its **mark** instead: its abbreviation's first letter, bold, on the plate, in the card's fill or the panel's score block color, its plate solid however frosted the glass is, as a logo is; the Events list shows the same mark on its own round plate. A missing flag leaves its space empty, with no plate. A score card's plate fades into its fill with the logo as the card fades. A plate is as solid as the glass it's on is frosted, so on clear glass there's none (see [Glass](#glass)).
+Every team logo, on a score card and in the event panel, sits on a **plate**: a block of a color that contrasts with the card's fill and the panel, so that a logo near their color (a navy logo on a navy card) can still be seen. A team with no logo (ESPN gives none for most college basketball opponents from outside Division I), or whose logo won't load, shows its **mark** instead: its abbreviation's first letter, bold, on the plate, in the card's fill or the panel's score block color, its plate solid however frosted the glass is, as a logo is; a list card shows the same mark on its own rounded plate. A missing flag leaves its space empty, with no plate. A score card's plate fades into its fill with the logo as the card fades. A plate is as solid as the glass it's on is frosted, so on clear glass there's none (see [Glass](#glass)).
 
 | Setting | What it is | Dark theme |
 | --- | --- | --- |
@@ -405,7 +433,7 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 | `components.Hover.card.borderWidth`, `.solid` | A hovered score card's border width, and whether it frosts over fully (see [Hover](#hover)) | 2.5, on |
 | `components.ScoreCard.header.tint` | How strongly a score card's header is tinted with its event's color, 0 to 1, at a frost of 1: the tint clears with the card's glass (see [Glass](#glass)). The header's text is the card's text or its fill, whichever reads better on the tint | 0.28 |
 | `components.ScoreCard.header.letterSpacing` | How far apart the letters of a score card's header line are spaced, in ems | 0.06 |
-| `components.Controls.off.opacity` | How opaque a speed key that's off, a rail button that can't be used (zoom at its limit) and "Reset colors" with no colors to reset are, 0 to 1 (a speed key that's on, or under the pointer, is opaque) | 0.6 |
+| `components.Controls.off.opacity` | How opaque a speed key that's off, and a rail button that can't be used (zoom at its limit) are, 0 to 1 (a speed key that's on, or under the pointer, is opaque) | 0.6 |
 | `components.LoadingScreen.dim.opacity` | How opaque the cut-off note's dim is over the globe, 0 to 1 (the loading screen is solid) | 0.6 |
 | `components.LoadingScreen.glow.radius`, `.opacity` | How far the glow around the loading screen's message reaches, and how strong it is, 0 to 1 (its ellipsis's dots glow half as far, at full strength) | 14, 0.45 |
 | `components.WelcomeTour.dim.opacity`, `.arrow.width` | How opaque the welcome tour's dim is over the globe (in the background's color, under a step's panel and around its spotlight), 0 to 1, and how wide the flowing arrow from a step's panel is | 0.6, 2.5 |

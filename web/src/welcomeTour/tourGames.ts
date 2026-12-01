@@ -101,6 +101,7 @@ function made(spec: GameSpec, now: number): TourGame {
     topEvent: true,
     scoreline: null,
     espnUrl: spec.links ? 'https://www.espn.com/' : null,
+    tv: null,
   }
 }
 

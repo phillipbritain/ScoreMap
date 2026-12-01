@@ -12,7 +12,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 - [The theme's colors](#the-themes-colors): base colors and how their light-to-dark steps are worked out; the dark theme's colors.
 - [The palette](#the-palette): what each main color is for (`primary`, status colors, background, text), with the dark theme's values.
 - [Color jobs](#color-jobs): what a color job may name, and every part's color jobs: the globe, events on the globe, panels and controls.
-- [How an event's status shows](#how-an-events-status-shows): Live, upcoming and final by brightness and glow; the hot event indicator, glass, tooltips and hover.
+- [How an event's status shows](#how-an-events-status-shows): Live, upcoming and final by brightness and glow; the hot event indicator, glass, tooltips, hover and focus.
 - [Typography](#typography): the font family and each type style, and which text uses it.
 - [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; the cut corner and logo plates.
 - [Other sizes](#other-sizes): free sizes on the globe (pins, clusters, trails, halo) and on the page.
@@ -295,6 +295,10 @@ Tooltips are drawn by the page, not the browser, whose own can't be styled: anyt
 ### Hover
 
 While the pointer is on a score card, its event is picked out: the card's border is bolder, and so are its trail and the venue dot the trail ends at, the dot lit in a glow of the event's color, and the dot on the card where the trail meets it is bigger. Its settings are `components.Hover`: `card.borderWidth` and `card.solid` (whether a card frosts over fully, as if its frost were 1, written to CSS as `1` or `0`), `trail.width` and `.opacity` (the hovered trail's own, in place of the trail's opacity; the venue dot's ring takes the width too), `venue.radius` and `.glow.radius`, `.opacity`, and `cardDot.radius`. The bolder border is drawn as a ring around the card, so a hovered card keeps its size and never moves. The card eases into its hover look, or changes at once with reduce motion on; the trail and dot change at once. The selected event's card and trail keep this look for as long as it's selected, so it shows on touch screens too, where a tap selects; selection's outline is drawn around it as well. Deselecting it, or selecting another event, returns it to normal.
+
+### Focus
+
+Every control on the page — buttons, links, inputs, tabs, score cards, card clusters, small pins and the bare globe — shares one focus ring (`:focus-visible` in `web/src/index.css`), shown only for keyboard focus: a `shape.borderWidth.medium` solid outline in `palette.text.primary`, offset outward by `shape.borderWidth.medium` (drawn inward by the same width on controls flush against a clipped edge, such as rail buttons, list rows, close buttons, tabs and the bare globe, so the ring is never cut off). Card clusters and small pins take the same ring as a circle around their disc or dot.
 
 ## Typography
 

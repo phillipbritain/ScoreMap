@@ -12,7 +12,8 @@ import { statusKey, type Theme } from '../theme/theme'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
 import { cardPins } from './cardPins'
 import type { CardLayout, Showing, VenueSizes } from './cardLayout'
-import { cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster } from './cardLayoutLayers'
+import { cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
+import type { GlobeKeyboard } from './globeKeyboard'
 import type { PinAnimation } from './pinAnimation'
 import { PlacedCard, animationClass } from './placedCard'
 import { confettiOnCard } from '../celebration/celebration'
@@ -83,8 +84,11 @@ export class ScoreCardMarkers {
   /** Which games have cards, and what becomes of them each frame (see ScoreCardScene). */
   private readonly scene: ScoreCardScene
   private readonly scoreCardPins?: PinnedCards
-  /** The card clusters as last drawn, for pulses over them (see cardLayoutDrawing). */
+  /** The card clusters as last drawn, for pulses and keyboard navigation (see cardLayoutDrawing). */
   private cardClustersDrawn: DrawnCardCluster[] = []
+  /** The small pins as last drawn, for keyboard navigation (see cardLayoutDrawing). */
+  private smallPinsDrawn: DrawnSmallPin[] = []
+  private readonly keyboard?: GlobeKeyboard
   /**
    * The layout last given to the map (see drawLayout), so it's given again only when it changes: its
    * features with the points worked out on screen left blank, and where on the globe those points were put.
@@ -116,6 +120,7 @@ export class ScoreCardMarkers {
     cardCount: CardCount,
     cardPositionPriority: CardPositionPriority,
     scoreCardPins?: PinnedCards,
+    keyboard?: GlobeKeyboard,
   ) {
     this.map = map
     this.theme = theme
@@ -125,6 +130,7 @@ export class ScoreCardMarkers {
     this.trails = trails
     this.onSelect = onSelect
     this.scoreCardPins = scoreCardPins
+    this.keyboard = keyboard
     this.scene = scoreCardScene({
       page: this.page,
       settling,
@@ -205,7 +211,9 @@ export class ScoreCardMarkers {
   sync(): void {
     const map = this.map
     if (!map.getSource(pinSource)) return
+    this.keyboard?.beforeSync()
     const pins = map.isSourceLoaded(pinSource) ? cardPins(map.querySourceFeatures(pinSource) as Feature<Point>[]) : null
+    const screen = () => (this.mapSize ??= { width: map.getCanvas().clientWidth, height: map.getCanvas().clientHeight })
     const after = this.scene.frame({
       pins,
       behindGlobe: (lngLat) => isBehindGlobe(map, lngLat),
@@ -215,7 +223,7 @@ export class ScoreCardMarkers {
         return x >= 0 && y >= 0 && x <= canvas.clientWidth && y <= canvas.clientHeight
       },
       venue: (lngLat) => map.project(lngLat),
-      screen: () => (this.mapSize ??= { width: map.getCanvas().clientWidth, height: map.getCanvas().clientHeight }),
+      screen,
       layoutScene: () => {
         const theme = this.theme()
         return {
@@ -225,6 +233,13 @@ export class ScoreCardMarkers {
           venueSizes: venueSizes(theme),
         }
       },
+    })
+    this.keyboard?.afterSync({
+      placed: this.placed,
+      games: this.games,
+      cardClusters: this.cardClustersDrawn,
+      smallPins: this.smallPinsDrawn,
+      screen: screen(),
     })
     if (after === 'askForFrame') map.triggerRepaint()
   }
@@ -249,6 +264,8 @@ export class ScoreCardMarkers {
             if (on) this.hover(gameId)
             else if (this.hoveredGameId === gameId) this.hover(null)
           },
+          // GlobeKeyboard reconciles focus after the whole frame (cards + clusters + small pins) finishes.
+          releaseFocus: this.keyboard ? () => {} : undefined,
         }),
       )
     },
@@ -335,8 +352,9 @@ export class ScoreCardMarkers {
       onScreen.set(lngLat, [x, y])
       return lngLat
     }
-    const { source: features, trails, cardClusters } = cardLayoutDrawing(cards, layout, unproject, this.theme())
+    const { source: features, trails, cardClusters, smallPins } = cardLayoutDrawing(cards, layout, unproject, this.theme())
     this.cardClustersDrawn = cardClusters
+    this.smallPinsDrawn = smallPins
     const source = this.map.getSource<GeoJSONSource>(cardLayoutSource)
     if (!source) return null
     // A dot on each card where its trail meets it, so it's plain which card a trail is.
@@ -439,6 +457,8 @@ export class ScoreCardMarkers {
     this.scene.clear()
     this.hover(null)
     this.cardClustersDrawn = []
+    this.smallPinsDrawn = []
+    this.keyboard?.clear()
   }
 }
 

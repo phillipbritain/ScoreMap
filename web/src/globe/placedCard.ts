@@ -16,6 +16,8 @@ export interface PlacedCardEvents {
   select: () => void
   /** A mouse or pen came onto the card (true) or left it (false); a touch has no hover. */
   hover: (on: boolean) => void
+  /** Optional custom focus release handler (GlobeKeyboard reconciles focus at frame end). */
+  releaseFocus?: () => void
 }
 
 /**
@@ -50,6 +52,7 @@ export class PlacedCard {
   inCardCluster = false
 
   private readonly map: MapLibreMap
+  private readonly onReleaseFocus?: () => void
   /** MapLibre owns the marker element's classes and transform, so the card goes inside it. */
   private readonly marker: Marker
   /** The pulse playing on the card, so redrawing it (say, with its new score) doesn't cut the pulse short. */
@@ -63,10 +66,12 @@ export class PlacedCard {
   /** Places a card for a game at its venue, empty until it's drawn. */
   constructor(map: MapLibreMap, gameId: string, lngLat: [number, number], events: PlacedCardEvents) {
     this.map = map
+    this.onReleaseFocus = events.releaseFocus
     this.gameId = gameId
     const element = document.createElement('div')
     const button = document.createElement('button')
     button.type = 'button'
+    button.tabIndex = -1
     element.append(button)
     element.addEventListener('click', (event) => {
       event.stopPropagation()
@@ -184,6 +189,8 @@ export class PlacedCard {
     if (inCardCluster === this.inCardCluster) return
     this.inCardCluster = inCardCluster
     if (inCardCluster) this.releaseFocus()
+    this.markerElement.inert = inCardCluster
+    this.markerElement.toggleAttribute('aria-hidden', inCardCluster)
     this.markerElement.toggleAttribute('data-in-card-cluster', inCardCluster)
   }
 
@@ -243,9 +250,11 @@ export class PlacedCard {
     this.transition(outOfView ? 'score-card-fading' : 'score-card-going', since, over)
   }
 
-  /** Sends keyboard focus on the card back to the Games list, or failing that the globe. */
+  /** Sends keyboard focus on the card back to its owner or the globe. */
   releaseFocus(): void {
-    if (this.markerElement.contains(document.activeElement)) focusGameNavigation(this.map.getCanvas())
+    if (!this.markerElement.contains(document.activeElement)) return
+    if (this.onReleaseFocus) this.onReleaseFocus()
+    else focusGameNavigation(this.map.getCanvas())
   }
 
   /**

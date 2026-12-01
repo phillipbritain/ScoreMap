@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type Hls from 'hls.js'
+import { siteEscapeStack } from '../keyboard/escapeStack'
+import { trapTab } from '../keyboard/focusTrap'
 import { RailIcon } from '../rail/railIcons'
 import type { GameVideo, VideoPlayback } from './gameDetails'
 import './gameVideos.css'
@@ -43,13 +45,16 @@ function Duration({ seconds }: { seconds?: number | null }) {
 
 function PlayableVideo({ video, playback }: { video: GameVideo; playback: VideoPlayback }) {
   const [state, setState] = useState<'closed' | 'loading' | 'ready' | 'unavailable'>('closed')
+  const layerId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
+  const leaveEscapeStack = useRef<(() => void) | null>(null)
   const mediaElement = useRef<HTMLVideoElement>(null)
   const playButton = useRef<HTMLButtonElement>(null)
   const publisherLink = useRef<HTMLAnchorElement>(null)
   const loading = state === 'loading'
   const viewerOpen = loading || state === 'ready'
   const playlistUrl = playback.kind === 'hls' ? playback.url : null
+  const unavailableRef = useRef(false)
 
   useLayoutEffect(() => {
     if (viewerOpen && dialog.current) return anchorHighlightViewer(dialog.current)
@@ -88,12 +93,24 @@ function PlayableVideo({ video, playback }: { video: GameVideo; playback: VideoP
 
   const unavailable = state === 'unavailable'
   useEffect(() => {
+    unavailableRef.current = unavailable
     if (unavailable) dialog.current?.close()
   }, [unavailable])
+
+  useEffect(() => () => {
+    leaveEscapeStack.current?.()
+    leaveEscapeStack.current = null
+  }, [])
 
   function open() {
     if (!dialog.current) return
     dialog.current.showModal()
+    leaveEscapeStack.current = siteEscapeStack.push({
+      id: layerId,
+      close: () => dialog.current?.close(),
+      opener: () => (unavailableRef.current ? publisherLink.current : playButton.current),
+      container: () => dialog.current,
+    })
     setState('loading')
   }
 
@@ -109,11 +126,17 @@ function PlayableVideo({ video, playback }: { video: GameVideo; playback: VideoP
       </div>
     </div>
     <dialog ref={dialog} className="game-videos__viewer" aria-label={video.title}
-      onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation() }}
+      onCancel={(event) => {
+        event.preventDefault()
+        dialog.current?.close()
+      }}
+      onKeyDown={(event) => trapTab(event.nativeEvent, event.currentTarget)}
       onClose={() => {
+        leaveEscapeStack.current?.()
+        leaveEscapeStack.current = null
         mediaElement.current?.pause()
         setState((current) => current === 'unavailable' ? current : 'closed')
-        const focusTarget = unavailable ? publisherLink.current : playButton.current
+        const focusTarget = unavailableRef.current ? publisherLink.current : playButton.current
         focusTarget?.focus({ preventScroll: true })
       }}>
       <div className="game-videos__viewer-content">

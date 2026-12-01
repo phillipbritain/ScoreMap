@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { EventPanel } from '../panel/EventPanel'
+import { siteEscapeStack } from '../keyboard/escapeStack'
 import { zoomSettings } from '../globe/zoomLevels'
 import { Rail } from '../rail/Rail'
 import { firstVisitSettings, type ViewerSettings } from '../settings/viewerSettings'
@@ -276,17 +277,19 @@ it.each([
   expect(event).toHaveBeenCalledExactlyOnceWith({ kind: 'next' })
 })
 
-it("leaves Escape to the rail's popovers, usable during the tour, whichever hears it first", async () => {
+it('leaves Escape to a layer opened on top of the tour first, then closes the tour', async () => {
   const { event } = await mountTour('controls')
   const taken = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
   taken.preventDefault()
   await act(() => document.body.dispatchEvent(taken))
-  const popover = document.createElement('div')
-  popover.id = 'rail-popover'
-  document.body.append(popover)
-  await act(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
   expect(event).not.toHaveBeenCalled()
-  popover.remove()
+
+  const closeTop = vi.fn()
+  siteEscapeStack.push({ id: 'top-popover', close: closeTop })
+  await act(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+  expect(closeTop).toHaveBeenCalledOnce()
+  expect(event).not.toHaveBeenCalled()
+
   await act(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
   expect(event).toHaveBeenCalledExactlyOnceWith({ kind: 'closed' })
 })

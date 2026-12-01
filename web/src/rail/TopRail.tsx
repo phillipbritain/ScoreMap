@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { moveByArrows } from '../menus/arrowKeys'
+import { useRef, useState, type ReactNode } from 'react'
+import { EscapeLayerParentContext, useEscapeLayer } from '../keyboard/useEscapeLayer'
+import { focusFirst, moveByArrows } from '../menus/arrowKeys'
 import { useClickAway } from '../menus/clickAway'
 import { useLeaving } from '../motion/useLeaving'
 import { RailButton } from './Rail'
@@ -19,7 +20,7 @@ interface TopRailProps {
 /**
  * The top rail (local runs only): the local-run tools' button at the top left of the globe, as the
  * rail's are, so the rail itself keeps to the live site's buttons. Scenario opens a popover below its
- * button, closed as the rail's are: by its button, Escape or a click away from it. A pick that's done
+ * button, closed as the rail's are: by its button, Escape, focus leaving, or a click away from it. A pick that's done
  * with its popover ([data-closes-popover]) closes it too. With no button, it isn't drawn.
  */
 export function TopRail({ scenarioControls }: TopRailProps) {
@@ -27,17 +28,17 @@ export function TopRail({ scenarioControls }: TopRailProps) {
   // A popover closes if what it holds goes (the welcome tour starting).
   const open = chosen === 'scenario' && !scenarioControls ? null : chosen
   const { shown, leaving, key: popoverKey } = useLeaving(open, popoverLeaveDuration)
+  const topRail = useRef<HTMLDivElement>(null)
   const popover = useRef<HTMLDivElement>(null)
   const popoverEvent = (event: PopoverEvent<TopRailPopover>) => setOpen((current) => nextPopover(current, event))
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen((current) => nextPopover(current, 'escape'))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  const layerId = useEscapeLayer({
+    open: open !== null,
+    layerKey: open ?? undefined,
+    close: () => setOpen((current) => nextPopover(current, 'escape')),
+    opener: () => (open ? topRail.current?.querySelector<HTMLElement>(`[data-popover-button="${open}"]`) ?? null : null),
+    container: () => popover.current,
+  })
   useClickAway(
     open !== null,
     (target) => !!popover.current?.contains(target) || !!target.closest('[data-popover-button]'),
@@ -61,11 +62,19 @@ export function TopRail({ scenarioControls }: TopRailProps) {
           aria-hidden={leaving || undefined}
           inert={leaving}
           onKeyDown={(event) => moveByArrows(event.nativeEvent, event.currentTarget)}
+          onBlur={(event) => {
+            if (!open) return
+            const next = event.relatedTarget
+            if (!(next instanceof Node)) return
+            if (event.currentTarget.contains(next)) return
+            if (next instanceof Element && next.closest(`[data-popover-button="${open}"]`)) return
+            setOpen(null)
+          }}
           onClick={(event) => {
             if ((event.target as Element).closest('[data-closes-popover]')) setOpen(null)
           }}
         >
-          {content}
+          <EscapeLayerParentContext.Provider value={layerId}>{content}</EscapeLayerParentContext.Provider>
         </div>
       )}
     </div>
@@ -73,11 +82,16 @@ export function TopRail({ scenarioControls }: TopRailProps) {
 
   return (
     <div
+      ref={topRail}
       className="top-rail"
       onKeyDown={(event) => {
         const key = event.key
         const onItsButton = open && (event.target as Element).closest(`[data-popover-button="${open}"]`)
         if (onItsButton && popover.current && (key === 'ArrowDown' || key === 'ArrowUp')) moveByArrows(event.nativeEvent, popover.current)
+        if (onItsButton && popover.current && key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+          event.preventDefault()
+          focusFirst(popover.current)
+        }
       }}
     >
       <div className="rail__group top-rail__group">

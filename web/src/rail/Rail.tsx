@@ -6,7 +6,9 @@ import { GameNavigation } from '../games/GameNavigation'
 import type { PinnedCards } from '../games/pinnedCards'
 import type { Camera } from '../globe/camera'
 import type { ZoomSettings } from '../globe/zoomLevels'
-import { moveByArrows } from '../menus/arrowKeys'
+import { trapTab } from '../keyboard/focusTrap'
+import { useEscapeLayer } from '../keyboard/useEscapeLayer'
+import { focusFirst, moveByArrows } from '../menus/arrowKeys'
 import { useClickAway } from '../menus/clickAway'
 import { useLeaving } from '../motion/useLeaving'
 import { leaguesFilterGames, type League, type ViewerSettings } from '../settings/viewerSettings'
@@ -140,7 +142,6 @@ export function Rail({
     const lowest = areaBox.bottom - (railTop - areaBox.top) - popover.current.offsetHeight - railTop
     setBesideTop(Math.max(0, Math.min(button.getBoundingClientRect().top - railTop, lowest)))
   }, [shown, beside])
-
   const closePopover = () => {
     setDrillingIn(false)
     setRawOpen(null)
@@ -176,19 +177,18 @@ export function Rail({
 
   // While Your controls showcases the Menu list on a phone, clicks on the tour panel and Escape belong to the tour.
   const tourShowcase = phoneTourControls && open === 'menu'
+  const activeButtonKey = phone ? 'menu' : open === 'feedback' ? 'more' : open
 
-  useEffect(() => {
-    if (!open || tourShowcase) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      // Taken, so the welcome tour, which Escape otherwise closes, leaves it to the popover.
-      event.preventDefault()
+  useEscapeLayer({
+    open: open !== null && !tourShowcase,
+    layerKey: open ?? undefined,
+    close: () => {
       setDrillingIn(false)
       setRawOpen((current) => nextPopover(popoverForLayout(current, phone), 'escape'))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, tourShowcase, phone])
+    },
+    opener: () => (activeButtonKey ? rail.current?.querySelector<HTMLElement>(`[data-popover-button="${activeButtonKey}"]`) ?? null : null),
+    container: () => popover.current,
+  })
   // A popover's button isn't away from it: its own press opens or closes it.
   useClickAway(
     open !== null && !tourShowcase,
@@ -276,8 +276,6 @@ export function Rail({
     </div>
   )
 
-  const activeButtonKey = phone ? 'menu' : open === 'feedback' ? 'more' : open
-
   return (
     <div
       ref={rail}
@@ -290,9 +288,25 @@ export function Rail({
         const key = event.key
         const onItsButton = activeButtonKey && (event.target as Element).closest(`[data-popover-button="${activeButtonKey}"]`)
         if (onItsButton && popover.current && (key === 'ArrowDown' || key === 'ArrowUp')) moveByArrows(event.nativeEvent, popover.current)
+        if (onItsButton && popover.current && key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+          event.preventDefault()
+          focusFirst(popover.current)
+        }
       }}
     >
-      <div className="rail__buttons">
+      <div
+        className="rail__buttons"
+        onBlur={(event) => {
+          if (!open || open === 'feedback' || tourShowcase || !activeButtonKey) return
+          if (!(event.target as Element).closest(`[data-popover-button="${activeButtonKey}"]`)) return
+          const next = event.relatedTarget
+          if (!(next instanceof Node)) return
+          if (popover.current?.contains(next)) return
+          if (next instanceof Element && (next.closest(`[data-popover-button="${activeButtonKey}"]`) || next.closest('[data-keeps-popovers]'))) return
+          closePopover()
+        }}
+      >
+        {/* Scrolls on a screen too short for the buttons (see .rail__buttons-inner). */}
         <div className="rail__buttons-inner">
           {phone ? (
             <div className="rail__group rail__group--menu">
@@ -357,11 +371,23 @@ export function Rail({
           className={popoverClassName(shown, leaving, phone)}
           style={beside ? { top: besideTop } : undefined}
           role="dialog"
+          aria-modal={shown === 'feedback' || undefined}
           aria-label={popoverNames[shown]}
           aria-hidden={leaving || undefined}
           data-tour-showcase={tourShowcase && !leaving ? '' : undefined}
           inert={leaving}
-          onKeyDown={(event) => moveByArrows(event.nativeEvent, event.currentTarget)}
+          onKeyDown={(event) => {
+            if (shown === 'feedback') trapTab(event.nativeEvent, event.currentTarget)
+            else moveByArrows(event.nativeEvent, event.currentTarget)
+          }}
+          onBlur={(event) => {
+            if (!open || open === 'feedback' || tourShowcase || !activeButtonKey) return
+            const next = event.relatedTarget
+            if (!(next instanceof Node)) return
+            if (event.currentTarget.contains(next)) return
+            if (next instanceof Element && next.closest(`[data-popover-button="${activeButtonKey}"]`)) return
+            closePopover()
+          }}
         >
           {phone ? (
             <>

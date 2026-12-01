@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { boutLine, shownBout } from '../games/bouts'
 import { entrantImage, positionText, type Game, type GameBout, type GameBoutSide, type GameEntrant, type GameField, type GameTeam } from '../games/game'
+import { EscapeLayerParentContext, useEscapeLayer } from '../keyboard/useEscapeLayer'
 import { mapsSearchUrl, venuePlace } from './venuePlace'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
@@ -32,8 +33,12 @@ interface EventPanelProps {
   demo?: boolean
   /** Whether its tabs can't be used yet: the welcome tour, until its Event details step. */
   tabsLocked?: boolean
+  /** Whether the welcome tour owns this panel as part of the same Escape layer. */
+  inTour?: boolean
+  /** The control that opened this panel, for returning focus on Escape. */
+  opener?: () => HTMLElement | null
   onZoomToVenue?: () => void
-  onClose: () => void
+  onClose: (options?: { restoreFocus?: boolean }) => void
   /**
    * Whether the panel is on its way out, closed (see .event-panel--leaving): it can't be used meanwhile.
    * It plays the default way out unless whatever closed it set the panel's data-leave to play its own.
@@ -47,7 +52,20 @@ interface EventPanelProps {
  * The selected game's score and venue above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, demo = false, tabsLocked = false, onZoomToVenue, onClose, leaving = false, ref }: EventPanelProps) {
+export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, demo = false, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref }: EventPanelProps) {
+  const panelElement = useRef<HTMLElement | null>(null)
+  const [fallbackOpener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
+  const setPanelRef = useCallback((node: HTMLElement | null) => {
+    panelElement.current = node
+    if (typeof ref === 'function') ref(node)
+    else if (ref) ref.current = node
+  }, [ref])
+  const layerId = useEscapeLayer({
+    open: !leaving && !inTour,
+    close: () => onClose({ restoreFocus: false }),
+    opener: () => (opener ? opener() : fallbackOpener),
+    container: () => panelElement.current,
+  })
   // Its details open as the last panel's were left.
   const [shown, setShown] = useState({ gameId: game.id, details: detailsOpen })
   const [watchGame, setWatchGame] = useState<string | null>(null)
@@ -73,19 +91,14 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
 
   return (
     <aside
-      ref={ref}
+      ref={setPanelRef}
       className={leaving ? 'event-panel event-panel--leaving' : 'event-panel'}
       style={colorStyle}
       aria-label="Event panel"
       aria-hidden={leaving || undefined}
       inert={leaving}
-      {...swipe}
-      onKeyDown={(event) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onClose()
-      }
-    }}>
+      {...swipe}>
+      <EscapeLayerParentContext.Provider value={inTour ? undefined : layerId}>
       {/* Everything in the panel, clipped to its corners, the close button in its top right corner. */}
       <div className="event-panel__body">
         <div className="event-panel__main">
@@ -131,10 +144,11 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
             onDetailsOpenChange(details)
           }} />
 
-        <button type="button" className="event-panel__close" onClick={onClose} aria-label="Close event panel">
+        <button type="button" className="event-panel__close" onClick={(event) => onClose({ restoreFocus: event.detail === 0 })} aria-label="Close event panel">
           ×
         </button>
       </div>
+      </EscapeLayerParentContext.Provider>
     </aside>
   )
 }

@@ -147,7 +147,8 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
 
   // Looked up among the visible games on every change, so the panel stays current; it closes if
   // the game's pin goes, whether the game left the pin window or the viewer's settings now hide it.
-  const { selectedGame, panel, selectGame, closeGame } = useGameSelection(visible, tour.selection)
+  const { selectedGame, panel, selectGame, closeGame, opener: panelOpener } = useGameSelection(visible, tour.selection)
+  const tourOpener = useRef<HTMLElement | null>(null)
   // A game finishing while its panel is open celebrates there, then the panel closes itself and the game
   // leaves the globe with it (see usePanelCelebration).
   const celebrate = useCallback((gameId: string) => setCelebrated((before) => withCelebrated(before, gameId, games ?? [])), [games])
@@ -241,6 +242,8 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             detailsOpen={tour.detailsOpen}
             onDetailsOpenChange={tour.onDetailsOpenChange}
             tabsLocked={tour.tabsLocked}
+            inTour={touring}
+            opener={panelOpener}
             demo={demo}
             onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
             onClose={closeGame}
@@ -285,6 +288,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             })
           }
           onTourAgain={() => {
+            tourOpener.current = globeArea.current?.querySelector<HTMLElement>('[data-popover-button="more"], [data-popover-button="menu"]') ?? null
             globe.current?.stopOrbit()
             const target = tour.restart()
             globe.current?.flyTo(target)
@@ -320,6 +324,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             scoreCards={() => globe.current?.shownScoreCards() ?? []}
             gameToTry={tour.gameToTry}
             canInstall={Boolean(install)}
+            opener={() => tourOpener.current}
           />
         )}
       </div>

@@ -55,8 +55,10 @@ export function DisplaySettings({ leagues, settings, onChange, accent }: Display
   ) => {
     const id = `${kind}:${name}`
     const change = (next: string | null) => {
+      const swatch = document.querySelector<HTMLButtonElement>(`button.color__swatch[aria-label="${CSS.escape(`${name} color`)}"]`)
       onChange(set(next))
       setPicking(null)
+      swatch?.focus({ preventScroll: true })
     }
     return (
       <div key={id}>

@@ -61,19 +61,26 @@ export interface DrawnCardCluster {
   lngLat: [number, number]
 }
 
+/** A lone small pin as drawn: its game and where on the globe it's drawn. */
+export interface DrawnSmallPin {
+  gameId: string
+  lngLat: [number, number]
+}
+
 /**
  * What the map draws of a card layout: its features for the card layout source, the cards' trails,
- * and the card clusters.
+ * the card clusters, and the small pins.
  */
 export interface CardLayoutDrawing {
   source: FeatureCollection
   trails: TrailOnGlobe[]
   cardClusters: DrawnCardCluster[]
+  smallPins: DrawnSmallPin[]
 }
 
 /**
  * The venue clusters, card clusters, small pins and footprints of a card layout, as features for the
- * map, the cards' trails (see trailLayer), and the card clusters as drawn. The layout is worked out on
+ * map, the cards' trails (see trailLayer), and the card clusters and small pins as drawn. The layout is worked out on
  * screen, so a point between venues is turned back into a place on the globe with `unproject`; what's
  * at a game's venue is put there, and footprints at their venues, offset on screen.
  */
@@ -86,6 +93,7 @@ export function cardLayoutDrawing(
   const features: Feature[] = []
   const trails: TrailOnGlobe[] = []
   const cardClusters: DrawnCardCluster[] = []
+  const smallPins: DrawnSmallPin[] = []
   const byGame = new Map(cards.map((card) => [card.gameId, card]))
   for (const card of cards) {
     const showing = layout.shows(card.gameId)
@@ -117,6 +125,7 @@ export function cardLayoutDrawing(
     if (kind === 'venueDot') continue
     if (kind === 'smallPin') {
       const [{ gameId, status, color, hotIndicator }] = noRoom
+      smallPins.push({ gameId, lngLat })
       features.push(feature({ kind: 'smallPin', gameId, status, color: dimmedColor(theme, color, status), hotIndicator }, { type: 'Point', coordinates: lngLat }))
       continue
     }
@@ -137,7 +146,7 @@ export function cardLayoutDrawing(
       ),
     )
   }
-  return { source: { type: 'FeatureCollection', features }, trails, cardClusters }
+  return { source: { type: 'FeatureCollection', features }, trails, cardClusters, smallPins }
 }
 
 function feature(properties: Feature['properties'], geometry: Feature['geometry']): Feature {

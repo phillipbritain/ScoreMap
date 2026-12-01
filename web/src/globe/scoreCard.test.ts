@@ -30,6 +30,7 @@ const arrowhead: Game = {
   topEvent: false,
   scoreline: null,
   espnUrl: null,
+  tv: null,
 }
 const sides = arrowhead.contest as GameSides
 

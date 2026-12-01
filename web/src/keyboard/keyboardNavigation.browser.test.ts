@@ -62,6 +62,7 @@ function sampleGame(id: string): Game {
     topEvent: true,
     scoreline: null,
     espnUrl: 'https://www.espn.com/nfl/game/_/gameId/1',
+    tv: 'CBS',
   }
 }
 
@@ -138,15 +139,12 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
         leagues: [{ name: 'NFL', sport: 'Football', conferences: [] }],
         settings,
         onChange: setSettings,
-        accent: '#d4ac63',
         camera: { longitude: 0, latitude: 0, zoom: 4 },
         zoomSettings,
         onZoomIn: () => {},
         onZoomOut: () => {},
         onHome: () => {},
-        games: [game],
         gamesReady: true,
-        onSelectGame: selectGame,
         feedbackContext: unusedFeedbackContext,
         onTourAgain: () => {},
       }),
@@ -171,9 +169,9 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
   await act(() => userEvent.click(leaguesButton))
   expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Leagues')
 
-  // Show a tooltip on the Events rail button so we verify Escape hides it in the same press as Leagues.
-  const eventsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="games"]')!
-  eventsButton.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+  // Show a tooltip on the Display Settings rail button so we verify Escape hides it in the same press as Leagues.
+  const displayButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="display"]')!
+  displayButton.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
 
   // First Escape closes Leagues (most recently opened) and focuses Leagues button, without closing details/panel.
   await act(() => userEvent.keyboard('{Escape}'))
@@ -224,41 +222,34 @@ it('closes TopRail and its nested ScenarioPill one Escape at a time, returning f
   expect(document.activeElement).toBe(scenarioButton)
 })
 
-it('closes the Events search popover on the first Escape without clearing the search first, and keeps Feedback draft', async () => {
-  const game = sampleGame('G1')
-
+it('closes a rail popover on the first Escape, and keeps the Feedback draft', async () => {
   function Harness() {
     const [settings, setSettings] = useState(firstVisitSettings)
     return createElement(Rail, {
       leagues: [],
       settings,
       onChange: setSettings,
-      accent: '#d4ac63',
       camera: { longitude: 0, latitude: 0, zoom: 4 },
       zoomSettings,
       onZoomIn: () => {},
       onZoomOut: () => {},
       onHome: () => {},
-      games: [game],
       gamesReady: true,
-      onSelectGame: () => {},
       feedbackContext: unusedFeedbackContext,
       onTourAgain: () => {},
     })
   }
 
   await mount(createElement(Harness))
-  const eventsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="games"]')!
-  await act(() => userEvent.click(eventsButton))
-  const search = host!.querySelector<HTMLInputElement>('input[type="search"]')!
-  expect(document.activeElement).toBe(search)
-  await userEvent.keyboard('chiefs')
-  expect(search.value).toBe('chiefs')
+  const displayButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="display"]')!
+  await act(() => userEvent.click(displayButton))
+  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Display Settings')
+  host!.querySelector<HTMLButtonElement>('#rail-popover [role="switch"]')!.focus()
 
-  // One Escape closes the Events popover immediately (does not clear the search field first).
+  // One Escape closes Display Settings and returns focus to its button.
   await userEvent.keyboard('{Escape}')
   expect(document.getElementById('rail-popover')).toBeNull()
-  expect(document.activeElement).toBe(eventsButton)
+  expect(document.activeElement).toBe(displayButton)
 
   // Open Feedback via More, type a draft, Escape closes at once and keeps the draft.
   const moreButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="more"]')!
@@ -308,16 +299,13 @@ it('treats the welcome tour and its event panel as one Escape layer, closing lay
         leagues: [],
         settings: firstVisitSettings,
         onChange: () => {},
-        accent: '#d4ac63',
         camera: { longitude: 0, latitude: 0, zoom: 4 },
         zoomSettings,
         onZoomIn: () => {},
         onZoomOut: () => {},
         onHome: () => {},
         touring,
-        games: games ?? [],
         gamesReady: true,
-        onSelectGame: () => {},
         feedbackContext: unusedFeedbackContext,
         onTourAgain: () => {},
       }),
@@ -375,15 +363,12 @@ it('traps Tab inside Feedback and the video player dialogs', async () => {
         leagues: [],
         settings,
         onChange: setSettings,
-        accent: '#d4ac63',
         camera: { longitude: 0, latitude: 0, zoom: 4 },
         zoomSettings,
         onZoomIn: () => {},
         onZoomOut: () => {},
         onHome: () => {},
-        games: [game],
         gamesReady: true,
-        onSelectGame: () => {},
         feedbackContext: unusedFeedbackContext,
         onTourAgain: () => {},
       }),
@@ -445,15 +430,12 @@ it('closes a rail popover when focus leaves it', async () => {
         leagues: [{ name: 'NFL', sport: 'Football', conferences: [] }],
         settings,
         onChange: setSettings,
-        accent: '#d4ac63',
         camera: { longitude: 0, latitude: 0, zoom: 4 },
         zoomSettings,
         onZoomIn: () => {},
         onZoomOut: () => {},
         onHome: () => {},
-        games: [sampleGame('G1')],
         gamesReady: true,
-        onSelectGame: () => {},
         feedbackContext: unusedFeedbackContext,
         onTourAgain: () => {},
       }),
@@ -462,14 +444,15 @@ it('closes a rail popover when focus leaves it', async () => {
   }
 
   await mount(createElement(Harness))
-  const eventsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="games"]')!
+  const displayButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="display"]')!
   const outside = host!.querySelector<HTMLButtonElement>('#outside')!
 
-  await act(() => userEvent.click(eventsButton))
+  await act(() => userEvent.click(displayButton))
   expect(document.getElementById('rail-popover')).not.toBeNull()
-  expect(document.activeElement).toBe(host!.querySelector('input[type="search"]'))
+  const inside = [...document.querySelectorAll<HTMLButtonElement>('#rail-popover button')]
+  inside.at(-1)!.focus()
 
-  // Tabbing out of the Events popover closes it.
+  // Tabbing out of Display Settings closes it.
   await userEvent.keyboard('{Tab}')
   expect(document.activeElement).toBe(outside)
   expect(document.getElementById('rail-popover')).toBeNull()

@@ -448,6 +448,9 @@ public static class ScenarioGameDetails
         _ => ["makes a huge play", "makes a big play", "comes up big"],
     })[which];
 
+    /// <summary>A made-up game's TV networks for its list card: those its event panel lists, joined ("ESPN, ABC").</summary>
+    public static string Tv(League league, ProviderGame game) => string.Join(", ", Broadcasts(league, game));
+
     private static List<string> Broadcasts(League league, ProviderGame game)
     {
         var networks = league.Sport switch

@@ -76,6 +76,11 @@ export interface CardsOnPage {
 export interface ScoreCardScene {
   /** Keeps pinned cards ahead of ordinary cards, retaining the last position of each. */
   setPinned(gameIds: readonly string[]): void
+  /**
+   * Which events may have a score card: only these (in split view, the pinned events; see screenModel),
+   * or any (null, in globe view). The cards settle afresh.
+   */
+  setCardEvents(gameIds: readonly string[] | null): void
   reveal(gameIds: readonly string[]): void
   /**
    * Shows these games: a game gone from the board has its card, if on screen, go out, and one back
@@ -160,6 +165,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   /** Whether the card count changed since the cards were last laid out (see cardLayout's CardScene.mostCardsChanged). */
   let mostCardsChanged = false
   let pins: readonly string[] = []
+  let cardEvents: readonly string[] | null = null
   const lockedOffsets = new Map<string, ScreenOffset>()
   let revealed = new Set<string>()
   let revealRequested = false
@@ -218,7 +224,9 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       const requested = revealed.has(gameId)
       const alreadyShown = revealRequested && layout.shows(gameId).as === 'card'
       // On an explicit reveal, keep eligible cards already showing ahead of unrelated hidden games.
-      if (pinOrder >= 0) rank = pinOrder - pins.length - 40
+      // An event that may not have a card comes after every one that may, which alone have room (see mostCards below).
+      if (cardEvents && !cardEvents.includes(gameId)) rank += 1000
+      else if (pinOrder >= 0) rank = pinOrder - pins.length - 40
       else if (revealed.size > 0 && selected) rank -= 30
       else if (requested) rank -= 20
       else if (alreadyShown) rank -= 10
@@ -226,14 +234,16 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       return { gameId, status: game.status, rank, selected, revealed: requested, lockedOffset, venueX: venue.x, venueY: venue.y, width, height, lngLat }
     })
     const screenCards = laidOutCards.map(({ lngLat: _lngLat, ...card }): ScreenCard => card)
+    const allowed = cardEvents && [...gameIds].filter((gameId) => cardEvents!.includes(gameId)).length
     const scene: LayoutScene = {
       ...screen,
       ...frame.layoutScene(),
       moving,
-      mostCards: mostCards(screen.width, cardCount),
+      mostCards: allowed ?? mostCards(screen.width, cardCount),
       cardPositionPriority,
       mostCardsChanged,
-      hardCardLimit: revealed.size > 0,
+      // Only the events that may have a card have one, the selected event's too.
+      hardCardLimit: revealed.size > 0 || cardEvents !== null,
     }
     moving = false
     mostCardsChanged = false
@@ -287,6 +297,14 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
         const showing = layout.shows(gameId)
         if (showing.as === 'card') lockedOffsets.set(gameId, showing.offset)
       }
+      mostCardsChanged = true
+      settling.settleAfresh()
+    },
+
+    setCardEvents(gameIds) {
+      const same = gameIds === cardEvents || (gameIds && cardEvents && gameIds.length === cardEvents.length && gameIds.every((gameId, i) => cardEvents![i] === gameId))
+      if (same) return
+      cardEvents = gameIds
       mostCardsChanged = true
       settling.settleAfresh()
     },

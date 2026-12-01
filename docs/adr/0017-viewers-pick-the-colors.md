@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0037
+---
+
 # Viewers pick the colors games show in
 
 ADR-0012 kept color to stand for a game's league, with status shown by brightness and glow, but left open how the colors would be chosen: by sport or by league, from a fixed set, and how to keep them apart for color-blind viewers (#101). We give the choice to the viewer instead. In the settings menu a viewer can give a sport one of a set of twenty colors, and any league its own from the same set, which wins over its sport's; every game shows in its league's color, else its sport's: its small pin's ring and glow, its score card, its trail and its pulses, and the game panel. Several sports may share a color. With none picked, a game takes the theme's color for its status, as before, so a first visit looks as the theme has it. A Disrupted game always grays out in the theme's Disrupted color, whatever was picked.

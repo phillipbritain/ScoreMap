@@ -44,7 +44,7 @@ describe('nextPopover', () => {
   it('opens one popover at a time: opening one closes the other', () => {
     expect(nextPopover('leagues', { press: 'display' })).toBe('display')
     expect(nextPopover('display', { press: 'leagues' })).toBe('leagues')
-    expect(nextPopover('leagues', { press: 'games' })).toBe('games')
+    expect(nextPopover('leagues', { press: 'more' })).toBe('more')
   })
 
   it('closes on Escape or a click outside', () => {
@@ -76,7 +76,7 @@ describe('the phone Menu button', () => {
   })
 
   it('closes the Menu list or any drilled-in panel, and reopens at the list', () => {
-    for (const open of ['menu', 'leagues', 'games', 'display', 'feedback'] as const) {
+    for (const open of ['menu', 'leagues', 'display', 'feedback'] as const) {
       const closed = nextPopover(open, menuPress(open))
       expect(closed, open).toBeNull()
       expect(nextPopover(closed, menuPress(closed)), `reopen after ${open}`).toBe('menu')
@@ -84,7 +84,7 @@ describe('the phone Menu button', () => {
   })
 
   it('drills into a panel from the list and returns to the list with Back', () => {
-    for (const panel of ['leagues', 'games', 'display', 'feedback'] as const) {
+    for (const panel of ['leagues', 'display', 'feedback'] as const) {
       expect(nextPopover('menu', { press: panel }), panel).toBe(panel)
       expect(isPhoneSubPanel(panel), panel).toBe(true)
       expect(nextPopover(panel, { press: 'menu' }), `back from ${panel}`).toBe('menu')
@@ -98,7 +98,7 @@ describe('the phone Menu button', () => {
     expect(popoverForLayout('more', true)).toBe('menu')
     expect(popoverForLayout('leagues', false)).toBe('leagues')
     expect(popoverForLayout('leagues', true)).toBe('leagues')
-    expect(popoverForLayout('games', false)).toBe('games')
+    expect(popoverForLayout('display', false)).toBe('display')
     expect(popoverForLayout('display', true)).toBe('display')
     expect(popoverForLayout('feedback', true)).toBe('feedback')
     expect(popoverForLayout(null, true)).toBeNull()

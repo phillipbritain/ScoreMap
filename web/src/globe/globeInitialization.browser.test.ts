@@ -46,7 +46,7 @@ function LoadingGlobe({ startZoom }: { startZoom: number }) {
       theme: builtInTheme,
       cityLabels: cityLabelSettings,
       zoomSettings: { ...zoomSettings, minZoom: 2 },
-      colors: { sportColors: {}, leagueColors: {} }, hotIndicator: true, mapType: 'plain', cardCount: 'default',
+      hotIndicator: true, mapType: 'plain', cardCount: 'default',
       cardPositionPriority: 'venue',
       games: [], justHappened: noneJustHappened, selectedGameId: null,
       panel: { current: null }, onSelectGame: () => {},

@@ -19,6 +19,14 @@ describe('clearCenter', () => {
     expect(clearCenter(globe, { left: 0, top: 0, right: 800, bottom: 600 })).toEqual({ x: 400, y: 300 })
   })
 
+  it('is the middle of the page when the panel is beside the globe, over the events list', () => {
+    expect(clearCenter(globe, { left: 800, top: 200, right: 1200, bottom: 600 })).toEqual({ x: 400, y: 300 })
+  })
+
+  it('is the middle of the page when the panel is below the globe', () => {
+    expect(clearCenter(globe, { left: 0, top: 600, right: 800, bottom: 900 })).toEqual({ x: 400, y: 300 })
+  })
+
   it('works on the page, wherever the globe is on it', () => {
     const lower = { left: 50, top: 100, right: 850, bottom: 700 }
 

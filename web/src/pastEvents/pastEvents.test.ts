@@ -38,6 +38,7 @@ function game(id: string, startTime: string, status: GameStatus = 'Final', leagu
     topEvent,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 

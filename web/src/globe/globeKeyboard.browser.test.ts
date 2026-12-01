@@ -51,6 +51,7 @@ function game(id: string, { longitude = 0, latitude = 0, home = '14', away = '10
     topEvent: false,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 

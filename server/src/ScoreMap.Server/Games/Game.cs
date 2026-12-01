@@ -44,6 +44,9 @@ public sealed record Game(
 
     /// <summary>The game's page on ESPN's website, linked from the event panel; null when ESPN lists none.</summary>
     public string? EspnUrl { get; init; }
+
+    /// <summary>The TV networks showing the game ("ESPN, ABC"), on its list card; null when none is listed.</summary>
+    public string? Tv { get; init; }
 }
 
 /// <summary>

@@ -1,0 +1,498 @@
+/* The events list, its list cards, the legend and the globe's Expand globe / Show list button (see
+   EventsList.tsx). Their colors, sizes and corners come from the theme (components.EventsList, and the
+   palette's sports through --sport); motion and layout stay here. */
+
+/* The events list, in split view: its head of filters, then its sections scrolling under it. The event
+   panel opens over it (see .event-panel-host), the list kept where it was beneath. */
+.events-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  border-left: var(--shape-border-width-thin) solid var(--events-list-line);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--events-list-surface) 95%, transparent),
+    color-mix(in srgb, var(--page-background-bottom) 95%, transparent)
+  );
+  color: var(--palette-text-primary);
+  font-size: var(--typography-body2-font-size);
+}
+
+.events-list[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .events-list {
+    border-top: var(--shape-border-width-thin) solid var(--events-list-line);
+    border-left: 0;
+  }
+}
+
+/* Before the reveal (see loading/revealPhase.ts) the list's contents wait out of sight, and fade in with
+   the globe's controls as the loading screen fades away. */
+.events-list--hidden > * {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.events-list--revealing > * {
+  animation: fade-in 0.4s ease-out both;
+}
+
+.events-list__head {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spacing));
+  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing)) calc(2 * var(--spacing));
+  border-bottom: var(--shape-border-width-thin) solid var(--events-list-line);
+}
+
+/* All / Live / Upcoming: a row of pills in a track, the one picked lit. */
+.events-list__statuses {
+  display: flex;
+  align-self: flex-start;
+  padding: calc(0.75 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--events-list-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--palette-text-primary) 6%, transparent);
+}
+
+.events-list__statuses button {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  padding: var(--spacing) calc(3.5 * var(--spacing));
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--events-list-muted);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-button-font-size);
+  font-weight: var(--typography-button-font-weight);
+  cursor: pointer;
+}
+
+.events-list__statuses button[aria-pressed='true'],
+.list-card__pin[aria-pressed='true'] {
+  background: linear-gradient(135deg, var(--events-list-on-start), var(--events-list-on-end));
+  color: var(--palette-text-primary);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--events-list-on-glow) 50%, transparent);
+}
+
+/* The sport chips, in a row that scrolls sideways when it's too long. */
+.events-list__sports {
+  display: flex;
+  gap: calc(1.5 * var(--spacing));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.events-list__sport {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  padding: var(--spacing) calc(2.5 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--events-list-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--palette-text-primary) 3%, transparent);
+  color: var(--events-list-muted);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-button-font-weight);
+  cursor: pointer;
+}
+
+.events-list__sport[aria-pressed='true'] {
+  border-color: var(--sport, var(--events-list-on-start));
+  background: color-mix(in srgb, var(--sport, var(--events-list-on-start)) 18%, transparent);
+  color: var(--palette-text-primary);
+}
+
+/* A sport's color: a dot glowing in it, on its chip and in the legend. */
+.sport-dot {
+  flex: none;
+  width: calc(2 * var(--spacing));
+  height: calc(2 * var(--spacing));
+  border-radius: 50%;
+  background: var(--sport);
+  box-shadow: 0 0 6px var(--sport);
+}
+
+.events-list__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing) calc(3 * var(--spacing)) calc(4 * var(--spacing));
+}
+
+/* A section's title stays at the top as its events scroll under it. */
+.events-list__section-title {
+  position: sticky;
+  top: calc(-1 * var(--spacing));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  margin: 0 calc(-3 * var(--spacing));
+  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing)) calc(1.5 * var(--spacing));
+  background: linear-gradient(180deg, var(--events-list-surface) 70%, transparent);
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}
+
+.events-list__section--live .events-list__section-title {
+  color: color-mix(in srgb, var(--events-list-live) 35%, var(--palette-text-primary));
+}
+
+.events-list__count {
+  padding: 0 calc(1.75 * var(--spacing));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--palette-text-primary) 8%, transparent);
+  color: var(--events-list-muted);
+  font-size: var(--typography-footnote-font-size);
+  letter-spacing: 0;
+}
+
+.events-list__league-title {
+  margin: calc(1.5 * var(--spacing)) 0;
+  color: var(--events-list-muted);
+  font-size: var(--typography-footnote-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* As many cards across as fit, each no narrower than the theme's card size: one in the list's column. */
+.events-list__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--events-list-size-card), 100%), 1fr));
+  gap: calc(2.5 * var(--spacing));
+  margin-bottom: calc(2 * var(--spacing));
+}
+
+.events-list__empty {
+  color: var(--events-list-muted);
+  text-align: center;
+}
+
+/* A list card: frosted glass on the list, a Live one glowing in its sport's color. */
+.list-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--shape-border-width-thin) solid var(--events-list-line);
+  border-radius: var(--events-list-card-corner);
+  background: linear-gradient(160deg, var(--events-list-card-top), var(--events-list-card-bottom));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--palette-text-primary) 12%, transparent), 0 8px 24px color-mix(in srgb, var(--palette-background-default) 40%, transparent);
+}
+
+.list-card--live {
+  border-color: color-mix(in srgb, var(--sport) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--palette-text-primary) 12%, transparent),
+    0 0 var(--events-list-card-live-glow-radius) color-mix(in srgb, var(--sport) calc(var(--events-list-card-live-glow-opacity) * 100%), transparent),
+    0 8px 24px color-mix(in srgb, var(--palette-background-default) 40%, transparent);
+}
+
+.list-card--final {
+  opacity: 0.8;
+}
+
+.list-card--selected {
+  outline: var(--shape-border-width-medium) solid var(--selection-color);
+  outline-offset: 1px;
+}
+
+.list-card__main {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spacing));
+  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing)) calc(2 * var(--spacing));
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--spacing));
+  font-size: var(--typography-footnote-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.list-card__league {
+  overflow: hidden;
+  color: var(--events-list-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-card__status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  color: var(--events-list-muted);
+}
+
+.list-card__clock {
+  color: var(--palette-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.list-card__note {
+  margin-top: calc(-1 * var(--spacing));
+  color: var(--events-list-muted);
+  font-size: var(--typography-footnote-font-size);
+}
+
+.list-card__rows {
+  display: grid;
+  gap: calc(1.5 * var(--spacing));
+}
+
+.list-card__row {
+  display: grid;
+  grid-template-columns: var(--events-list-size-logo) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(2.5 * var(--spacing));
+}
+
+.list-card__row--lost {
+  opacity: 0.45;
+}
+
+.list-card__logo {
+  width: var(--events-list-size-logo);
+  height: var(--events-list-size-logo);
+  object-fit: contain;
+  border-radius: calc(1.5 * var(--spacing));
+}
+
+.list-card__logo--mark {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--palette-text-primary) 8%, transparent);
+  font-size: var(--typography-tiny-font-size);
+  font-weight: var(--typography-subtitle1-font-weight);
+}
+
+.list-card__name {
+  overflow: hidden;
+  font-size: var(--typography-body1-font-size);
+  font-weight: var(--typography-subtitle2-font-weight);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-card__rank {
+  margin-right: calc(1.25 * var(--spacing));
+  color: var(--events-list-muted);
+  font-size: var(--typography-footnote-font-size);
+}
+
+.list-card__score {
+  min-width: 2ch;
+  font-size: var(--typography-h6-font-size);
+  font-weight: var(--typography-h6-font-weight);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.list-card__situation {
+  overflow: hidden;
+  padding: calc(1.25 * var(--spacing)) calc(2 * var(--spacing));
+  border-radius: calc(2 * var(--spacing));
+  background: color-mix(in srgb, var(--palette-text-primary) 5%, transparent);
+  font-size: var(--typography-caption-font-size);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-card__foot {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--spacing));
+  padding: calc(1.75 * var(--spacing)) calc(3 * var(--spacing));
+  border-top: var(--shape-border-width-thin) solid var(--events-list-line);
+  color: var(--events-list-muted);
+  font-size: var(--typography-caption-font-size);
+}
+
+.list-card__place {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-card__tv {
+  overflow: hidden;
+  max-width: 40%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-card__details {
+  flex: none;
+  color: var(--events-list-link);
+  font-weight: var(--typography-button-font-weight);
+  text-decoration: none;
+}
+
+.list-card__details:hover {
+  text-decoration: underline;
+}
+
+.list-card__pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(7.5 * var(--spacing));
+  height: calc(6.5 * var(--spacing));
+  padding: 0;
+  border: var(--shape-border-width-thin) solid var(--events-list-line);
+  border-radius: calc(2 * var(--spacing));
+  background: none;
+  color: var(--events-list-muted);
+  cursor: pointer;
+}
+
+.list-card__pin[aria-pressed='true'] {
+  border-color: transparent;
+}
+
+.list-card__pin-icon {
+  width: calc(4 * var(--spacing));
+  height: calc(4 * var(--spacing));
+}
+
+.list-card__pin[aria-pressed='true'] .list-card__pin-icon {
+  fill: currentColor;
+}
+
+/* A LIVE chip: glowing in the LIVE color, its dot blinking. */
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.25 * var(--spacing));
+  padding: calc(0.5 * var(--spacing)) calc(2 * var(--spacing));
+  border: var(--shape-border-width-thin) solid color-mix(in srgb, var(--events-list-live) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--events-list-live) 22%, transparent);
+  color: var(--palette-text-primary);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--events-list-live) 60%, transparent),
+    inset 0 0 6px color-mix(in srgb, var(--events-list-live) 35%, transparent);
+}
+
+.live-chip__dot {
+  width: calc(1.5 * var(--spacing));
+  height: calc(1.5 * var(--spacing));
+  border-radius: 50%;
+  background: var(--events-list-live);
+  box-shadow: 0 0 6px var(--events-list-live);
+  animation: live-chip-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes live-chip-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-chip__dot {
+    animation: none;
+  }
+}
+
+/* The legend, in globe view: the sports on the globe, at its bottom left, giving way to an event panel
+   across the globe's foot. */
+.legend {
+  position: absolute;
+  left: calc(3 * var(--spacing));
+  bottom: calc(3 * var(--spacing));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing) calc(2.5 * var(--spacing));
+  max-width: min(520px, calc(100% - 220px));
+  margin: 0;
+  padding: calc(1.5 * var(--spacing)) calc(2.5 * var(--spacing));
+  list-style: none;
+  border: var(--shape-border-width-thin) solid var(--events-list-line);
+  border-radius: calc(3 * var(--spacing));
+  background: color-mix(in srgb, var(--events-list-surface) 80%, transparent);
+  color: var(--events-list-muted);
+  font-size: var(--typography-footnote-font-size);
+  font-weight: var(--typography-subtitle2-font-weight);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: calc(1.25 * var(--spacing));
+}
+
+@media (max-width: 640px) {
+  .legend {
+    flex-wrap: nowrap;
+    max-width: calc(100% - 150px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    font-size: var(--typography-small-font-size);
+    white-space: nowrap;
+  }
+}
+
+.globe-area:has(> .event-panel-host) > .legend {
+  display: none;
+}
+
+/* Expand globe / Show list, at the globe's bottom right: a pill of the rail's glass, words only. On a
+   phone it gives way to an event panel across the globe's foot. */
+.view-toggle {
+  position: absolute;
+  right: calc(3 * var(--spacing));
+  bottom: calc(3 * var(--spacing));
+  z-index: 1;
+  height: calc(8.5 * var(--spacing));
+  padding: 0 calc(3.5 * var(--spacing));
+  border: 0;
+  border-radius: 999px;
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-button-font-size);
+  font-weight: var(--typography-button-font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .globe-area:has(> .event-panel-host) > .view-toggle {
+    display: none;
+  }
+}

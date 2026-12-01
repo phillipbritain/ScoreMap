@@ -27,6 +27,7 @@ const game = (changes: Partial<Game> = {}): Game => ({
   topEvent: false,
   scoreline: null,
   espnUrl: null,
+  tv: null,
   ...changes,
 })
 const ranked = (home: number | null, away: number | null): GameSides => ({ ...sides, home: { ...sides.home, rank: home }, away: { ...sides.away, rank: away } })

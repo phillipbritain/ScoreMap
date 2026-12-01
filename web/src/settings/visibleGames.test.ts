@@ -35,6 +35,7 @@ function game(
     topEvent,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 

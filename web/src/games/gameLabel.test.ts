@@ -26,6 +26,7 @@ const arrowhead: Game = {
   topEvent: false,
   scoreline: null,
   espnUrl: null,
+  tv: null,
 }
 
 describe('gameLabel', () => {

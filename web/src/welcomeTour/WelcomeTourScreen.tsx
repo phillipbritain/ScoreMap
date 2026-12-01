@@ -225,8 +225,7 @@ const railButtonWords: Record<LiveRailButtonName, string> = {
   'Zoom out': 'Zoom out',
   Home: 'Home: back to your part of the world',
   Leagues: 'Leagues: Select which sports, leagues, and conferences you want to see',
-  'Display Settings': 'Display Settings: the map, satellite or plain, and colors for each sport and league',
-  Events: 'Events: find any event and go to it',
+  'Display Settings': 'Display Settings: the map, satellite or plain, how many score cards show, and more',
   'Past events': "Past events: see a day's Final events, today's or an earlier day's",
   More: 'More: start Orbit, send feedback, or see this tour again',
 }
@@ -235,7 +234,6 @@ const railButtonWords: Record<LiveRailButtonName, string> = {
 const phoneMenuWords: Record<PhoneMenuItemName, string> = {
   Home: railButtonWords.Home,
   Leagues: railButtonWords.Leagues,
-  Events: railButtonWords.Events,
   'Past events': railButtonWords['Past events'],
   'Display Settings': railButtonWords['Display Settings'],
   Orbit: 'Orbit: a hands-free view moving between regions with events',

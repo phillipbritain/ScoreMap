@@ -5,7 +5,7 @@ A globe showing sports events happening around the world, with live scores, so f
 ## Language
 
 **Sport**:
-A discipline such as football, basketball, soccer or cricket. Sports group leagues in Leagues and Display Settings on the rail. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
+A discipline such as football, basketball, soccer or cricket. Sports group leagues in Leagues on the rail, and each has a sport chip in the events list and its color in the legend. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
 _Avoid_: American football, football (for soccer), rugby union (say rugby)
 
 **League**:
@@ -53,16 +53,16 @@ One shared set of events being kept current for its viewers, including their fir
 _Avoid_: Per-viewer board, poller (for the whole running game board)
 
 **Pin**:
-The marker for one event on the globe, placed at the event's venue. An event whose venue isn't placed yet (its lookup still running, or finding nothing) has no pin, though it is in the Events list.
+The marker for one event on the globe, placed at the event's venue. An event whose venue isn't placed yet (its lookup still running, or finding nothing) has no pin, though it is in the events list. Not to be confused with a pinned event, which the viewer pins (see Pinned event).
 _Avoid_: Marker, dot, icon
 
 **Score card**:
 At any zoom, the panel a pin shows as, a little above the event's venue with a trail down to it, with the teams and the score (for a field, its top three; for a fight card, the bout on now) and a line on the event's progress, or its start time before it starts. Every event whose venue is on screen, on the side of the globe facing the viewer, has one, up to the card count; past it, or with no room, its event is in a card cluster or shows as its small pin. When cards would overlap, some are moved aside, their trails following them. An event whose venue is off screen or behind the globe has no card, but the selected event.
 _Avoid_: Tile, label, badge, card (alone, outside the globe's code)
 
-**Pinned score card**:
-A score card the viewer asks to keep in place for this visit. It holds its position relative to its venue, gets first claim on the card count, and can be pinned or unpinned from its card or the Pinned section and event rows in Events.
-_Avoid_: Pinned event, saved event
+**Pinned event**:
+An event the viewer pins, from its list card or its score card, to keep it to hand: it tops the events list, under Pinned, and has a score card in both views, in split view as one of the only events that do and in globe view with first claim on the card count, the card holding its position relative to its venue. Pinned events are kept in the order they were pinned, saved in the browser so they last across reloads, until the viewer unpins one or its event leaves the globe. Pinning acts on the event, not its pin: a pin is the event's marker on the globe, which every event has, pinned or not.
+_Avoid_: Pinned score card, pinned card, saved event, favorite
 
 **Trail**:
 The line from a score card to its event's venue, starting at a small dot in its event's color on the card's edge and ending at a ringed venue dot. Drawn as a transit map's line: across, up or down and at 45°, its one bend rounded off. It leaves its card straight out or at 45°, never along the card's edge, where it crosses the fewest other cards and trails.
@@ -73,7 +73,7 @@ Events shown as one marker because there's no room to show them apart: a card cl
 _Avoid_: Crowd, bubble, group, stack, pile
 
 **Card cluster**:
-A cluster of events whose score cards have no room on screen even after nearby cards are moved aside, or that are past the card count: where it's busy, a screen shows at most as many cards as the viewer's card count allows, for the events most worth watching (those near the middle of the screen first, then hot events, other Live events, Upcoming and Final, ranked teams first), with priority for pinned cards and events the viewer asks to reveal. It depends on room for cards and that count, not on how close the pins are. A card cluster that a venue cluster, venue dot or other card cluster would overlap takes them in: it counts all their events, their trails meet at it, and clicking it gives those events priority in the current view. It always holds two or more events: an event with no room for its card that nothing else would overlap shows as its small pin instead. Clicking the small pin brings its score card back where it fits.
+A cluster of events whose score cards have no room on screen even after nearby cards are moved aside, or that are past the card count: where it's busy, a screen shows at most as many cards as the viewer's card count allows, for the events most worth watching (those near the middle of the screen first, then hot events, other Live events, Upcoming and Final, ranked teams first), with priority for pinned events and events the viewer asks to reveal. It depends on room for cards and that count, not on how close the pins are. A card cluster that a venue cluster, venue dot or other card cluster would overlap takes them in: it counts all their events, their trails meet at it, and clicking it gives those events priority in the current view. It always holds two or more events: an event with no room for its card that nothing else would overlap shows as its small pin instead. Clicking the small pin brings its score card back where it fits.
 _Avoid_: Crowd, cluster (when it matters that it's cards)
 
 **Card count**:
@@ -89,12 +89,36 @@ Where each event's score card goes on screen, and which events gather into card 
 _Avoid_: Card placement (for the whole of it: placing is only where the cards go), arrangement
 
 **Event panel**:
-The view of one event, opened by selecting its pin. It shows the score, clock and venue across the bottom of the globe. Tabs open the event details above the tab bar. Watch shows broadcast networks, stream and ESPN links, and highlights. A panel opens them as the last one's were left, open or collapsed, after a reload too, collapsed until the viewer first opens them, and a welcome tour's panel always opens them collapsed, keeping nothing done to them there. A field’s leaderboard scrolls in the score block; a band lists tennis sets or a fight card’s bouts when available.
+The view of one event, opened by selecting its pin, score card or list card. It shows the score, clock and venue: over the events list in split view (on a wide screen in the list's narrow column, its details under its names), across the bottom of the globe in globe view. Closing it brings the list back where it was. Tabs open the event details above the tab bar. Watch shows broadcast networks, stream and ESPN links, and highlights. A panel opens them as the last one's were left, open or collapsed, after a reload too, collapsed until the viewer first opens them, and a welcome tour's panel always opens them collapsed, keeping nothing done to them there. A field’s leaderboard scrolls in the score block; a band lists tennis sets or a fight card’s bouts when available.
 _Avoid_: Game panel, popup, detail page, modal
 
 **Rail**:
-The column of buttons down the right of the globe on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), Leagues (which leagues show), Events (every event shown, by league, with a search, to find one and go to it), Past events (switching the globe to Past events and back to live, lit while they show), Display Settings (whether the event panel shows venue photos, whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, card placement priority, analytics cookies under Privacy, and the colors picked for sports and leagues) and More. On a phone, held either way, the rail is a single Menu button that opens a list of Home, Leagues, Events, Past events, Display Settings and More's own entries; picking Leagues, Events, Display Settings or Send feedback opens it in place of the list, with Back to return.
+The column of buttons down the right of the globe, at its top right in both views, on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), Leagues (which leagues show), Past events (switching the globe to Past events and back to live, lit while they show), Display Settings and More. On a phone, held either way, the rail is a single round Menu button that opens a list of Home, Leagues, Past events, Display Settings and More's own entries; picking Leagues, Display Settings or Send feedback opens it in place of the list, with Back to return. Events are found in the events list, not on the rail.
 _Avoid_: Settings menu, quick settings, toolbar, hamburger
+
+**Display Settings**:
+The rail's settings for how ScoreMap shows things: Only show live events, whether the event panel shows venue photos, whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, card placement priority, and analytics cookies under Privacy. ScoreMap picks the colors (see Event color), so there's nothing to pick there.
+_Avoid_: Settings, preferences
+
+**Split view**:
+The globe and the events list together: side by side on a wide screen, the list a column at the right, and stacked on a phone, the globe on top. The globe shows pins, and score cards only for pinned events. A first visit opens in it; later visits open in the view last used, saved with the viewer's other settings. "Expand globe" on the globe goes to globe view.
+_Avoid_: List view, half view
+
+**Globe view**:
+The globe alone, across the whole screen, with score cards as the card count and card layout allow, pinned events first, and the legend. "Show list" goes back to split view, the list where it was left. The welcome tour always shows in it.
+_Avoid_: Map view, full screen, expanded view
+
+**Events list**:
+In split view, every event on the globe, under the same Leagues and settings as the globe, as list cards: Pinned first, then Live, Upcoming and Final, each grouped by league. Sport chips narrow it to one sport, and All / Live / Upcoming to one status.
+_Avoid_: Games list, Events popover, feed, schedule
+
+**List card**:
+An event in the events list: its league, a LIVE chip with its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live event's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has, and opens its event panel.
+_Avoid_: Row, tile, event card
+
+**Legend**:
+In globe view, each sport with events on the globe now, by its color, at the globe's bottom left.
+_Avoid_: Key
 
 **Orbit**:
 A hands-free view that fits the whole globe on screen and moves between regions with events, holding each view so its score cards can be read. The viewer starts and stops it from More on the rail (or Menu on a phone) or stops it by taking control of the globe or opening an event.
@@ -191,11 +215,11 @@ What a theme's main colors are for, as MUI's palette has them: primary, secondar
 _Avoid_: Color scheme, tokens
 
 **Color job**:
-What a color in a theme is for, such as the globe's surface, Live's color or main text, rather than which color it is. It names a step of the theme colors, such as `navy.700`, or one of the palette's colors, such as `primary.dark`, or gives a color directly. An event's status shows by its glow and brightness; its color stands for its league or sport (see Event color).
+What a color in a theme is for, such as the globe's surface, Live's color or main text, rather than which color it is. It names a step of the theme colors, such as `navy.700`, or one of the palette's colors, such as `primary.dark`, or gives a color directly. An event's status shows by its glow and brightness; its color stands for its sport (see Event color).
 _Avoid_: Token, semantic color
 
 **Event color**:
-The color an event shows in on its pin, score card, trail and pulses and in the event panel: the color the viewer picked for its league in Display Settings on the rail, else the one picked for its sport, else the theme's color for its status. A league with no color of its own, including one added to the server later, takes its sport's.
+The color an event shows in on its pin, score card, trail and pulses, on its list card, in the legend and in the event panel: the theme's color for its sport, the same whatever its league or status (ADR-0037). A sport the theme has no color for takes the theme's accent, as does a cluster of events of different sports.
 _Avoid_: Status color (for an event's color), team color
 
 **Type style**:
@@ -227,7 +251,7 @@ An event that has started and not yet finished, including breaks such as halftim
 _Avoid_: In progress, active, ongoing
 
 **Disrupted**:
-An event that was postponed, suspended or canceled, so it won't be played or finished as scheduled. It isn't shown: no pin, and not in the Events list. A bout on a fight card that won't be fought is Disrupted too, its line reading "Called off", and its fight card still shows.
+An event that was postponed, suspended or canceled, so it won't be played or finished as scheduled. It isn't shown: no pin, and not in the events list. A bout on a fight card that won't be fought is Disrupted too, its line reading "Called off", and its fight card still shows.
 _Avoid_: Called off, halted, inactive
 
 **Final**:

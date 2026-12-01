@@ -41,9 +41,9 @@ describe('applyTheme', () => {
         json.components.ScoreCard.fill = 'primary.dark'
       }),
     )
-    expect(properties.get('--palette-primary-dark')).toBe('#000209')
-    expect(properties.get('--place-names-city-color')).toBe('#000209')
-    expect(properties.get('--score-card-fill')).toBe('#000209')
+    expect(properties.get('--palette-primary-dark')).toBe('#01000a')
+    expect(properties.get('--place-names-city-color')).toBe('#01000a')
+    expect(properties.get('--score-card-fill')).toBe('#01000a')
   })
 
   it('writes a globe font as its CSS family, weight and style', () => {
@@ -143,7 +143,7 @@ describe('applyTheme', () => {
     const properties = propertiesOf(
       themeWith((json) => (json.components.EventPanel.shadow = { x: 1, y: -2, blur: 12, color: 'navy.900' })),
     )
-    expect(properties.get('--event-panel-shadow')).toBe('1px -2px 12px #000209')
+    expect(properties.get('--event-panel-shadow')).toBe('1px -2px 12px #01000a')
   })
 
   it('writes every setting', () => {
@@ -151,9 +151,9 @@ describe('applyTheme', () => {
     // Widths by zoom (lines' and place names' sizes), the disputed borders' dash pattern and the halo's
     // sizes are for the globe, not the page, so aren't written.
     const written = {
-      // Four color roles of four each, and three statuses' colors of three; the background's two, three
-      // kinds of text, a divider and hover.
-      palette: 4 * 4 + 3 * 3 + 2 + 3 + 1 + 1,
+      // Four color roles of four each, three statuses' colors of three and eleven sports' colors; the
+      // background's two, three kinds of text, a divider and hover.
+      palette: 4 * 4 + 3 * 3 + 11 + 2 + 3 + 1 + 1,
       // A font family, and eleven type styles of three.
       typography: 1 + 11 * 3,
       // The spacing unit, the corner radius and three border widths.
@@ -165,8 +165,8 @@ describe('applyTheme', () => {
       // Three kinds of place name (city, state and country), each with a color, an outline (its color, width and blur), a
       // font (its name, family, weight and style) and letter spacing; and a city's dot's radius and ring.
       placeNames: 3 * 9 + 2,
-      // The sky's color, three stars and two star sizes.
-      sky: 1 + 3 + 2,
+      // The sky's color and glow, three stars and two star sizes.
+      sky: 2 + 3 + 2,
       // A card cluster's fill, radius, glow radius, outline width and glow opacity, its count's font
       // (of four) and size, its hot indicator's four settings, and its opacity for each of three statuses.
       cluster: 5 + 5 + 4 + 3,
@@ -189,6 +189,11 @@ describe('applyTheme', () => {
       rail: 11 + 4 + 6,
       // The controls' surface, shadow, on (fill and text), opacity when off, two corners and two sizes.
       controls: 1 + 1 + 2 + 1 + 2 + 2,
+      // The page's background (top and bottom) and its two glows.
+      page: 4,
+      // The events list's surface, line, quiet text, LIVE and link colors, a lit control's three, a list
+      // card's two tints, corner and Live glow of two, and three sizes.
+      eventsList: 5 + 3 + 5 + 3,
       // A tooltip's surface and outline.
       tooltip: 2,
       // The loading screen's dim (a color and an opacity), rocket (three colors and a size), message, its

@@ -2,12 +2,10 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { page } from 'vitest/browser'
-import type { Game } from '../games/game'
 import type { Camera } from '../globe/camera'
 import { zoomSettings } from '../globe/zoomLevels'
 import { firstVisitSettings, type League, type ViewerSettings } from '../settings/viewerSettings'
 import { touchPointer } from '../welcomeTour/welcomeTour'
-import { tourGames } from '../welcomeTour/tourGames'
 import { Rail } from './Rail'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -25,7 +23,6 @@ interface MountOptions {
   camera?: Camera | null
   leagues?: readonly League[]
   settings?: ViewerSettings
-  games?: readonly Game[]
   gamesReady?: boolean
   orbit?: { active: boolean; toggle: () => void }
   onInstall?: () => void
@@ -40,7 +37,6 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
     camera = null,
     leagues = [],
     settings = firstVisitSettings,
-    games = [],
     gamesReady = true,
     orbit,
     onInstall,
@@ -49,7 +45,6 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
   } = typeof options === 'boolean' ? { touring: options, camera: legacyCamera } : options
   const onTourAgain = vi.fn()
   const onHome = vi.fn()
-  const onSelectGame = vi.fn()
   const container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -58,7 +53,6 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
       leagues: overrides.leagues ?? leagues,
       settings: overrides.settings ?? settings,
       onChange: vi.fn(),
-      accent: '#fff',
       camera: 'camera' in overrides ? overrides.camera ?? null : camera,
       zoomSettings,
       onZoomIn: vi.fn(),
@@ -67,9 +61,7 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
       orbit: 'orbit' in overrides ? overrides.orbit : orbit,
       touring: overrides.touring ?? touring,
       tourControls: overrides.tourControls ?? tourControls,
-      games: overrides.games ?? games,
       gamesReady: overrides.gamesReady ?? gamesReady,
-      onSelectGame,
       pastEvents: 'pastEvents' in overrides ? overrides.pastEvents : pastEvents,
       feedbackContext: () => { throw new Error('not sent') },
       onTourAgain,
@@ -78,10 +70,8 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
       onTelemetryConsentChange: telemetry?.onChange,
     })))
   await render()
-  return { onTourAgain, onHome, onSelectGame, rerender: render }
+  return { onTourAgain, onHome, rerender: render }
 }
-
-const sampleGame: Game = tourGames(Date.now())[0]
 
 const button = (label: string) => document.querySelector<HTMLButtonElement>(`.rail [aria-label^="${label}"]`)!
 const popoverItem = (name: string) =>
@@ -93,7 +83,7 @@ const usable = (element: Element) => !element.closest('[inert]')
 it("keeps More, its popover and the Feedback panel usable during the welcome tour, and nothing else on the rail", async () => {
   const { onTourAgain } = await mountRail(true)
   expect(usable(button('More'))).toBe(true)
-  for (const label of ['Zoom in', 'Home', 'Leagues', 'Display Settings', 'Events']) {
+  for (const label of ['Zoom in', 'Home', 'Leagues', 'Display Settings']) {
     expect(usable(button(label)), label).toBe(false)
   }
 
@@ -112,7 +102,7 @@ it("keeps More, its popover and the Feedback panel usable during the welcome tou
 
 it('leaves every button usable once the tour is over', async () => {
   await mountRail(false)
-  for (const label of ['Zoom in', 'Leagues', 'Events', 'More']) expect(usable(button(label)), label).toBe(true)
+  for (const label of ['Zoom in', 'Leagues', 'Display Settings', 'More']) expect(usable(button(label)), label).toBe(true)
 })
 
 it('offers Home on a touchscreen with only gesture-based manual zoom', async () => {
@@ -127,10 +117,10 @@ it('offers Home on a touchscreen with only gesture-based manual zoom', async () 
   expect(onHome).toHaveBeenCalledOnce()
 })
 
-it('gives Leagues, Display Settings and Events a close button that closes them, and none to More', async () => {
+it('gives Leagues and Display Settings a close button that closes them, and none to More', async () => {
   await mountRail(false)
   const close = () => document.querySelector<HTMLButtonElement>('#rail-popover .rail__popover-close')
-  for (const label of ['Leagues', 'Display Settings', 'Events']) {
+  for (const label of ['Leagues', 'Display Settings']) {
     await act(() => button(label).click())
     expect(close()?.getAttribute('aria-label'), label).toBe(`Close ${label}`)
     // A click with no pointer, as a key press makes: keyboard focus goes back to the popover's button.
@@ -180,7 +170,6 @@ describe('on phones', () => {
       camera: { longitude: 0, latitude: 0, zoom: 5 },
       leagues,
       settings: { ...firstVisitSettings, hiddenLeagues: ['NFL'] },
-      games: [sampleGame],
       gamesReady: true,
     })
 
@@ -197,12 +186,12 @@ describe('on phones', () => {
     await mountRail()
 
     expect(button('Menu')).toBeNull()
-    for (const label of ['Home', 'Leagues', 'Events', 'Display Settings', 'More']) {
+    for (const label of ['Home', 'Leagues', 'Display Settings', 'More']) {
       expect(button(label), label).not.toBeNull()
     }
   })
 
-  it('lists Home, Leagues (with filter dot), Events (with count), Past events, Display Settings, a divider, and More entries without More', async () => {
+  it('lists Home, Leagues (with filter dot), Past events, Display Settings, a divider, and More entries without More', async () => {
     await page.viewport(390, 844)
     const leagues = [{ name: 'NFL', sport: 'Football', conferences: [] }]
     const onInstall = vi.fn()
@@ -211,7 +200,6 @@ describe('on phones', () => {
       camera: { longitude: 0, latitude: 0, zoom: 5 },
       leagues,
       settings: { ...firstVisitSettings, hiddenLeagues: ['NFL'] },
-      games: [sampleGame],
       gamesReady: true,
       orbit,
       onInstall,
@@ -227,7 +215,6 @@ describe('on phones', () => {
     expect(labels).toEqual([
       'Home',
       'Leagues',
-      'Events',
       'Past events',
       'Display Settings',
       'Start Orbit mode',
@@ -238,8 +225,6 @@ describe('on phones', () => {
     expect(popover.querySelector('[role="separator"]')).not.toBeNull()
     expect(popoverItem('Leagues').querySelector('.phone-menu__dot')).not.toBeNull()
     expect(popoverItem('Leagues').getAttribute('aria-label')).toContain('events filtered')
-    expect(popoverItem('Events').querySelector('.phone-menu__badge')?.textContent).toBe('1')
-    expect(popoverItem('Events').getAttribute('aria-label')).toBe('Events (1)')
   })
 
   it('runs Home, Orbit, Install app and Welcome tour and closes the menu', async () => {
@@ -289,18 +274,16 @@ describe('on phones', () => {
     expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('drills into Leagues, Events, Display Settings and Send feedback with Back to return, and reopens at the list after closing', async () => {
+  it('drills into Leagues, Display Settings and Send feedback with Back to return, and reopens at the list after closing', async () => {
     await page.viewport(390, 844)
-    const { onSelectGame } = await mountRail({
+    await mountRail({
       camera: { longitude: 0, latitude: 0, zoom: 5 },
-      games: [sampleGame],
       gamesReady: true,
     })
 
     await act(() => button('Menu').click())
     for (const [entry, title] of [
       ['Leagues', 'Leagues'],
-      ['Events', 'Events'],
       ['Display Settings', 'Display Settings'],
       ['Send feedback', 'Feedback'],
     ] as const) {
@@ -318,14 +301,6 @@ describe('on phones', () => {
     expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
     await act(() => button('Menu').click())
     expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Menu')
-
-    // Picking an event on a landscape phone too selects it and closes the menu.
-    await page.viewport(844, 390)
-    await act(() => popoverItem('Events').click())
-    const gameButton = document.querySelector<HTMLButtonElement>(`#rail-popover [data-game-id="${sampleGame.id}"]`)!
-    await act(() => gameButton.click())
-    expect(onSelectGame).toHaveBeenCalledWith(sampleGame.id)
-    expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
   })
 
   it('closes on clicking the globe (outside) and on Escape', async () => {
@@ -360,7 +335,7 @@ describe('on phones', () => {
 
     expect(usable(button('Menu'))).toBe(true)
     await act(() => button('Menu').click())
-    for (const disabledLabel of ['Home', 'Leagues', 'Events', 'Past events', 'Display Settings', 'Start Orbit mode']) {
+    for (const disabledLabel of ['Home', 'Leagues', 'Past events', 'Display Settings', 'Start Orbit mode']) {
       expect(popoverItem(disabledLabel).disabled, disabledLabel).toBe(true)
     }
     for (const enabledLabel of ['Send feedback', 'Install app', 'Welcome tour']) {

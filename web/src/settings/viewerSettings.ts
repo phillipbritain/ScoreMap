@@ -15,16 +15,6 @@ export interface ViewerSettings {
    * minutes nor those filling a globe with few games on (ADR-0029). Final games still do.
    */
   onlyLiveEvents: boolean
-  /**
-   * The color the viewer picked for each sport, by name, as #rrggbb: every game in the sport shows
-   * in it (see gameColor). A sport with none takes the theme's colors.
-   */
-  sportColors: Readonly<Record<string, string>>
-  /**
-   * The color the viewer picked for each league, by name, as #rrggbb. It wins over its sport's, so
-   * a viewer can color a sport and set one of its leagues apart. A league with none takes its sport's.
-   */
-  leagueColors: Readonly<Record<string, string>>
   /** What the globe is drawn as (see MapType): the plain map unless the viewer switched to satellite. */
   mapType: MapType
   /** Whether the event panel shows the venue's photo behind its details: on unless the viewer switched it off in Display Settings. */
@@ -40,6 +30,20 @@ export interface ViewerSettings {
   cardPositionPriority: CardPositionPriority
   /** Whether hot games show their indicator (a glowing orange outline), on their score cards, small pins and clusters: on unless the viewer switched them off in Display Settings. */
   hotEventIndicator: boolean
+  /** Split view or globe view (see View): split view on a first visit, then the one the viewer last used. */
+  view: View
+}
+
+/**
+ * The two ways the screen is laid out: split view, the globe beside or above the events list, and globe
+ * view, the globe alone across the whole screen. "Expand globe" and "Show list" switch between them.
+ */
+export const views = ['split', 'globe'] as const
+
+export type View = (typeof views)[number]
+
+export function isView(value: unknown): value is View {
+  return views.includes(value as View)
 }
 
 /**
@@ -75,19 +79,18 @@ export function isMapType(value: unknown): value is MapType {
   return mapTypes.includes(value as MapType)
 }
 
-/** Every league on with all its conferences, Top Events and Only show live events off, no colors picked, the plain map, venue photos on, Default card count and the hot games indicator on. */
+/** Every league on with all its conferences, Top Events and Only show live events off, the plain map, venue photos on, Default card count, the hot games indicator on and split view. */
 export const firstVisitSettings: ViewerSettings = {
   hiddenLeagues: [],
   topEventsOnly: false,
   onlyLiveEvents: false,
-  sportColors: {},
-  leagueColors: {},
   mapType: 'plain',
   venuePhotos: true,
   chosenConferences: {},
   cardCount: 'default',
   cardPositionPriority: 'venue',
   hotEventIndicator: true,
+  view: 'split',
 }
 
 /** Each map type's name, as Display Settings lists it. */
@@ -153,28 +156,6 @@ function withChosenConferences(settings: ViewerSettings, league: string, confere
   return { ...settings, chosenConferences: conferences.length === 0 ? others : { ...others, [league]: conferences } }
 }
 
-/** The settings with a sport's color picked, or cleared (null) so its games take the theme's colors again. */
-export function withSportColor(settings: ViewerSettings, sport: string, color: string | null): ViewerSettings {
-  const { [sport]: _cleared, ...others } = settings.sportColors
-  return { ...settings, sportColors: color === null ? others : { ...others, [sport]: color } }
-}
-
-/** The settings with a league's color picked, or cleared (null) so its games take its sport's color again. */
-export function withLeagueColor(settings: ViewerSettings, league: string, color: string | null): ViewerSettings {
-  const { [league]: _cleared, ...others } = settings.leagueColors
-  return { ...settings, leagueColors: color === null ? others : { ...others, [league]: color } }
-}
-
-/** "Reset colors": the settings with every sport's and league's color cleared. */
-export function withoutColors(settings: ViewerSettings): ViewerSettings {
-  return { ...settings, sportColors: {}, leagueColors: {} }
-}
-
-/** Whether the viewer has picked any color, so there's something for "Reset colors" to clear. */
-export function hasColors(settings: ViewerSettings): boolean {
-  return Object.keys(settings.sportColors).length > 0 || Object.keys(settings.leagueColors).length > 0
-}
-
 /**
  * Whether the viewer's Leagues choices keep games of these leagues off the globe, so the Leagues button on the
  * rail marks it: Top Events on, a league switched off, or a league that's on narrowed to some conferences. A
@@ -204,7 +185,7 @@ export interface SportGroup {
   leagues: League[]
 }
 
-/** Groups leagues under their sport for the rail's Leagues and Display Settings, keeping the configured order. */
+/** Groups leagues under their sport for the rail's Leagues, keeping the configured order. */
 export function leaguesBySport(leagues: readonly League[]): SportGroup[] {
   const groups = new Map<string, League[]>()
   for (const league of leagues) {

@@ -1,8 +1,7 @@
 import type { Camera } from '../globe/camera'
 import { isTelemetryConsent, type TelemetryConsent } from '../telemetry/telemetryConsent'
-import { isHexColor } from '../theme/palette'
 import { isTourProgress, progressAfterReload, type TourProgress } from '../welcomeTour/welcomeTour'
-import { firstVisitSettings, isCardCount, isCardPositionPriority, isMapType, type ViewerSettings } from './viewerSettings'
+import { firstVisitSettings, isCardCount, isCardPositionPriority, isMapType, isView, type ViewerSettings } from './viewerSettings'
 
 /** The part of the browser's localStorage the store uses. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -25,6 +24,9 @@ export interface SettingsStore {
   /** The viewer's cookie choice for telemetry (ADR-0036), or null until they answer. */
   loadTelemetryConsent(): TelemetryConsent | null
   saveTelemetryConsent(consent: TelemetryConsent): void
+  /** The viewer's pinned events, by id in pin order (see PinnedEvents): none on a first visit. */
+  loadPinnedEvents(): readonly string[]
+  savePinnedEvents(gameIds: readonly string[]): void
 }
 
 const key = 'scoremap.settings'
@@ -36,6 +38,8 @@ const tourKey = 'scoremap.welcomeTour'
 const detailsOpenKey = 'scoremap.detailsOpen'
 // Kept apart from the settings: it's the device's cookie consent choice, not what the globe shows.
 const telemetryConsentKey = 'scoremap.telemetryConsent'
+// Kept apart from the settings: it changes with the events on the globe, not with what the viewer chose to see.
+const pinnedEventsKey = 'scoremap.pinnedEvents'
 
 /**
  * Saves viewer settings in browser storage. Storage is reached through a function because merely
@@ -122,6 +126,21 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
         // The consent banner will simply ask again next visit.
       }
     },
+    loadPinnedEvents() {
+      try {
+        const saved = storage().getItem(pinnedEventsKey)
+        return saved === null ? [] : pinnedEventsFromSaved(JSON.parse(saved))
+      } catch {
+        return []
+      }
+    },
+    savePinnedEvents(gameIds) {
+      try {
+        storage().setItem(pinnedEventsKey, JSON.stringify(gameIds))
+      } catch {
+        // Pins will just be gone after a reload.
+      }
+    },
   }
 }
 
@@ -142,6 +161,8 @@ export function unsavedSettingsStore(): SettingsStore {
     saveDetailsOpen() {},
     loadTelemetryConsent: () => 'declined',
     saveTelemetryConsent() {},
+    loadPinnedEvents: () => [],
+    savePinnedEvents() {},
   }
 }
 
@@ -172,29 +193,25 @@ function cameraFromSaved(saved: unknown): Camera | null {
  * Reads saved settings field by field, so settings saved by an older version of the app (or
  * damaged ones) keep what is still valid and take first-visit defaults for the rest. Settings the
  * app no longer has, such as the old "Card style" or the rail's old "Live games only" (liveOnly, not
- * Display Settings' "Only show live events"), "Show Disrupted games" switch,
- * are ignored. Colors saved under their old British names (sportColours,
- * leagueColours) load as the new ones, so a returning viewer keeps their picks.
+ * Display Settings' "Only show live events"), "Show Disrupted games" switch, and the sport and league
+ * colors viewers once picked (sportColors, leagueColors: ScoreMap picks the colors now, ADR-0037), are ignored.
  */
 function fromSaved(saved: unknown): ViewerSettings {
   const fields = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {}
-  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, venuePhotos, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator } = fields
-  const sportColors = fields.sportColors ?? fields.sportColours
-  const leagueColors = fields.leagueColors ?? fields.leagueColours
+  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, venuePhotos, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator, view } = fields
   return {
     hiddenLeagues: Array.isArray(hiddenLeagues)
       ? hiddenLeagues.filter((league): league is string => typeof league === 'string')
       : firstVisitSettings.hiddenLeagues,
     topEventsOnly: typeof topEventsOnly === 'boolean' ? topEventsOnly : firstVisitSettings.topEventsOnly,
     onlyLiveEvents: typeof onlyLiveEvents === 'boolean' ? onlyLiveEvents : firstVisitSettings.onlyLiveEvents,
-    sportColors: colorsFromSaved(sportColors),
-    leagueColors: colorsFromSaved(leagueColors),
     mapType: isMapType(mapType) ? mapType : firstVisitSettings.mapType,
     venuePhotos: typeof venuePhotos === 'boolean' ? venuePhotos : firstVisitSettings.venuePhotos,
     chosenConferences: conferencesFromSaved(chosenConferences),
     cardCount: isCardCount(cardCount) ? cardCount : firstVisitSettings.cardCount,
     cardPositionPriority: isCardPositionPriority(cardPositionPriority) ? cardPositionPriority : firstVisitSettings.cardPositionPriority,
     hotEventIndicator: typeof hotEventIndicator === 'boolean' ? hotEventIndicator : firstVisitSettings.hotEventIndicator,
+    view: isView(view) ? view : firstVisitSettings.view,
   }
 }
 
@@ -211,8 +228,7 @@ function conferencesFromSaved(saved: unknown): Record<string, string[]> {
   )
 }
 
-/** Saved colors by name, keeping each that is a #rrggbb color. */
-function colorsFromSaved(saved: unknown): Record<string, string> {
-  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return {}
-  return Object.fromEntries(Object.entries(saved).filter((entry): entry is [string, string] => isHexColor(entry[1])))
+/** Saved pinned events: each id that is a string, once, in the order saved. */
+function pinnedEventsFromSaved(saved: unknown): string[] {
+  return Array.isArray(saved) ? [...new Set(saved.filter((gameId): gameId is string => typeof gameId === 'string'))] : []
 }

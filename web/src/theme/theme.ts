@@ -318,6 +318,14 @@ const statuses = ['live', 'upcoming', 'final'] as const
  */
 export const statusKey = (status: GameStatus): (typeof statuses)[number] => status.toLowerCase() as Lowercase<GameStatus>
 
+/**
+ * ScoreMap's sports, by their names on the board: each has a color of its own in the palette, the color
+ * its events show in (ADR-0037).
+ */
+export const sports = ['Football', 'Basketball', 'Baseball', 'Hockey', 'Soccer', 'Cricket', 'Rugby', 'Tennis', 'Racing', 'Golf', 'MMA'] as const
+
+export type Sport = (typeof sports)[number]
+
 /** A setting, or group, for each game status (see statuses). */
 function byStatus<S extends object>(look: S): Record<(typeof statuses)[number], S> {
   return Object.fromEntries(statuses.map((status) => [status, look])) as Record<(typeof statuses)[number], S>
@@ -357,14 +365,19 @@ const palette = {
   error: colorRole,
   warning: colorRole,
   /**
-   * Each game status's color, as MUI's palette takes colors of a theme's own: the color a game
-   * shows in, by its status, unless the viewer picked one for its sport or league (see gameColor): a
-   * small pin's ring and glow, its score card's outline, header, status light and glow, its trail, a
-   * cluster's outline, glow and count, its pulse, and the event panel's top edge and progress line.
-   * Text written on it is the theme's main text or paper surface, whichever reads better on the color
-   * (see palette's textOn), so a status has no contrastText of its own.
+   * Each game status's color, as MUI's palette takes colors of a theme's own. Live's is the theme's
+   * accent (see accentColor): a cluster of events of different sports shows in it. A small pin's core
+   * that's its status's color is drawn in its event's color instead (see components.Pin).
    */
   ...byStatus(statusColor),
+  /**
+   * Each sport's color, as MUI's palette takes colors of a theme's own: the color an event shows in,
+   * whatever its status (see gameColor, ADR-0037): a small pin's ring and glow, its score card's outline,
+   * header, status light and glow, its trail, a cluster's outline, glow and count, its pulse, the event
+   * panel's top edge and progress line, its list card's glow and the legend. Text written on it is the
+   * theme's main text or paper surface, whichever reads better on the color (see palette's textOn).
+   */
+  sports: Object.fromEntries(sports.map((sport) => [sport, color])) as Record<Sport, typeof color>,
   /** The page behind everything, and the surfaces on it: the event panel, the menus and the controls. */
   background: { default: color, paper: color },
   /**
@@ -423,8 +436,11 @@ const settings = {
      * color ringed in its name's outline color: the dot's radius and the ring's width.
      */
     PlaceNames: { city: { ...placeName, dot: { radius: pixels, ring: pixels } }, state: placeName, country: placeName },
-    /** The sky around the globe, behind it, with its scattering of stars: white, cool and warm, small and large. */
-    Sky: { color, stars: { white: color, cool: color, warm: color, size: { small: pixels, large: pixels } } },
+    /**
+     * The sky around the globe, behind it, with a glow in its middle behind the globe and a scattering of
+     * stars: white, cool and warm, small and large.
+     */
+    Sky: { color, glow: color, stars: { white: color, cool: color, warm: color, size: { small: pixels, large: pixels } } },
     /**
      * A game's small pin, by its status: its bright core (its color, radius, opacity, and the width of
      * the ring of the game's color around it) and the soft glow around that, in the game's color (its
@@ -616,6 +632,30 @@ const settings = {
       corner,
       message: { corner },
       size: { key: pixels, icon: pixels },
+    },
+    /**
+     * The page behind the globe and the events list: a background shading from top to bottom, lit by a
+     * glow from its top left corner (start) and another from its bottom right (end).
+     */
+    Page: { background: { top: color, bottom: color }, glow: { start: color, end: color } },
+    /**
+     * The events list (in split view) and the legend (in globe view): their surface, the thin lines
+     * between their parts and round their chips, their quieter text, the LIVE chip's color, the Details
+     * link's, and a control that's on (the All / Live / Upcoming toggle's choice, a pinned event's pin
+     * button), lit in a gradient from start to end with a glow. A list card is frosted glass, a light tint
+     * shading from top to bottom, with its corners; a Live one glows in its sport's color, this far and
+     * this strong. Its size: the list's width beside the globe on a wide screen, a list card's narrowest
+     * (wider lists fit more across) and a team's logo on it.
+     */
+    EventsList: {
+      surface: color,
+      line: color,
+      muted: color,
+      live: color,
+      link: color,
+      on: { start: color, end: color, glow: color },
+      card: { top: color, bottom: color, corner, liveGlow: { radius: pixels, opacity } },
+      size: { width: pixels, card: pixels, logo: pixels },
     },
     /** A tooltip: its surface (solid, not glass: ADR-0023) and the outline that sets it off from a panel under it. */
     Tooltip: { surface: color, outline: color },

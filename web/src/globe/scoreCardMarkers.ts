@@ -6,7 +6,7 @@ import type { PlacedGame } from '../games/placedGames'
 import { sidesTopFirst } from '../games/sides'
 import { logoFailed, shownLogo } from '../games/teamLogo'
 import { noneJustHappened, scorerOf, type JustHappened } from '../games/justHappened'
-import type { PinnedCards } from '../games/pinnedCards'
+import type { PinnedEvents } from '../games/pinnedEvents'
 import { spotlightElapsed, type Scorer } from '../games/scorers'
 import { statusKey, type Theme } from '../theme/theme'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
@@ -83,7 +83,7 @@ export class ScoreCardMarkers {
   private readonly onSelect: (gameId: string) => void
   /** Which games have cards, and what becomes of them each frame (see ScoreCardScene). */
   private readonly scene: ScoreCardScene
-  private readonly scoreCardPins?: PinnedCards
+  private readonly scoreCardPins?: PinnedEvents
   /** The card clusters as last drawn, for pulses and keyboard navigation (see cardLayoutDrawing). */
   private cardClustersDrawn: DrawnCardCluster[] = []
   /** The small pins as last drawn, for keyboard navigation (see cardLayoutDrawing). */
@@ -119,7 +119,7 @@ export class ScoreCardMarkers {
     settling: GlobeSettling,
     cardCount: CardCount,
     cardPositionPriority: CardPositionPriority,
-    scoreCardPins?: PinnedCards,
+    scoreCardPins?: PinnedEvents,
     keyboard?: GlobeKeyboard,
   ) {
     this.map = map
@@ -161,6 +161,12 @@ export class ScoreCardMarkers {
 
   setCardPositionPriority(priority: CardPositionPriority): void {
     this.scene.setCardPositionPriority(priority)
+  }
+
+  /** Which events may have a score card: only these, or any (null) (see ScoreCardScene.setCardEvents). */
+  setCardEvents(gameIds: readonly string[] | null): void {
+    this.scene.setCardEvents(gameIds)
+    this.sync()
   }
 
   /** Highlights the selected game's card and its trail, if it has them. */

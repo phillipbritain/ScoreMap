@@ -1,16 +1,23 @@
-/** Score cards a viewer pinned on this visit, in pin order. */
-export interface PinnedCards {
+/**
+ * The viewer's pinned events (see GLOSSARY.md "Pinned event"), by game id in pin order, saved as they
+ * change so they last across reloads. An event stays pinned until the viewer unpins it or it leaves the
+ * globe (see screenModel's pinnedOnGlobe, which retain is given).
+ */
+export interface PinnedEvents {
   games(): readonly string[]
   subscribe(listener: () => void): () => void
   toggle(gameId: string): void
+  /** Keeps only the pins among these games, in their order. */
   retain(gameIds: ReadonlySet<string>): void
 }
 
-export function pinnedCards(): PinnedCards {
-  let games: readonly string[] = []
+/** Pinned events starting from those saved, saving each change (see SettingsStore.savePinnedEvents). */
+export function pinnedEvents(saved: readonly string[] = [], save: (gameIds: readonly string[]) => void = () => {}): PinnedEvents {
+  let games: readonly string[] = saved
   const listeners = new Set<() => void>()
   const update = (next: readonly string[]) => {
     games = next
+    save(next)
     for (const listener of listeners) listener()
   }
   return {

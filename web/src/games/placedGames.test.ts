@@ -38,6 +38,7 @@ function game(id: string, venue: Partial<GameVenue> = {}): Game {
     topEvent: false,
     scoreline: null,
     espnUrl: null,
+    tv: null,
   }
 }
 

@@ -142,6 +142,7 @@ const bills: PlacedGame = {
   topEvent: false,
   scoreline: null,
   espnUrl: null,
+  tv: null,
 }
 
 it("points at a card on the globe, named as the card's own button names its game, and opens it", async () => {

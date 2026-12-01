@@ -1157,78 +1157,70 @@ body {
   background: var(--palette-action-hover);
 }
 
-/* A hot game's indicator: a glowing orange outline wraps the whole edge. The card's box is masked out, so its glass stays clear. */
+/* A hot game's indicator, holo glass: the card's glass tinted with a rainbow of the indicator's spectrum,
+   drifting slowly across it. The card is its own stacking context, so the tint sits in the glass, over
+   the card's own fill but under its scores and logos, which stay crisp. A lighter edge and a faint
+   sheen over the tint make it catch the light like foil. */
+.score-card:has(> .score-card__hot-indicator) {
+  isolation: isolate;
+  border-color: color-mix(in srgb, color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue), var(--palette-text-primary) 55%) 65%, var(--card-color));
+}
+
 .score-card__hot-indicator {
-  --hot-indicator-reach: max(var(--score-card-hot-indicator-glow-radius), var(--score-card-hot-indicator-width));
+  --hot-indicator-tint: calc(100% * var(--score-card-hot-indicator-tint));
   position: absolute;
-  inset: calc(-1 * var(--hot-indicator-reach));
+  inset: 0;
   z-index: -1;
-  box-sizing: border-box;
-  padding: var(--hot-indicator-reach);
+  border-radius: calc(var(--score-card-corner) - var(--shape-border-width-thin));
+  overflow: hidden;
   pointer-events: none;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
 }
 
-.score-card__hot-indicator::before {
-  content: '';
-  position: absolute;
-  inset: var(--hot-indicator-reach);
-  border-radius: var(--score-card-corner);
-  box-shadow:
-    0 0 var(--score-card-hot-indicator-glow-radius) var(--score-card-hot-indicator-glow-spread)
-      color-mix(in srgb, var(--score-card-hot-indicator-middle) calc(100% * var(--score-card-hot-indicator-glow-opacity)), transparent),
-    0 0 calc(var(--score-card-hot-indicator-glow-radius) / 3) calc(var(--score-card-hot-indicator-width) * 2 / 3) var(--score-card-hot-indicator-tips);
-  animation: score-card-hot-indicator-glow 0.6s steps(2) infinite;
-}
-
-@property --score-card-hot-indicator-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
+.score-card__hot-indicator::before,
 .score-card__hot-indicator::after {
   content: '';
   position: absolute;
-  inset: calc(var(--hot-indicator-reach) - var(--score-card-hot-indicator-width));
-  box-sizing: border-box;
-  padding: var(--score-card-hot-indicator-width);
-  border-radius: calc(var(--score-card-corner) + var(--score-card-hot-indicator-width));
-  background: conic-gradient(
-    from var(--score-card-hot-indicator-angle),
-    var(--score-card-hot-indicator-core),
-    var(--score-card-hot-indicator-middle) 20%,
-    var(--score-card-hot-indicator-tips) 40%,
-    var(--score-card-hot-indicator-middle) 55%,
-    var(--score-card-hot-indicator-core) 70%,
-    var(--score-card-hot-indicator-middle) 85%,
-    var(--score-card-hot-indicator-core)
+  inset: 0;
+  border-radius: inherit;
+}
+
+.score-card__hot-indicator::before {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-pink) var(--hot-indicator-tint), transparent) 0%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-yellow) calc(var(--hot-indicator-tint) * 0.9), transparent) 11%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-aqua) var(--hot-indicator-tint), transparent) 22%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue) var(--hot-indicator-tint), transparent) 33%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-violet) var(--hot-indicator-tint), transparent) 44%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-pink) var(--hot-indicator-tint), transparent) 55%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-yellow) calc(var(--hot-indicator-tint) * 0.9), transparent) 66%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-aqua) var(--hot-indicator-tint), transparent) 77%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue) var(--hot-indicator-tint), transparent) 88%,
+    color-mix(in srgb, var(--score-card-hot-indicator-spectrum-violet) var(--hot-indicator-tint), transparent) 100%
   );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  animation: score-card-hot-indicator-crawl 2.4s linear infinite;
+  background-size: 220% 220%;
+  background-position: 20% 50%;
+  animation: score-card-hot-indicator-drift 7s ease-in-out infinite;
 }
 
-@keyframes score-card-hot-indicator-glow {
-  50% {
-    opacity: 0.7;
+.score-card__hot-indicator::after {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--palette-text-primary) 20%, transparent) 0%,
+    transparent 45%,
+    color-mix(in srgb, color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue), var(--palette-text-primary) 55%) 14%, transparent) 100%
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--palette-text-primary) 26%, transparent);
+}
+
+@keyframes score-card-hot-indicator-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
   }
-}
 
-@keyframes score-card-hot-indicator-crawl {
-  to {
-    --score-card-hot-indicator-angle: 360deg;
+  50% {
+    background-position: 100% 50%;
   }
 }
 
@@ -1553,8 +1545,7 @@ body {
     animation-name: score-card-fade-out;
   }
 
-  .score-card__hot-indicator::before,
-  .score-card__hot-indicator::after {
+  .score-card__hot-indicator::before {
     animation: none;
   }
 

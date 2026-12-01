@@ -446,9 +446,9 @@ const settings = {
      * the ring of the game's color around it) and the soft glow around that, in the game's color (its
      * radius, out to where it has faded to nothing, and its opacity at the middle). A core whose color
      * is just its status's palette color is in the game's color; any other (Live's paler core, say)
-     * stays as given, so status still shows by brightness. A hot game's pin has its hot indicator, a thin glowing outline around its core, in the indicator's
-     * colors (ScoreCard.hotIndicator), with a glow reaching `hotIndicator.size` pixels beyond it. The outline's
-     * width and opacity, and the glow's opacity, are tunable separately. By its status, how far a
+     * stays as given, so status still shows by brightness. A hot game's pin has its hot indicator, a holo halo: a soft glow in the indicator's
+     * spectrum (ScoreCard.hotIndicator), shifting through it, reaching `hotIndicator.size` pixels beyond its core
+     * and ring, this opaque. By its status, how far a
      * game's color is dimmed toward the background's paper (0 not at all, 1 all the way) on its small
      * pin, its venue dot and venue cluster, and its trail, solid rather than see-through.
      */
@@ -458,7 +458,7 @@ const settings = {
         glow: { radius: pixels, opacity },
         dim: numberFrom(0, 1, 'a dim from 0 to 1'),
       }),
-      hotIndicator: { size: pixels, width: pixels, opacity, glowOpacity: opacity },
+      hotIndicator: { size: pixels, opacity },
     },
     /**
      * A card cluster is a disc filled with this, outlined this wide and lit in its games' color (the
@@ -466,8 +466,8 @@ const settings = {
      * glow, so a cluster of a status whose pins don't glow doesn't either. Its disc reaches `radius`,
      * outline and all, and its glow `glowRadius`. Its count is in a font the map's font server has
      * (ADR-0006), at a type style's size. By the status it shows as, how opaque it is: its disc,
-     * outline and count alike. A card cluster holding a hot game has the hot indicator, a glowing outline, around
-     * its disc, with its own size, width and opacities.
+     * outline and count alike. A card cluster holding a hot game has the hot indicator, a holo halo, around
+     * its disc, with its own size and opacity.
      */
     Cluster: {
       fill: color,
@@ -481,7 +481,7 @@ const settings = {
         font: globeFont, size: textSize,
         color: forGlobe<string | null>({ ...color, default: null }),
       },
-      hotIndicator: { size: pixels, width: pixels, opacity, glowOpacity: opacity },
+      hotIndicator: { size: pixels, opacity },
       ...byStatus({ opacity }),
     },
     /**
@@ -528,9 +528,9 @@ const settings = {
      * globe lays cards out by this). The plate each logo sits on (see logoPlate). By its status, how it
      * fades and glows (see cardStatus). Its glass's frost: its fill,
      * drop shadow, header tint, glow inside and logo plates clear with it, while its text, logos, scores,
-     * and outline stay solid. A hot game's card has an animated hot indicator
-     * outline around its entire edge, cut out behind the glass. Its width, glow radius, spread and
-     * opacity are tunable, in its colors: red tips, orange middle and white-hot core.
+     * and outline stay solid. A hot game's card has the hot indicator, holo glass: its
+     * glass tinted, under its content, with a rainbow of the indicator's spectrum drifting slowly across it,
+     * this opaque. The spectrum's five colors are the indicator's own, on cards, pins and clusters alike.
      */
     ScoreCard: {
       fill: color,
@@ -542,11 +542,8 @@ const settings = {
       size: { minWidth: pixels, logo: pixels, venueGap: pixels, nameClearance: pixels },
       logo: { plate: logoPlate },
       hotIndicator: {
-        width: pixels,
-        glow: { radius: pixels, spread: pixels, opacity },
-        tips: color,
-        middle: color,
-        core: color,
+        tint: opacity,
+        spectrum: { pink: color, yellow: color, aqua: color, blue: color, violet: color },
       },
       live: cardStatus,
       upcoming: cardStatus,

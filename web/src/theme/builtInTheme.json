@@ -115,7 +115,7 @@
         "glow": { "radius": 0, "opacity": 0 },
         "dim": 0.6
       },
-      "hotIndicator": { "size": 6.6, "width": 1.5, "opacity": 0.9, "glowOpacity": 0.4 }
+      "hotIndicator": { "size": 8.25, "opacity": 0.78 }
     },
     "Cluster": {
       "fill": "primary.dark",
@@ -126,7 +126,7 @@
       "outlineWidth": 1.5,
       "glowOpacity": 1,
       "count": { "font": "Noto Sans Bold", "size": "small", "color": "#000000" },
-      "hotIndicator": { "size": 7.2, "width": 1.5, "opacity": 0.9, "glowOpacity": 0.4 },
+      "hotIndicator": { "size": 9, "opacity": 0.78 },
       "live": { "opacity": 1 },
       "upcoming": { "opacity": 0.9 },
       "final": { "opacity": 0.55 }
@@ -158,7 +158,7 @@
       "corner": 1.75,
       "size": { "minWidth": 64, "logo": 12, "venueGap": 16, "nameClearance": 4 },
       "logo": { "plate": { "fill": "offWhite.500", "padding": 0.25, "corner": 0.5 } },
-      "hotIndicator": { "width": 3, "glow": { "radius": 14.4, "spread": 4.32, "opacity": 0.75 }, "tips": "#d42a12", "middle": "#ff8a00", "core": "#fff3a8" },
+      "hotIndicator": { "tint": 0.4, "spectrum": { "pink": "#ff5ec4", "yellow": "#ffd85e", "aqua": "#4df7d8", "blue": "#5cb8ff", "violet": "#b975ff" } },
       "live": { "fade": 0, "glow": { "radius": 12, "opacity": 0.8 } },
       "upcoming": { "fade": 0.15, "glow": { "radius": 4, "opacity": 0.3 } },
       "final": { "fade": 0.45, "glow": { "radius": 0, "opacity": 0 } }

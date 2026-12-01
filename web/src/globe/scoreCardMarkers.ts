@@ -521,9 +521,9 @@ function spotlightScorer(rows: readonly Element[], game: Game, scorer: Scorer | 
 }
 
 function hotIndicatorElement(): HTMLElement {
-  const outline = span('score-card__hot-indicator', '')
-  outline.setAttribute('aria-hidden', 'true')
-  return outline
+  const holo = span('score-card__hot-indicator', '')
+  holo.setAttribute('aria-hidden', 'true')
+  return holo
 }
 
 /**

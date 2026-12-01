@@ -158,8 +158,8 @@ describe('applyTheme', () => {
       typography: 1 + 11 * 3,
       // The spacing unit, the corner radius and three border widths.
       shape: 1 + 1 + 3,
-      // A small pin's core of four, glow of two and dim, for each of three statuses, and its hot indicator's size, width and two opacities.
-      pin: 3 * 7 + 4,
+      // A small pin's core of four, glow of two and dim, for each of three statuses, and its hot indicator's size and opacity.
+      pin: 3 * 7 + 2,
       // A surface, the sea, four street detail colors, four kinds of line (their colors) and two halo colors.
       globe: 12,
       // Three kinds of place name (city, state and country), each with a color, an outline (its color, width and blur), a
@@ -168,8 +168,8 @@ describe('applyTheme', () => {
       // The sky's color and glow, three stars and two star sizes.
       sky: 2 + 3 + 2,
       // A card cluster's fill, radius, glow radius, outline width and glow opacity, its count's font
-      // (of four) and size, its hot indicator's four settings, and its opacity for each of three statuses.
-      cluster: 5 + 5 + 4 + 3,
+      // (of four) and size, its hot indicator's size and opacity, and its opacity for each of three statuses.
+      cluster: 5 + 5 + 2 + 3,
       // A trail's width and opacity, its glow's three, its venue's three and its card dot's radius.
       trail: 9,
       selection: 2,
@@ -178,8 +178,8 @@ describe('applyTheme', () => {
       // Two sizes and two ring widths.
       pulse: 3,
       // A score card's fill, text, shadow, frost, header's two, corner, four sizes,
-      // logo plate of three and hot indicator's seven (width, glow of three and three colors); for each of three statuses its fade and glow of two.
-      scoreCard: 3 + 1 + 2 + 1 + 4 + 3 + 7 + 3 * 3,
+      // logo plate of three and hot indicator's six (its tint and the spectrum's five colors); for each of three statuses its fade and glow of two.
+      scoreCard: 3 + 1 + 2 + 1 + 4 + 3 + 6 + 3 * 3,
       // The event panel's eight colors and shadows, the photo's opacity, the score block's frost, glow of
       // three, corner, cut corner's two, ten sizes, the logo plate's three, five drive chart settings and five watch strip settings.
       eventPanel: 8 + 1 + 1 + 3 + 1 + 2 + 10 + 3 + 5 + 5,

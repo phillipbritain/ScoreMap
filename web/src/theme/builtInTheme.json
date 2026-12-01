@@ -161,6 +161,7 @@
       "corner": 2,
       "cutCorner": { "on": false, "size": 4 },
       "logo": { "plate": { "fill": "offWhite.500", "padding": 1, "corner": 1 } },
+      "driveChart": { "width": 520, "turf": "#27533c", "surfaceTint": 0.04, "stripeShade": 0.22, "markOpacity": 0.48 },
       "watch": {
         "tile": { "size": 88, "tint": 0.06, "outline": 0.1 },
         "logo": { "width": 72, "height": 20 }

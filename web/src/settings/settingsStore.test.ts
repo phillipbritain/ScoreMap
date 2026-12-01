@@ -516,4 +516,56 @@ describe('unsavedSettingsStore', () => {
     expect(store.loadDetailsOpen()).toBe(false)
     expect(saved.loadDetailsOpen()).toBe(false)
   })
+
+  it('keeps telemetry cookieless in a demo without changing the viewer\'s saved consent choice', () => {
+    const storage = memoryStorage()
+    const saved = settingsStore(() => storage)
+    saved.saveTelemetryConsent('accepted')
+    const store = unsavedSettingsStore()
+
+    store.saveTelemetryConsent('declined')
+
+    expect(store.loadTelemetryConsent()).toBe('declined')
+    expect(saved.loadTelemetryConsent()).toBe('accepted')
+  })
+})
+
+describe('settingsStore: telemetry consent', () => {
+  it('starts undecided on a first visit', () => {
+    expect(settingsStore(() => memoryStorage()).loadTelemetryConsent()).toBeNull()
+  })
+
+  it.each(['accepted', 'declined'] as const)('remembers %s after a page reload', (consent) => {
+    const storage = memoryStorage()
+
+    settingsStore(() => storage).saveTelemetryConsent(consent)
+
+    expect(settingsStore(() => storage).loadTelemetryConsent()).toBe(consent)
+  })
+
+  it('keeps telemetry consent apart from viewer settings', () => {
+    const storage = memoryStorage()
+    const store = settingsStore(() => storage)
+    store.save({ ...firstVisitSettings, topEventsOnly: true })
+
+    store.saveTelemetryConsent('accepted')
+
+    expect(store.load()).toEqual({ ...firstVisitSettings, topEventsOnly: true })
+  })
+
+  it.each(['yes', 'true', '{not json'])('treats an unreadable saved consent (%s) as undecided', (saved) => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.telemetryConsent', saved)
+
+    expect(settingsStore(() => storage).loadTelemetryConsent()).toBeNull()
+  })
+
+  it('still works when the browser blocks storage', () => {
+    const store = settingsStore(() => {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    })
+
+    expect(() => store.saveTelemetryConsent('accepted')).not.toThrow()
+    expect(store.loadTelemetryConsent()).toBeNull()
+  })
 })

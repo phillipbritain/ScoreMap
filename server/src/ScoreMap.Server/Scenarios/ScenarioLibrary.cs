@@ -12,7 +12,7 @@ public sealed class ScenarioLibrary
     private readonly string _folder;
     private readonly IReadOnlyList<League> _leagues;
     private readonly IReadOnlyList<ScenarioVenue>? _venues;
-    private readonly ScenarioTeamList? _teams;
+    internal ScenarioTeamList? Teams { get; }
 
     public ScenarioLibrary(IHostEnvironment environment, IOptions<ScenarioOptions> options, IOptions<List<League>> leagues)
     {
@@ -23,7 +23,7 @@ public sealed class ScenarioLibrary
         _venues = File.Exists(venueList) ? ScenarioVenue.ReadList(venueList) : null;
         // Likewise the team list fills make their games between.
         var teamList = Path.Combine(environment.ContentRootPath, options.Value.TeamListPath);
-        _teams = File.Exists(teamList) ? ScenarioTeamList.Read(teamList) : null;
+        Teams = File.Exists(teamList) ? ScenarioTeamList.Read(teamList) : null;
     }
 
     /// <summary>The names of the scenario files, in order.</summary>
@@ -34,11 +34,11 @@ public sealed class ScenarioLibrary
             : [];
 
     /// <summary>Reads scenario <paramref name="name"/>; a bad or missing file throws a <see cref="ScenarioFileException"/>.</summary>
-    public Scenario Read(string name) => ScenarioReader.Read(_folder, name, _leagues, _venues, _teams);
+    public Scenario Read(string name) => ScenarioReader.Read(_folder, name, _leagues, _venues, Teams);
 
     /// <summary>
     /// Scenario <paramref name="scenario"/>'s game feed provider, starting it now on <paramref name="clock"/>
     /// (the scenario clock).
     /// </summary>
-    public ScenarioGameFeedProvider Start(Scenario scenario, TimeProvider clock) => new(scenario, clock, _leagues);
+    public ScenarioGameFeedProvider Start(Scenario scenario, TimeProvider clock) => new(scenario, clock, _leagues, Teams);
 }

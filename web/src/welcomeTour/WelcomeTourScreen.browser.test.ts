@@ -1,8 +1,10 @@
 import { act, createElement, useReducer, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { EventPanel } from '../panel/EventPanel'
+import { zoomSettings } from '../globe/zoomLevels'
+import { Rail } from '../rail/Rail'
 import { firstVisitSettings, type ViewerSettings } from '../settings/viewerSettings'
 import { useLeagues } from '../settings/leagues'
 import { WelcomeTourScreen } from './WelcomeTourScreen'
@@ -17,6 +19,7 @@ afterEach(async () => {
   await act(() => root?.unmount())
   document.body.replaceChildren()
   vi.unstubAllGlobals()
+  await page.viewport(1024, 768)
 })
 
 const leagues = [
@@ -35,14 +38,14 @@ function pendingResponse() {
   return { promise, resolve }
 }
 
-async function mountTour(progress: Exclude<TourProgress, 'finished'> = 'welcome') {
+async function mountTour(progress: Exclude<TourProgress, 'finished'> = 'welcome', canInstall = false) {
   const changed = vi.fn<(settings: ViewerSettings) => void>()
   const event = vi.fn()
   function Tour() {
     const leagueList = useLeagues()
     const [settings, setSettings] = useState(firstVisitSettings)
     return createElement(WelcomeTourScreen, {
-      progress, leagueList, settings, onEvent: event, scoreCards: () => [], gameToTry: 'A',
+      progress, leagueList, settings, onEvent: event, scoreCards: () => [], gameToTry: 'A', canInstall,
       onChange: (next) => { changed(next); setSettings(next) },
     })
   }
@@ -337,4 +340,75 @@ it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab
   expect(heading()).toBe('Event details')
   await click('Next')
   expect(heading()).toBe("You're all set!")
+})
+
+it.each([
+  ['portrait phone (390×844)', 390, 844, false],
+  ['landscape phone (844×390)', 844, 390, true],
+] as const)('explains each phone Menu entry in Your controls on %s', async (_, width, height, canInstall) => {
+  await page.viewport(width, height)
+  await mountTour('controls', canInstall)
+
+  const items = [...document.querySelectorAll('.welcome-tour__control')].map((el) => el.textContent?.trim())
+  expect(items.some((text) => text?.startsWith('Home:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Leagues:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Events:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Display Settings:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Orbit:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Send feedback:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Install app:'))).toBe(canInstall)
+  expect(items.some((text) => text?.startsWith('Welcome tour:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('More:'))).toBe(false)
+})
+
+it('closes the tour on Escape during Your controls even while the showcased phone Menu list is open', async () => {
+  await page.viewport(390, 844)
+  const { event } = await mountTour('controls')
+
+  const popover = document.createElement('div')
+  popover.id = 'rail-popover'
+  popover.setAttribute('data-tour-showcase', '')
+  document.body.append(popover)
+  await act(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+  expect(event).toHaveBeenCalledExactlyOnceWith({ kind: 'closed' })
+})
+
+it('opens the phone Menu list for Your controls, keeps it open on panel clicks, and closes it on Next', async () => {
+  await page.viewport(390, 844)
+  function TourWithRail() {
+    const [step, setStep] = useState<Exclude<TourProgress, 'finished'>>('controls')
+    return createElement('div', { className: 'globe-area globe-area--touring' },
+      createElement(Rail, {
+        leagues, settings: firstVisitSettings, onChange: () => {}, accent: '#fff',
+        camera: { longitude: 0, latitude: 0, zoom: 5 }, zoomSettings,
+        onZoomIn: () => {}, onZoomOut: () => {}, onHome: () => {},
+        touring: true, tourControls: step === 'controls',
+        games: [], gamesReady: true, onSelectGame: () => {},
+        feedbackContext: () => { throw new Error('not sent') }, onTourAgain: () => {},
+      }),
+      createElement(WelcomeTourScreen, {
+        progress: step, onEvent: (e) => { if (e.kind === 'next') setStep('scoreCard') },
+        leagueList: { status: 'ready', leagues, retry: () => {} },
+        settings: firstVisitSettings, onChange: () => {},
+        scoreCards: () => [], gameToTry: 'A',
+      }),
+    )
+  }
+  const container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  await act(() => root!.render(createElement(TourWithRail)))
+
+  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Menu')
+  // Clicking the tour panel itself does not dismiss the showcased Menu list.
+  const heading = document.querySelector<HTMLElement>('.welcome-tour__heading')!
+  await act(() => {
+    heading.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 20, clientY: 20 }))
+    heading.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 20, clientY: 20 }))
+  })
+  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Menu')
+
+  // Moving on with Next closes the Menu list.
+  await click('Next')
+  expect(document.querySelector<HTMLButtonElement>('.rail [aria-label="Menu"]')?.getAttribute('aria-expanded')).toBe('false')
 })

@@ -45,6 +45,31 @@ public sealed class ScenarioDetailsTests : IDisposable
         game.KeyEvents.Count(e => e.Kind is KeyEventKind.Goal or KeyEventKind.PenaltyGoal or KeyEventKind.OwnGoal);
 
     [Fact]
+    public async Task A_past_event_that_has_dropped_out_still_has_its_made_up_details()
+    {
+        File.WriteAllText(Path.Combine(_folder, "sample.json"), """{ "fill": { "count": 5, "group": "london" }, "play": true }""");
+        var scenario = ScenarioReader.Read(_folder, "sample", Leagues, ScenarioPlayTests.Venues, ScenarioPlayTests.Teams);
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 4, 18, 0, 0, TimeSpan.Zero));
+        var feed = new ScenarioGameFeedProvider(scenario, clock, Leagues);
+        clock.Advance(TimeSpan.FromHours(4));
+        var showing = new List<ProviderGame>();
+        var past = new List<(League League, ProviderGame Game)>();
+        foreach (var league in Leagues)
+        {
+            showing.AddRange(await feed.FetchScoreboardAsync(league.Key, CancellationToken.None));
+            past.AddRange((await feed.FetchFinalGamesAsync(league.Key, DateTimeOffset.MinValue, DateTimeOffset.MaxValue, CancellationToken.None))
+                .Select(game => (league, game)));
+        }
+
+        var (droppedLeague, dropped) = past.First(entry => showing.All(game => game.Id != entry.Game.Id));
+        var details = await feed.FetchGameDetailsAsync(droppedLeague, dropped.Id, CancellationToken.None);
+
+        Assert.NotNull(details);
+        Assert.NotEqual(GameDetails.Empty, details);
+        Assert.NotEmpty(details.Broadcasts);
+    }
+
+    [Fact]
     public void Every_team_but_crickets_and_rugbys_has_a_record()
     {
         var games = Every(Watched(TimeSpan.Zero)).ToList();

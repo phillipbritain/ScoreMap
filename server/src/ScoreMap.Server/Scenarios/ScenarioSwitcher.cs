@@ -164,6 +164,22 @@ public sealed class ScenarioSwitcher : IGameFeedProvider
         return scenario ? games.Select(game => game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl }).ToList() : games;
     }
 
+    /// <summary>The running source's Past events; a scenario's with their made-up ESPN pages, as on the board.</summary>
+    public async Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+        string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        Task<IReadOnlyList<ProviderGame>> fetch;
+        bool scenario;
+        lock (_sourceGate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            fetch = _running.Feed.FetchFinalGamesAsync(leagueKey, from, to, cancellationToken);
+            scenario = !RunningRealGames;
+        }
+        var games = await fetch;
+        return scenario ? games.Select(game => game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl }).ToList() : games;
+    }
+
     public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)
     {
         lock (_sourceGate)

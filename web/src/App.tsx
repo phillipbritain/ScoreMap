@@ -4,7 +4,7 @@ import { useLeagues } from './settings/leagues'
 import { settingsStore, unsavedSettingsStore, type SettingsStore } from './settings/settingsStore'
 import { noPinsMessage } from './settings/visibleGames'
 import { useGamesOnGlobe } from './settings/useGamesOnGlobe'
-import { scorerOf } from './games/justHappened'
+import { noneJustHappened, scorerOf } from './games/justHappened'
 import type { Game } from './games/game'
 import { noneCelebrated, withCelebrated, withoutCelebrated, type Celebrated } from './celebration/celebrated'
 import { useGameSelection } from './games/useGameSelection'
@@ -28,6 +28,9 @@ import { EventPanel, panelLeaveDuration } from './panel/EventPanel'
 import { useRailClearance } from './panel/useRailClearance'
 import { celebratedPanelLeaveDuration, usePanelCelebration } from './panel/usePanelCelebration'
 import { useLeaving } from './motion/useLeaving'
+import { noPastEventsMessage, shownPastEvents } from './pastEvents/pastEvents'
+import { PastEventsBar } from './pastEvents/PastEventsBar'
+import { usePastEvents } from './pastEvents/usePastEvents'
 import { Rail } from './rail/Rail'
 import { TopRail } from './rail/TopRail'
 import { ScenarioClock } from './scenarios/ScenarioClock'
@@ -125,9 +128,14 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
     demo,
     setScenarioListing,
   )
+  // Past events (see usePastEvents): a picked day's Final events in place of the running game board's,
+  // in the viewer's leagues and conferences, with no celebration or pulse.
+  const past = usePastEvents(demo, games, boardClock, viewerSettings)
+  const pastShown = useMemo(() => past.games && shownPastEvents(past.games, viewerSettings), [past.games, viewerSettings])
   useEffect(() => {
-    if (games && scoreCardPins.games().length) scoreCardPins.retain(new Set(games.map(game => game.id)))
-  }, [games, scoreCardPins])
+    if (!games || !scoreCardPins.games().length) return
+    scoreCardPins.retain(new Set([...games, ...(past.games ?? [])].map(game => game.id)))
+  }, [games, past.games, scoreCardPins])
   useEffect(() => store.save(viewerSettings), [store, viewerSettings])
   useEffect(() => store.saveDetailsOpen(detailsOpen), [store, detailsOpen])
   // Installing ScoreMap as an app: More's Install app, where the browser can be asked (ADR-0030).
@@ -142,9 +150,12 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   const boardGames = useMemo(() => games && withoutCelebrated(games, celebrated), [games, celebrated])
   // Upcoming games can fill a quiet globe at the running game board's time (ADR-0029).
   const onGlobe = useGamesOnGlobe(boardGames ?? noGames, viewerSettings, boardClock)
+  // Past events on their way: nothing before the globe is ready (it waits for its first games), and an
+  // empty globe after.
+  const pastOnGlobe = pastShown ?? (stage === 'waitingForGames' ? null : noGames)
   const tour = useWelcomeTour(store, {
-    games: boardGames && onGlobe,
-    justHappened: liveChanges,
+    games: past.showing ? pastOnGlobe : boardGames && onGlobe,
+    justHappened: past.showing ? noneJustHappened : liveChanges,
     detailsOpen,
     onDetailsOpenChange: setDetailsOpen,
   }, revealed)
@@ -157,7 +168,11 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   const { sportColors, leagueColors } = viewerSettings
   const colors = useMemo((): PickedColors => ({ sportColors, leagueColors }), [sportColors, leagueColors])
   // Not before the reveal, nor during the welcome tour.
-  const message = revealed && !touring ? noPinsMessage(boardGames, onGlobe, viewerSettings) : null
+  const message = !revealed || touring
+    ? null
+    : past.showing
+      ? noPastEventsMessage(past.games, pastShown ?? noGames, past.day ?? past.today, past.failed)
+      : noPinsMessage(boardGames, onGlobe, viewerSettings)
 
   // Looked up among the visible games on every change, so the panel stays current; it closes if
   // the game's pin goes, whether the game left the pin window or the viewer's settings now hide it.
@@ -166,7 +181,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // A game finishing while its panel is open celebrates there, then the panel closes itself and the game
   // leaves the globe with it (see usePanelCelebration).
   const celebrate = useCallback((gameId: string) => setCelebrated((before) => withCelebrated(before, gameId, games ?? [])), [games])
-  usePanelCelebration(selectedGame, panel, selectedGame && gameColor(colors, selectedGame, theme), celebrate)
+  usePanelCelebration(past.showing ? null : selectedGame, panel, selectedGame && gameColor(colors, selectedGame, theme), celebrate)
   // A closed panel stays a moment as it goes (see .event-panel--leaving), out of reach: longer when it
   // closed itself after its game's celebration, as it slides away slower.
   const panelLeave = useCallback((game: Game) => (celebrated.has(game.id) ? celebratedPanelLeaveDuration : panelLeaveDuration), [celebrated])
@@ -232,7 +247,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         )}
         {/* Not under the loading screen, which says so itself. Under the bottom stack, the event panel and
             the rail, which stay usable. */}
-        {loadingScreenGone && <CutOffNote cutOffSince={cutOffSince} waking={waking} />}
+        {loadingScreenGone && !past.showing && <CutOffNote cutOffSince={cutOffSince} waking={waking} />}
         {/* The no-pins message. Before the rail, so an open popover lies over it on a phone. */}
         <div className="bottom-stack">
           {message && (
@@ -243,6 +258,10 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         </div>
         {/* Not during the welcome tour, whose own panels show its games off (ADR-0027). */}
         {demo && !touring && <DemoLabel />}
+        {/* Over the top of the globe, under the demo's label in a demo. Not during the welcome tour. */}
+        {past.showing && revealed && !touring && (
+          <PastEventsBar day={past.day} today={past.today} onPick={past.pick} onBackToLive={past.close} demo={demo} />
+        )}
         {/* Shown once ready and not touring or viewing an event panel, until the viewer answers (ADR-0036). */}
         {revealed && !touring && !panelGame && telemetryConsent === null && (
           <ConsentBanner onChoose={chooseTelemetryConsent} />
@@ -263,6 +282,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
             inTour={touring}
             opener={panelOpener}
             demo={demo}
+            pastDay={past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : undefined}
             onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
             onClose={closeGame}
             leaving={panelLeaving}
@@ -295,6 +315,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
           scoreCardPins={scoreCardPins}
           gamesReady={revealed}
           onSelectGame={(gameId) => globe.current?.pickGame(gameId)}
+          pastEvents={{ showing: past.showing, toggle: past.showing ? past.close : past.open }}
           feedbackContext={() =>
             feedbackContext({
               screen: { width: window.innerWidth, height: window.innerHeight },

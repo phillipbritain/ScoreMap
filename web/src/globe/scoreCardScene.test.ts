@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PlacedGame } from '../games/placedGames'
+import { cardComingDuration } from './cardComings'
 import { globeSettling, maxSettlingFrames, type GlobeSettling } from './globeSettling'
 import { scoreCardScene, type CardsOnPage, type SceneFrame, type ScoreCardScene } from './scoreCardScene'
 import type { TrailOnGlobe } from './trailLayer'
@@ -47,12 +48,12 @@ function fakePage() {
   }
 }
 
-function sceneOnPage() {
+function sceneOnPage(syncCards = () => false) {
   const page = fakePage()
   /** Whether the map's card layout source has loaded the layout, as the settling asks on going idle. */
   const layout = { loaded: true }
-  // The tests draw the scene's frames themselves (see framesUntilSettled): the settling syncs nothing.
-  const settling = globeSettling({ onStage: () => {}, onReady: () => {}, syncCards: () => false, askForFrame: () => {}, layoutLoaded: () => layout.loaded })
+  // By default the tests draw the scene's frames themselves (see framesUntilSettled).
+  const settling = globeSettling({ onStage: () => {}, onReady: () => {}, syncCards, askForFrame: () => {}, layoutLoaded: () => layout.loaded })
   const clock = { now: 0 }
   const scene = scoreCardScene({ page: page.cardsOnPage, settling, cardCount: 'default', reducedMotion: () => false, now: () => clock.now })
   return { scene, settling, layout, clock, ...page }
@@ -264,32 +265,64 @@ describe('scoreCardScene', () => {
       expect(told()).toContain('place B')
     })
 
-    it('has the card of a game gone from the board go out with its trail, and one back meanwhile replace it and its trail with a new card coming in', () => {
-      const { scene, told, trailsShown } = sceneOnPage()
-      scene.showGames([game('A'), game('B')])
+    it.each([true, false])('publishes all 12 departing trails once before the next map draw (immediate card sync: %s)', (syncNow) => {
+      const { scene, settling, clock, cardsOnPage, trailsShown, told } = sceneOnPage(() => {
+        if (syncNow) scene.frame(frame())
+        return syncNow
+      })
+      const events = Array.from('ABCDEFGHIJKL', (id, i) => game(id, [(i % 4) * 2 - 3, Math.floor(i / 4) * 1.5 - 1.5]))
+      scene.showGames(events)
+      ready(scene, settling)
+      const trails = trailsShown()
+      expect(trails.map(({ gameId }) => gameId)).toEqual(events.map(({ id }) => id))
+      const publish = vi.spyOn(cardsOnPage, 'showTrails')
+
+      clock.now = 1000
+      scene.showGames([])
+      expect(publish).toHaveBeenCalledTimes(1)
+      expect(publish).toHaveBeenCalledWith(trails.map(trail => ({ ...trail, coming: { in: false, at: 1000 } })))
+
+      told()
+      clock.now += cardComingDuration
+      scene.comingsOver()
+      expect(told().sort()).toEqual(events.map(({ id }) => `removeGoingOut ${id}`))
+      expect(trailsShown()).toEqual([])
+    })
+
+    it('replaces the fading trail of a returning event while other departures keep their fade times', () => {
+      const { scene, clock, told, trailsShown } = sceneOnPage()
+      scene.showGames([game('A'), game('B'), game('C')])
       framesUntilSettled(scene)
       told()
 
+      scene.showGames([game('A'), game('B')])
+      clock.now = 50
+      told()
       scene.showGames([game('A')])
       expect(told()).toEqual(['goOut B 0 withTrail'])
-      expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toEqual([expect.objectContaining({ coming: { in: false, at: 0 } })])
+      expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toEqual([expect.objectContaining({ coming: { in: false, at: 50 } })])
       scene.frame(frame())
       expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toHaveLength(1)
       told()
 
+      clock.now = 100
       scene.showGames([game('A'), game('B')])
       expect(told()).toEqual(['removeGoingOut B'])
+      expect(trailsShown().some(({ gameId }) => gameId === 'B')).toBe(false)
       scene.frame(frame())
       const said = told()
       expect(said.indexOf('place B')).toBeGreaterThanOrEqual(0)
       expect(said).toContain('comeIn B')
       expect(said).not.toContain('removeGoingOut B')
       // One trail for the game: the new card's, coming in.
-      expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toEqual([expect.objectContaining({ coming: { in: true, at: 0 } })])
+      expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toEqual([expect.objectContaining({ coming: { in: true, at: 100 } })])
+      expect(trailsShown().filter(({ gameId }) => gameId === 'C')).toEqual([expect.objectContaining({ coming: { in: false, at: 0 } })])
 
       // Its old card done going out is long gone: the new card is left as it came in.
+      clock.now = cardComingDuration + 50
       scene.comingsOver()
-      expect(told()).not.toContain('removeGoingOut B')
+      expect(told()).toEqual(['removeGoingOut C'])
+      expect(trailsShown().map(({ gameId }) => gameId)).toEqual(['A', 'B'])
     })
 
     it('fades a card out as its venue crosses the horizon, and one back in view meanwhile replaces it, fading in from as far as it got', () => {

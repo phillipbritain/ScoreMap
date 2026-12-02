@@ -138,10 +138,9 @@
   min-width: 0;
 }
 
-.event-panel__actions {
+.event-panel__share {
   position: relative;
-  display: flex;
-  gap: var(--spacing);
+  flex: none;
 }
 
 .event-panel__action {

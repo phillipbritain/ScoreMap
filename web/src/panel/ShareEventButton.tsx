@@ -30,14 +30,13 @@ export function ShareEventButton({ game, demo }: { game: Game; demo: boolean }) 
   }
 
   return (
-    <>
+    <div className="event-panel__share">
       <button type="button" className="event-panel__action" aria-label="Share" data-tooltip="Share" onClick={() => void share()}>
         <RailIcon className="event-panel__action-icon">
-          <circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="5" r="2.5" /><circle cx="18" cy="19" r="2.5" />
-          <path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4" />
+          <path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3" />
         </RailIcon>
       </button>
       <span className="event-panel__share-note" role="status">{note}</span>
-    </>
+    </div>
   )
 }

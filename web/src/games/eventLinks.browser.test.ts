@@ -104,7 +104,8 @@ it('centers a filtered event in split view, keeps its tab on reload, and clears 
   expect(panel()?.textContent).toContain('Kansas City Chiefs')
   expect(centered).toHaveBeenLastCalledWith(match.id, [match.id])
   expect(store.load().hiddenLeagues).toEqual(['NFL'])
-  await act(async () => panel()?.querySelector<HTMLButtonElement>('[aria-label="Where to watch"]')?.click())
+  await act(async () => [...panel()?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []]
+    .find((tab) => tab.textContent === 'Watch')?.click())
   expect(openTab()).toBe('Watch')
 
   await act(async () => root.unmount())

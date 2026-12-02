@@ -1,4 +1,4 @@
-import { useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
@@ -12,11 +12,10 @@ import './gameDetailsPanel.css'
 
 type DetailTab = 'Score' | 'Scoring' | 'Drives' | 'Stats' | 'Watch'
 
-export function GameDetailsPanel({ game, details, failed, open, locked = false, onToggle, onVideosVisibility, initialTab, onTabChange, watchButton }: {
+export function GameDetailsPanel({ game, details, failed, open, locked = false, onToggle, onVideosVisibility, initialTab, onTabChange }: {
   game: Game
   initialTab?: string
   onTabChange?: (tab: string) => void
-  watchButton?: Ref<() => void>
   details: GameDetails | null
   failed: boolean
   /** Whether it opens with its details showing, as the last event panel's were left. */
@@ -57,8 +56,6 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
     setExpanded(true)
     onToggle(true)
   }
-
-  useImperativeHandle(watchButton, () => () => openTab('Watch'))
 
   function activeTabButton() {
     return tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')

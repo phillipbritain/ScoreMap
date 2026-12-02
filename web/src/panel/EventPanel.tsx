@@ -12,7 +12,6 @@ import { GameDetailsPanel } from './GameDetailsPanel'
 import { useGameDetails, type PastDay } from './useGameDetails'
 import { panelClock } from './panelClock'
 import { ShareEventButton } from './ShareEventButton'
-import { RailIcon } from '../rail/railIcons'
 
 /** How long a closed panel takes to go, in milliseconds: its way out is the CSS's (`.event-panel--leaving`). */
 export const panelLeaveDuration = 160
@@ -60,7 +59,6 @@ interface EventPanelProps {
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
 export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, demo = false, pastDay, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange, linkedOutsideBoard = false }: EventPanelProps) {
-  const watchButton = useRef<() => void>(null)
   const panelElement = useRef<HTMLElement | null>(null)
   const [fallbackOpener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const setPanelRef = useCallback((node: HTMLElement | null) => {
@@ -115,15 +113,7 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
               <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
                 {game.league}
               </div>
-              {!inTour && (
-                <div className="event-panel__actions">
-                  <button type="button" className="event-panel__action" aria-label="Where to watch" data-tooltip="Where to watch"
-                    onClick={() => watchButton.current?.()}>
-                    <RailIcon className="event-panel__action-icon"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></RailIcon>
-                  </button>
-                  <ShareEventButton key={game.id} game={game} demo={demo} />
-                </div>
-              )}
+              {!inTour && <ShareEventButton key={game.id} game={game} demo={demo} />}
             </div>
             {contest.kind === 'sides' && sidesTopFirst(game.sport, contest).map((team, i, teams) => (
                 <TeamRow key={i} team={team} scores={teams.map(teamScore)} scoredAt={scorer && contest[scorer.side] === team ? scorer.at : null} />
@@ -157,7 +147,7 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
 
         <GameBand game={game} />
         <GameDetailsPanel key={game.id} game={game} details={details} failed={failed} open={detailsOpen} locked={tabsLocked}
-          initialTab={initialTab} onTabChange={onTabChange} watchButton={watchButton}
+          initialTab={initialTab} onTabChange={onTabChange}
           onVideosVisibility={onVideosVisibility}
           onToggle={(details) => {
             setShown((current) => ({ ...current, details }))

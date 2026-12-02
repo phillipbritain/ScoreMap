@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Net;
+using System.Net.Http.Headers;
 using ScoreMap.Server.Tests.Support;
 using static ScoreMap.Server.Tests.Support.TestGames;
 
@@ -20,6 +22,9 @@ public sealed class BrowserAppTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_browserApp, "assets"));
         File.WriteAllText(Path.Combine(_browserApp, "assets", "index-abc123.js"), Script);
         File.WriteAllText(Path.Combine(_browserApp, "manifest.webmanifest"), "{}");
+        // The build's compressed copies (web/vite.config.ts).
+        File.WriteAllBytes(Path.Combine(_browserApp, "assets", "index-abc123.js.br"), Compress(Script, s => new BrotliStream(s, CompressionLevel.Optimal)));
+        File.WriteAllBytes(Path.Combine(_browserApp, "assets", "index-abc123.js.gz"), Compress(Script, s => new GZipStream(s, CompressionLevel.Optimal)));
     }
 
     public void Dispose() => Directory.Delete(_browserApp, recursive: true);
@@ -187,6 +192,95 @@ public sealed class BrowserAppTests : IDisposable
         Assert.Contains("property=\"og:image\" content=\"https://scoremap.example/icon-512.png\"", html);
     }
 
+    [Theory]
+    [InlineData("br, gzip", "br")]
+    [InlineData("gzip, deflate, br, zstd", "br")]
+    [InlineData("gzip", "gzip")]
+    [InlineData("br;q=0, gzip", "gzip")]
+    [InlineData("*", "br")]
+    [InlineData("*, br;q=0", "gzip")]
+    public async Task A_built_file_is_sent_compressed_in_the_best_encoding_the_browser_accepts(string acceptEncoding, string encoding)
+    {
+        await using var server = new ScoreMapServer { BrowserAppFolder = _browserApp };
+        using var client = server.CreateClient();
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Encoding", acceptEncoding);
+
+        using var response = await client.GetAsync("/assets/index-abc123.js", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal([encoding], response.Content.Headers.ContentEncoding);
+        Assert.Equal("text/javascript", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+        Assert.Equal(Script, await DecompressAsync(response, encoding));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("identity")]
+    [InlineData("br;q=0, gzip;q=0")]
+    [InlineData("deflate")]
+    public async Task A_built_file_is_sent_as_it_is_to_a_browser_that_accepts_no_compression_the_build_made(string? acceptEncoding)
+    {
+        await using var server = new ScoreMapServer { BrowserAppFolder = _browserApp };
+        using var client = server.CreateClient();
+        if (acceptEncoding is not null)
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Encoding", acceptEncoding);
+
+        using var response = await client.GetAsync("/assets/index-abc123.js", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(response.Content.Headers.ContentEncoding);
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+        Assert.Equal(Script, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_compressed_file_the_browser_already_has_is_not_sent_again()
+    {
+        await using var server = new ScoreMapServer { BrowserAppFolder = _browserApp };
+        using var client = server.CreateClient();
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Encoding", "br");
+        using var first = await client.GetAsync("/assets/index-abc123.js", TestContext.Current.CancellationToken);
+        using var again = new HttpRequestMessage(HttpMethod.Get, "/assets/index-abc123.js");
+        again.Headers.IfNoneMatch.Add(first.Headers.ETag!);
+
+        using var response = await client.SendAsync(again, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotModified, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("br, gzip")]
+    public async Task Browsers_keep_a_hashed_built_file_for_a_year_without_checking_it(string? acceptEncoding)
+    {
+        await using var server = new ScoreMapServer { BrowserAppFolder = _browserApp };
+        using var client = server.CreateClient();
+        if (acceptEncoding is not null)
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Encoding", acceptEncoding);
+
+        using var response = await client.GetAsync("/assets/index-abc123.js", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(CacheControlHeaderValue.Parse("public, max-age=31536000, immutable"), response.Headers.CacheControl);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/index.html")]
+    [InlineData("/games/401872965")]
+    [InlineData("/manifest.webmanifest")]
+    public async Task Browsers_check_the_page_and_unhashed_files_on_every_visit_so_a_deploy_reaches_them(string path)
+    {
+        await using var server = new ScoreMapServer { BrowserAppFolder = _browserApp };
+
+        using var response = await server.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoCache);
+        Assert.Null(response.Headers.CacheControl?.MaxAge);
+    }
+
     [Fact]
     public async Task Browsers_still_reach_the_games_hub_alongside_the_browser_app()
     {
@@ -196,5 +290,21 @@ public sealed class BrowserAppTests : IDisposable
         await using var client = await server.ConnectClientAsync();
 
         Assert.Single(await client.NextSnapshotAsync());
+    }
+
+    private static byte[] Compress(string text, Func<Stream, Stream> compressor)
+    {
+        using var output = new MemoryStream();
+        using (var compressed = compressor(output))
+            compressed.Write(System.Text.Encoding.UTF8.GetBytes(text));
+        return output.ToArray();
+    }
+
+    private static async Task<string> DecompressAsync(HttpResponseMessage response, string encoding)
+    {
+        await using var body = await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
+        await using Stream decompressed = encoding == "br" ? new BrotliStream(body, CompressionMode.Decompress) : new GZipStream(body, CompressionMode.Decompress);
+        using var reader = new StreamReader(decompressed);
+        return await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
     }
 }

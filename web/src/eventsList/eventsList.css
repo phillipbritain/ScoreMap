@@ -30,6 +30,15 @@
   transition: visibility 0s var(--view-slide);
 }
 
+/* Its contents skipped too once it has slid out, so the LIVE dots stop blinking unseen and the browser
+   restyles nothing in it each frame; its scroll position is kept. */
+@supports (transition-behavior: allow-discrete) {
+  .events-list[hidden] {
+    content-visibility: hidden;
+    transition: visibility 0s var(--view-slide), content-visibility 0s var(--view-slide) allow-discrete;
+  }
+}
+
 @media (max-width: 640px) {
   .events-list {
     width: auto;

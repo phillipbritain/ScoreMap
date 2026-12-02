@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import type { Game } from '../games/game'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { RailIcon } from '../rail/railIcons'
@@ -22,7 +22,7 @@ interface ListCardProps {
  * faded once Final; a Live event's situation in one line; and a footer with its venue's city, its TV
  * networks, a Details link to ESPN and its pin button. Selecting it opens the event's panel.
  */
-export function ListCard({ game, color, pinned, selected, now, onSelect, onPin }: ListCardProps) {
+export const ListCard = memo(function ListCard({ game, color, pinned, selected, now, onSelect, onPin }: ListCardProps) {
   const rows = listCardRows(game)
   const situation = situationLine(game)
   const status = statusLine(game, now)
@@ -108,4 +108,4 @@ export function ListCard({ game, color, pinned, selected, now, onSelect, onPin }
       </footer>
     </article>
   )
-}
+})

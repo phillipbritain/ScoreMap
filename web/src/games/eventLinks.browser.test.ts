@@ -237,3 +237,23 @@ it('keeps the Share hit target clear of Close in the narrow event panel', async 
   const close = openPanel.querySelector('.event-panel__close')!.getBoundingClientRect()
   expect(share.right).toBeLessThan(close.left)
 })
+
+it.each([true, false])('keeps the link copyable when clipboard access is denied (fallback copies: %s)', async (copied) => {
+  const writeText = vi.fn().mockRejectedValue(new DOMException('Clipboard access denied', 'NotAllowedError'))
+  vi.stubGlobal('navigator', { language: navigator.language, clipboard: { writeText } })
+  const copy = vi.spyOn(document, 'execCommand').mockImplementation(() => copied)
+  board.games = [match]
+  history.replaceState(null, '', `?event=${match.eventLinkId}`)
+  await show()
+
+  await act(async () => panel()?.querySelector<HTMLButtonElement>('[aria-label="Share"]')?.click())
+
+  expect(copy).toHaveBeenCalledWith('copy')
+  if (copied) {
+    expect(panel()?.textContent).toContain('Link copied')
+  } else {
+    const link = panel()?.querySelector<HTMLInputElement>('input[aria-label="Event link"]')
+    expect(link?.value).toContain(`?event=${match.eventLinkId}`)
+    expect(link?.selectionEnd).toBe(link?.value.length)
+  }
+})

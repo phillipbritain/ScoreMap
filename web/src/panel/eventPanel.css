@@ -185,6 +185,23 @@
   font-size: var(--typography-footnote-font-size);
 }
 
+.event-panel__share-manual {
+  display: grid;
+  gap: var(--spacing);
+  box-sizing: border-box;
+  width: min(260px, calc(100vw - 60px));
+}
+
+.event-panel__share-manual input {
+  min-width: 0;
+  color: inherit;
+  background: var(--palette-background-default);
+  border: var(--shape-border-width-thin) solid var(--palette-divider);
+  border-radius: var(--shape-border-radius);
+  padding: var(--spacing);
+  font: inherit;
+}
+
 .event-panel__label {
   margin-bottom: calc(0.5 * var(--spacing));
   font-size: var(--typography-footnote-font-size);

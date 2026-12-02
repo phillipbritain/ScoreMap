@@ -31,7 +31,7 @@ const awayFromGames = { longitude: -50, latitude: 0 }
  * other way from the last, so the cards never steady. A fraction of a pixel leaves the layout the map
  * draws (to the pixel) the same; a whole pixel changes it every frame.
  */
-const layout = vi.hoisted(() => ({ shift: 0 }))
+const layout = vi.hoisted(() => ({ shift: 0, layOuts: 0 }))
 vi.mock('./cardLayout', async (importOriginal) => {
   const original = await importOriginal<typeof import('./cardLayout')>()
   return {
@@ -43,6 +43,8 @@ vi.mock('./cardLayout', async (importOriginal) => {
       return {
         ...real,
         layOut: (...args) => {
+          // How many times the score cards were laid out, for counting the frames that lay them out.
+          layout.layOuts++
           const changed = real.layOut(...args)
           if (!layout.shift) {
             nudge = 0
@@ -1519,6 +1521,28 @@ describe('hot indicator', () => {
     } finally {
       await commands.reduceMotion(false)
     }
+  })
+
+  it('lays out no score cards for frames drawn only to animate a hot indicator, but does once the camera moves', async () => {
+    // A strip of globe with room for one card: A beside it is left its small pin, its hot indicator animated by the map.
+    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 }, { width: 400, height: 40 })
+    globe.show([game('CARD'), hot('A', { longitude: 3 })])
+    await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
+    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
+
+    let frames = 0
+    const frameDrawn = () => frames++
+    map.on('render', frameDrawn)
+    onTestFinished(() => {
+      map.off('render', frameDrawn)
+    })
+    const layOuts = layout.layOuts
+    await pause(500)
+    expect(frames).toBeGreaterThan(3)
+    expect(layout.layOuts).toBe(layOuts)
+
+    map.panBy([20, 0], { duration: 0 })
+    await vi.waitFor(() => expect(layout.layOuts).toBeGreaterThan(layOuts))
   })
 
   it('shows on a hot game’s score card, only while they are on', async () => {

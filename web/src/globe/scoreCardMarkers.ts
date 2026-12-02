@@ -87,6 +87,13 @@ export class ScoreCardMarkers {
    * browser work out the cards' styles, just moved, there and then.
    */
   private mapSize: { width: number; height: number } | null = null
+  /**
+   * Whether the map's next frame syncs the cards (see syncIfDue): something they're synced from may
+   * have changed since the last frame's sync (the camera, the map's size, the games, the selection,
+   * the settings), or that sync asked for another frame. A frame drawn only for an animation (a hot
+   * indicator's, say) leaves the cards as they are.
+   */
+  private syncDue = true
 
   /**
    * `theme` gives the theme as it is now, for how far above its venue a card sits; `colorOf` gives a
@@ -132,7 +139,7 @@ export class ScoreCardMarkers {
       this.scene.setPinned(scoreCardPins.games())
       const unsubscribe = scoreCardPins.subscribe(() => {
         this.scene.setPinned(scoreCardPins.games())
-        this.sync()
+        this.resync()
       })
       map.once('remove', unsubscribe)
     }
@@ -145,17 +152,18 @@ export class ScoreCardMarkers {
 
   /** Shows as many cards at once as this card count allows (see mostCards), laid out afresh. */
   setCardCount(count: CardCount): void {
-    if (this.scene.setCardCount(count)) this.sync()
+    if (this.scene.setCardCount(count)) this.resync()
   }
 
   setCardPositionPriority(priority: CardPositionPriority): void {
     this.scene.setCardPositionPriority(priority)
+    this.syncOnNextFrame()
   }
 
   /** Which events may have a score card: only these, or any (null) (see ScoreCardScene.setCardEvents). */
   setCardEvents(gameIds: readonly string[] | null): void {
     this.scene.setCardEvents(gameIds)
-    this.sync()
+    this.resync()
   }
 
   /** Highlights the selected game's card and its trail, if it has them. */
@@ -163,7 +171,7 @@ export class ScoreCardMarkers {
     this.selectedGameId = gameId
     this.trails.select(gameId)
     this.scene.select(gameId)
-    this.sync()
+    this.resync()
   }
 
   /**
@@ -173,7 +181,7 @@ export class ScoreCardMarkers {
   restyle(): void {
     for (const placed of this.placed.values()) placed.measureAfresh()
     this.scene.restyled()
-    this.sync()
+    this.resync()
   }
 
   /**
@@ -196,6 +204,27 @@ export class ScoreCardMarkers {
     this.games = new Map(games.map((game) => [game.id, game]))
     this.justHappened = justHappened
     this.scene.showGames(games)
+    this.resync()
+  }
+
+  /** Something the cards are synced from has changed outside them: the map's next frame syncs them (see syncIfDue). */
+  syncOnNextFrame(): void {
+    this.syncDue = true
+  }
+
+  /**
+   * The map has drawn a frame, or gone idle: syncs the cards if they're due (see syncDue). Not before
+   * the card layout source is on the map, so the first frame after it syncs them.
+   */
+  syncIfDue(): void {
+    if (!this.syncDue || !this.map.getSource(cardLayoutSource)) return
+    this.syncDue = false
+    this.sync()
+  }
+
+  /** Something the cards are synced from has changed: syncs them now, and again on the map's next frame. */
+  private resync(): void {
+    this.syncOnNextFrame()
     this.sync()
   }
 
@@ -204,7 +233,7 @@ export class ScoreCardMarkers {
    * are on screen. Nothing until the style has loaded and the card layout source is on the map: games
    * given before then stay arrivals until the first frame places their cards.
    */
-  sync(): void {
+  private sync(): void {
     const map = this.map
     if (!map.getSource(cardLayoutSource)) return
     this.keyboard?.beforeSync()
@@ -232,14 +261,24 @@ export class ScoreCardMarkers {
       smallPins: this.smallPinsDrawn,
       screen: screen(),
     })
-    if (after === 'askForFrame') map.triggerRepaint()
+    if (after === 'askForFrame') {
+      this.syncOnNextFrame()
+      map.triggerRepaint()
+    }
   }
 
-  private readonly resized = () => (this.mapSize = null)
+  private readonly resized = () => {
+    this.mapSize = null
+    this.syncOnNextFrame()
+  }
 
-  private readonly cameraMoved = () => this.scene.cameraMoved()
+  private readonly cameraMoved = () => {
+    this.syncOnNextFrame()
+    this.scene.cameraMoved()
+  }
 
   private readonly cameraStopped = () => {
+    this.syncOnNextFrame()
     this.scene.cameraStopped()
     this.map.triggerRepaint()
   }
@@ -363,7 +402,7 @@ export class ScoreCardMarkers {
 
   reveal(gameIds: readonly string[]): void {
     this.scene.reveal(gameIds)
-    this.sync()
+    this.resync()
   }
 
 

@@ -598,26 +598,34 @@ export class GlobeMap {
     if (this.map.getLayer(cardlessSelectedPinLayer)) this.map.setFilter(cardlessSelectedPinLayer, selectedPin(gameId))
   }
 
-  /** The map has drawn a frame: the cards follow the games' venues, which move on screen as the camera moves. */
+  /**
+   * The map has drawn a frame: the cards follow the games' venues, which move on screen as the camera
+   * moves. A frame drawn only for an animation, with nothing the cards are synced from changed, leaves
+   * them as they are (see ScoreCardMarkers.syncIfDue).
+   */
   private readonly frameDrawn = () => {
-    this.cards.sync()
+    this.cards.syncIfDue()
     this.settling.frameDrawn()
   }
 
   /**
-   * The map has gone idle, with nothing loading, moving or left to place (see settled). The cards
-   * sync first, as the map can go idle without drawing another frame after one with new games (as
-   * after the card layout source loads). Only then is the settling told, with whether the card
-   * layout has loaded, so Ready is checked after this idle's card sync.
+   * The map has gone idle, with nothing loading, moving or left to place (see settled), just after
+   * drawing a frame. The cards sync again first if that frame's sync asked for another, or anything
+   * changed since: one more step towards settling. Only then is the settling told, with whether the
+   * card layout has loaded, so Ready is checked after this idle's card sync.
    */
   private readonly wentIdle = () => {
-    this.cards.sync()
+    this.cards.syncIfDue()
     this.settling.wentIdle({ layoutLoaded: this.layoutLoaded() })
   }
 
-  /** Not settled until the map has drawn a frame since, so drawing one even if nothing else asks for it. */
+  /**
+   * Not settled until the map has drawn a frame since, so drawing one even if nothing else asks for
+   * it, and the cards synced on it.
+   */
   private unsettle(): void {
     this.settling.unsettle()
+    this.cards.syncOnNextFrame()
     this.map.triggerRepaint()
   }
 

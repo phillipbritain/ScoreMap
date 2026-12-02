@@ -159,6 +159,8 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   const goingOut = new Map<string, TrailOnGlobe | undefined>()
   /** The trails of the cards laid out, as last drawn. */
   let layoutTrails: TrailOnGlobe[] = []
+  /** Whether the page still needs the trails from this change or card sync. */
+  let trailsDue = false
   /** Where each card goes, and how each game shows, as last laid out (see cardLayout). */
   let layout: CardLayout = cardLayout()
   /** Whether the camera has moved since the cards were last laid out (see cardLayout's CardScene.moving). */
@@ -181,7 +183,9 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   const animates = () => settling.stage() === 'ready'
 
   /** Shows the laid-out cards' trails and those going out, each fading with its card if it's coming in or going out, and gliding with it if it's gliding. */
-  const showTrails = () => {
+  const showTrailsIfDue = () => {
+    if (!trailsDue) return
+    trailsDue = false
     const at = now()
     const withComing = (trail: TrailOnGlobe): TrailOnGlobe => {
       const coming: CardComing | undefined = comings.coming(trail.gameId)
@@ -196,6 +200,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   const removeGoingOut = (gameId: string) => {
     if (!goingOut.has(gameId)) return
     page.removeGoingOut(gameId)
+    if (goingOut.get(gameId)) trailsDue = true
     goingOut.delete(gameId)
     moves.forget(gameId)
   }
@@ -207,8 +212,10 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     const trail = layoutTrails.find((trail) => trail.gameId === gameId)
     page.goOut(gameId, at - comings.coming(gameId)!.at, trail, outOfView)
     goingOut.set(gameId, trail)
-    layoutTrails = layoutTrails.filter((trail) => trail.gameId !== gameId)
-    showTrails()
+    if (trail) {
+      layoutTrails = layoutTrails.filter((trail) => trail.gameId !== gameId)
+      trailsDue = true
+    }
   }
 
   /** Lays out these cards and puts each where the layout has it: true if the layout differs from the frame before. */
@@ -278,7 +285,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     const trails = page.drawLayout(laidOutCards, layout, scene.moving === true)
     if (trails) {
       layoutTrails = trails
-      showTrails()
+      trailsDue = true
     }
     return changed
   }
@@ -330,6 +337,8 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
         if (card?.laidOut && !card.inCardCluster) goOut(gameId, at)
       }
       settling.changed('games')
+      // The immediate card sync normally shows the batch. If it couldn't run, show the fades now.
+      showTrailsIfDue()
     },
 
     select(gameId) {
@@ -417,6 +426,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
         }
         changed = true
       }
+      showTrailsIfDue()
       // Still unsettled, but asking for no frames: the map can go idle.
       if (held) return 'held'
       // Each frame's layout starts from the last, and the map draws a frame only when something on it
@@ -428,7 +438,8 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       const { cameIn, wentOut } = comings.over(now())
       for (const gameId of cameIn) if (cards.has(gameId)) page.cameIn(gameId)
       for (const gameId of wentOut) removeGoingOut(gameId)
-      if (cameIn.length > 0 || wentOut.length > 0) showTrails()
+      if (cameIn.length > 0) trailsDue = true
+      showTrailsIfDue()
     },
 
     shows: (gameId) => layout.shows(gameId),
@@ -440,6 +451,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       }
       for (const gameId of [...goingOut.keys()]) removeGoingOut(gameId)
       layoutTrails = []
+      trailsDue = false
       layout = cardLayout()
       moves = cardMoves()
       revealed.clear()

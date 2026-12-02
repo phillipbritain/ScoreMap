@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { GameStatus } from '../games/game'
 import { mostCards, cardLayout, layOutCards, type CardPlacement, type CardPlacements, type CardScene, type LayoutScene, type ScreenCard, type ScreenOffset } from './cardLayout'
 import { cardJump } from './cardJump'
+import { cardLayoutDrawing, type CardOnGlobe } from './cardLayoutLayers'
 import type { ScreenBox } from './cityNameBox'
 import { gatheringRulesBroken } from './gatheringRules'
-import { trailCorners } from './trailRoute'
+import { trailCorners, trailPoints } from './trailRoute'
 
 const venueGap = 16
 const scene: CardScene = { width: 1000, height: 800, venueGap }
@@ -61,14 +62,17 @@ function overlaps(a: ScreenBox, b: ScreenBox): boolean {
   return Math.abs(a.x - b.x) < (a.width + b.width) / 2 && Math.abs(a.y - b.y) < (a.height + b.height) / 2
 }
 
-// Samples along the line, which is plenty to catch a crossing at these sizes.
-function lineCrossesCard(x1: number, y1: number, x2: number, y2: number, c: ScreenBox): boolean {
-  for (let t = 0; t <= 1; t += 0.01) {
-    const x = x1 + (x2 - x1) * t
-    const y = y1 + (y2 - y1) * t
-    if (Math.abs(x - c.x) < c.width / 2 && Math.abs(y - c.y) < c.height / 2) return true
-  }
-  return false
+/** Whether the segment passes through the card's interior, including between the rounded bend's vertices. */
+function lineCrossesCard(x1: number, y1: number, x2: number, y2: number, card: ScreenBox): boolean {
+  const halfWidth = card.width / 2
+  const halfHeight = card.height / 2
+  if (Math.max(x1, x2) <= card.x - halfWidth || Math.min(x1, x2) >= card.x + halfWidth) return false
+  if (Math.max(y1, y2) <= card.y - halfHeight || Math.min(y1, y2) >= card.y + halfHeight) return false
+  // The segment spans the card on both axes. The line must also have card corners on opposite sides.
+  const dx = x2 - x1
+  const dy = y2 - y1
+  if (dx === 0 && dy === 0) return true
+  return Math.abs(dx * (card.y - y1) - dy * (card.x - x1)) < Math.abs(dx) * halfHeight + Math.abs(dy) * halfWidth
 }
 
 /** Whether two lines cross, other than where they only touch at an end. */
@@ -730,6 +734,30 @@ describe('cardLayout', () => {
   const kinds = (layout: ReturnType<typeof cardLayout>) => layout.gatherings().map(({ kind, trails, noRoom, at }) => ({ kind, trails, noRoom, at }))
 
   describe('gathering', () => {
+    it.each(['fresh', 'held'])('routes the drawn trail to its venue cluster clear of every other score card with %s placements', (frame) => {
+      const venues = [[503, 351], [485, 355], [502, 348], [511, 362], [488, 364]]
+      const cards: CardOnGlobe[] = venues.map(([x, y], i) => ({
+        ...at('abcde'[i], x, y), width: 84, height: 56, lngLat: [x, y], color: '#aaaaaa', hotIndicator: false,
+      }))
+      const scene = { width: 1000, height: 700, venueGap, venueSizes: { dot: 5, venueCluster: 5, cardCluster: 8, smallPin: 6 } }
+      const layout = cardLayout()
+      // Hold the same placements from a frame in which the dots were too small to gather.
+      if (frame === 'held') layout.layOut(cards, { ...scene, venueSizes: { ...scene.venueSizes, dot: 1 } })
+      layout.layOut(cards, scene)
+      const { trails } = cardLayoutDrawing(cards, layout, (x, y) => [x, y])
+      const trail = trails.find(({ gameId }) => gameId === 'e')!
+      expect(trail.end).toEqual([486.5, 359.5])
+      const from = { x: trail.venue[0] + trail.start.dx, y: trail.venue[1] + trail.start.dy }
+      const points = trailPoints(from, { x: trail.end[0], y: trail.end[1] }, trail.firstLeg)
+      for (const card of cards.filter(({ gameId }) => gameId !== trail.gameId)) {
+        const showing = layout.shows(card.gameId)
+        expect.assert(showing.as === 'card')
+        const box = { ...card, x: card.venueX + showing.offset.dx, y: card.venueY + showing.offset.dy - card.height / 2 }
+        const crosses = points.some((p, i) => i > 0 && lineCrossesCard(points[i - 1].x, points[i - 1].y, p.x, p.y, box))
+        expect(crosses, `trail ${trail.gameId} crosses score card ${card.gameId}`).toBe(false)
+      }
+    })
+
     it("gives a lone game with no room that nothing gathers in as its small pin, at its venue, and no card cluster", () => {
       const layout = laidOut([at('a', 65, 90), at('c', 160, 90)], strip)
       expect(layout.shows('c')).toEqual({ as: 'smallPin' })

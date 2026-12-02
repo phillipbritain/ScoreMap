@@ -18,7 +18,8 @@ const card = (gameId: string, x: number, y: number, width: number, height: numbe
   venueY,
 })
 
-const firstLeg = (cards: PlacedBox[], gameId = 'moved') => routeTrails(cards).get(gameId)!.firstLeg
+const firstLeg = (cards: PlacedBox[], gameId = 'moved') =>
+  routeTrails(cards.map((card) => ({ ...card, end: { x: card.venueX, y: card.venueY } }))).get(gameId)!.firstLeg
 
 describe('routeTrails', () => {
   describe('round another card', () => {

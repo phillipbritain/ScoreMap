@@ -93,7 +93,7 @@ export class PlacedCard {
     return this.marker.getElement()
   }
 
-  /** The card itself, drawn into (see drawScoreCard). */
+  /** The card itself, drawn into (see drawScoreCard in scoreCardDrawing). */
   get element(): HTMLElement {
     return this.marker.getElement().firstElementChild as HTMLElement
   }
@@ -103,7 +103,7 @@ export class PlacedCard {
     return this.marker.getLngLat().toArray()
   }
 
-  /** The pulse playing on the card, to draw it with (see drawScoreCard), if any. */
+  /** The pulse playing on the card, to draw it with (see drawScoreCard in scoreCardDrawing), if any. */
   get animation(): PinAnimation | undefined {
     return this.playing
   }

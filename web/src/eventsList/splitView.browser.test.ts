@@ -92,7 +92,7 @@ const pinnedIds = () => [...host!.querySelectorAll('.events-list__section--pinne
 it('opens in split view, expands to globe view and goes back to the list where it was', async () => {
   const games = Array.from({ length: 20 }, (_, i) => game(`G${i}`))
   await open(memoryStorage(), games)
-  expect(toggle().textContent).toBe('Expand globe')
+  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
   expect(visible(list())).toBe(true)
   const scroll = host!.querySelector<HTMLElement>('.events-list__scroll')!
   scroll.scrollTop = 300
@@ -100,11 +100,11 @@ it('opens in split view, expands to globe view and goes back to the list where i
   expect(scrolled).toBeGreaterThan(0)
 
   await act(async () => toggle().click())
-  expect(toggle().textContent).toBe('Show list')
+  expect(toggle().getAttribute('aria-label')).toBe('Show list')
   await expect.poll(() => visible(list())).toBe(false)
 
   await act(async () => toggle().click())
-  expect(toggle().textContent).toBe('Expand globe')
+  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
   expect(visible(list())).toBe(true)
   expect(scroll.scrollTop).toBe(scrolled)
 })
@@ -118,11 +118,11 @@ it('keeps the view last used and the pinned events across a reload, dropping a p
   await act(async () => toggle().click())
 
   await reload(storage, [game('A'), game('B'), game('C')])
-  expect(toggle().textContent).toBe('Show list')
+  expect(toggle().getAttribute('aria-label')).toBe('Show list')
   await act(async () => toggle().click())
   expect(pinnedIds()).toEqual(['C', 'A'])
 
   await reload(storage, [game('A'), game('B')])
-  expect(toggle().textContent).toBe('Expand globe')
+  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
   expect(pinnedIds()).toEqual(['A'])
 })

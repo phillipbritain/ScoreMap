@@ -5,6 +5,13 @@ body,
   height: 100%;
 }
 
+/* The page fits the screen and never scrolls; nor does it bounce when a drag runs past the end of
+   something that does (Safari on an iPhone moves the whole page otherwise). */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 body {
   background: var(--palette-background-default);
   font-family: var(--typography-font-family);
@@ -299,17 +306,3 @@ body {
   color: var(--palette-text-primary);
 }
 
-.event-link-note {
-  display: flex;
-  align-items: center;
-  gap: calc(2 * var(--spacing));
-}
-
-.event-link-note button {
-  pointer-events: auto;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}

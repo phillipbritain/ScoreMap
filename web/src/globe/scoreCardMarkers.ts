@@ -471,6 +471,8 @@ function venueSizes(theme: Theme): VenueSizes {
     // A venue cluster is drawn as a venue dot is (see cardLayoutLayers).
     venueCluster: ring.radius + ring.width,
     cardCluster: cardClusterReach(theme),
+    // A pin's core and ring reach 4.25 px: two leave a little room between them before they gather.
+    smallPin: 6,
   }
 }
 

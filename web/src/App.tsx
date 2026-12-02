@@ -10,7 +10,7 @@ import { noPinsMessage } from './settings/visibleGames'
 import { useGamesOnGlobe } from './settings/useGamesOnGlobe'
 import { noneJustHappened, scorerOf } from './games/justHappened'
 import type { Game } from './games/game'
-import { eventLinkId, fetchLinkedEvent, openingEvent, rememberEventPanel, replaceEventInAddress, type LinkedEvent } from './games/eventLink'
+import { eventLinkId, fetchLinkedEvent, openingEvent, rememberEventPanel, rememberOpenEvent, type LinkedEvent } from './games/eventLink'
 import { noneCelebrated, withCelebrated, withoutCelebrated, type Celebrated } from './celebration/celebrated'
 import { useGameSelection } from './games/useGameSelection'
 import { pinnedEvents } from './games/pinnedEvents'
@@ -111,11 +111,8 @@ export default function App({ demo = false }: AppProps) {
   const pinned = useSyncExternalStore(scoreCardPins.subscribe, scoreCardPins.games)
   // What the events list is narrowed to: kept for the visit, not saved.
   const [listFilters, setListFilters] = useState<ListFilters>(noListFilters)
-  // Whether a event panel's details were left open: the next panel opens them the same way, after a
-  // reload too; collapsed until the viewer first opens them. During the welcome tour, its panels start
-  // collapsed whatever was left, and what's done to them there isn't kept.
+  // The event panel open before a refresh, with its tab (see openingEvent).
   const [opening] = useState(openingEvent)
-  const [detailsOpen, setDetailsOpen] = useState(() => opening.detailsOpen ?? store.loadDetailsOpen())
   // Telemetry cookie consent (ADR-0036): cookieless until Accept, remembered on this device and
   // changeable in Display Settings.
   const [telemetryConsent, setTelemetryConsent] = useState<TelemetryConsent | null>(store.loadTelemetryConsent)
@@ -149,12 +146,10 @@ export default function App({ demo = false }: AppProps) {
   const [pendingEvent, setPendingEvent] = useState(opening.id)
   const [linked, setLinked] = useState<LinkedSelection | null>(null)
   const [centering, setCentering] = useState(false)
-  const [linkMessage, setLinkMessage] = useState('')
   const [lookup, setLookup] = useState<{ game: LinkedEvent | null; failed: boolean } | null>(null)
   const past = usePastEvents(demo, games, boardClock, viewerSettings, opening.reload || opening.id === null)
   const pastShown = useMemo(() => past.games && shownPastEvents(past.games, viewerSettings), [past.games, viewerSettings])
   useEffect(() => store.save(viewerSettings), [store, viewerSettings])
-  useEffect(() => store.saveDetailsOpen(detailsOpen), [store, detailsOpen])
   // Installing ScoreMap as an app: More's Install app, where the browser can be asked (ADR-0030).
   const install = useInstall()
   // Nothing but the loading screen until the globe is ready; then the globe, the controls and the
@@ -183,8 +178,6 @@ export default function App({ demo = false }: AppProps) {
   const tour = useWelcomeTour(store, {
     games: gamesWithLink,
     justHappened: past.showing ? noneJustHappened : liveChanges,
-    detailsOpen,
-    onDetailsOpenChange: setDetailsOpen,
   }, revealed)
   const { step: tourStep, games: shownGames, justHappened } = tour
   const touring = tourStep !== null
@@ -195,8 +188,7 @@ export default function App({ demo = false }: AppProps) {
   const view = touring ? 'globe' : viewerSettings.view
   // What the globe, the events list and the legend show, so they always agree (see screenModel).
   const screen = useMemo(() => screenModel({ games: visible, pinned, view, filters: listFilters }), [visible, pinned, view, listFilters])
-  const splitCards = forcedGame && !touring && !screen.cardEvents.games.includes(forcedGame.id) ? [...screen.cardEvents.games, forcedGame.id] : screen.cardEvents.games
-  const cardEventsKey = screen.cardEvents.onlyThese ? splitCards.join('\u0001') : null
+  const cardEventsKey = screen.cardEvents.onlyThese ? screen.cardEvents.games.join('\u0001') : null
   // The same array while the same events, so the globe isn't told again for nothing.
   const cardEvents = useMemo(() => (cardEventsKey === null ? null : cardEventsKey.split('\u0001').filter(Boolean)), [cardEventsKey])
   // A pinned event drops once it leaves the globe: only on the running game board's own events, not the
@@ -240,16 +232,8 @@ export default function App({ demo = false }: AppProps) {
     const outsidePastDay = reloadingPast && !openingGame && (game?.status !== 'Final'
       || dayIn(Date.parse(game.startTime), past.timeZone) !== past.day)
     setPendingEvent(null)
-    if (!game || game.status === 'Disrupted' || turnedFinalSinceOpening || outsidePastDay) {
-      if (!opening.reload) {
-        if (lookup?.failed) setLinkMessage("We couldn't load that event")
-        else setLinkMessage(game?.status === 'Disrupted'
-          ? 'This event was postponed or canceled' : "We couldn't find that event")
-      }
-    } else {
-      const day = past.showing ? past.day : !opening.reload && game.status === 'Final' && !openingGame
-        ? dayIn(Date.parse(game.startTime), past.timeZone) : null
-      setLinked({ game, day, tab: opening.tab, fallback: openingGame === undefined })
+    if (game && game.status !== 'Disrupted' && !turnedFinalSinceOpening && !outsidePastDay) {
+      setLinked({ game, day: past.showing ? past.day : null, tab: opening.tab, fallback: openingGame === undefined })
       setCentering(true)
     }
   }
@@ -262,22 +246,19 @@ export default function App({ demo = false }: AppProps) {
       return
     }
     if (centering && forcedGame) {
-      // The globe has received the linked event and can now open its panel and turn to it.
-      if (!opening.reload) replaceEventInAddress(eventLinkId(forcedGame), { status: forcedGame.status, detailsOpen }, true)
+      // The globe has received the event and can now open its panel and turn to it.
       globe.current?.pickGame(forcedGame.id)
       return
     }
     if (pendingEvent === null && !tour.selection) {
-      if (selectedGame) replaceEventInAddress(eventLinkId(selectedGame), { status: selectedGame.status, detailsOpen })
-      else replaceEventInAddress(null)
+      rememberOpenEvent(selectedGame && eventLinkId(selectedGame), selectedGame?.status)
     }
-  }, [centering, detailsOpen, forcedGame, linked, opening.reload, past, pendingEvent, selectedGame, tour.selection])
+  }, [centering, forcedGame, linked, past, pendingEvent, selectedGame, tour.selection])
 
   const onSelectGame = (id: string) => {
     if (!tour.selection) {
       setPendingEvent(null)
       setCentering(false)
-      setLinkMessage('')
       if (linked && id !== linked.game.id) setLinked(null)
     }
     selectGame(id)
@@ -320,11 +301,6 @@ export default function App({ demo = false }: AppProps) {
             color={theme.palette.secondary.main}
             textOnColor={theme.palette.secondary.contrastText}
             venuePhotos={viewerSettings.venuePhotos}
-            detailsOpen={tour.detailsOpen}
-            onDetailsOpenChange={(open) => {
-              if (!touring) rememberEventPanel(eventLinkId(panelGame), { detailsOpen: open })
-              tour.onDetailsOpenChange(open)
-            }}
             initialTab={linked?.game.id === panelGame.id ? linked.tab : undefined}
             onTabChange={touring ? undefined : (tab) => rememberEventPanel(eventLinkId(panelGame), { tab })}
             tabsLocked={tour.tabsLocked}
@@ -401,13 +377,7 @@ export default function App({ demo = false }: AppProps) {
         {loadingScreenGone && !past.showing && <CutOffNote cutOffSince={cutOffSince} waking={waking} />}
         {/* The no-pins message. Before the rail, so an open popover lies over it on a phone. */}
         <div className="bottom-stack">
-          {!touring && linkMessage && (
-            <div className="no-pins event-link-note">
-              <span role="status">{linkMessage}</span>
-              <button type="button" aria-label="Dismiss message" onClick={() => setLinkMessage('')}>×</button>
-            </div>
-          )}
-          {message && !linkMessage && (
+          {message && (
             <p className="no-pins" role="status">
               {message}
             </p>
@@ -420,7 +390,7 @@ export default function App({ demo = false }: AppProps) {
           <PastEventsBar day={past.day} today={past.today} onPick={(day) => changePastEvents(() => past.pick(day))} onBackToLive={() => changePastEvents(past.close)} demo={demo} />
         )}
         {/* Shown once ready and not touring or viewing an event panel, until the viewer answers (ADR-0036). */}
-        {revealed && !touring && !panelGame && !linkMessage && telemetryConsent === null && (
+        {revealed && !touring && !panelGame && telemetryConsent === null && (
           <ConsentBanner onChoose={chooseTelemetryConsent} />
         )}
         {/* Over the bottom of the globe in globe view. Before the rail, so an open popover lies over it on a phone. */}
@@ -470,7 +440,7 @@ export default function App({ demo = false }: AppProps) {
             tourOpener.current = globeArea.current?.querySelector<HTMLElement>('[data-popover-button="more"], [data-popover-button="menu"]') ?? null
             globe.current?.stopOrbit()
             clearEventLink()
-            replaceEventInAddress(null)
+            rememberOpenEvent(null)
             const target = tour.restart()
             globe.current?.flyTo(target)
           }}

@@ -20,13 +20,11 @@ interface WelcomeTour {
   play: TourPlayState
   photos: ReadonlyMap<string, VenuePhoto>
   openGameId: string | null
-  detailsOpen: boolean
 }
 
 type WelcomeTourEvent = TourEvent
   | { kind: 'again'; now: number; screen: TourScreen }
   | { kind: 'gameClosed' }
-  | { kind: 'detailsChanged'; open: boolean }
   | { kind: 'play'; now: number }
   | { kind: 'photosLoaded'; photos: ReadonlyMap<string, VenuePhoto> }
 
@@ -36,7 +34,7 @@ export function startWelcomeTour(progress: TourProgress, now: number, screen: To
   return {
     progress, camera: tourCamera(screen), board,
     play: tourPlayStart(progress === 'welcome' || progress === 'finished' ? noGames : board),
-    photos: new Map(), openGameId: null, detailsOpen: false,
+    photos: new Map(), openGameId: null,
   }
 }
 
@@ -49,8 +47,6 @@ export function welcomeTourAfter(tour: WelcomeTour, event: WelcomeTourEvent): We
     }
     case 'gameClosed':
       return tour.openGameId === null ? tour : { ...tour, openGameId: null }
-    case 'detailsChanged':
-      return tour.openGameId === null || tour.detailsOpen === event.open ? tour : { ...tour, detailsOpen: event.open }
     case 'play': {
       if (!tour.play.games.length) return tour
       const tryingDetails = tour.progress === 'panelTabs'
@@ -78,7 +74,6 @@ export function welcomeTourAfter(tour: WelcomeTour, event: WelcomeTourEvent): We
 interface RunningGames {
   games: readonly Game[] | null
   justHappened: JustHappened
-  detailsOpen: boolean
 }
 
 /** What App should show over the running game board. A null game list still means no snapshot. */
@@ -91,7 +86,6 @@ export function readWelcomeTour(tour: WelcomeTour, running: RunningGames, reveal
     camera: active ? tour.camera : null,
     games: active ? tour.play.games : running.games,
     justHappened: active ? tour.play.changes : running.justHappened,
-    detailsOpen: active ? tour.detailsOpen : running.detailsOpen,
     tabsLocked: step === 'eventPanel',
     gameToTry: tourGameToTry,
     openGameId: tour.openGameId,
@@ -106,7 +100,7 @@ function tourScreen(): TourScreen {
 /** The React connection for the lifecycle. The settings store still interprets and saves progress. */
 export function useWelcomeTour(
   store: Pick<SettingsStore, 'loadTourProgress' | 'saveTourProgress'>,
-  running: RunningGames & { onDetailsOpenChange: (open: boolean) => void },
+  running: RunningGames,
   revealed: boolean,
 ) {
   const [tour, send] = useReducer(welcomeTourAfter, store, (store) => startWelcomeTour(store.loadTourProgress(), Date.now(), tourScreen()))
@@ -141,9 +135,6 @@ export function useWelcomeTour(
       send({ kind: 'again', now: Date.now(), screen })
       return tourCamera(screen)
     },
-    onDetailsOpenChange: active
-      ? (open: boolean) => send({ kind: 'detailsChanged', open })
-      : running.onDetailsOpenChange,
     selection: active ? { gameId: openGameId, onChange: onSelectionChange } : undefined,
   }
 }

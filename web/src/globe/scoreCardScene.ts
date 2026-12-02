@@ -244,6 +244,8 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       mostCardsChanged,
       // Only the events that may have a card have one, the selected event's too.
       hardCardLimit: revealed.size > 0 || cardEvents !== null,
+      // In split view, where only pinned events have cards.
+      gatherOnlyOverlapping: cardEvents !== null,
     }
     moving = false
     mostCardsChanged = false

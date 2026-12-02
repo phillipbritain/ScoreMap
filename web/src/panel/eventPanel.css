@@ -145,6 +145,38 @@
   position: static;
 }
 
+.event-panel__label {
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}
+
+/* One line, cut short with an ellipsis and in full on hover or a tap, so a long league name doesn't make the panel taller. */
+.event-panel__league {
+  margin-bottom: var(--spacing);
+  padding-right: calc(5 * var(--spacing));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.event-panel__buttons {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+}
+
+.event-panel__buttons .event-panel__close {
+  position: static;
+}
+
 .event-panel__share {
   position: relative;
   flex: none;
@@ -595,11 +627,6 @@
     padding-right: calc(30px + var(--spacing));
   }
 
-  .event-panel:has(.event-panel__share) .event-panel__league {
-    padding-right: calc(30px + 9 * var(--spacing));
-    min-height: calc(6 * var(--spacing));
-  }
-
   .event-panel__details {
     gap: var(--spacing);
     padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
@@ -743,28 +770,27 @@
     user-select: none;
   }
 
-  /* With its details open, as tall as the events list in split view (the list's 1.15fr of the 2.15fr the
-     page's grid shares out, see .app--split), in either view: its box is the whole screen in both (see
-     App). The open tab's pane takes the room the header and the tabs leave. Minimized, it's as tall as its
-     header and tabs. */
-  .event-panel:has(.game-details[data-expanded='true']) {
+  /* As tall as the events list in split view (the list's 1.15fr of the 2.15fr the page's grid shares
+     out, see .app--split), in either view: its box is the whole screen in both (see App). The open tab's
+     pane takes the room the header and the tabs leave. */
+  .event-panel {
     height: calc(100% * 1.15 / 2.15);
   }
 
-  .event-panel:has(.game-details[data-expanded='true']) .event-panel__body {
+  .event-panel .event-panel__body {
     flex: 1;
     grid-template-rows: auto auto minmax(0, auto) minmax(0, 1fr);
   }
 
-  .event-panel:has(.game-details[data-expanded='true']) .game-details {
+  .event-panel .game-details {
     height: auto;
   }
 
-  .event-panel:has(.game-details[data-expanded='true']) .game-details-reveal {
+  .event-panel .game-details-reveal {
     flex: 1;
   }
 
-  .event-panel:has(.game-details[data-expanded='true']) .game-details-pane {
+  .event-panel .game-details-pane {
     flex: 1;
     height: auto;
   }

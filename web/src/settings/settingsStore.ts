@@ -18,9 +18,6 @@ export interface SettingsStore {
    */
   loadTourProgress(): TourProgress
   saveTourProgress(progress: TourProgress): void
-  /** Whether the event panel's details were left open, so the next panel opens them too: minimized on a first visit. */
-  loadDetailsOpen(): boolean
-  saveDetailsOpen(open: boolean): void
   /** The viewer's cookie choice for telemetry (ADR-0036), or null until they answer. */
   loadTelemetryConsent(): TelemetryConsent | null
   saveTelemetryConsent(consent: TelemetryConsent): void
@@ -34,8 +31,6 @@ const key = 'scoremap.settings'
 const cameraKey = 'scoremap.camera'
 // Kept apart from the settings, so settings saved before the tour existed can be told from a first visit.
 const tourKey = 'scoremap.welcomeTour'
-// Kept apart from the settings: it's how the page is laid out, not what the globe shows.
-const detailsOpenKey = 'scoremap.detailsOpen'
 // Kept apart from the settings: it's the device's cookie consent choice, not what the globe shows.
 const telemetryConsentKey = 'scoremap.telemetryConsent'
 // Kept apart from the settings: it changes with the events on the globe, not with what the viewer chose to see.
@@ -97,20 +92,6 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
         // The tour will just show again from Welcome next time.
       }
     },
-    loadDetailsOpen() {
-      try {
-        return storage().getItem(detailsOpenKey) === 'true'
-      } catch {
-        return false
-      }
-    },
-    saveDetailsOpen(open) {
-      try {
-        storage().setItem(detailsOpenKey, String(open))
-      } catch {
-        // Event panels will just open with their details minimized next time.
-      }
-    },
     loadTelemetryConsent() {
       try {
         const saved = storage().getItem(telemetryConsentKey)
@@ -157,8 +138,6 @@ export function unsavedSettingsStore(): SettingsStore {
     saveCamera() {},
     loadTourProgress: () => 'finished',
     saveTourProgress() {},
-    loadDetailsOpen: () => false,
-    saveDetailsOpen() {},
     loadTelemetryConsent: () => 'declined',
     saveTelemetryConsent() {},
     loadPinnedEvents: () => [],

@@ -63,7 +63,7 @@ function Selection({ games }: { games: Game[] }) {
       clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown',
     },
     selectedGame && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { ref: panel, game: selectedGame,
-      color: '#d4ac63', textOnColor: '#000e28', venuePhotos: true, detailsOpen: false, onDetailsOpenChange: () => {},
+      color: '#d4ac63', textOnColor: '#000e28', venuePhotos: true,
       onClose: closeGame })),
     ),
   )
@@ -285,7 +285,6 @@ it('opens Watch with broadcast networks and links above the highlights', async (
   await open('W')
   expect(container.querySelector('button[aria-label="Watch and event info"]')).toBeNull()
   expect(tabs().map((button) => button.textContent)).toEqual(['Score', 'Scoring', 'Drives', 'Stats', 'Watch'])
-  expect(fetchDetails).not.toHaveBeenCalled()
 
   await clickTab('Watch')
   expect(fetchDetails).toHaveBeenCalledExactlyOnceWith('/api/game-details?id=W&league=NFL', expect.any(Object))
@@ -331,17 +330,13 @@ async function clickTab(label: string) {
   await act(async () => tab(label).click())
 }
 
-it('loads details on opening a tab and collapses them without closing the game', async () => {
+it('opens with its details showing on the first tab, loaded once for every tab', async () => {
   const fetchDetails = vi.fn(async () => Response.json(details))
   vi.stubGlobal('fetch', fetchDetails)
   await show([game('A'), game('B')])
 
   await open('A')
-  expect(pane().closest('[inert]')).not.toBeNull()
-  expect(fetchDetails).not.toHaveBeenCalled()
-
-  await act(async () => tab('Score').click())
-  expect(pane().closest('[inert]')).toBeNull()
+  expect(tab('Score').getAttribute('aria-selected')).toBe('true')
   expect(pane().textContent).toContain('Q1')
   expect(fetchDetails).toHaveBeenCalledExactlyOnceWith('/api/game-details?id=A&league=NFL', expect.any(Object))
 
@@ -356,16 +351,8 @@ it('loads details on opening a tab and collapses them without closing the game',
   expect(video.href).toBe('https://www.espn.com/video/clip?id=1')
   expect(video.target).toBe('_blank')
   expect(fetchDetails).toHaveBeenCalledTimes(1)
-
-  const collapse = container.querySelector<HTMLButtonElement>('button[aria-label="Minimize event details"]')!
-  await act(async () => collapse.click())
-  expect(pane().closest('[inert]')).not.toBeNull()
-  expect(document.activeElement).toBe(tab('Watch'))
-  expect(container.querySelector('.event-panel')).not.toBeNull()
+  expect(container.querySelector('button[aria-label="Minimize event details"]')).toBeNull()
 
   await open('B')
-  expect(pane().closest('[inert]')).not.toBeNull()
-  await open('A')
-  expect(pane().closest('[inert]')).not.toBeNull()
-  expect(fetchDetails).toHaveBeenCalledTimes(1)
+  expect(tab('Score').getAttribute('aria-selected')).toBe('true')
 })

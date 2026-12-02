@@ -305,7 +305,7 @@ const eventPanelStepParts: Record<EventPanelStepName, { heading: string; part: s
   },
   panelTabs: {
     heading: 'Event details',
-    part: ':is(.game-details[data-expanded="false"] .game-details-tabs, .game-details[data-expanded="true"])',
+    part: '.game-details',
     words: "Open a tab for the score breakdowns, scoring plays, drives and player stats. Watch shows where it's on, stream and ESPN links, and highlights.",
   },
 }

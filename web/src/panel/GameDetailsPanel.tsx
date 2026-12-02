@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
-import { useEscapeLayer } from '../keyboard/useEscapeLayer'
 import { useSlidingThumb } from '../motion/useSlidingThumb'
 import { RailIcon } from '../rail/railIcons'
 import type { GameDetails, GameDrive, GameScoringPlay, GameStatTeam } from './gameDetails'
@@ -12,17 +11,14 @@ import './gameDetailsPanel.css'
 
 type DetailTab = 'Score' | 'Scoring' | 'Drives' | 'Stats' | 'Watch'
 
-export function GameDetailsPanel({ game, details, failed, open, locked = false, onToggle, onVideosVisibility, initialTab, onTabChange }: {
+export function GameDetailsPanel({ game, details, failed, locked = false, onVideosVisibility, initialTab, onTabChange }: {
   game: Game
   initialTab?: string
   onTabChange?: (tab: string) => void
   details: GameDetails | null
   failed: boolean
-  /** Whether it opens with its details showing, as the last event panel's were left. */
-  open: boolean
-  /** Whether its tabs (and minimize button) can't be used yet, as in the welcome tour before Event details. */
+  /** Whether its tabs can't be used yet, as in the welcome tour before Event details. */
   locked?: boolean
-  onToggle: (open: boolean) => void
   /** Whether the Watch tab is showing, so its highlights can be refreshed. */
   onVideosVisibility?: (visible: boolean) => void
 }) {
@@ -36,45 +32,18 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   tabs.push('Stats', 'Watch')
 
   const [selected, setSelected] = useState(() => tabs.find((tab) => tab === initialTab) ?? tabs[0])
-  const [expanded, setExpanded] = useState(open)
   const tabList = useRef<HTMLDivElement>(null)
-  const pane = useRef<HTMLDivElement>(null)
   const id = useId()
   const active = tabs.includes(selected) ? selected : tabs[0]
-  // The open tab's line, sliding from tab to tab; none while the details are minimized.
-  const thumb = useSlidingThumb(tabList, 'button[aria-selected="true"]', `${expanded} ${active} ${tabs.join()}`)
-  const showingWatch = expanded && active === 'Watch' && !locked
+  // The open tab's line, sliding from tab to tab.
+  const thumb = useSlidingThumb(tabList, 'button[aria-selected="true"]', `${active} ${tabs.join()}`)
+  const showingWatch = active === 'Watch' && !locked
   useEffect(() => onVideosVisibility?.(showingWatch), [onVideosVisibility, showingWatch])
 
   function selectTab(tab: DetailTab) {
     setSelected(tab)
     onTabChange?.(tab)
   }
-
-  function openTab(tab: DetailTab) {
-    selectTab(tab)
-    setExpanded(true)
-    onToggle(true)
-  }
-
-  function activeTabButton() {
-    return tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
-      ?? tabList.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')
-      ?? null
-  }
-
-  function collapse(focusTab = true) {
-    if (focusTab) activeTabButton()?.focus()
-    setExpanded(false)
-    onToggle(false)
-  }
-
-  useEscapeLayer({
-    open: expanded && !locked,
-    close: () => collapse(false),
-    opener: activeTabButton,
-    container: () => pane.current,
-  })
 
   function moveFocus(event: KeyboardEvent, index: number) {
     let next: number
@@ -92,7 +61,7 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
   }
 
   return (
-    <div className="game-details" data-expanded={expanded}>
+    <div className="game-details">
       <div className="game-details-tab-bar" inert={locked}>
         <div ref={tabList} className="game-details-tabs" role="tablist" aria-label="Event details"
           data-thumb={thumb ? '' : undefined}>
@@ -102,21 +71,16 @@ export function GameDetailsPanel({ game, details, failed, open, locked = false, 
           )}
           {tabs.map((tab, index) => (
             <button key={tab} id={`${id}-tab-${tab}`} type="button" role="tab"
-              aria-selected={expanded && tab === active} aria-controls={`${id}-pane`} tabIndex={tab === active ? 0 : -1}
-              onClick={() => openTab(tab)} onKeyDown={(event) => moveFocus(event, index)}>
+              aria-selected={tab === active} aria-controls={`${id}-pane`} tabIndex={tab === active ? 0 : -1}
+              onClick={() => selectTab(tab)} onKeyDown={(event) => moveFocus(event, index)}>
               {tab}
             </button>
           ))}
         </div>
-        <button type="button" className="game-details-collapse" aria-label="Minimize event details"
-          data-tooltip="Minimize event details"
-          aria-controls={`${id}-pane`} onClick={() => collapse(true)}>
-          <RailIcon className="game-details-collapse-icon"><path d="m6 9 6 6 6-6" /></RailIcon>
-        </button>
       </div>
-      <div className="game-details-reveal" inert={!expanded}>
+      <div className="game-details-reveal">
         <div className="game-details-reveal-inner">
-          <div ref={pane} key={active} className="game-details-pane" data-panel-scroll data-tab={active} role="tabpanel"
+          <div key={active} className="game-details-pane" data-panel-scroll data-tab={active} role="tabpanel"
             tabIndex={0}
             id={`${id}-pane`} aria-labelledby={`${id}-tab-${active}`}>
             {active === 'Score' && (contest && scoreline
@@ -386,7 +350,8 @@ function VideoRowsPlaceholder() {
   )
 }
 
+/** What a pane shows with nothing to list: why, or a spinner while the event's details are still loading. */
 function DetailsMessage({ details, failed, children }: { details: GameDetails | null; failed: boolean; children: string }) {
-  return <p className="game-details-muted" role="status">{details
-    ? children : failed ? 'Event details are temporarily unavailable.' : 'Loading event details…'}</p>
+  if (!details && !failed) return <div className="game-details-loading" role="status" aria-label="Loading event details" />
+  return <p className="game-details-muted" role="status">{details ? children : 'Event details are temporarily unavailable.'}</p>
 }

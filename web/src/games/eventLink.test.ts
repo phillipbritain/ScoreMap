@@ -1,48 +1,49 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openingEvent, rememberEventPanel, replaceEventInAddress, sharedEventAddress } from './eventLink'
+import { openingEvent, rememberEventPanel, rememberOpenEvent } from './eventLink'
 
-const page = 'https://scoremap.example/'
 const event = 'nfl-401772938'
 
-function browser(href: string, navigation: 'navigate' | 'reload') {
-  const location = { href }
-  const history = {
-    state: { unrelated: true },
-    replaceState: vi.fn((state, _unused, url?: URL) => {
-      history.state = state
-      if (url) location.href = url.href
-    }),
+function sessionStorage() {
+  const items = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
   }
-  const performance = { getEntriesByType: () => [{ type: navigation }] }
-  vi.stubGlobal('window', { location, history })
-  vi.stubGlobal('performance', performance)
-  return { location, history, performance }
+  vi.stubGlobal('sessionStorage', storage)
+  return items
 }
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('event links', () => {
-  it('makes a shareable address with the event and demo board only', () => {
-    expect(sharedEventAddress(`${page}?past=2026-10-13&event=old&demo#details`, event, false))
-      .toBe(`${page}?event=${event}`)
-    expect(sharedEventAddress(`${page}?past=2026-10-13`, event, true))
-      .toBe(`${page}?demo=&event=${event}`)
+describe('the open event, kept for a refresh', () => {
+  it('opens nothing when no event panel was open', () => {
+    sessionStorage()
+    expect(openingEvent()).toEqual({ id: null, reload: false, tab: undefined, status: undefined })
   })
 
-  it('replaces the current address and keeps the tab just for a real reload of that event', () => {
-    const { location, history, performance } = browser(`${page}?past=2026-10-13`, 'navigate')
-    replaceEventInAddress(event, { status: 'Final', detailsOpen: false })
+  it('keeps the open event with its tab and its status as it opened, and forgets it once closed', () => {
+    sessionStorage()
+    rememberOpenEvent(event, 'Live')
     rememberEventPanel(event, { tab: 'Watch' })
-    rememberEventPanel(event, { detailsOpen: true })
-    expect(location.href).toBe(`${page}?past=2026-10-13&event=${event}`)
-    expect(openingEvent()).toMatchObject({ id: event, reload: false, tab: undefined })
-    performance.getEntriesByType = () => [{ type: 'reload' }]
-    expect(openingEvent()).toMatchObject({ id: event, reload: true, tab: 'Watch', detailsOpen: true })
+    rememberOpenEvent(event, 'Final')
+    expect(openingEvent()).toEqual({ id: event, reload: true, tab: 'Watch', status: 'Live' })
 
-    replaceEventInAddress('nfl-2', { status: 'Final', detailsOpen: true })
-    expect(openingEvent()).toMatchObject({ id: 'nfl-2', tab: undefined })
-    replaceEventInAddress(null)
-    expect(location.href).toBe(`${page}?past=2026-10-13`)
-    expect(history.state).toEqual({ unrelated: true })
+    rememberOpenEvent('nfl-2', 'Final')
+    rememberEventPanel(event, { tab: 'Stats' })
+    expect(openingEvent()).toEqual({ id: 'nfl-2', reload: true, tab: undefined, status: 'Final' })
+
+    rememberOpenEvent(null)
+    expect(openingEvent().id).toBeNull()
+  })
+
+  it('opens nothing when the browser blocks storage', () => {
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => { throw new DOMException('The operation is insecure.', 'SecurityError') },
+      setItem: () => { throw new DOMException('The operation is insecure.', 'SecurityError') },
+      removeItem: () => {},
+    })
+    expect(() => rememberOpenEvent(event, 'Live')).not.toThrow()
+    expect(openingEvent().id).toBeNull()
   })
 })

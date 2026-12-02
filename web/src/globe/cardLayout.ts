@@ -56,6 +56,13 @@ export interface CardScene {
   /** Apply the count to the whole layout after revealing cards, including the selected card. */
   hardCardLimit?: boolean
   /**
+   * Whether only pins that would overlap gather, as in split view, where nearly every event shows as its
+   * small pin: a game with no room then starts a card cluster of its own rather than joining one within
+   * cardClusterRadius, gathering only as its pin would overlap another mark (see gather). A cluster
+   * otherwise counts games whose pins are a little apart, which suits a screen of cards, not of pins.
+   */
+  gatherOnlyOverlapping?: boolean
+  /**
    * Whether the card count changed since the cards were last laid out (the viewer picked another card
    * count). On a still camera, the cards are laid out afresh, each looking for room, rather than holding
    * where they were (see layOutCards), so the new count shows at once.
@@ -134,6 +141,12 @@ export interface VenueSizes {
   dot: number
   venueCluster: number
   cardCluster: number
+  /**
+   * A lone game's small pin, where only overlapping pins gather (see gatherOnlyOverlapping): a little
+   * less than a card cluster, so two pins come a little closer before they gather. A card cluster's
+   * reach otherwise.
+   */
+  smallPin?: number
 }
 
 /** What the card layout is given each frame beside the cards: what they're laid out around, and how big what they gather into is. */
@@ -201,7 +214,7 @@ export function cardLayout(): CardLayout {
       const placements = layOutCards(cards, scene, previous)
       previous = placements.cards
       const was = showing
-      ;({ showing, gathered, cardClusters } = gather(cards, placements, scene.venueSizes))
+      ;({ showing, gathered, cardClusters } = gather(cards, placements, scene.venueSizes, scene.gatherOnlyOverlapping))
       return differs(was, showing)
     },
     shows: (gameId) => showing.get(gameId) ?? notLaidOut,
@@ -256,8 +269,9 @@ export function layOutCards(
   const inCardClusters = cards
     .filter((card) => placements.get(card.gameId)!.inCardCluster)
     .sort((a, b) => rankOf(a, scene) - rankOf(b, scene) || (a.gameId < b.gameId ? -1 : a.gameId > b.gameId ? 1 : 0))
+  const joinWithin = scene.gatherOnlyOverlapping ? 0 : cardClusterRadius
   for (const { gameId, venueX, venueY } of inCardClusters) {
-    const cardCluster = cardClusters.find((c) => Math.hypot(c.x - venueX, c.y - venueY) <= cardClusterRadius)
+    const cardCluster = cardClusters.find((c) => Math.hypot(c.x - venueX, c.y - venueY) <= joinWithin)
     if (cardCluster) cardCluster.gameIds.push(gameId)
     else cardClusters.push({ gameIds: [gameId], x: venueX, y: venueY })
   }
@@ -582,8 +596,9 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
     if (visible(card, x, y)) shown++
     trails.push({ x1: x, y1: y, x2: card.venueX, y2: card.venueY })
   }
+  const joinWithin = screen.gatherOnlyOverlapping ? 0 : cardClusterRadius
   const cluster = (card: CardBox) => {
-    const cardCluster = cardClusters.find((c) => Math.hypot(c.x - card.venueX, c.y - card.venueY) <= cardClusterRadius)
+    const cardCluster = cardClusters.find((c) => Math.hypot(c.x - card.venueX, c.y - card.venueY) <= joinWithin)
     if (cardCluster) cardCluster.gameIds.push(card.gameId)
     else cardClusters.push({ gameIds: [card.gameId], x: card.venueX, y: card.venueY })
   }
@@ -930,13 +945,14 @@ function gather(
   cards: readonly ScreenCard[],
   { cards: placements, cardClusters: noRoom }: CardPlacements,
   sizes: VenueSizes,
+  onlyOverlapping = false,
 ): { showing: Map<string, Showing>; gathered: Gathering[]; cardClusters: (readonly string[])[] } {
   const byGame = new Map(cards.map((card) => [card.gameId, card]))
   const withTrails = cards.filter((card) => placements.get(card.gameId)?.trail)
   const marks = gatherMarks(
     withTrails,
     noRoom.map(({ gameIds }) => gameIds.map((id) => byGame.get(id)!)),
-    sizes,
+    onlyOverlapping ? sizes : { ...sizes, smallPin: undefined },
   )
   const showing = new Map<string, Showing>()
   for (const card of withTrails) {
@@ -995,7 +1011,9 @@ function gatherMarks(cards: readonly ScreenCard[], noRoom: readonly ScreenCard[]
     ...noRoom.map((games): Mark => ({ cards: [], clustered: games, x: games[0].venueX, y: games[0].venueY, at: games[0].gameId })),
   ]
   const count = marks.length
-  const reach = ({ cards, clustered }: Mark) => (clustered.length > 0 ? sizes.cardCluster : cards.length === 1 ? sizes.dot : sizes.venueCluster)
+  const reach = ({ cards, clustered }: Mark) =>
+    clustered.length === 1 && cards.length === 0 ? sizes.smallPin ?? sizes.cardCluster
+      : clustered.length > 0 ? sizes.cardCluster : cards.length === 1 ? sizes.dot : sizes.venueCluster
   // How far apart two marks are, edge to edge, the first before the second: they overlap below 0.
   const gaps = new Float64Array(count * count)
   const gapBetween = (i: number, j: number) => {

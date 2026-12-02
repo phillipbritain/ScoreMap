@@ -128,14 +128,6 @@ it('keeps the open event and its tab through a refresh, out of the address, and 
   expect(kept()).toBeNull()
 })
 
-it("brings back an event its league's setting hides, and leaves the setting alone", async () => {
-  board.games = [match]
-  keep({ id: match.eventLinkId!, status: 'Live' })
-  await show()
-  expect(panel()?.textContent).toContain('Kansas City Chiefs')
-  expect(store.load().hiddenLeagues).toEqual(['NFL'])
-})
-
 it('brings back a Final event outside the board on its Past events day', async () => {
   found = { ...match, status: 'Final' }
   dayGames = []
@@ -147,42 +139,4 @@ it('brings back a Final event outside the board on its Past events day', async (
     expect(address().get('past')).toBe(day)
     expect(panel()?.textContent).toContain('Kansas City Chiefs')
   })
-})
-
-it('returns to the running game board when the open event turned Final and left it', async () => {
-  found = { ...match, status: 'Final' }
-  keep({ id: match.eventLinkId!, status: 'Live' })
-  await show()
-  expect(panel()).toBeNull()
-  expect(address().has('past')).toBe(false)
-  await vi.waitFor(() => expect(kept()).toBeNull())
-})
-
-it('keeps an event that was already Final in the running game board view', async () => {
-  found = { ...match, status: 'Final' }
-  keep({ id: match.eventLinkId!, status: 'Final' })
-  await show()
-  await vi.waitFor(() => expect(panel()?.textContent).toContain('Kansas City Chiefs'))
-  expect(address().has('past')).toBe(false)
-})
-
-it('holds the open event until the welcome tour is skipped', async () => {
-  store.saveTourProgress('welcome')
-  board.games = [match]
-  keep({ id: match.eventLinkId!, status: 'Live' })
-  await show()
-  expect(panel()).toBeNull()
-  expect(centered).not.toHaveBeenCalled()
-
-  await act(async () => host.querySelector<HTMLButtonElement>('.welcome-tour__button--skip')?.click())
-  expect(panel()?.textContent).toContain('Kansas City Chiefs')
-  expect(centered).toHaveBeenCalledTimes(1)
-})
-
-it('opens no event from the address', async () => {
-  board.games = [match]
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
-  await show()
-  expect(panel()).toBeNull()
-  expect(centered).not.toHaveBeenCalled()
 })

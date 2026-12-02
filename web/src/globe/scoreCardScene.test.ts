@@ -55,6 +55,7 @@ function fakePage() {
   const cardsOnPage: CardsOnPage = {
     place: (gameId, lngLat, entrance) => {
       if (cardsShown.has(gameId)) throw new Error(`A card for ${gameId} is on the page already`)
+      if (goingOut.has(gameId)) throw new Error(`The old card for ${gameId} is still going out`)
       cardsShown.set(gameId, { lngLat, entrance, cameIn: false })
     },
     drawCards: (cards) => {

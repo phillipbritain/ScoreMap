@@ -515,6 +515,8 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
         page.dispose(gameId)
       }
       for (const gameId of [...goingOut.keys()]) removeGoingOut(gameId)
+      wanted.length = 0
+      keep.clear()
       layoutTrails = []
       trailsDue = false
       layout = cardLayout()

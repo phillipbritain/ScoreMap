@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { EventPanel } from '../panel/EventPanel'
+import { eventReference } from '../panel/eventReference'
 import { siteEscapeStack } from '../keyboard/escapeStack'
 import { zoomSettings } from '../globe/zoomLevels'
 import { Rail } from '../rail/Rail'
@@ -12,6 +13,8 @@ import { WelcomeTourScreen } from './WelcomeTourScreen'
 import { noneJustHappened } from '../games/justHappened'
 import type { TourProgress } from './welcomeTour'
 import { readWelcomeTour, startWelcomeTour, welcomeTourAfter } from './welcomeTourLifecycle'
+
+const onBoard = { demo: false, pastDay: null, outsideBoard: false }
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let root: Root | undefined
@@ -307,7 +310,7 @@ it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab
     const game = games?.find(({ id }) => id === openGameId)
     return createElement('div', null,
       game && createElement(EventPanel, {
-        game, color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, tabsLocked,
+        game, reference: eventReference(game, onBoard), color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, tabsLocked,
         onClose: () => send({ kind: 'gameClosed' }),
       }),
       step && createElement(WelcomeTourScreen, {

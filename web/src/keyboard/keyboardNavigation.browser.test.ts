@@ -8,6 +8,7 @@ import { useGameSelection } from '../games/useGameSelection'
 import { zoomSettings } from '../globe/zoomLevels'
 import type { GameDetails } from '../panel/gameDetails'
 import { EventPanel } from '../panel/EventPanel'
+import { eventReference } from '../panel/eventReference'
 import { Rail } from '../rail/Rail'
 import { TopRail } from '../rail/TopRail'
 import { ScenarioPill } from '../scenarios/ScenarioPill'
@@ -18,6 +19,8 @@ import { WelcomeTourScreen } from '../welcomeTour/WelcomeTourScreen'
 import { readWelcomeTour, startWelcomeTour, welcomeTourAfter } from '../welcomeTour/welcomeTourLifecycle'
 import { siteEscapeStack } from './escapeStack'
 import '../index.css'
+
+const onBoard = { demo: false, pastDay: null, outsideBoard: false }
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -122,6 +125,7 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
       }, 'BUF 10 KC 14'),
       selectedGame && createElement(EventPanel, {
         ref: panel,
+        reference: eventReference(selectedGame, onBoard),
         game: selectedGame,
         color: '#d4ac63',
         textOnColor: '#000e28',
@@ -268,6 +272,7 @@ it('treats the welcome tour and its event panel as one Escape layer, closing lay
     return createElement('div', null,
       game && createElement(EventPanel, {
         game,
+        reference: eventReference(game, onBoard),
         color: '#d4ac63',
         textOnColor: '#000e28',
         venuePhotos: false,
@@ -332,6 +337,7 @@ it('traps Tab inside Feedback and the video player dialogs', async () => {
       createElement('button', { type: 'button', id: 'outside-before' }, 'Before'),
       createElement(EventPanel, {
         game,
+        reference: eventReference(game, onBoard),
         color: '#d4ac63',
         textOnColor: '#000e28',
         venuePhotos: false,

@@ -13,7 +13,10 @@ import { noListFilters, screenModel } from '../settings/screenModel'
 import { pinnedEvents } from './pinnedEvents'
 import { useGameSelection } from './useGameSelection'
 import { EventPanel } from '../panel/EventPanel'
+import { eventReference } from '../panel/eventReference'
 import '../index.css'
+
+const onBoard = { demo: false, pastDay: null, outsideBoard: false }
 
 function game(id: string): Game {
   const longitude = 0, latitude = 0, status = 'Live', home = '0', away = '0', clock = null
@@ -62,7 +65,7 @@ function Selection({ games }: { games: Game[] }) {
       screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: selectedGame?.id ?? null,
       clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown',
     },
-    selectedGame && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { ref: panel, game: selectedGame,
+    selectedGame && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { ref: panel, game: selectedGame, reference: eventReference(selectedGame, onBoard),
       color: '#d4ac63', textOnColor: '#000e28', venuePhotos: true,
       onClose: closeGame })),
     ),

@@ -1,0 +1,205 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Game, GameTeam } from '../games/game'
+import type { Scorer } from '../games/scorers'
+import type { ScoreCard, ScoreCardRow } from './scoreCard'
+import { drawScoreCard, spotlightScorer } from './scoreCardDrawing'
+
+/** A logo that loads, and one that never will. */
+const logoUrl = (name: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><title>${name}</title></svg>`)}`
+const missingLogo = 'data:image/png;base64,bm90IGFuIGltYWdl'
+
+const buffalo: ScoreCardRow = { label: 'BUF', logoUrl: logoUrl('BUF'), mark: 'B', score: '17' }
+const kansasCity: ScoreCardRow = { label: 'KC', logoUrl: logoUrl('KC'), mark: 'K', score: '21' }
+const live: ScoreCard = { gameId: 'A', status: 'Live', rows: [buffalo, kansasCity], clockLine: 'Q3 8:12', hotIndicator: false }
+
+let element: HTMLElement
+
+beforeEach(() => {
+  element = document.createElement('div')
+  document.body.append(element)
+})
+
+afterEach(() => element.remove())
+
+/** Draws the card, giving its rows and the nodes the draw put in or took out of it. */
+function draw(card: ScoreCard, { color = '#f5a623', selected = false } = {}) {
+  const changes = new MutationObserver(() => {})
+  changes.observe(element, { childList: true, subtree: true })
+  const rows = drawScoreCard(element, card, color, selected)
+  const records = changes.takeRecords()
+  changes.disconnect()
+  const added = records.flatMap((record) => [...record.addedNodes])
+  const removed = records.flatMap((record) => [...record.removedNodes])
+  return { rows, added, removed }
+}
+
+const logos = () => [...element.querySelectorAll('.score-card__logo')]
+const text = (selector: string) => [...element.querySelectorAll(selector)].map((node) => node.textContent)
+
+describe('drawing a score card', () => {
+  it('builds the card the first time, in place of what was in its element', () => {
+    element.append(document.createElement('button'))
+    const { rows } = draw(live)
+    expect(element.className).toBe('score-card score-card--live')
+    expect(element.dataset.gameId).toBe('A')
+    expect(element.style.getPropertyValue('--game-color')).toBe('#f5a623')
+    expect([...element.children].map((child) => child.className)).toEqual(['score-card__header', 'score-card__team', 'score-card__team', 'score-card__trail-dot'])
+    expect(rows).toEqual([...element.querySelectorAll('.score-card__team')])
+    expect(text('.score-card__clock')).toEqual(['Q3 8:12'])
+    expect(text('.score-card__abbreviation')).toEqual(['BUF', 'KC'])
+    expect(text('.score-card__score')).toEqual(['17', '21'])
+  })
+
+  it('changes a new score in its text alone, keeping every node, the logos above all', () => {
+    const first = draw(live)
+    const before = logos()
+    const scoreText = element.querySelectorAll('.score-card__score')[1].firstChild
+    const { rows, added, removed } = draw({ ...live, rows: [buffalo, { ...kansasCity, score: '28' }] })
+    expect([added, removed]).toEqual([[], []])
+    expect(text('.score-card__score')).toEqual(['17', '28'])
+    expect(element.querySelectorAll('.score-card__score')[1].firstChild).toBe(scoreText)
+    expect(logos()).toEqual(before)
+    expect(rows).toEqual(first.rows)
+  })
+
+  it('changes a new clock in its text alone', () => {
+    draw(live)
+    const { added, removed } = draw({ ...live, clockLine: 'Q3 8:05' })
+    expect([added, removed]).toEqual([[], []])
+    expect(text('.score-card__clock')).toEqual(['Q3 8:05'])
+  })
+
+  it('shows the status for the clock while it has no clock line, and takes the status look, keeping its nodes', () => {
+    draw(live)
+    const { added, removed } = draw({ ...live, status: 'Final', clockLine: '' })
+    expect([added, removed]).toEqual([[], []])
+    expect(text('.score-card__clock')).toEqual(['Final'])
+    expect(element.className).toBe('score-card score-card--final')
+  })
+
+  it('takes its selection, its pulse and its color as they change, keeping its nodes', () => {
+    draw(live)
+    const { added, removed } = draw(live, { selected: true, color: '#00ff00' })
+    expect([added, removed]).toEqual([[], []])
+    expect(element.classList.contains('score-card--selected')).toBe(true)
+    expect(element.style.getPropertyValue('--game-color')).toBe('#00ff00')
+    drawScoreCard(element, live, '#00ff00', false, 'score')
+    expect(element.className).toBe('score-card score-card--live score-card--animate-score')
+    drawScoreCard(element, live, '#00ff00', false)
+    expect(element.className).toBe('score-card score-card--live')
+  })
+
+  it('puts its hot indicator on as its game turns hot, ahead of its trail dot, and takes it off as it cools', () => {
+    draw(live)
+    const hot = draw({ ...live, hotIndicator: true })
+    expect(hot.removed).toEqual([])
+    expect(hot.added).toHaveLength(1)
+    expect(hot.added[0]).toBe(element.querySelector('.score-card__hot-indicator'))
+    expect((hot.added[0] as Element).getAttribute('aria-hidden')).toBe('true')
+    expect(element.lastElementChild?.className).toBe('score-card__trail-dot')
+    expect(draw({ ...live, hotIndicator: true }).added).toEqual([])
+    const cooled = draw(live)
+    expect(cooled.added).toEqual([])
+    expect(cooled.removed).toEqual(hot.added)
+    expect(element.querySelector('.score-card__hot-indicator')).toBeNull()
+  })
+
+  it('swaps a logo that changes, keeping the other', () => {
+    draw(live)
+    const [buffaloLogo, kansasCityLogo] = logos()
+    const { added, removed } = draw({ ...live, rows: [buffalo, { ...kansasCity, logoUrl: logoUrl('KC alternate') }] })
+    expect(removed).toEqual([kansasCityLogo])
+    expect(added).toHaveLength(1)
+    expect(logos()).toEqual([buffaloLogo, added[0]])
+    expect((added[0] as HTMLImageElement).src).toBe(logoUrl('KC alternate'))
+    const dropped = draw({ ...live, rows: [buffalo, { ...kansasCity, logoUrl: null }] })
+    expect(text('.score-card__logo--mark')).toEqual(['K'])
+    expect(dropped.removed).toEqual(added)
+  })
+
+  it('falls back to the mark once a logo fails to load, and keeps the mark as it is redrawn', async () => {
+    const failing = { ...live, rows: [buffalo, { ...kansasCity, logoUrl: missingLogo }] }
+    draw(failing)
+    await expect.poll(() => text('.score-card__logo--mark')).toEqual(['K'])
+    const mark = element.querySelector('.score-card__logo--mark')
+    const { added, removed } = draw({ ...failing, clockLine: 'Q3 7:40' })
+    expect([added, removed]).toEqual([[], []])
+    expect(element.querySelector('.score-card__logo--mark')).toBe(mark)
+  })
+
+  it('redraws a label whose rank changes, keeping the rest of its row', () => {
+    draw(live)
+    const [, kansasCityLogo] = logos()
+    draw({ ...live, rows: [buffalo, { ...kansasCity, rank: '5' }] })
+    expect(text('.score-card__abbreviation')).toEqual(['BUF', '5 KC'])
+    expect(text('.score-card__rank')).toEqual(['5'])
+    expect(logos()[1]).toBe(kansasCityLogo)
+  })
+
+  it('adds and takes away rows as a field grows and shrinks, ahead of its hot indicator', () => {
+    const field = { ...live, hotIndicator: true }
+    const [first] = draw(field).rows
+    const third: ScoreCardRow = { label: 'K. Larson', logoUrl: null, score: '' }
+    const grown = draw({ ...field, rows: [buffalo, kansasCity, third] })
+    expect(grown.rows).toHaveLength(3)
+    expect(grown.rows[0]).toBe(first)
+    expect(grown.removed).toEqual([])
+    expect(grown.added).toEqual([grown.rows[2]])
+    expect([...element.children].map((child) => child.className)).toEqual([
+      'score-card__header', 'score-card__team', 'score-card__team', 'score-card__team', 'score-card__hot-indicator', 'score-card__trail-dot',
+    ])
+    const shrunk = draw(field)
+    expect(shrunk.removed).toEqual([grown.rows[2]])
+    expect(shrunk.rows).toEqual(grown.rows.slice(0, 2))
+  })
+
+  it('draws afresh once something else has emptied its element', () => {
+    draw(live)
+    element.textContent = 'BUF 17 KC 21'
+    draw(live)
+    expect(text('.score-card__score')).toEqual(['17', '21'])
+    expect(element.lastElementChild?.className).toBe('score-card__trail-dot')
+  })
+})
+
+describe('lighting up the side that scored', () => {
+  const away = { score: '17' } as GameTeam
+  const home = { score: '21' } as GameTeam
+  // Away on top (see sidesTopFirst).
+  const game = { sport: 'Football', contest: { kind: 'sides', home, away } } as unknown as Game
+  const lit = (rows: readonly Element[]) => rows.map((row) => row.classList.contains('score-card__team--scored'))
+  const delay = (row: Element) => (row as HTMLElement).style.getPropertyValue('--scorer-spotlight-delay')
+
+  it('lights the scorer’s row as far in as its spotlight is, and keeps it lit as it was through a redraw', () => {
+    const scorer: Scorer = { side: 'home', at: performance.now() - 1000 }
+    const { rows } = draw(live)
+    spotlightScorer(rows, game, scorer)
+    expect(lit(rows)).toEqual([false, true])
+    const started = delay(rows[1])
+    expect(Number.parseFloat(started)).toBeLessThanOrEqual(-1000)
+    const redrawn = draw({ ...live, clockLine: 'Q3 8:05' }).rows
+    spotlightScorer(redrawn, game, scorer)
+    expect(lit(redrawn)).toEqual([false, true])
+    expect(delay(redrawn[1])).toBe(started)
+  })
+
+  it('starts the glow over for a new score by the same side, and moves it for the other side', () => {
+    const { rows } = draw(live)
+    spotlightScorer(rows, game, { side: 'home', at: performance.now() - 2000 })
+    spotlightScorer(rows, game, { side: 'home', at: performance.now() })
+    expect(Number.parseFloat(delay(rows[1]))).toBeGreaterThan(-1000)
+    spotlightScorer(rows, game, { side: 'away', at: performance.now() })
+    expect(lit(rows)).toEqual([true, false])
+    expect(delay(rows[1])).toBe('')
+  })
+
+  it('goes dark once the spotlight is over, or with no scorer', () => {
+    const { rows } = draw(live)
+    spotlightScorer(rows, game, { side: 'home', at: performance.now() })
+    spotlightScorer(rows, game, { side: 'home', at: performance.now() - 60_000 })
+    expect(lit(rows)).toEqual([false, false])
+    spotlightScorer(rows, game, { side: 'away', at: performance.now() })
+    spotlightScorer(rows, game, undefined)
+    expect(lit(rows)).toEqual([false, false])
+  })
+})

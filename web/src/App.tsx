@@ -6,7 +6,7 @@ import { gameColor } from './settings/gameColor'
 import { noListFilters, screenModel, type ListFilters } from './settings/screenModel'
 import { useLeagues } from './settings/leagues'
 import { settingsStore, unsavedSettingsStore, type SettingsStore } from './settings/settingsStore'
-import { noPinsMessage } from './settings/visibleGames'
+import { eventsOnGlobe, shownMessage } from './settings/eventsOnGlobe'
 import { useGamesOnGlobe } from './settings/useGamesOnGlobe'
 import { noneJustHappened, scorerOf } from './games/justHappened'
 import type { Game } from './games/game'
@@ -34,7 +34,6 @@ import { EventPanel, panelLeaveDuration } from './panel/EventPanel'
 import { useRailClearance } from './panel/useRailClearance'
 import { celebratedPanelLeaveDuration, usePanelCelebration } from './panel/usePanelCelebration'
 import { useLeaving } from './motion/useLeaving'
-import { noPastEventsMessage, shownPastEvents } from './pastEvents/pastEvents'
 import { PastEventsBar } from './pastEvents/PastEventsBar'
 import { usePastEvents } from './pastEvents/usePastEvents'
 import { Rail } from './rail/Rail'
@@ -138,7 +137,6 @@ export default function App({ demo = false }: AppProps) {
   // Past events (see usePastEvents): a picked day's Final events in place of the running game board's,
   // in the viewer's leagues and conferences, with no celebration or pulse.
   const past = usePastEvents(demo, games, boardClock, viewerSettings, opening.restoreLinkedDay)
-  const pastShown = useMemo(() => past.games && shownPastEvents(past.games, viewerSettings), [past.games, viewerSettings])
   useEffect(() => store.save(viewerSettings), [store, viewerSettings])
   // Installing ScoreMap as an app: More's Install app, where the browser can be asked (ADR-0030).
   const install = useInstall()
@@ -152,17 +150,25 @@ export default function App({ demo = false }: AppProps) {
   const boardGames = useMemo(() => games && withoutCelebrated(games, celebrated), [games, celebrated])
   // Upcoming games can fill a quiet globe at the running game board's time (ADR-0029).
   const onGlobe = useGamesOnGlobe(boardGames ?? noGames, viewerSettings, boardClock)
-  // Past events on their way: nothing before the globe is ready (it waits for its first games), and an
-  // empty globe after.
-  const pastOnGlobe = pastShown ?? (stage === 'waitingForGames' && !past.failed ? null : noGames)
   const forcedGame = opening.forcedGame({ games, boardGames, past })
-  const normalGames = past.showing ? pastOnGlobe : boardGames && onGlobe
-  const gamesWithLink = useMemo(() => {
-    if (!forcedGame) return normalGames
-    return normalGames?.some((game) => game.id === forcedGame.id) ? normalGames : [...(normalGames ?? noGames), forcedGame]
-  }, [normalGames, forcedGame])
+  // The events on the globe and the empty-globe message (see eventsOnGlobe), before the welcome tour,
+  // which can show its own events in their place.
+  const waitingForGames = stage === 'waitingForGames'
+  const { showing: pastShowing, games: pastGames, failed: pastFailed, day: pastDay, today: pastToday } = past
+  const globeEvents = useMemo(
+    () => eventsOnGlobe({
+      board: games,
+      celebrated,
+      onGlobe,
+      past: { showing: pastShowing, games: pastGames, failed: pastFailed, day: pastDay, today: pastToday },
+      waitingForGames,
+      forced: forcedGame,
+      settings: viewerSettings,
+    }),
+    [games, celebrated, onGlobe, pastShowing, pastGames, pastFailed, pastDay, pastToday, waitingForGames, forcedGame, viewerSettings],
+  )
   const tour = useWelcomeTour(store, {
-    games: gamesWithLink,
+    games: globeEvents.games,
     justHappened: past.showing ? noneJustHappened : liveChanges,
   }, revealed)
   const { step: tourStep, games: shownGames, justHappened } = tour
@@ -185,12 +191,7 @@ export default function App({ demo = false }: AppProps) {
     scoreCardPins.retain(new Set(pinnedOnGlobe))
   }, [touring, past.showing, shownGames, pinnedOnGlobe, scoreCardPins])
   const colorOf = useCallback((game: Pick<Game, 'sport'>) => gameColor(game), [])
-  // Not before the reveal, nor during the welcome tour.
-  const message = !revealed || touring || forcedGame
-    ? null
-    : past.showing
-      ? noPastEventsMessage(past.games, pastShown ?? noGames, past.day ?? past.today, past.failed)
-      : noPinsMessage(boardGames, onGlobe, viewerSettings)
+  const message = shownMessage(globeEvents.message, revealed, touring)
 
   // Looked up among the visible games on every change, so the panel stays current; it closes if
   // the game's pin goes, whether the game left the pin window or the viewer's settings now hide it.

@@ -13,7 +13,7 @@ import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { PlacedGame } from '../games/placedGames'
 import type { GlobeFont } from '../theme/globeFonts'
 import { theme as defaultTheme, zoomStops, type Theme } from '../theme/tokens'
-import { cityLabels, cityList, type CityLabelSettings, type CityLabels, type ListedCity } from './cityLabels'
+import { cityLabels, type CityLabelSettings, type CityLabels, type ListedCity } from './cityLabels'
 import { cityNameBox, type ScreenBox } from './cityNameBox'
 import type { GlobePoint } from './geo'
 import { fadedByHorizon, isBehindGlobe } from './horizon'
@@ -310,6 +310,8 @@ export interface PlaceNames {
    * written with it, so the name doesn't fade near the horizon.
    */
   namesAGame(id: string | number): boolean
+  /** Whether the city list has arrived: until it has, no cities are named. */
+  hasCities(): boolean
   /**
    * Picks which cities' names to write where the globe is now, Big cities' and games' cities', and
    * gives where they're written on screen, for cards to keep clear of: those on the side of the globe
@@ -324,12 +326,24 @@ export interface PlaceNames {
  * Keeps the city names on a map up to date with the games shown: the Big cities, and the cities
  * labeled for the games (see cityLabels) by `settings` until they're changed, each city's dot hidden
  * while a game's venue's pin would touch it (see coverDots).
+ *
+ * The cities are named from `cities`, the city list. Given one still to arrive (see loadCityList),
+ * no cities are named until it does; then they're named at once, and `onCitiesArrived` is told, as
+ * the score cards, laid out around the names, have to settle afresh.
  */
-export function addPlaceNames(map: MapLibreMap, theme: Theme, settings: CityLabelSettings): PlaceNames {
+export function addPlaceNames(
+  map: MapLibreMap,
+  theme: Theme,
+  settings: CityLabelSettings,
+  cities: readonly ListedCity[] | Promise<readonly ListedCity[]>,
+  onCitiesArrived: () => void = () => {},
+): PlaceNames {
   let venues: GlobePoint[] = []
+  let cityList: readonly ListedCity[] | null = 'then' in cities ? null : cities
   let labels: CityLabels
-  const relabel = () => (labels = cityLabels(venues, cityList, settings))
+  const relabel = () => (labels = cityLabels(venues, cityList ?? [], settings))
   relabel()
+  let removed = false
   // The venues the labels were chosen for, so games changing only their scores change nothing.
   let venuesKey = ''
 
@@ -355,6 +369,14 @@ export function addPlaceNames(map: MapLibreMap, theme: Theme, settings: CityLabe
   const imageMissing = ({ id }: { id: string }) => id === cityDotImage.name && addDotImage()
   map.on('style.load', styleLoaded)
   map.on('styleimagemissing', imageMissing)
+  if (!cityList)
+    void Promise.resolve(cities).then((arrived) => {
+      if (removed) return
+      cityList = arrived
+      relabel()
+      showLabels()
+      onCitiesArrived()
+    })
 
   return {
     showGames(games) {
@@ -374,6 +396,7 @@ export function addPlaceNames(map: MapLibreMap, theme: Theme, settings: CityLabe
     namesAGame(id) {
       return typeof id === 'number' && id < labels.gameCities.length
     },
+    hasCities: () => cityList !== null,
     layOutCityNames() {
       const look = cityNameLook(map.getZoom(), theme)
       const onScreen = [...labels.gameCities, ...labels.otherBigCities]
@@ -395,6 +418,7 @@ export function addPlaceNames(map: MapLibreMap, theme: Theme, settings: CityLabe
       return onScreen.filter(({ city }) => now.get(nameKey(city))).map(({ city, dot }) => cityNameBox(city.name, dot, look, measureText))
     },
     remove() {
+      removed = true
       map.off('style.load', styleLoaded)
       map.off('styleimagemissing', imageMissing)
     },

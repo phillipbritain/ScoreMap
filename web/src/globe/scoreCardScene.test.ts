@@ -49,10 +49,13 @@ function fakePage() {
 
 function sceneOnPage() {
   const page = fakePage()
-  const settling = globeSettling({ onStage: () => {}, onReady: () => {} })
+  /** Whether the map's card layout source has loaded the layout, as the settling asks on going idle. */
+  const layout = { loaded: true }
+  // The tests draw the scene's frames themselves (see framesUntilSettled): the settling syncs nothing.
+  const settling = globeSettling({ onStage: () => {}, onReady: () => {}, syncCards: () => false, askForFrame: () => {}, layoutLoaded: () => layout.loaded })
   const clock = { now: 0 }
   const scene = scoreCardScene({ page: page.cardsOnPage, settling, cardCount: 'default', reducedMotion: () => false, now: () => clock.now })
-  return { scene, settling, clock, ...page }
+  return { scene, settling, layout, clock, ...page }
 }
 
 /**
@@ -84,7 +87,7 @@ function framesUntilSettled(scene: ScoreCardScene, pan = 0): number {
 function ready(scene: ScoreCardScene, settling: GlobeSettling) {
   settling.gamesArrived()
   framesUntilSettled(scene)
-  settling.wentIdle({ layoutLoaded: true })
+  settling.wentIdle()
   expect(settling.stage()).toBe('ready')
 }
 
@@ -115,17 +118,19 @@ describe('scoreCardScene', () => {
 
   describe('Ready', () => {
     it('waits for the first frame to lay out the cards, and the map to go idle with that layout loaded', () => {
-      const { scene, settling } = sceneOnPage()
+      const { scene, settling, layout } = sceneOnPage()
       scene.showGames([game('A'), game('B')])
       settling.gamesArrived()
       // Idle before any frame placed the cards, as before the style loads.
-      settling.wentIdle({ layoutLoaded: true })
+      settling.wentIdle()
       expect(settling.stage()).toBe('drawing')
 
       expect(framesUntilSettled(scene)).toBeGreaterThan(0)
-      settling.wentIdle({ layoutLoaded: false })
+      layout.loaded = false
+      settling.wentIdle()
       expect(settling.stage()).toBe('drawing')
-      settling.wentIdle({ layoutLoaded: true })
+      layout.loaded = true
+      settling.wentIdle()
       expect(settling.stage()).toBe('ready')
     })
   })
@@ -156,6 +161,19 @@ describe('scoreCardScene', () => {
       change(scene)
       expect(scene.frame(frame())).toBe('askForFrame')
       expect(told()).toContain('drawLayout')
+    })
+
+    it('keeps holding the layout on a reveal with nothing to reveal and none revealed before', () => {
+      const { scene, page, told } = sceneOnPage()
+      scene.showGames([game('A'), game('B')])
+      page.redraws = true
+      expect(framesUntilSettled(scene)).toBe(maxSettlingFrames)
+      told()
+
+      // A and B are cards, so there's nothing to reveal.
+      scene.reveal(['A', 'B'])
+      expect(scene.frame(frame())).toBe('held')
+      expect(told().filter((said) => said.startsWith('placeAt') || said === 'drawLayout')).toEqual([])
     })
 
     it('lays out a card new to the layout while holding it, and settles afresh', () => {

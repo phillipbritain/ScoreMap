@@ -49,7 +49,8 @@ export interface ShownScoreCard {
  *
  * Which games have cards, and what becomes of them each frame, is the score card scene's (see
  * ScoreCardScene): this tells it what happens on the map, and applies what it decides to the page's
- * elements and to MapLibre.
+ * elements and to MapLibre. When the cards sync is the globe's settling's (see GlobeSettling): it
+ * syncs them through sync.
  */
 export class ScoreCardMarkers {
   private readonly placed = new Map<string, PlacedCard>()
@@ -72,6 +73,8 @@ export class ScoreCardMarkers {
   private readonly onSelect: (gameId: string) => void
   /** Which games have cards, and what becomes of them each frame (see ScoreCardScene). */
   private readonly scene: ScoreCardScene
+  /** The globe's settling, which the cards and their scene report to, and which syncs them (see GlobeSettling). */
+  private readonly settling: GlobeSettling
   private readonly scoreCardPins?: PinnedEvents
   /** The card clusters as last drawn, for pulses and keyboard navigation (see cardLayoutDrawing). */
   private cardClustersDrawn: DrawnCardCluster[] = []
@@ -87,20 +90,13 @@ export class ScoreCardMarkers {
    * view), and project() uses the size it had then, so this stays in step with where venues land.
    */
   private mapSize: { width: number; height: number } | null = null
-  /**
-   * Whether the map's next frame syncs the cards (see syncIfDue): something they're synced from may
-   * have changed since the last frame's sync (the camera, the map's size, the games, the selection,
-   * the settings), or that sync asked for another frame. A frame drawn only for an animation (a hot
-   * indicator's, say) leaves the cards as they are.
-   */
-  private syncDue = true
 
   /**
    * `theme` gives the theme as it is now, for how far above its venue a card sits; `colorOf` gives a
    * game's color as it is now (see gameColor), for its card, its trail and its pulses over card
    * clusters; `hotIndicatorOf` whether a game shows the hot indicator now, on its card and the clusters it's in; `placeNames` gives the names cards keep clear of; `trails` draws the moved cards'
    * trails; `onSelect` is called with a game's id when its card is selected; `settling` is the
-   * globe's settling, which the cards report to and which says when to ask for a frame; `cardCount`
+   * globe's settling, which the cards report to and which syncs them (see sync); `cardCount`
    * says how many cards show at once where it's busy, until setCardCount.
    */
   constructor(
@@ -126,21 +122,19 @@ export class ScoreCardMarkers {
     this.onSelect = onSelect
     this.scoreCardPins = scoreCardPins
     this.keyboard = keyboard
+    this.settling = settling
     this.submitter = new CardLayoutSubmitter((lngLat) => map.project(lngLat))
     this.scene = scoreCardScene({
       page: this.page,
       settling,
       cardCount,
       cardPositionPriority,
+      pinned: scoreCardPins?.games(),
       reducedMotion: () => this.reducedMotion.matches,
       laidOut: traceLayout,
     })
     if (scoreCardPins) {
-      this.scene.setPinned(scoreCardPins.games())
-      const unsubscribe = scoreCardPins.subscribe(() => {
-        this.scene.setPinned(scoreCardPins.games())
-        this.resync()
-      })
+      const unsubscribe = scoreCardPins.subscribe(() => this.scene.setPinned(scoreCardPins.games()))
       map.once('remove', unsubscribe)
     }
     // The camera moving (a pan, a zoom, a resize) moves the cards on screen: they settle afresh.
@@ -152,26 +146,25 @@ export class ScoreCardMarkers {
 
   /** Shows as many cards at once as this card count allows (see mostCards), laid out afresh. */
   setCardCount(count: CardCount): void {
-    if (this.scene.setCardCount(count)) this.resync()
+    this.scene.setCardCount(count)
   }
 
+  /** Which placement strategy to use the next time the cards are laid out (see ScoreCardScene.setCardPositionPriority). */
   setCardPositionPriority(priority: CardPositionPriority): void {
     this.scene.setCardPositionPriority(priority)
-    this.syncOnNextFrame()
   }
 
   /** Which events may have a score card: only these, or any (null) (see ScoreCardScene.setCardEvents). */
   setCardEvents(gameIds: readonly string[] | null): void {
     this.scene.setCardEvents(gameIds)
-    this.resync()
   }
 
   /** Highlights the selected game's card and its trail, if it has them. */
   setSelected(gameId: string | null): void {
     this.selectedGameId = gameId
     this.trails.select(gameId)
+    // Last: the scene's selection may sync the cards at once, drawn from the selection here.
     this.scene.select(gameId)
-    this.resync()
   }
 
   /**
@@ -181,7 +174,6 @@ export class ScoreCardMarkers {
   restyle(): void {
     for (const placed of this.placed.values()) placed.measureAfresh()
     this.scene.restyled()
-    this.resync()
   }
 
   /**
@@ -203,42 +195,22 @@ export class ScoreCardMarkers {
   setGames(games: readonly PlacedGame[], justHappened: JustHappened = noneJustHappened): void {
     this.games = new Map(games.map((game) => [game.id, game]))
     this.justHappened = justHappened
+    // Last: the scene's games may sync the cards at once, drawn from the games here.
     this.scene.showGames(games)
-    this.resync()
-  }
-
-  /** Something the cards are synced from has changed outside them: the map's next frame syncs them (see syncIfDue). */
-  syncOnNextFrame(): void {
-    this.syncDue = true
   }
 
   /**
-   * The map has drawn a frame, or gone idle: syncs the cards if they're due (see syncDue). Not before
-   * the card layout source is on the map, so the first frame after it syncs them.
+   * Syncs the cards: shows the score card scene a frame of the map (see ScoreCardScene.frame), where
+   * the games' venues are on screen. For the globe's settling, which says when (see GlobeSettling).
+   * Nothing until the style has loaded and the card layout source is on the map, which gives false:
+   * games given before then stay arrivals until the first frame places their cards.
    */
-  syncIfDue(): void {
-    if (!this.syncDue || !this.map.getSource(cardLayoutSource)) return
-    this.syncDue = false
-    this.sync()
-  }
-
-  /** Something the cards are synced from has changed: syncs them now, and again on the map's next frame. */
-  private resync(): void {
-    this.syncOnNextFrame()
-    this.sync()
-  }
-
-  /**
-   * Shows the score card scene a frame of the map (see ScoreCardScene.frame): where the games' venues
-   * are on screen. Nothing until the style has loaded and the card layout source is on the map: games
-   * given before then stay arrivals until the first frame places their cards.
-   */
-  private sync(): void {
+  sync(): boolean {
     const map = this.map
-    if (!map.getSource(cardLayoutSource)) return
+    if (!map.getSource(cardLayoutSource)) return false
     this.keyboard?.beforeSync()
     const screen = () => (this.mapSize ??= { width: map.getCanvas().clientWidth, height: map.getCanvas().clientHeight })
-    const after = this.scene.frame({
+    this.scene.frame({
       behindGlobe: (lngLat) => isBehindGlobe(map, lngLat),
       onScreen: (lngLat) => {
         const { width, height } = screen()
@@ -261,27 +233,17 @@ export class ScoreCardMarkers {
       smallPins: this.smallPinsDrawn,
       screen: screen(),
     })
-    if (after === 'askForFrame') {
-      this.syncOnNextFrame()
-      map.triggerRepaint()
-    }
+    return true
   }
 
   private readonly resized = () => {
     this.mapSize = null
-    this.syncOnNextFrame()
+    this.settling.changed('resized')
   }
 
-  private readonly cameraMoved = () => {
-    this.syncOnNextFrame()
-    this.scene.cameraMoved()
-  }
+  private readonly cameraMoved = () => this.scene.cameraMoved()
 
-  private readonly cameraStopped = () => {
-    this.syncOnNextFrame()
-    this.scene.cameraStopped()
-    this.map.triggerRepaint()
-  }
+  private readonly cameraStopped = () => this.scene.cameraStopped()
 
   /** The cards on the page and the map, as the score card scene has them (see CardsOnPage). */
   private readonly page: CardsOnPage = {
@@ -402,9 +364,7 @@ export class ScoreCardMarkers {
 
   reveal(gameIds: readonly string[]): void {
     this.scene.reveal(gameIds)
-    this.resync()
   }
-
 
   /**
    * Plays an animation on a game's card, or when there's no room for its card, over the count it's

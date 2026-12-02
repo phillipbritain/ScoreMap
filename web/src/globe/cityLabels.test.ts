@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cityLabels, cityList, cityLabelSettings, notInList, type CityLabelSettings, type ListedCity } from './cityLabels'
+import { cityLabels, cityLabelSettings, notInList, type CityLabelSettings, type ListedCity } from './cityLabels'
+import cityList from './cityList.json'
 import type { GlobePoint } from './geo'
 
 const city = (name: string, population: number, longitude: number, latitude: number, capital = false): ListedCity => ({

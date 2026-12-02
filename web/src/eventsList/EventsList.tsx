@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Game } from '../games/game'
 import { boardTime, type BoardClock } from '../live/boardClock'
 import type { RevealPhase } from '../loading/revealPhase'
@@ -51,6 +51,17 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
     if (!moved || document.activeElement !== document.body) return
     list.current?.querySelector<HTMLElement>(`[data-pin-game-id="${CSS.escape(moved)}"]`)?.focus()
   })
+  // The latest handlers behind ones that stay the same, so a list card renders again only when its own
+  // event changes, not each time the page does (ListCard is memoized).
+  const handlers = useRef({ onSelect, onPin })
+  useLayoutEffect(() => {
+    handlers.current = { onSelect, onPin }
+  })
+  const select = useCallback((gameId: string) => handlers.current.onSelect(gameId), [])
+  const pin = useCallback((gameId: string) => {
+    if (document.activeElement instanceof HTMLElement && document.activeElement.matches(':focus-visible')) movingPin.current = gameId
+    handlers.current.onPin(gameId)
+  }, [])
   const empty = screen.sections.length === 0
   return (
     <section className={`events-list events-list--${reveal}`} hidden={hidden} aria-label="Events">
@@ -110,11 +121,8 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
                       pinned={name === 'Pinned'}
                       selected={game.id === selectedGameId}
                       now={now}
-                      onSelect={onSelect}
-                      onPin={(gameId) => {
-                        if (document.activeElement instanceof HTMLElement && document.activeElement.matches(':focus-visible')) movingPin.current = gameId
-                        onPin(gameId)
-                      }}
+                      onSelect={select}
+                      onPin={pin}
                     />
                   ))}
                 </div>

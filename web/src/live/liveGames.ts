@@ -70,6 +70,8 @@ export interface LiveGamesOptions {
   onScenarioChanged: (listing: ScenarioListing) => void
   /** The clock cutOffSince and what just happened read: performance.now() in the app. */
   now?: () => number
+  /** Calls back before the next frame is drawn, returning what cancels it: requestAnimationFrame in the app. */
+  nextFrame?: (callback: () => void) => () => void
 }
 
 export interface LiveGames {
@@ -82,16 +84,34 @@ export interface LiveGames {
   stop: () => void
 }
 
+const requestFrame = (callback: () => void) => {
+  const frame = requestAnimationFrame(callback)
+  return () => cancelAnimationFrame(frame)
+}
+
 /**
  * ScoreMap's live games: connected to the server's games hub while awake, and keeping the games it
- * sends. Calls onState with each new state.
+ * sends. Calls onState with each new state, but with changes at most once a frame: the server sends
+ * them one game at a time, often dozens at once, and each state drawn costs the app a render and a card
+ * layout. A change is kept as it comes, in order, so the state is never behind; only telling of it waits
+ * for the next frame (and so for the page to be shown). Anything else is told at once.
  */
 export function startLiveGames(options: LiveGamesOptions, onState: (state: LiveGamesState) => void): LiveGames {
   const { hub, demo } = options
+  const nextFrame = options.nextFrame ?? requestFrame
   let state = noLiveGames
+  let told = state
+  let cancelFrame: (() => void) | null = null
+  const tell = () => {
+    cancelFrame?.()
+    cancelFrame = null
+    if (state === told) return
+    told = state
+    onState(state)
+  }
   const update = (next: Partial<LiveGamesState>) => {
     state = { ...state, ...next }
-    onState(state)
+    tell()
   }
 
   const now = options.now ?? (() => performance.now())
@@ -103,10 +123,12 @@ export function startLiveGames(options: LiveGamesOptions, onState: (state: LiveG
   const receive = (change: GameChange) => {
     if (!state.games) return
     const before = state.games.find((game) => game.id === change.game.id)
-    update({
+    state = {
+      ...state,
       games: applyChange(state.games, change),
       justHappened: recordJustHappened(state.justHappened, before, change, now()),
-    })
+    }
+    cancelFrame ??= nextFrame(tell)
   }
 
   /**
@@ -198,6 +220,8 @@ export function startLiveGames(options: LiveGamesOptions, onState: (state: LiveG
       stopWatching = watch()
     },
     stop: () => {
+      cancelFrame?.()
+      cancelFrame = null
       stopWatching()
       disconnect?.()
       disconnect = null

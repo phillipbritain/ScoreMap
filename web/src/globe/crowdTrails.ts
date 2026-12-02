@@ -181,11 +181,10 @@ export function routeTrails(cards: readonly TrailCard[], moving = false): Map<st
     ]
     // When gathering shifts the endpoint, a trail can pass between two cards by leaving at the
     // nearest corner instead of running along its own edge to reach that corner.
-    if (!ownVenue) {
-      exits.push(['corner', {
-        x: card.x + Math.sign(end.x - card.x) * card.width / 2,
-        y: card.y + Math.sign(end.y - card.y) * card.height / 2,
-      }])
+    const toEnd = { x: Math.sign(end.x - card.x), y: Math.sign(end.y - card.y) }
+    // Straight below, above or beside the card, the "corner" is the middle of an edge: an exit already tried.
+    if (!ownVenue && toEnd.x !== 0 && toEnd.y !== 0) {
+      exits.push(['corner', { x: card.x + toEnd.x * card.width / 2, y: card.y + toEnd.y * card.height / 2 }])
     }
     const was = card.last
     let best: { route: Route; corners: Point[]; cost: number } | undefined

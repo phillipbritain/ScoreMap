@@ -284,7 +284,7 @@ function routePlacedCards(
     if (position === was) {
       if (!was.trail) continue
       // Translate a held route with its card, unless gathering moved the endpoint relative to its venue.
-      if (last && endOffset.dx === (was.endOffset?.dx ?? 0) && endOffset.dy === (was.endOffset?.dy ?? 0)) {
+      if (last && sameOffset(endOffset, was.endOffset ?? { dx: 0, dy: 0 })) {
         const from = { x: was.trail.x1 + (end.x - was.trail.x2), y: was.trail.y1 + (end.y - was.trail.y2) }
         held = { ...last, from }
       }
@@ -1110,4 +1110,9 @@ function gatherMarks(cards: readonly ScreenCard[], noRoom: readonly ScreenCard[]
       else gapBetween(most.i, k)
     }
   }
+}
+
+/** Whether two offsets match to well under a pixel: a gathered endpoint is a mean of venues, so a resize can change its last bits. */
+function sameOffset(a: { dx: number; dy: number }, b: { dx: number; dy: number }): boolean {
+  return Math.abs(a.dx - b.dx) < 0.01 && Math.abs(a.dy - b.dy) < 0.01
 }

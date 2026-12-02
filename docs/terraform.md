@@ -27,7 +27,7 @@ export TF_VAR_image="$(az containerapp revision show -g scoremap-rg -n scoremap 
 terraform plan -input=false -lock-timeout=60s -var-file=production.tfvars -detailed-exitcode
 ```
 
-Exit 0 is a clean plan, exit 2 means Terraform proposes changes, and exit 1 means the plan could not run. The default workspace uses the state key in the backend configuration. Both computers must use the same state key and provider lock file. Azure Blob leases serialize operations on the state. Keep state, plan files and provider debug logs out of Git and shared folders.
+Exit 0 is a clean plan, exit 2 means Terraform proposes changes, and exit 1 means the plan could not run. The providers don't register Azure resource providers (`resource_provider_registrations = "none"`): the subscription needs `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.Insights`, `Microsoft.AlertsManagement`, `Microsoft.Consumption`, `Microsoft.KeyVault`, `Microsoft.Storage` and `Microsoft.ManagedIdentity` registered (`az provider register -n <namespace> --wait`), or an apply fails with `MissingSubscriptionRegistration`. The default workspace uses the state key in the backend configuration. Both computers must use the same state key and provider lock file. Azure Blob leases serialize operations on the state. Keep state, plan files and provider debug logs out of Git and shared folders.
 
 In PowerShell, after signing in and selecting the production subscription, use these equivalent commands from `infra/terraform`. Check the configured and ready revision names and the revision's health as above before planning.
 

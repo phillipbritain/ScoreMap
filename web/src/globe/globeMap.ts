@@ -192,6 +192,10 @@ export class GlobeMap {
         map.keyboard.enable()
         showStateLines(map)
       },
+      // The score cards are made below, before anything can change or the map draw a frame.
+      syncCards: () => this.cards.sync(),
+      askForFrame: () => map.triggerRepaint(),
+      layoutLoaded: () => this.layoutLoaded(),
     })
     try {
       map.touchZoomRotate.disableRotation()
@@ -211,10 +215,7 @@ export class GlobeMap {
       this.glow = addGlobeGlow(map, this.theme)
       // The city list arrives after the globe's first frames on a cold load: its names then come
       // in, and the score cards, laid out around them, settle afresh.
-      this.names = addPlaceNames(map, this.theme, cityLabels, loadCityList(), () => {
-        this.settling.settleAfresh()
-        this.unsettle()
-      })
+      this.names = addPlaceNames(map, this.theme, cityLabels, loadCityList(), () => this.settling.changed('cityList'))
       // City names fade out as they near the horizon, which they'd crowd: all but the names of the
       // games' cities, which show with their games' cards.
       this.stopHorizonFade = fadeNearHorizon(map, [cityNameSource], (_source, id) => this.names.namesAGame(id))
@@ -256,7 +257,6 @@ export class GlobeMap {
         cards: this.cards,
         onPick: (gameId) => this.onSelect(gameId),
         onSelection: (gameId) => {
-          this.unsettle()
           this.selectedGameId = gameId
           this.cards.setSelected(gameId)
           this.ringCardlessPin(gameId)
@@ -272,8 +272,7 @@ export class GlobeMap {
       drawHotIndicatorsOnDemand(map)
 
       map.on('style.load', this.addGameLayers)
-      // Each frame event syncs the cards, then tells the settling: one listener for each, so the
-      // settling always hears of a frame or idle after that event's card sync (see frameDrawn, wentIdle).
+      // The settling syncs the cards on each frame and idle they're due, before it hears of it (see GlobeSettling).
       map.on('render', this.frameDrawn)
       map.on('idle', this.wentIdle)
       this.stopConstrainingDoubleClickZoom = constrainDoubleClickZoom(map)
@@ -307,7 +306,6 @@ export class GlobeMap {
   show(games: readonly Game[] | null, justHappened: JustHappened = noneJustHappened): void {
     if (!games) return
     this.settling.gamesArrived()
-    this.unsettle()
     const placed = placedGames(games)
     const before = this.shown
     this.shown = new Map(placed.map((game) => [game.id, game]))
@@ -347,14 +345,14 @@ export class GlobeMap {
     if (mapType === this.mapType) return
     const was = this.mapType
     this.mapType = mapType
-    this.unsettle()
+    this.settling.changed('mapType')
     const changes = this.mapStyleChanges(was)
     const hiding = (change: LayerChange) => change.kind === 'layout' && change.property === 'visibility' && change.value === 'none'
     const map = this.map
     this.mapTypeFade.start(mapType, {
       showBoth: () => applyLayerChanges(map, changes.filter((change) => !hiding(change))),
       hideOld: () => {
-        this.unsettle()
+        this.settling.changed('mapType')
         applyLayerChanges(map, changes.filter(hiding))
       },
       fadeImagery: (opacity, ms) => {
@@ -376,7 +374,6 @@ export class GlobeMap {
 
   /** Shows as many score cards at once as this card count allows from now on (see mostCards). */
   setCardCount(count: CardCount): void {
-    this.unsettle()
     this.cards.setCardCount(count)
   }
 
@@ -390,7 +387,6 @@ export class GlobeMap {
    */
   setCardEvents(gameIds: readonly string[] | null): void {
     this.cardEvents = gameIds
-    this.unsettle()
     this.cards.setCardEvents(gameIds)
   }
 
@@ -404,7 +400,6 @@ export class GlobeMap {
   setHotIndicators(on: boolean): void {
     if (on === this.hotIndicator) return
     this.hotIndicator = on
-    this.unsettle()
     this.cards.restyle()
   }
 
@@ -415,8 +410,8 @@ export class GlobeMap {
   setCityLabelSettings(settings: CityLabelSettings): void {
     if (settings === this.cityLabels) return
     this.cityLabels = settings
-    this.unsettle()
     this.names.setSettings(settings)
+    this.settling.changed('cityLabels')
   }
 
   /**
@@ -444,7 +439,7 @@ export class GlobeMap {
    * initial load, see stage.
    */
   settled(): boolean {
-    return this.settling.settled({ layoutLoaded: this.layoutLoaded() }) && !this.mapTypeFade.running()
+    return this.settling.settled() && !this.mapTypeFade.running()
   }
 
   /**
@@ -607,33 +602,16 @@ export class GlobeMap {
   /**
    * The map has drawn a frame: the cards follow the games' venues, which move on screen as the camera
    * moves. A frame drawn only for an animation, with nothing the cards are synced from changed, leaves
-   * them as they are (see ScoreCardMarkers.syncIfDue).
+   * them as they are (see GlobeSettling).
    */
-  private readonly frameDrawn = () => {
-    this.cards.syncIfDue()
-    this.settling.frameDrawn()
-  }
+  private readonly frameDrawn = () => this.settling.frameDrawn()
 
   /**
    * The map has gone idle, with nothing loading, moving or left to place (see settled), just after
    * drawing a frame. The cards sync again first if that frame's sync asked for another, or anything
-   * changed since: one more step towards settling. Only then is the settling told, with whether the
-   * card layout has loaded, so Ready is checked after this idle's card sync.
+   * changed since: one more step towards settling. Only then is Ready checked (see GlobeSettling.wentIdle).
    */
-  private readonly wentIdle = () => {
-    this.cards.syncIfDue()
-    this.settling.wentIdle({ layoutLoaded: this.layoutLoaded() })
-  }
-
-  /**
-   * Not settled until the map has drawn a frame since, so drawing one even if nothing else asks for
-   * it, and the cards synced on it.
-   */
-  private unsettle(): void {
-    this.settling.unsettle()
-    this.cards.syncOnNextFrame()
-    this.map.triggerRepaint()
-  }
+  private readonly wentIdle = () => this.settling.wentIdle()
 
   /**
    * The small pin or card cluster nearest the point, if any is within reach of it (see markerReach), so

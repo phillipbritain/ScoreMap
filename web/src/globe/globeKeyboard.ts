@@ -37,6 +37,10 @@ interface OverlayEntry {
   id: string
   button: HTMLButtonElement
   gameIds: readonly string[]
+  /** The label, position and size last written to the button, so a frame that leaves them alone writes nothing. */
+  label?: string
+  transform?: string
+  size?: string
 }
 
 /**
@@ -64,6 +68,8 @@ export class GlobeKeyboard {
   private readonly elementById = new Map<string, HTMLButtonElement>()
   private readonly idByElement = new Map<Element, string>()
   private lastFocusedId: string | null = null
+  /** The one element in the globe with tabIndex 0: a marker's button or the bare globe canvas. */
+  private tabStop: HTMLElement
   private focusedBeforeSync: GlobeMarker | null = null
   private nextClusterButtonId = 0
 
@@ -72,6 +78,7 @@ export class GlobeKeyboard {
     this.map = options.map
     this.container = options.map.getContainer()
     this.canvas = options.map.getCanvas()
+    this.tabStop = this.canvas
     this.overlay = document.createElement('div')
     this.overlay.className = 'globe-markers'
     this.container.append(this.overlay)
@@ -101,17 +108,12 @@ export class GlobeKeyboard {
 
     for (const [gameId, card] of placed) {
       const button = card.element as HTMLButtonElement
-      if (card.inCardCluster || !card.offset || !games.has(gameId) || isBehindGlobe(this.map, card.lngLat)) {
-        button.tabIndex = -1
-        continue
-      }
+      // A hidden card keeps tabIndex -1: only the Tab stop has 0, and applyTabStops moves it off.
+      if (card.inCardCluster || !card.offset || !games.has(gameId) || isBehindGlobe(this.map, card.lngLat)) continue
       const venue = this.map.project(card.lngLat)
       const cx = venue.x + card.offset.dx
       const cy = venue.y + card.offset.dy - card.height / 2
-      if (!onScreen(cx, cy, card.width / 2, card.height / 2)) {
-        button.tabIndex = -1
-        continue
-      }
+      if (!onScreen(cx, cy, card.width / 2, card.height / 2)) continue
       const id = `card:${gameId}`
       markers.push({ id, kind: 'card', x: cx, y: cy, gameIds: [gameId] })
       this.elementById.set(id, button)
@@ -140,7 +142,7 @@ export class GlobeKeyboard {
     this.idByElement.clear()
     this.focusedBeforeSync = null
     this.lastFocusedId = null
-    this.canvas.tabIndex = 0
+    this.setTabStop(this.canvas)
   }
 
   destroy(): void {
@@ -172,8 +174,7 @@ export class GlobeKeyboard {
         this.pinButtons.set(pin.gameId, entry)
         this.overlay.append(button)
       }
-      entry.button.setAttribute('aria-label', `Small pin, ${gameLabel(game)}`)
-      placeOverlayButton(entry.button, x, y, diameter)
+      updateOverlayButton(entry, `Small pin, ${gameLabel(game)}`, x, y, diameter)
       markers.push({ id, kind: 'smallPin', x, y, gameIds: entry.gameIds })
       this.elementById.set(id, entry.button)
       this.idByElement.set(entry.button, id)
@@ -249,8 +250,7 @@ export class GlobeKeyboard {
       } else {
         entry.gameIds = cluster.gameIds
       }
-      entry.button.setAttribute('aria-label', `Card cluster, ${cluster.gameIds.length} events`)
-      placeOverlayButton(entry.button, x, y, diameter)
+      updateOverlayButton(entry, `Card cluster, ${cluster.gameIds.length} events`, x, y, diameter)
       nextMap.set(signature, entry)
       markers.push({ id: entry.id, kind: 'cardCluster', x, y, gameIds: cluster.gameIds })
       this.elementById.set(entry.id, entry.button)
@@ -298,7 +298,7 @@ export class GlobeKeyboard {
       this.elementById.get(replacement.id)?.focus({ preventScroll: true })
     } else {
       this.lastFocusedId = null
-      this.canvas.tabIndex = 0
+      this.setTabStop(this.canvas)
       this.canvas.focus({ preventScroll: true })
     }
   }
@@ -309,10 +309,16 @@ export class GlobeKeyboard {
     if (activeId) this.lastFocusedId = activeId
 
     const stopId = pickTabStop(this.markers, this.lastFocusedId, screen)
-    this.canvas.tabIndex = stopId === null ? 0 : -1
-    for (const [id, button] of this.elementById) {
-      button.tabIndex = id === stopId ? 0 : -1
+    this.setTabStop((stopId === null ? undefined : this.elementById.get(stopId)) ?? this.canvas)
+  }
+
+  /** Makes `next` the globe's one Tab stop, writing tabIndex only where it changes. */
+  private setTabStop(next: HTMLElement): void {
+    if (this.tabStop !== next) {
+      if (this.tabStop.tabIndex !== -1) this.tabStop.tabIndex = -1
+      this.tabStop = next
     }
+    if (next.tabIndex !== 0) next.tabIndex = 0
   }
 
   private readonly onFocusIn = (event: FocusEvent): void => {
@@ -320,10 +326,8 @@ export class GlobeKeyboard {
     const id = target ? this.idByElement.get(target) : undefined
     if (!id) return
     this.lastFocusedId = id
-    this.canvas.tabIndex = -1
-    for (const [markerId, button] of this.elementById) {
-      button.tabIndex = markerId === id ? 0 : -1
-    }
+    const button = this.elementById.get(id)
+    if (button) this.setTabStop(button)
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -349,8 +353,7 @@ export class GlobeKeyboard {
         this.lastFocusedId = next.id
         const nextButton = this.elementById.get(next.id)
         if (nextButton) {
-          for (const [id, button] of this.elementById) button.tabIndex = id === next.id ? 0 : -1
-          this.canvas.tabIndex = -1
+          this.setTabStop(nextButton)
           nextButton.focus({ preventScroll: true })
         }
       } else {
@@ -372,11 +375,25 @@ export class GlobeKeyboard {
   }
 }
 
-function placeOverlayButton(button: HTMLButtonElement, x: number, y: number, diameter: number): void {
-  button.style.left = `${x}px`
-  button.style.top = `${y}px`
-  button.style.width = `${diameter}px`
-  button.style.height = `${diameter}px`
+/** Labels, centers and sizes an overlay button, writing only what changed since the last frame. */
+function updateOverlayButton(entry: OverlayEntry, label: string, x: number, y: number, diameter: number): void {
+  const { button } = entry
+  if (entry.label !== label) {
+    button.setAttribute('aria-label', label)
+    entry.label = label
+  }
+  // A transform moves the button without a layout; the second translate centers it on (x, y).
+  const transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`
+  if (entry.transform !== transform) {
+    button.style.transform = transform
+    entry.transform = transform
+  }
+  const size = `${diameter}px`
+  if (entry.size !== size) {
+    button.style.width = size
+    button.style.height = size
+    entry.size = size
+  }
 }
 
 function isZoomKey(key: string): boolean {

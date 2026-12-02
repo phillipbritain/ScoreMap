@@ -186,7 +186,8 @@ export function routeTrails(
         // the card's edge, or back across it.
         let nearOwn = 0
         for (let i = 1; i < corners.length; i++) {
-          const [a, b] = [corners[i - 1], corners[i]]
+          const a = corners[i - 1]
+          const b = corners[i]
           nearOwn += lengthWithin(a, b, card, clearOfCards)
           for (const other of cards) if (other !== card && lengthWithin(a, b, other, clearOfCards) > 0) total += cost.card
           for (const trail of routed) for (let j = 1; j < trail.length; j++) if (linesCross(a, b, trail[j - 1], trail[j])) total += cost.trail
@@ -214,24 +215,45 @@ function facingEdge({ x, y, width, height, venueX, venueY }: PlacedBox): Point {
 
 /** Whether two lines cross, other than where they only touch at an end. */
 function linesCross(a: Point, b: Point, c: Point, d: Point): boolean {
-  const side = (p: Point, q: Point, r: Point) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x))
-  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
+  // No test of the lines' boxes first, as in lengthWithin: for lines nearly in line, boxes apart, rounding
+  // can put each line's ends either side of the other, so such a test would change which trails cross.
+  return opposite(side(a, b, c), side(a, b, d)) && opposite(side(c, d, a), side(c, d, b))
+}
+
+/** Which side of the line from `p` to `q` the point `r` is: by the sign. */
+function side(p: Point, q: Point, r: Point): number {
+  return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+}
+
+/** Whether two sides are opposite, neither on the line. */
+function opposite(one: number, other: number): boolean {
+  return (one > 0 && other < 0) || (one < 0 && other > 0)
 }
 
 /** How much of a line, in pixels, is inside a box, given by its center and size, grown by `grow` pixels each way. */
 function lengthWithin(a: Point, b: Point, box: { x: number; y: number; width: number; height: number }, grow: number): number {
+  const left = box.x - box.width / 2 - grow
+  const right = box.x + box.width / 2 + grow
+  const top = box.y - box.height / 2 - grow
+  const bottom = box.y + box.height / 2 + grow
+  // A line whose box doesn't overlap this one, or only touches it, is outside it.
+  if (Math.max(a.x, b.x) <= left || Math.min(a.x, b.x) >= right || Math.max(a.y, b.y) <= top || Math.min(a.y, b.y) >= bottom) return 0
+  // Where along the line, from 0 at `a` to 1 at `b`, it's inside the box: across, then down. A line
+  // straight down or across is inside the box that way all along, as it isn't outside it.
   let from = 0
   let to = 1
-  for (const [start, delta, low, high] of [
-    [a.x, b.x - a.x, box.x - box.width / 2 - grow, box.x + box.width / 2 + grow],
-    [a.y, b.y - a.y, box.y - box.height / 2 - grow, box.y + box.height / 2 + grow],
-  ]) {
-    if (delta === 0) {
-      if (start <= low || start >= high) return 0
-      continue
-    }
-    const p = (low - start) / delta
-    const q = (high - start) / delta
+  const across = b.x - a.x
+  if (across !== 0) {
+    const p = (left - a.x) / across
+    const q = (right - a.x) / across
+    from = Math.max(from, Math.min(p, q))
+    to = Math.min(to, Math.max(p, q))
+    if (from >= to) return 0
+  }
+  const down = b.y - a.y
+  if (down !== 0) {
+    const p = (top - a.y) / down
+    const q = (bottom - a.y) / down
     from = Math.max(from, Math.min(p, q))
     to = Math.min(to, Math.max(p, q))
     if (from >= to) return 0

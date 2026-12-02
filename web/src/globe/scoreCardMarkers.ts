@@ -83,8 +83,10 @@ export class ScoreCardMarkers {
   /** Gives the map each layout's drawing when it has changed enough to show (see CardLayoutSubmitter). */
   private readonly submitter: CardLayoutSubmitter
   /**
-   * The map's size on screen, until it's resized: reading it from the page each frame would have the
-   * browser work out the cards' styles, just moved, there and then.
+   * The map's size on screen, until it's resized: reading it from the page for each game each frame
+   * would have the browser work out the cards' styles, just moved, there and then. MapLibre watches its
+   * container's size and fires `resize` on any change (the window, or switching to and from split
+   * view), and project() uses the size it had then, so this stays in step with where venues land.
    */
   private mapSize: { width: number; height: number } | null = null
 
@@ -212,9 +214,9 @@ export class ScoreCardMarkers {
     const after = this.scene.frame({
       behindGlobe: (lngLat) => isBehindGlobe(map, lngLat),
       onScreen: (lngLat) => {
-        const canvas = map.getCanvas()
+        const { width, height } = screen()
         const { x, y } = map.project(lngLat)
-        return x >= 0 && y >= 0 && x <= canvas.clientWidth && y <= canvas.clientHeight
+        return x >= 0 && y >= 0 && x <= width && y <= height
       },
       venue: (lngLat) => map.project(lngLat),
       screen,

@@ -481,6 +481,20 @@ describe('layOutCards', () => {
       expect(anyOverlap(boxesOf(pair, layout))).toBe(false)
     })
 
+    it('brings a moved card further than 80 px from its venue nearer, clear of a name where it would come nearest', () => {
+      const nearest = spreadCards(pair).get('b')!
+      const far = { dx: 0, dy: nearest.dy + 160 }
+      const [, b] = boxesOf(pair, layOutCards(pair, turning, lastTime({ a: { dx: 0, dy: 0 }, b: nearest })))
+      const name = { x: b.x, y: b.y, width: 60, height: 20 }
+      const layout = layOutCards(pair, { ...turning, names: [name] }, lastTime({ a: { dx: 0, dy: 0 }, b: far }))
+      const came = shiftsOf(layout).get('b')!
+      expect(trailOf(came)).toBeLessThan(trailOf(far))
+      expect(came).not.toEqual(nearest)
+      const boxes = boxesOf(pair, layout)
+      expect(anyOverlap(boxes)).toBe(false)
+      expect(boxes.some((box) => overlaps(box, name))).toBe(false)
+    })
+
     it('keeps a card where it was rather than let a more prominent card looking for room take its spot', () => {
       // Two games at one venue; a city's name turns up over it, so the Live card there has to move.
       const live = card('live', mx, my)

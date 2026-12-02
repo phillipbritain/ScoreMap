@@ -489,32 +489,6 @@ for (const [step, from, to] of [
 // Games with no room join a count within this distance of their venue, rather than starting their own.
 const cardClusterRadius = 40
 
-/** A move, and how long the trail of a card moved that way is. */
-interface Spot extends ScreenOffset {
-  trail: number
-}
-
-/**
- * The moves for a card, nearest first: by trail length, from the venue to the card's nearest edge,
- * the same in every direction; then the shorter move. They're the same for every card of a size, so
- * they're kept for the next card and the next layout.
- */
-function spotsFor({ width, height, x, y, venueX, venueY }: CardBox): Spot[] {
-  const key = `${width} ${height} ${venueX - x} ${venueY - y}`
-  let spots = spotsBySize.get(key)
-  if (spots) return spots
-  spots = moves
-    .map(({ dx, dy }) => ({ dx, dy, trail: trailLength({ width, height, x: x + dx, y: y + dy, venueX, venueY }) }))
-    .sort((a, b) => a.trail - b.trail || Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy) || a.dy - b.dy || a.dx - b.dx)
-  // Cards come in a few sizes; in case they come in many, only the latest are kept.
-  if (spotsBySize.size >= 50) spotsBySize.clear()
-  spotsBySize.set(key, spots)
-  return spots
-}
-const spotsBySize = new Map<string, Spot[]>()
-// Where a card would sit, which it keeps when that has room.
-const unmovedSpot: Spot = { dx: 0, dy: 0, trail: 0 }
-
 /**
  * For the card looking for room, which spots on the grid of moves (out to the reach either way) are
  * taken, so each spot it tries is looked up rather than checked against everything near: spots off
@@ -527,17 +501,74 @@ const gridSize = 2 * gridHalf + 1
 const takenSpots = new Uint8Array(gridSize * gridSize)
 const heldSpots = new Uint8Array(gridSize * gridSize)
 
-/** Where a move is in takenSpots and heldSpots. */
-const gridCell = ({ dx, dy }: ScreenOffset) => (dy / spotGrid + gridHalf) * gridSize + dx / spotGrid + gridHalf
+/** Where a move is in takenSpots and heldSpots, by its steps across and down the grid. */
+const gridCell = (across: number, down: number) => (down + gridHalf) * gridSize + across + gridHalf
+
+/** Part of the grid of moves, in steps across and down from where the card would sit, ends and all. */
+interface GridPart {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+const wholeGrid: GridPart = { left: -gridHalf, right: gridHalf, top: -gridHalf, bottom: gridHalf }
+
+/** A move, how long the trail of a card moved that way is, and where it is in takenSpots and heldSpots. */
+interface Spot extends ScreenOffset {
+  trail: number
+  cell: number
+}
+
+/**
+ * The moves for a card, nearest first: by trail length, from the venue to the card's nearest edge,
+ * the same in every direction; then the shorter move. They're the same for every card of a size, so
+ * they're kept for the next card and the next layout.
+ */
+function spotsFor({ width, height, x, y, venueX, venueY }: CardBox): Spot[] {
+  const key = `${width} ${height} ${venueX - x} ${venueY - y}`
+  let spots = spotsBySize.get(key)
+  if (spots) return spots
+  spots = moves
+    .map(({ dx, dy }) => ({
+      dx,
+      dy,
+      trail: trailLength({ width, height, x: x + dx, y: y + dy, venueX, venueY }),
+      cell: gridCell(dx / spotGrid, dy / spotGrid),
+    }))
+    .sort((a, b) => a.trail - b.trail || Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy) || a.dy - b.dy || a.dx - b.dx)
+  // Cards come in a few sizes; in case they come in many, only the latest are kept.
+  if (spotsBySize.size >= 50) spotsBySize.clear()
+  spotsBySize.set(key, spots)
+  return spots
+}
+const spotsBySize = new Map<string, Spot[]>()
+// Where a card would sit, which it keeps when that has room.
+const unmovedSpot: Spot = { dx: 0, dy: 0, trail: 0, cell: gridCell(0, 0) }
+
+/**
+ * The part of the grid holding every spot whose trail is at most `trail` long, for a card of this size
+ * and venue (see trailLength): a step wider each way, so a rounding error in a trail can't leave a
+ * spot out.
+ */
+function spotsWithin(trail: number, { width, height, x, y, venueX, venueY }: CardBox): GridPart {
+  const halfAcross = width / 2 + trail
+  const halfDown = height / 2 + trail
+  return {
+    left: Math.max(-gridHalf, Math.floor((venueX - x - halfAcross) / spotGrid) - 1),
+    right: Math.min(gridHalf, Math.ceil((venueX - x + halfAcross) / spotGrid) + 1),
+    top: Math.max(-gridHalf, Math.floor((venueY - y - halfDown) / spotGrid) - 1),
+    bottom: Math.min(gridHalf, Math.ceil((venueY - y + halfDown) / spotGrid) + 1),
+  }
+}
 
 /**
  * The first and last steps along one way of the grid at which `isIn` holds, which it does for a run of
- * steps, if any. `from` and `to` are about where the run starts and ends, worked out by division;
- * `isIn` itself settles the ends, so they agree to the last bit with the sums it makes.
+ * steps, if any, from `low` to `high`. `from` and `to` are about where the run starts and ends, worked
+ * out by division; `isIn` itself settles the ends, so they agree to the last bit with the sums it makes.
  */
-function stepsWhere(isIn: (step: number) => boolean, from: number, to: number): [number, number] | null {
-  let first = Math.max(-gridHalf, Math.ceil(from) - 1)
-  let last = Math.min(gridHalf, Math.floor(to) + 1)
+function stepsWhere(isIn: (step: number) => boolean, from: number, to: number, low: number, high: number): [number, number] | null {
+  let first = Math.max(low, Math.ceil(from) - 1)
+  let last = Math.min(high, Math.floor(to) + 1)
   while (first <= last && !isIn(first)) first++
   while (last >= first && !isIn(last)) last--
   return first <= last ? [first, last] : null
@@ -674,10 +705,13 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
       return wasHere || !someHeld(inside(x, y, 0))
     }
 
-    // The same as fits, for every move on the grid at once (see takenSpots), for a card looking for room.
-    const markTakenSpots = () => {
-      takenSpots.fill(0)
-      heldSpots.fill(0)
+    // The same as fits, for every move on the grid at once (see takenSpots), for a card looking for room:
+    // in `part` of the grid alone, where it's to look; the rest of the grid is left as it was.
+    const markTakenSpots = ({ left, right, top, bottom }: GridPart = wholeGrid) => {
+      for (let row = top; row <= bottom; row++) {
+        takenSpots.fill(0, gridCell(left, row), gridCell(right, row) + 1)
+        heldSpots.fill(0, gridCell(left, row), gridCell(right, row) + 1)
+      }
       // Taken where a card centered there is inside the box, by the same sums as inside.
       const mark = (spots: Uint8Array) => (boxX: number, boxY: number, halfWidth: number, halfHeight: number) => {
         const halfAcross = (card.width + 2 * halfWidth) / 2
@@ -686,17 +720,19 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
           (step) => Math.abs(card.x + step * spotGrid - boxX) < halfAcross,
           (boxX - halfAcross - card.x) / spotGrid,
           (boxX + halfAcross - card.x) / spotGrid,
+          left,
+          right,
         )
+        if (!across) return false
         const down = stepsWhere(
           (step) => Math.abs(card.y + step * spotGrid - boxY) < halfDown,
           (boxY - halfDown - card.y) / spotGrid,
           (boxY + halfDown - card.y) / spotGrid,
+          top,
+          bottom,
         )
-        if (!across || !down) return false
-        for (let row = down[0]; row <= down[1]; row++) {
-          const start = gridCell({ dx: across[0] * spotGrid, dy: row * spotGrid })
-          spots.fill(1, start, start + across[1] - across[0] + 1)
-        }
+        if (!down) return false
+        for (let row = down[0]; row <= down[1]; row++) spots.fill(1, gridCell(across[0], row), gridCell(across[1], row) + 1)
         return false
       }
       someKeepOut(mark(takenSpots))
@@ -707,28 +743,30 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
         (step) => onScreenAcross(card.x + step * spotGrid, 0),
         (card.width / 2 - card.x) / spotGrid,
         (screen.width - card.width / 2 - card.x) / spotGrid,
+        left,
+        right,
       )
       const down = stepsWhere(
         (step) => onScreenDown(card.y + step * spotGrid, 0),
         (card.height / 2 - card.y) / spotGrid,
         (screen.height - card.height / 2 - card.y) / spotGrid,
+        top,
+        bottom,
       )
-      for (let row = -gridHalf; row <= gridHalf; row++) {
-        const start = gridCell({ dx: -gridHalf * spotGrid, dy: row * spotGrid })
+      for (let row = top; row <= bottom; row++) {
         if (!across || !down || row < down[0] || row > down[1]) {
-          takenSpots.fill(1, start, start + gridSize)
+          takenSpots.fill(1, gridCell(left, row), gridCell(right, row) + 1)
           continue
         }
-        takenSpots.fill(1, start, start + across[0] + gridHalf)
-        takenSpots.fill(1, start + across[1] + gridHalf + 1, start + gridSize)
+        takenSpots.fill(1, gridCell(left, row), gridCell(across[0], row))
+        takenSpots.fill(1, gridCell(across[1] + 1, row), gridCell(right, row) + 1)
       }
     }
     // Whether a move on the grid fits, once markTakenSpots has marked the spots taken.
-    const spotFits = (spot: ScreenOffset) => {
-      const cell = gridCell(spot)
-      if (takenSpots[cell]) return false
+    const spotFits = (spot: Spot) => {
+      if (takenSpots[spot.cell]) return false
       const wasHere = card.previous !== undefined && spot.dx === card.previous.dx && spot.dy === card.previous.dy
-      return wasHere || !heldSpots[cell]
+      return wasHere || !heldSpots[spot.cell]
     }
 
     // The cards and trails near, which the card's trail and the card keep clear of; worked out when first needed.
@@ -794,7 +832,8 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
     if (previous && clear !== unmovedSpot && (screen.moving || screen.cameraMoving)) {
       const was = trailLength({ ...card, x: card.x + previous.dx, y: card.y + previous.dy })
       if (was > venueReach) {
-        markTakenSpots()
+        // Only a spot comesNearer nearer can take its place, so only those are marked.
+        markTakenSpots(spotsWithin(was - comesNearer, card))
         for (const spot of spotsFor(card)) {
           if (spot.trail + comesNearer > was) break
           if (spotFits(spot)) {
@@ -820,7 +859,7 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
 function closestTo(
   previous: ScreenOffset,
   candidates: readonly Spot[],
-  fits: (offset: ScreenOffset) => boolean,
+  fits: (spot: Spot) => boolean,
   closest: ScreenOffset | undefined,
 ): ScreenOffset | undefined {
   const distanceSquared = ({ dx, dy }: ScreenOffset) => (dx - previous.dx) ** 2 + (dy - previous.dy) ** 2

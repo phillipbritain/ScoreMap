@@ -16,7 +16,7 @@ import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { addBlankImage } from './blankImage'
 import type { Camera } from './camera'
 import { CameraMoves, type SelectionIntent } from './cameraMoves'
-import { cityLabelSettings, type CityLabelSettings } from './cityLabels'
+import { cityLabelSettings, loadCityList, type CityLabelSettings } from './cityLabels'
 import { gameLayers } from './gameLayers'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
 import { GlobeKeyboard } from './globeKeyboard'
@@ -201,7 +201,12 @@ export class GlobeMap {
       if ('url' in style) map.setStyle(style.url, { transformStyle })
       else map.setStyle(style)
       this.glow = addGlobeGlow(map, this.theme)
-      this.names = addPlaceNames(map, this.theme, cityLabels)
+      // The city list arrives after the globe's first frames on a cold load: its names then come
+      // in, and the score cards, laid out around them, settle afresh.
+      this.names = addPlaceNames(map, this.theme, cityLabels, loadCityList(), () => {
+        this.settling.settleAfresh()
+        this.unsettle()
+      })
       // City names fade out as they near the horizon, which they'd crowd: all but the names of the
       // games' cities, which show with their games' cards.
       this.stopHorizonFade = fadeNearHorizon(map, [cityNameSource], (_source, id) => this.names.namesAGame(id))
@@ -434,12 +439,13 @@ export class GlobeMap {
   }
 
   /**
-   * Whether the card layout source has loaded the layout last given it (not before the style loads):
-   * so Ready and settled wait for the place names to be placed clear of the cards, card clusters and
-   * small pins (see cardLayoutLayers' footprints).
+   * Whether the card layout source has loaded the layout last given it (not before the style loads),
+   * laid out around the cities' names, the city list having arrived: so Ready and settled wait for
+   * the place names to be placed clear of the cards, card clusters and small pins (see
+   * cardLayoutLayers' footprints).
    */
   private layoutLoaded(): boolean {
-    return !!this.map.getSource(cardLayoutSource) && this.map.isSourceLoaded(cardLayoutSource)
+    return this.names.hasCities() && !!this.map.getSource(cardLayoutSource) && this.map.isSourceLoaded(cardLayoutSource)
   }
 
   /**

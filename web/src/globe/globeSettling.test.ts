@@ -9,10 +9,10 @@ function settlingTold(): { settling: GlobeSettling; stages: LoadingStage[]; read
   return { settling, stages, readies: () => readies }
 }
 
-/** Card syncs that keep changing, with the pins loaded, until one doesn't ask for a frame. */
+/** Card syncs that keep changing, until one doesn't ask for a frame. */
 function syncsUntilNoFrame(settling: GlobeSettling): number {
   let syncs = 0
-  while (settling.cardsSynced({ changed: true, pinsLoaded: true }) === 'askForFrame') syncs++
+  while (settling.cardsSynced({ changed: true }) === 'askForFrame') syncs++
   return syncs
 }
 
@@ -21,24 +21,16 @@ describe('globeSettling', () => {
     it(`asks for a frame after each of ${maxSettlingFrames} changing syncs, then gives up on the next`, () => {
       const { settling } = settlingTold()
       for (let sync = 1; sync <= maxSettlingFrames; sync++) {
-        expect(settling.cardsSynced({ changed: true, pinsLoaded: true })).toBe('askForFrame')
+        expect(settling.cardsSynced({ changed: true })).toBe('askForFrame')
       }
-      expect(settling.cardsSynced({ changed: true, pinsLoaded: true })).toBe('giveUp')
+      expect(settling.cardsSynced({ changed: true })).toBe('giveUp')
     })
 
     it('asks for nothing after a sync that changed nothing, and starts the count afresh', () => {
       const { settling } = settlingTold()
-      settling.cardsSynced({ changed: true, pinsLoaded: true })
-      settling.cardsSynced({ changed: true, pinsLoaded: true })
-      expect(settling.cardsSynced({ changed: false, pinsLoaded: true })).toBe('nothing')
-      expect(syncsUntilNoFrame(settling)).toBe(maxSettlingFrames)
-    })
-
-    it('spends no frames while the pins are loading, and gives the layout its full count once they have', () => {
-      const { settling } = settlingTold()
-      settling.cardsSynced({ changed: true, pinsLoaded: true })
-      settling.cardsSynced({ changed: true, pinsLoaded: true })
-      expect(settling.cardsSynced({ changed: true, pinsLoaded: false })).toBe('nothing')
+      settling.cardsSynced({ changed: true })
+      settling.cardsSynced({ changed: true })
+      expect(settling.cardsSynced({ changed: false })).toBe('nothing')
       expect(syncsUntilNoFrame(settling)).toBe(maxSettlingFrames)
     })
 
@@ -72,7 +64,7 @@ describe('globeSettling', () => {
 
     it('settles afresh, with the full count, after a change from outside', () => {
       const { settling } = settlingTold()
-      settling.cardsSynced({ changed: true, pinsLoaded: true })
+      settling.cardsSynced({ changed: true })
       settling.settleAfresh()
       expect(syncsUntilNoFrame(settling)).toBe(maxSettlingFrames)
       settling.settleAfresh()
@@ -82,56 +74,56 @@ describe('globeSettling', () => {
   })
 
   describe('settled', () => {
-    /** Settled: the cards steady, the map idle with the pins loaded. */
+    /** Settled: the cards steady, the map idle with the card layout loaded. */
     function settledNow(): GlobeSettling {
       const { settling } = settlingTold()
-      settling.cardsSynced({ changed: false, pinsLoaded: true })
-      settling.wentIdle({ pinsLoaded: true })
+      settling.cardsSynced({ changed: false })
+      settling.wentIdle({ layoutLoaded: true })
       return settling
     }
 
-    it('is settled once the cards are steady and the map idle with the pins loaded', () => {
-      expect(settledNow().settled({ pinsLoaded: true })).toBe(true)
+    it('is settled once the cards are steady and the map idle with the card layout loaded', () => {
+      expect(settledNow().settled({ layoutLoaded: true })).toBe(true)
     })
 
     it('is not settled before the cards have synced', () => {
       const { settling } = settlingTold()
-      settling.wentIdle({ pinsLoaded: true })
+      settling.wentIdle({ layoutLoaded: true })
       expect(settling.cardsSteady()).toBe(false)
-      expect(settling.settled({ pinsLoaded: true })).toBe(false)
+      expect(settling.settled({ layoutLoaded: true })).toBe(false)
     })
 
-    it('is not settled while the pins are loading', () => {
-      expect(settledNow().settled({ pinsLoaded: false })).toBe(false)
+    it('is not settled while the card layout is loading', () => {
+      expect(settledNow().settled({ layoutLoaded: false })).toBe(false)
     })
 
     it('is not settled after a frame drawn, until the map goes idle again', () => {
       const settling = settledNow()
       settling.frameDrawn()
-      expect(settling.settled({ pinsLoaded: true })).toBe(false)
-      settling.wentIdle({ pinsLoaded: true })
-      expect(settling.settled({ pinsLoaded: true })).toBe(true)
+      expect(settling.settled({ layoutLoaded: true })).toBe(false)
+      settling.wentIdle({ layoutLoaded: true })
+      expect(settling.settled({ layoutLoaded: true })).toBe(true)
     })
 
     it('is not settled after a change, until the map goes idle again', () => {
       const settling = settledNow()
       settling.unsettle()
-      expect(settling.settled({ pinsLoaded: true })).toBe(false)
-      settling.wentIdle({ pinsLoaded: true })
-      expect(settling.settled({ pinsLoaded: true })).toBe(true)
+      expect(settling.settled({ layoutLoaded: true })).toBe(false)
+      settling.wentIdle({ layoutLoaded: true })
+      expect(settling.settled({ layoutLoaded: true })).toBe(true)
     })
 
     it('is not settled after a card sync that changed something, though the map is idle', () => {
       const settling = settledNow()
-      settling.cardsSynced({ changed: true, pinsLoaded: true })
-      expect(settling.settled({ pinsLoaded: true })).toBe(false)
+      settling.cardsSynced({ changed: true })
+      expect(settling.settled({ layoutLoaded: true })).toBe(false)
     })
 
     it('is not settled having given up, though the map goes idle', () => {
       const { settling } = settlingTold()
       syncsUntilNoFrame(settling)
-      settling.wentIdle({ pinsLoaded: true })
-      expect(settling.settled({ pinsLoaded: true })).toBe(false)
+      settling.wentIdle({ layoutLoaded: true })
+      expect(settling.settled({ layoutLoaded: true })).toBe(false)
     })
   })
 
@@ -141,8 +133,8 @@ describe('globeSettling', () => {
       expect(settling.stage()).toBe('waitingForGames')
       settling.gamesArrived()
       expect(settling.stage()).toBe('drawing')
-      settling.cardsSynced({ changed: false, pinsLoaded: true })
-      settling.wentIdle({ pinsLoaded: true })
+      settling.cardsSynced({ changed: false })
+      settling.wentIdle({ layoutLoaded: true })
       expect(settling.stage()).toBe('ready')
       expect(stages).toEqual(['drawing', 'ready'])
       expect(readies()).toBe(1)
@@ -150,29 +142,29 @@ describe('globeSettling', () => {
 
     it('is not ready on going idle with no games, however still', () => {
       const { settling, stages } = settlingTold()
-      settling.cardsSynced({ changed: false, pinsLoaded: true })
-      settling.wentIdle({ pinsLoaded: true })
+      settling.cardsSynced({ changed: false })
+      settling.wentIdle({ layoutLoaded: true })
       expect(settling.stage()).toBe('waitingForGames')
       expect(stages).toEqual([])
     })
 
     it('is ready only on going idle, not on games arriving while still', () => {
       const { settling } = settlingTold()
-      settling.cardsSynced({ changed: false, pinsLoaded: true })
-      settling.wentIdle({ pinsLoaded: true })
+      settling.cardsSynced({ changed: false })
+      settling.wentIdle({ layoutLoaded: true })
       settling.gamesArrived()
       expect(settling.stage()).toBe('drawing')
-      settling.wentIdle({ pinsLoaded: true })
+      settling.wentIdle({ layoutLoaded: true })
       expect(settling.stage()).toBe('ready')
     })
 
-    it('is not ready on going idle with the pins loading, or the cards unsteady', () => {
+    it('is not ready on going idle with the card layout loading, or the cards unsteady', () => {
       const { settling } = settlingTold()
       settling.gamesArrived()
-      settling.wentIdle({ pinsLoaded: true })
+      settling.wentIdle({ layoutLoaded: true })
       expect(settling.stage()).toBe('drawing')
-      settling.cardsSynced({ changed: false, pinsLoaded: true })
-      settling.wentIdle({ pinsLoaded: false })
+      settling.cardsSynced({ changed: false })
+      settling.wentIdle({ layoutLoaded: false })
       expect(settling.stage()).toBe('drawing')
     })
 
@@ -180,24 +172,24 @@ describe('globeSettling', () => {
       const { settling, readies } = settlingTold()
       settling.gamesArrived()
       syncsUntilNoFrame(settling)
-      settling.wentIdle({ pinsLoaded: true })
+      settling.wentIdle({ layoutLoaded: true })
       expect(settling.stage()).toBe('ready')
-      expect(settling.settled({ pinsLoaded: true })).toBe(false)
+      expect(settling.settled({ layoutLoaded: true })).toBe(false)
       expect(readies()).toBe(1)
     })
 
     it('stays ready for good, told once, through changes, frames and more games', () => {
       const { settling, stages, readies } = settlingTold()
       settling.gamesArrived()
-      settling.cardsSynced({ changed: false, pinsLoaded: true })
-      settling.wentIdle({ pinsLoaded: true })
+      settling.cardsSynced({ changed: false })
+      settling.wentIdle({ layoutLoaded: true })
       settling.unsettle()
       settling.settleAfresh()
       settling.frameDrawn()
-      settling.cardsSynced({ changed: true, pinsLoaded: false })
+      settling.cardsSynced({ changed: true })
       settling.gamesArrived()
-      settling.cardsSynced({ changed: false, pinsLoaded: true })
-      settling.wentIdle({ pinsLoaded: true })
+      settling.cardsSynced({ changed: false })
+      settling.wentIdle({ layoutLoaded: true })
       expect(settling.stage()).toBe('ready')
       expect(stages).toEqual(['drawing', 'ready'])
       expect(readies()).toBe(1)

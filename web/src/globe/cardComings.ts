@@ -43,10 +43,11 @@ export interface CardComings {
    */
   cardPlaced(gameId: string, now: number, fades?: boolean): 'comesIn' | 'appears'
   /**
-   * The pins were read with the games last shown in them: a game that arrived and got no card by now
-   * (its venue out of view, or far from the center of the view) comes into view later without coming in.
+   * A frame placed the cards for the games last shown: a game that arrived and got no card in it (its
+   * venue out of view, or behind the globe) comes into view later without coming in, so a later pan
+   * never brings in as new a game that arrived while its venue was out of view.
    */
-  pinsRead(): void
+  arrivalsSeen(): void
   /** A card on screen goes out from now: its game gone from the board, or its venue out of view. */
   goOut(gameId: string, now: number): void
   /** The game's card coming in or going out, if it is. */
@@ -57,7 +58,7 @@ export interface CardComings {
 
 export function cardComings(): CardComings {
   let shown: Set<string> | null = null
-  /** Games arrived since the pins were last read, for a card to come in. */
+  /** Games arrived since the last frame placed the cards (see arrivalsSeen), for a card to come in. */
   const arrived = new Set<string>()
   const comings = new Map<string, CardComing>()
 
@@ -96,7 +97,7 @@ export function cardComings(): CardComings {
       return 'appears'
     },
 
-    pinsRead() {
+    arrivalsSeen() {
       arrived.clear()
     },
 

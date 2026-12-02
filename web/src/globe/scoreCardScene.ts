@@ -2,7 +2,6 @@ import type { PlacedGame } from '../games/placedGames'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
 import { cardComings, type CardComing } from './cardComings'
 import { cardMoves, type CardMove } from './cardMoves'
-import type { CardPin } from './cardPins'
 import { cardRank, nearCenter } from './cardRank'
 import { mostCards, cardLayout, type CardLayout, type LayoutScene, type ScreenCard, type ScreenOffset, type Showing } from './cardLayout'
 import type { AfterCardSync, GlobeSettling } from './globeSettling'
@@ -15,12 +14,10 @@ export interface CardLaidOut extends ScreenCard {
 }
 
 /**
- * What a frame of the map shows the score card scene (see ScoreCardScene.frame): the pins, and where
- * their venues are on screen. Worked out from the map by ScoreCardMarkers.
+ * What a frame of the map shows the score card scene (see ScoreCardScene.frame): where the games'
+ * venues are on screen. Worked out from the map by ScoreCardMarkers.
  */
 export interface SceneFrame {
-  /** The pins read from the pin source, or null while it reloads and can't be read. */
-  pins: readonly CardPin[] | null
   /** Whether a venue is behind the globe now. */
   behindGlobe(lngLat: [number, number]): boolean
   /** Whether a venue is on screen now (on either side of the globe). */
@@ -100,11 +97,11 @@ export interface ScoreCardScene {
   /** The camera has stopped: the cards settle afresh, as for a still camera. */
   cameraStopped(): void
   /**
-   * A frame of the map: places, updates and removes cards to match the pins, for every game whose
-   * venue is on screen on the side of the globe facing the viewer, and the selected game's, then lays
-   * them out (see cardLayout), unless holding the layout (see GlobeSettling.holdsLayout). While the
-   * pins can't be read, the cards placed stay where they are. Gives back what the settling asks for:
-   * another frame, or nothing; `held` when the layout was held, which tells the settling nothing.
+   * A frame of the map: places, updates and removes cards to match the games shown, for every game
+   * whose venue is on screen on the side of the globe facing the viewer, and the selected game's, then
+   * lays them out (see cardLayout), unless holding the layout (see GlobeSettling.holdsLayout). Gives
+   * back what the settling asks for: another frame, or nothing; `held` when the layout was held, which
+   * tells the settling nothing.
    */
   frame(frame: SceneFrame): AfterCardSync | 'held'
   /** Cards done coming in are left as they are; those done going out are removed, and their trails with them. */
@@ -211,8 +208,8 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   /** Lays out these cards and puts each where the layout has it: true if the layout differs from the frame before. */
   const layOut = (gameIds: ReadonlySet<string>, frame: SceneFrame): boolean => {
     const screen = frame.screen()
-    // In game order, as the pins come in any order: the layout lands the same way whatever order they
-    // come in, and so then do its trails, so the layout isn't given to the map again for their order alone.
+    // In game order, whatever order the games came in: the layout lands the same way, and so then do its
+    // trails, so the layout isn't given to the map again for their order alone.
     const laidOutCards = [...gameIds].sort().map((gameId): CardLaidOut => {
       const { lngLat } = cards.get(gameId)!
       const { width, height } = page.size(gameId)
@@ -358,21 +355,19 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     },
 
     frame(frame) {
-      const pinsLoaded = frame.pins !== null
-      let changed = !pinsLoaded
-      // The source reloads after every change of games, and can't be read until it has. Live games
-      // can change faster than it loads, so meanwhile the cards placed stay put but still show each change.
-      const pins = frame.pins ?? [...cards].map(([gameId, { lngLat }]) => ({ gameId, lngLat }))
+      let changed = false
       // A venue behind the globe gets no card, rather than one MapLibre fades (and its trail and
       // room in the layout with it): cards fade in and out as their venues cross the horizon, out of
       // the layout at once. Nor does a venue off screen (but the selected game's), so no card hangs
       // over the edge for a venue out of view.
-      const wanted = pins.filter(({ gameId, lngLat }) => !frame.behindGlobe(lngLat) && (gameId === selectedGameId || frame.onScreen(lngLat)))
+      const wanted = [...games.values()].flatMap((game) => {
+        const lngLat: [number, number] = [game.venue.longitude, game.venue.latitude]
+        return !frame.behindGlobe(lngLat) && (game.id === selectedGameId || frame.onScreen(lngLat)) ? [{ game, lngLat }] : []
+      })
 
       const keep = new Set<string>()
-      for (const { gameId, lngLat } of wanted) {
-        const game = games.get(gameId)
-        if (!game) continue
+      for (const { game, lngLat } of wanted) {
+        const gameId = game.id
         keep.add(gameId)
         const card = cards.get(gameId)
         if (card) {
@@ -393,7 +388,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       }
 
       // Any game arrived and not given a card now comes into view later as cards always have, at once.
-      if (pinsLoaded) comings.pinsRead()
+      comings.arrivalsSeen()
 
       // Having given up settling, the cards stay as the map last drew them and their trails, so the two
       // match, unless a card is new and has yet to be laid out (see GlobeSettling.holdsLayout).
@@ -417,7 +412,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       if (held) return 'held'
       // Each frame's layout starts from the last, and the map draws a frame only when something on it
       // changes: so while the cards are still moving, ask for another (see GlobeSettling.cardsSynced).
-      return settling.cardsSynced({ changed, pinsLoaded })
+      return settling.cardsSynced({ changed })
     },
 
     comingsOver() {

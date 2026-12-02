@@ -12,7 +12,7 @@ namespace ScoreMap.Server.Tests.PastEvents;
 
 /// <summary>
 /// Past events (ADR-0034): a picked day's Final events, by the viewer's own day, fetched from the feed when
-/// a viewer asks, and their event panels' details.
+/// a viewer asks. Their event panels' details are in Live/DetailsLookupTests and GameDetailsEndpointTests.
 /// </summary>
 public class PastEventsTests
 {
@@ -124,57 +124,6 @@ public class PastEventsTests
         var response = await http.GetAsync($"/api/past-events?{query}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task A_past_event_s_panel_gets_its_details_though_it_is_not_on_the_board()
-    {
-        await using var server = new ScoreMapServer();
-        server.Feed.SetScoreboard(Nfl, Final("friday-late", SaturdayEvening));
-        using var http = server.CreateClient();
-        const string day = "day=2026-10-02&timeZone=America/New_York";
-
-        var past = await http.GetAsync($"/api/game-details?id=friday-late&league=NFL&{day}", TestContext.Current.CancellationToken);
-        var otherDay = await http.GetAsync("/api/game-details?id=friday-late&league=NFL&day=2026-10-01&timeZone=America/New_York",
-            TestContext.Current.CancellationToken);
-        var onBoard = await http.GetAsync("/api/game-details?id=friday-late&league=NFL", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.OK, past.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, otherDay.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, onBoard.StatusCode);
-    }
-
-    [Fact]
-    public async Task An_event_just_turned_Final_on_the_board_gets_its_details_as_one_of_today_s()
-    {
-        await using var server = new ScoreMapServer();
-        server.Feed.SetScoreboard(Nfl, LiveGame(server.Clock, "just-now"));
-        await using var viewer = await server.ConnectClientAsync();
-        await viewer.GameMatchingAsync(game => game.Id == "just-now");
-        // The day's list, kept from before it finished, doesn't have it.
-        server.Feed.Fail(Nfl);
-        using var http = server.CreateClient();
-
-        var response = await http.GetAsync("/api/game-details?id=just-now&league=NFL&day=2026-10-04&timeZone=America/New_York",
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Theory]
-    [InlineData(FeedFailure.ErrorStatus)]
-    [InlineData(FeedFailure.Timeout)]
-    public async Task A_past_event_s_details_are_a_bad_gateway_while_its_league_s_feed_fails(FeedFailure failure)
-    {
-        await using var server = new ScoreMapServer();
-        if (failure == FeedFailure.ErrorStatus) server.Feed.Fail(Nfl);
-        else server.Feed.TimeOut(Nfl);
-        using var http = server.CreateClient();
-
-        var response = await http.GetAsync("/api/game-details?id=friday-late&league=NFL&day=2026-10-02&timeZone=America/New_York",
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }
 
     // Starts at the scenario clock's start, noon Eastern on 4 August 2026, standing still.

@@ -10,7 +10,8 @@ import { noPinsMessage } from './settings/visibleGames'
 import { useGamesOnGlobe } from './settings/useGamesOnGlobe'
 import { noneJustHappened, scorerOf } from './games/justHappened'
 import type { Game } from './games/game'
-import { eventLinkId, fetchLinkedEvent, openingEvent, rememberEventPanel, rememberOpenEvent, type LinkedEvent } from './games/eventLink'
+import { serverEventLinks, sessionOpenEvents } from './games/eventLink'
+import { useOpeningEvent, useOpeningEventRestoration } from './games/openingEventLifecycle'
 import { noneCelebrated, withCelebrated, withoutCelebrated, type Celebrated } from './celebration/celebrated'
 import { useGameSelection } from './games/useGameSelection'
 import { pinnedEvents } from './games/pinnedEvents'
@@ -33,7 +34,7 @@ import { EventPanel, panelLeaveDuration } from './panel/EventPanel'
 import { useRailClearance } from './panel/useRailClearance'
 import { celebratedPanelLeaveDuration, usePanelCelebration } from './panel/usePanelCelebration'
 import { useLeaving } from './motion/useLeaving'
-import { dayIn, noPastEventsMessage, shownPastEvents } from './pastEvents/pastEvents'
+import { noPastEventsMessage, shownPastEvents } from './pastEvents/pastEvents'
 import { PastEventsBar } from './pastEvents/PastEventsBar'
 import { usePastEvents } from './pastEvents/usePastEvents'
 import { Rail } from './rail/Rail'
@@ -78,14 +79,6 @@ function openingCamera(store: SettingsStore, zoom: ZoomSettings) {
   return startCamera(store.loadCamera(), viewerPlace(), zoom)
 }
 
-interface LinkedSelection {
-  game: Game
-  day: string | null
-  tab?: string
-  /** An event found outside the board can open immediately, even without a board entry. */
-  fallback: boolean
-}
-
 interface AppProps {
   /**
    * Whether this is a demo (ADR-0019): the demo's made-up games, under a label saying so, with no
@@ -111,8 +104,9 @@ export default function App({ demo = false }: AppProps) {
   const pinned = useSyncExternalStore(scoreCardPins.subscribe, scoreCardPins.games)
   // What the events list is narrowed to: kept for the visit, not saved.
   const [listFilters, setListFilters] = useState<ListFilters>(noListFilters)
-  // The event panel open before a refresh, with its tab (see openingEvent).
-  const [opening] = useState(openingEvent)
+  // The event panel open before a refresh, brought back with its tab (see openingEventLifecycle).
+  const findEvent = useMemo(() => serverEventLinks(demo), [demo])
+  const opening = useOpeningEvent(sessionOpenEvents, findEvent)
   // Telemetry cookie consent (ADR-0036): cookieless until Accept, remembered on this device and
   // changeable in Display Settings.
   const [telemetryConsent, setTelemetryConsent] = useState<TelemetryConsent | null>(store.loadTelemetryConsent)
@@ -143,11 +137,7 @@ export default function App({ demo = false }: AppProps) {
   )
   // Past events (see usePastEvents): a picked day's Final events in place of the running game board's,
   // in the viewer's leagues and conferences, with no celebration or pulse.
-  const [pendingEvent, setPendingEvent] = useState(opening.id)
-  const [linked, setLinked] = useState<LinkedSelection | null>(null)
-  const [centering, setCentering] = useState(false)
-  const [lookup, setLookup] = useState<{ game: LinkedEvent | null; failed: boolean } | null>(null)
-  const past = usePastEvents(demo, games, boardClock, viewerSettings, opening.reload || opening.id === null)
+  const past = usePastEvents(demo, games, boardClock, viewerSettings, opening.restoreLinkedDay)
   const pastShown = useMemo(() => past.games && shownPastEvents(past.games, viewerSettings), [past.games, viewerSettings])
   useEffect(() => store.save(viewerSettings), [store, viewerSettings])
   // Installing ScoreMap as an app: More's Install app, where the browser can be asked (ADR-0030).
@@ -165,11 +155,7 @@ export default function App({ demo = false }: AppProps) {
   // Past events on their way: nothing before the globe is ready (it waits for its first games), and an
   // empty globe after.
   const pastOnGlobe = pastShown ?? (stage === 'waitingForGames' && !past.failed ? null : noGames)
-  const linkedMode = linked !== null && (linked.day === null ? !past.showing : linked.day === past.day)
-  const linkedSource = past.showing ? past.games : boardGames
-  const linkedCurrent = linkedMode ? linkedSource?.find((game) => eventLinkId(game) === eventLinkId(linked.game)) : undefined
-  if (linkedCurrent && linked?.fallback && linked.day === null) setLinked({ ...linked, fallback: false })
-  const forcedGame = linkedCurrent ?? (linkedMode && linked.fallback ? linked.game : null)
+  const forcedGame = opening.forcedGame({ games, boardGames, past })
   const normalGames = past.showing ? pastOnGlobe : boardGames && onGlobe
   const gamesWithLink = useMemo(() => {
     if (!forcedGame) return normalGames
@@ -209,69 +195,19 @@ export default function App({ demo = false }: AppProps) {
   // Looked up among the visible games on every change, so the panel stays current; it closes if
   // the game's pin goes, whether the game left the pin window or the viewer's settings now hide it.
   const { selectedGame, panel, selectGame, closeGame, opener: panelOpener } = useGameSelection(visible, tour.selection)
-  const reloadingPast = opening.reload && past.showing
-  const openingSource = reloadingPast ? past.games : games
-  const openingGame = openingSource?.find((game) => eventLinkId(game) === pendingEvent)
-  const openingSourceReady = openingSource !== null || (reloadingPast && past.failed)
-  const needsLookup = pendingEvent !== null && openingSourceReady && !openingGame
-  useEffect(() => {
-    if (!needsLookup || pendingEvent === null || lookup !== null) return
-    const controller = new AbortController()
-    void fetchLinkedEvent(pendingEvent, demo, controller.signal).then(
-      (game) => { if (!controller.signal.aborted) setLookup({ game, failed: false }) },
-      () => { if (!controller.signal.aborted) setLookup({ game: null, failed: true }) },
-    )
-    return () => controller.abort()
-  }, [demo, lookup, needsLookup, pendingEvent])
-
-  if (pendingEvent !== null && revealed && !tour.selection
-    && openingSourceReady && (!needsLookup || lookup !== null)) {
-    const game = openingGame ?? lookup?.game
-    const turnedFinalSinceOpening = opening.reload && !past.showing && game?.status === 'Final'
-      && opening.status !== 'Final' && (!openingGame || opening.status !== undefined)
-    const outsidePastDay = reloadingPast && !openingGame && (game?.status !== 'Final'
-      || dayIn(Date.parse(game.startTime), past.timeZone) !== past.day)
-    setPendingEvent(null)
-    if (game && game.status !== 'Disrupted' && !turnedFinalSinceOpening && !outsidePastDay) {
-      setLinked({ game, day: past.showing ? past.day : null, tab: opening.tab, fallback: openingGame === undefined })
-      setCentering(true)
-    }
-  }
-
-  if (linked && !centering && !tour.selection && selectedGame?.id !== linked.game.id) setLinked(null)
-
-  useEffect(() => {
-    if (centering && linked?.day && linked.day !== past.day) {
-      past.pick(linked.day)
-      return
-    }
-    if (centering && forcedGame) {
-      // The globe has received the event and can now open its panel and turn to it.
-      globe.current?.pickGame(forcedGame.id)
-      return
-    }
-    if (pendingEvent === null && !tour.selection) {
-      rememberOpenEvent(selectedGame && eventLinkId(selectedGame), selectedGame?.status)
-    }
-  }, [centering, forcedGame, linked, past, pendingEvent, selectedGame, tour.selection])
+  const restored = useOpeningEventRestoration(
+    opening,
+    { games, boardGames, past, revealed, inTour: Boolean(tour.selection), selectedGame },
+    { pickDay: past.pick, center: (gameId) => globe.current?.pickGame(gameId) },
+  )
 
   const onSelectGame = (id: string) => {
-    if (!tour.selection) {
-      setPendingEvent(null)
-      setCentering(false)
-      if (linked && id !== linked.game.id) setLinked(null)
-    }
+    restored.selected(id)
     selectGame(id)
   }
 
-  function clearEventLink() {
-    setPendingEvent(null)
-    setCentering(false)
-    setLinked(null)
-  }
-
   function changePastEvents(change: () => void) {
-    clearEventLink()
+    restored.cancel()
     closeGame({ restoreFocus: false })
     change()
   }
@@ -301,12 +237,12 @@ export default function App({ demo = false }: AppProps) {
             color={theme.palette.secondary.main}
             textOnColor={theme.palette.secondary.contrastText}
             venuePhotos={viewerSettings.venuePhotos}
-            initialTab={linked?.game.id === panelGame.id ? linked.tab : undefined}
-            onTabChange={touring ? undefined : (tab) => rememberEventPanel(eventLinkId(panelGame), { tab })}
+            initialTab={restored.tabFor(panelGame.id)}
+            onTabChange={touring ? undefined : (tab) => restored.rememberTab(panelGame, tab)}
             tabsLocked={tour.tabsLocked}
             inTour={touring}
             opener={panelOpener}
-            linkedOutsideBoard={linked?.game.id === panelGame.id && linked.fallback && !linkedCurrent}
+            linkedOutsideBoard={restored.outsideBoard(panelGame.id)}
             demo={demo}
             pastDay={past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : undefined}
             onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
@@ -439,8 +375,7 @@ export default function App({ demo = false }: AppProps) {
           onTourAgain={() => {
             tourOpener.current = globeArea.current?.querySelector<HTMLElement>('[data-popover-button="more"], [data-popover-button="menu"]') ?? null
             globe.current?.stopOrbit()
-            clearEventLink()
-            rememberOpenEvent(null)
+            restored.forget()
             const target = tour.restart()
             globe.current?.flyTo(target)
           }}

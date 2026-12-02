@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using ScoreMap.Server.GameFeed;
+using ScoreMap.Server.Games;
 
 namespace ScoreMap.Server.Tests.Support;
 
@@ -269,12 +270,36 @@ public sealed class FakeGameFeedProvider : IGameFeedProvider
         }
     }
 
+    private readonly Dictionary<string, GameDetails?> _details = new();
+
+    /// <summary>What a game's details come back as; null as if the feed failed. Unset, they're empty.</summary>
+    public void SetDetails(string id, GameDetails? details)
+    {
+        lock (_scoreboards)
+            _details[id] = details;
+    }
+
+    public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)
+    {
+        lock (_scoreboards)
+            return Task.FromResult(_details.TryGetValue(id, out var details) ? details : GameDetails.Empty);
+    }
+
     private readonly List<(string LeagueKey, DateTimeOffset From, DateTimeOffset To)> _finalGamesAsked = [];
 
     /// <summary>Every span a league's Final games were asked for in, for Past events, in order.</summary>
     public IReadOnlyList<(string LeagueKey, DateTimeOffset From, DateTimeOffset To)> FinalGamesAsked
     {
         get { lock (_scoreboards) return _finalGamesAsked.ToList(); }
+    }
+
+    private readonly HashSet<string> _failingFinalGames = [];
+
+    /// <summary>Makes asking for the league's Final games throw, while its scoreboard still answers.</summary>
+    public void FailFinalGames(string leagueKey)
+    {
+        lock (_scoreboards)
+            _failingFinalGames.Add(leagueKey);
     }
 
     /// <summary>
@@ -285,7 +310,11 @@ public sealed class FakeGameFeedProvider : IGameFeedProvider
         string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         lock (_scoreboards)
+        {
             _finalGamesAsked.Add((leagueKey, from, to));
+            if (_failingFinalGames.Contains(leagueKey))
+                throw new HttpRequestException("feed is down");
+        }
         var games = await FetchScoreboardAsync(leagueKey, cancellationToken);
         return games.Where(game => game.Status == ProviderStatus.Final && game.StartTime >= from && game.StartTime < to).ToList();
     }

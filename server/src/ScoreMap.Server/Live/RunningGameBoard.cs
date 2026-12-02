@@ -31,6 +31,7 @@ public sealed partial class RunningGameBoard : BackgroundService
     private readonly TimeProvider _clock;
     private readonly ILogger<RunningGameBoard> _logger;
     private readonly ScenarioSwitcher? _switcher;
+    private readonly bool _demo;
     private TimeSpan _liveInterval;
     private TimeSpan _quietInterval;
 
@@ -45,7 +46,7 @@ public sealed partial class RunningGameBoard : BackgroundService
 
     private RunningGameBoard(
         BoardState board, BrowserConnections connections, IHubContext<GamesHub> hub, TimeProvider clock,
-        PollingOptions polling, ILogger<RunningGameBoard> logger, ScenarioSwitcher? switcher = null)
+        PollingOptions polling, ILogger<RunningGameBoard> logger, ScenarioSwitcher? switcher = null, bool demo = false)
     {
         _board = board;
         _connections = connections;
@@ -55,6 +56,7 @@ public sealed partial class RunningGameBoard : BackgroundService
         _quietInterval = polling.QuietInterval;
         _logger = logger;
         _switcher = switcher;
+        _demo = demo;
     }
 
     // Demo creation belongs here too: callers supply a source, never mutable board state or viewers.
@@ -63,19 +65,34 @@ public sealed partial class RunningGameBoard : BackgroundService
         new(ActivatorUtilities.CreateInstance<BoardState>(services, source.Feed, source.GameClock),
             new BrowserConnections(group), services.GetRequiredService<IHubContext<GamesHub>>(),
             services.GetRequiredService<TimeProvider>(), source.Polling,
-            services.GetRequiredService<ILogger<RunningGameBoard>>(), source.Controls);
+            services.GetRequiredService<ILogger<RunningGameBoard>>(), source.Controls, demo: true);
 
     /// <summary>A published immutable snapshot, safe to read while leagues update.</summary>
     public IReadOnlyList<Game> Games => _board.Games;
     public IReadOnlyList<League> Leagues => _board.Leagues;
 
-    public bool IsRealGameBoard => _switcher is null || _switcher.Running == ScenarioSwitcher.RealGames;
+    /// <summary>Whether the board's events are real ones: not a demo's, nor a scenario's in their place.</summary>
+    public bool IsRealGameBoard => !_demo && (_switcher is null || _switcher.Running == ScenarioSwitcher.RealGames);
 
     /// <summary>
-    /// The details of game <paramref name="id"/> in <paramref name="league"/> from the board's feed, for the
-    /// event panel. Only the board's own games are looked up.
+    /// The details of event <paramref name="id"/> in <paramref name="league"/>, for the event panel: with the
+    /// viewer's <paramref name="day"/>, one of that day's Past events, else one of the board's own. Found
+    /// neither way, or with the feed failing, it is looked up by its <paramref name="eventLink"/>, under the
+    /// same day; a Disrupted event's details are not.
     /// </summary>
-    public async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchGameDetailsAsync(
+    public async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchDetailsAsync(
+        League league, string id, ViewerDay? day, string? eventLink, CancellationToken cancellationToken)
+    {
+        var found = day is { } span
+            ? await FetchPastGameDetailsAsync(league, id, span.From, span.To, cancellationToken)
+            : await FetchGameDetailsAsync(league, id, cancellationToken);
+        if (found.Lookup != DetailsLookup.Found && eventLink is not null)
+            found = await FetchLinkedGameDetailsAsync(league, id, eventLink, day, cancellationToken);
+        return found;
+    }
+
+    /// <summary>The details of one of the board's own events from its feed.</summary>
+    private async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchGameDetailsAsync(
         League league, string id, CancellationToken cancellationToken)
     {
         if (!Games.Any(game => game.Id == id && game.League == league.Name))

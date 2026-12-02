@@ -1,6 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { gameLabel } from '../games/gameLabel'
-import type { PlacedGame } from '../games/placedGames'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { cardClusterReach, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
 import { isBehindGlobe } from './horizon'
@@ -13,6 +12,7 @@ import {
   type GlobeMarker,
 } from './markerNavigation'
 import type { PlacedCard } from './placedCard'
+import type { ShownGames } from './scoreCardScene'
 
 export interface GlobeKeyboardOptions {
   map: MapLibreMap
@@ -27,7 +27,8 @@ export interface GlobeKeyboardOptions {
 
 export interface SyncMarkersInput {
   placed: ReadonlyMap<string, PlacedCard>
-  games: ReadonlyMap<string, PlacedGame>
+  /** The games shown, for whether a card's game still is and a small pin's label (see ShownGames). */
+  games: ShownGames
   cardClusters: readonly DrawnCardCluster[]
   smallPins: readonly DrawnSmallPin[]
   screen: { width: number; height: number }
@@ -109,7 +110,7 @@ export class GlobeKeyboard {
     for (const [gameId, card] of placed) {
       const button = card.element as HTMLButtonElement
       // A hidden card keeps tabIndex -1: only the Tab stop has 0, and applyTabStops moves it off.
-      if (card.inCardCluster || !card.offset || !games.has(gameId) || isBehindGlobe(this.map, card.lngLat)) continue
+      if (card.inCardCluster || !card.offset || !games.game(gameId) || isBehindGlobe(this.map, card.lngLat)) continue
       const venue = this.map.project(card.lngLat)
       const cx = venue.x + card.offset.dx
       const cy = venue.y + card.offset.dy - card.height / 2
@@ -153,7 +154,7 @@ export class GlobeKeyboard {
 
   private syncSmallPins(
     smallPins: readonly DrawnSmallPin[],
-    games: ReadonlyMap<string, PlacedGame>,
+    games: ShownGames,
     _screen: { width: number; height: number },
     diameter: number,
     onScreen: (x: number, y: number, mx?: number, my?: number) => boolean,
@@ -161,7 +162,7 @@ export class GlobeKeyboard {
   ): void {
     const keep = new Set<string>()
     for (const pin of smallPins) {
-      const game = games.get(pin.gameId)
+      const game = games.game(pin.gameId)
       if (!game || isBehindGlobe(this.map, pin.lngLat)) continue
       const { x, y } = this.map.project(pin.lngLat)
       if (!onScreen(x, y, diameter / 2, diameter / 2)) continue

@@ -52,9 +52,7 @@ export class ScoreCardMarkers {
   private readonly placed = new Map<string, PlacedCard>()
   /** Cards going out, as the scene has them go (see ScoreCardScene). */
   private readonly goingOut = new Map<string, PlacedCard>()
-  private games = new Map<string, PlacedGame>()
   private justHappened: JustHappened = noneJustHappened
-  private selectedGameId: string | null = null
   /** The game whose card the pointer is on, if any: its trail and venue dot are drawn bolder (see cardLayoutLayers). */
   private hoveredGameId: string | null = null
   /** Whether the viewer asks for less motion: cards then go straight where they're moved. */
@@ -157,9 +155,7 @@ export class ScoreCardMarkers {
 
   /** Highlights the selected game's card and its trail, if it has them. */
   setSelected(gameId: string | null): void {
-    this.selectedGameId = gameId
     this.trails.select(gameId)
-    // Last: the scene's selection may sync the cards at once, drawn from the selection here.
     this.scene.select(gameId)
   }
 
@@ -179,7 +175,7 @@ export class ScoreCardMarkers {
   shownCards(): ShownScoreCard[] {
     const shown: ShownScoreCard[] = []
     for (const [gameId, placed] of this.placed) {
-      const game = this.games.get(gameId)
+      const game = this.scene.game(gameId)
       if (!game || placed.inCardCluster) continue
       const { element, rows } = placed
       shown.push({ gameId, label: gameLabel(game), box: element.getBoundingClientRect(), element, rows })
@@ -189,9 +185,8 @@ export class ScoreCardMarkers {
 
   /** Shows these games, lighting up the side that just scored in each (see justHappened.ts). */
   setGames(games: readonly PlacedGame[], justHappened: JustHappened = noneJustHappened): void {
-    this.games = new Map(games.map((game) => [game.id, game]))
+    // First: the scene's games may sync the cards at once, drawn with what just happened.
     this.justHappened = justHappened
-    // Last: the scene's games may sync the cards at once, drawn from the games here.
     this.scene.showGames(games)
   }
 
@@ -224,7 +219,7 @@ export class ScoreCardMarkers {
     })
     this.keyboard?.afterSync({
       placed: this.placed,
-      games: this.games,
+      games: this.scene,
       cardClusters: this.cardClustersDrawn,
       smallPins: this.smallPinsDrawn,
       screen: screen(),
@@ -243,33 +238,44 @@ export class ScoreCardMarkers {
 
   /** The cards on the page and the map, as the score card scene has them (see CardsOnPage). */
   private readonly page: CardsOnPage = {
-    place: (gameId, lngLat) => {
-      this.placed.set(
-        gameId,
-        new PlacedCard(this.map, gameId, lngLat, {
-          select: () => this.onSelect(gameId),
-          hover: (on) => {
-            if (on) this.hover(gameId)
-            else if (this.hoveredGameId === gameId) this.hover(null)
-          },
-          // GlobeKeyboard reconciles focus after the whole frame (cards + clusters + small pins) finishes.
-          releaseFocus: this.keyboard ? () => {} : undefined,
-        }),
-      )
+    place: (gameId, lngLat, entrance) => {
+      const placed = new PlacedCard(this.map, gameId, lngLat, {
+        select: () => this.onSelect(gameId),
+        hover: (on) => {
+          if (on) this.hover(gameId)
+          else if (this.hoveredGameId === gameId) this.hover(null)
+        },
+        // GlobeKeyboard reconciles focus after the whole frame (cards + clusters + small pins) finishes.
+        releaseFocus: this.keyboard ? () => {} : undefined,
+      })
+      this.placed.set(gameId, placed)
+      if (entrance?.as === 'comingIn') placed.comeIn(this.comingsOver)
+      else if (entrance?.as === 'appearing') placed.appear(entrance.since, this.comingsOver)
+      // Drawn at once: a card on the page undrawn would have its style worked out as the cards before it
+      // are measured, and its first drawing would then play the card's transitions from a bare button.
+      placed.draw(this.drawnFrom(gameId))
     },
-    comeIn: (gameId) => this.placed.get(gameId)!.comeIn(this.comingsOver),
-    appear: (gameId, since) => this.placed.get(gameId)!.appear(since, this.comingsOver),
+    drawCards: (cards) => {
+      let redrawn = false
+      for (const card of cards) {
+        const placed = this.placed.get(card.gameId)!
+        placed.moveTo(card.lngLat)
+        if (placed.draw(this.drawnFrom(card.gameId))) redrawn = true
+        card.width = placed.width
+        card.height = placed.height
+      }
+      return redrawn
+    },
+    placeCards: (cards, laidOut, layout, moving) => {
+      for (const { gameId, offset, moved, glide, inCardCluster } of cards) {
+        const placed = this.placed.get(gameId)!
+        placed.placeAt(offset, moved)
+        if (glide) placed.glide(glide)
+        placed.setInCardCluster(inCardCluster)
+      }
+      return this.drawLayout(laidOut, layout, moving)
+    },
     cameIn: (gameId) => this.placed.get(gameId)?.cameIn(),
-    moveTo: (gameId, lngLat) => this.placed.get(gameId)!.moveTo(lngLat),
-    draw: (gameId, game) => this.placed.get(gameId)!.draw(this.drawnFrom(gameId, game)),
-    size: (gameId) => this.placed.get(gameId)!,
-    placeAt: (gameId, { offset, moved, glide, inCardCluster }) => {
-      const placed = this.placed.get(gameId)!
-      placed.placeAt(offset, moved)
-      if (glide) placed.glide(glide)
-      placed.setInCardCluster(inCardCluster)
-    },
-    drawLayout: (cards, layout, moving) => this.drawLayout(cards, layout, moving),
     showTrails: (trails) => this.trails.show(trails),
     goOut: (gameId, since, outOfView) => {
       const placed = this.takeOff(gameId)!
@@ -288,15 +294,17 @@ export class ScoreCardMarkers {
   private drawingFrom: CardDrawnFrom | undefined
 
   /**
-   * What a game's card is drawn from now (see PlacedCard.draw), filled into one object reused for every
-   * card: drawing a card keeps none of it, and a sync during a pan draws every card wanted.
+   * What a game's card is drawn from now (see PlacedCard.draw), its game and the selection as the scene
+   * shows them, filled into one object reused for every card: drawing a card keeps none of it, and a
+   * sync during a pan draws every card wanted.
    */
-  private drawnFrom(gameId: string, game: PlacedGame): CardDrawnFrom {
+  private drawnFrom(gameId: string): CardDrawnFrom {
+    const game = this.scene.game(gameId)!
     const from = (this.drawingFrom ??= { game, color: '', hotIndicator: false, selected: false, scorer: undefined, pinned: undefined })
     from.game = game
     from.color = this.colorOf(game)
     from.hotIndicator = this.hotIndicatorOf(game)
-    from.selected = gameId === this.selectedGameId
+    from.selected = gameId === this.scene.selected
     from.scorer = scorerOf(this.justHappened, gameId)
     from.pinned = this.scoreCardPins?.games().includes(gameId)
     return from
@@ -310,7 +318,7 @@ export class ScoreCardMarkers {
    */
   private drawLayout(laidOut: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null {
     const cards = laidOut.map((card): CardOnGlobe => {
-      const game = this.games.get(card.gameId)!
+      const game = this.scene.game(card.gameId)!
       return { ...card, color: this.colorOf(game), hotIndicator: this.hotIndicatorOf(game) }
     })
     const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme)
@@ -351,7 +359,7 @@ export class ScoreCardMarkers {
   animate(gameId: string, animation: PinAnimation): boolean {
     // A game whose card is on screen animates its card, though its trail meets at a card cluster.
     const showing = this.scene.shows(gameId)
-    const game = this.games.get(gameId)
+    const game = this.scene.game(gameId)
     const placed = this.placed.get(gameId)
     if (showing.as === 'inCardCluster' && game) {
       const drawn = this.cardClustersDrawn.find(({ gameIds }) => gameIds[0] === showing.cardCluster[0])
@@ -373,7 +381,7 @@ export class ScoreCardMarkers {
    * cluster or on a small pin doesn't.
    */
   celebrate(gameId: string): void {
-    const game = this.games.get(gameId)
+    const game = this.scene.game(gameId)
     const placed = this.placed.get(gameId)
     if (!game || !placed || this.scene.shows(gameId).as !== 'card') return
     // In the color it played in, not Final's.

@@ -5,13 +5,9 @@ import type { Game } from '../games/game'
 import { pinnedEvents } from '../games/pinnedEvents'
 import { noListFilters, screenModel } from '../settings/screenModel'
 import { settingsStore, type SettingsStorage } from '../settings/settingsStore'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
 import { EventsList } from './EventsList'
 import { ViewToggle } from './ViewToggle'
 import '../index.css'
-
-applyTheme(document.documentElement, builtInTheme)
 
 function game(id: string, league = 'NFL'): Game {
   return {

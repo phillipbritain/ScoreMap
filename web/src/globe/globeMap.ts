@@ -1,7 +1,6 @@
 import {
   Map as MapLibreMap,
   setWorkerUrl,
-  type LayerSpecification,
   type MapLayerMouseEvent,
   type MapMouseEvent,
   type StyleSpecification,
@@ -13,7 +12,7 @@ import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
 import { gameColor } from '../settings/gameColor'
 import type { CardCount, CardPositionPriority, MapType } from '../settings/viewerSettings'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { addBlankImage } from './blankImage'
 import type { Camera } from './camera'
 import { CameraMoves, type SelectionIntent } from './cameraMoves'
@@ -63,11 +62,8 @@ export type GlobeMapStyle = StyleSpecification | { url: string }
 
 export interface GlobeMapOptions {
   style: GlobeMapStyle
-  /**
-   * The look of the globe to start with: its map style (when made over from a base style), the halo,
-   * place names, pins and score cards. It changes with setTheme.
-   */
-  theme: Theme
+  /** Optional theme override for tests; defaults to the built-in static theme tokens. */
+  theme?: Theme
   /** What decides which cities are labeled, to start with: the app's own unless given. It changes with setCityLabelSettings. */
   cityLabels?: CityLabelSettings
   /** Whether hot games show their indicator, to start with: on unless given. It changes with setHotIndicators. */
@@ -116,7 +112,7 @@ export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'styleError
  */
 export class GlobeMap {
   private readonly map: MapLibreMap
-  private theme: Theme
+  private readonly theme: Theme
   /** Whether hot games show their indicator (see hotIndicatorOf). */
   private hotIndicator: boolean
   /** The map type the globe's style is made in (see globeStyle). */
@@ -160,7 +156,7 @@ export class GlobeMap {
 
   constructor(
     container: HTMLElement,
-    { style, theme, cityLabels = cityLabelSettings, hotIndicator = true, mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
+    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
   ) {
     this.hotIndicator = hotIndicator
     this.mapType = mapType
@@ -200,8 +196,8 @@ export class GlobeMap {
       // The loading screen's dim takes pointer and touch input until the globe is ready, but not keys.
       map.keyboard.disable()
       traceLayouts(map, { stage: () => this.stage(), settled: () => this.settled() })
-      // Made over in the theme and map type as they are when the base style loads, which setTheme and
-      // setMapType may have changed by then.
+      // Made over in the map type as it is when the base style loads, which setMapType may have
+      // changed by then.
       const transformStyle = (_previous: unknown, base: StyleSpecification) => {
         this.base = base
         return globeStyle(base, this.theme, this.mapType)
@@ -209,16 +205,15 @@ export class GlobeMap {
       map.on('error', this.initialStyleError)
       if ('url' in style) map.setStyle(style.url, { transformStyle })
       else map.setStyle(style)
-      const currentTheme = () => this.theme
-      this.glow = addGlobeGlow(map, currentTheme)
-      this.names = addPlaceNames(map, currentTheme, cityLabels)
+      this.glow = addGlobeGlow(map, this.theme)
+      this.names = addPlaceNames(map, this.theme, cityLabels)
       // City names fade out as they near the horizon, which they'd crowd: all but the names of the
       // games' cities, which show with their games' cards.
       this.stopHorizonFade = fadeNearHorizon(map, [cityNameSource], (_source, id) => this.names.namesAGame(id))
-      this.trails = trailLayer(currentTheme)
+      this.trails = trailLayer(this.theme)
       this.keyboard = new GlobeKeyboard({
         map,
-        theme: currentTheme,
+        theme: this.theme,
         isReady: () => this.stage() === 'ready',
         onPan: (offset) => {
           this.stopOrbit()
@@ -235,7 +230,7 @@ export class GlobeMap {
       })
       this.cards = new ScoreCardMarkers(
         map,
-        currentTheme,
+        this.theme,
         this.colorOf,
         this.hotIndicatorOf,
         this.names,
@@ -342,38 +337,18 @@ export class GlobeMap {
   }
 
   /**
-   * Changes the globe's look to this theme in place, without making it again: the map style's and the
-   * games' layers are restyled (just the properties that differ, see layerChanges), the halo redrawn,
-   * small pins reclustered by their new widths and their clusters', and score cards measured and laid out afresh. The
-   * page's CSS must already be in this theme, as score cards are drawn by it.
-   */
-  setTheme(theme: Theme): void {
-    if (theme === this.theme) return
-    const was = this.theme
-    this.theme = theme
-    this.unsettle()
-    applyLayerChanges(this.map, [
-      ...this.mapStyleChanges(was, this.mapType),
-      ...layerChanges(gameLayersIn(was, this.selectedGameId), gameLayersIn(theme, this.selectedGameId)),
-    ])
-    this.pins?.themeChanged(theme)
-    this.glow.place()
-    this.cards.restyle()
-  }
-
-  /**
-   * Draws the globe as this map type from now on (see globeStyle), in place, as setTheme restyles it:
-   * the plain map's and the satellite map's layers are shown or hidden. The change cross-fades (see
-   * mapTypeFade): the new map's layers show alongside the old one's while its tiles load, then the
-   * satellite imagery fades in or out over the plain map, and the old map's layers are hidden. Pins,
-   * score cards and place names are left as they are.
+   * Draws the globe as this map type from now on (see globeStyle), in place: the plain map's and
+   * the satellite map's layers are shown or hidden. The change cross-fades (see mapTypeFade): the
+   * new map's layers show alongside the old one's while its tiles load, then the satellite imagery
+   * fades in or out over the plain map, and the old map's layers are hidden. Pins, score cards and
+   * place names are left as they are.
    */
   setMapType(mapType: MapType): void {
     if (mapType === this.mapType) return
     const was = this.mapType
     this.mapType = mapType
     this.unsettle()
-    const changes = this.mapStyleChanges(this.theme, was)
+    const changes = this.mapStyleChanges(was)
     const hiding = (change: LayerChange) => change.kind === 'layout' && change.property === 'visibility' && change.value === 'none'
     const map = this.map
     this.mapTypeFade.start(mapType, {
@@ -393,10 +368,10 @@ export class GlobeMap {
     })
   }
 
-  /** What to set on the map style's layers to restyle them to the theme and map type the globe has now, from these. */
-  private mapStyleChanges(theme: Theme, mapType: MapType): LayerChange[] {
+  /** What to set on the map style's layers to switch from `mapType` to the map type the globe has now. */
+  private mapStyleChanges(mapType: MapType): LayerChange[] {
     if (!this.base) return []
-    return layerChanges(globeStyle(this.base, theme, mapType).layers, globeStyle(this.base, this.theme, this.mapType).layers)
+    return layerChanges(globeStyle(this.base, this.theme, mapType).layers, globeStyle(this.base, this.theme, this.mapType).layers)
   }
 
   /** Shows as many score cards at once as this card count allows from now on (see mostCards). */
@@ -670,11 +645,4 @@ export class GlobeMap {
     const { lng, lat } = this.map.getCenter().wrap()
     this.onCameraMove({ longitude: lng, latitude: lat, zoom: this.map.getZoom() })
   }
-}
-
-
-/** Every layer the globe adds for the games in a theme, as gameLayers makes them. */
-function gameLayersIn(theme: Theme, selectedGameId: string | null): LayerSpecification[] {
-  const { belowNames, belowGameNames } = gameLayers(theme, selectedGameId)
-  return [...belowNames, ...belowGameNames]
 }

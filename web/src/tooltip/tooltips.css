@@ -1,0 +1,49 @@
+/* A tooltip (see tooltip/Tooltips.tsx): a small solid panel, outlined to stand off a panel under it, above what it's for, or below where
+   there's no room, on its left for the rail's buttons, easing in from it. Over everything but the local-run tools' own. */
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  max-width: 280px;
+  padding: var(--spacing) calc(2.5 * var(--spacing));
+  border: var(--shape-border-width-thin) solid #3b414d;
+  border-radius: var(--menu-corner);
+  background: #171a20;
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-caption-font-weight);
+  letter-spacing: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: tooltip-in 140ms ease-out;
+}
+
+.tooltip[data-side='below'] {
+  transform-origin: 50% 0;
+}
+
+.tooltip[data-side='left'] {
+  transform-origin: 100% 50%;
+}
+
+.tooltip[data-side='right'] {
+  transform-origin: 0 50%;
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    animation: none;
+  }
+}

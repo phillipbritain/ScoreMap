@@ -1,0 +1,290 @@
+/* The loading screen, over the globe until ScoreMap is ready (see loading/LoadingScreen.tsx): the
+   theme's dim color, solid, hiding the globe as it draws, and a flying rocket in the middle. It takes
+   the globe's pointer and touch input, so the camera can't move while loading; the rail and the bottom
+   stack come after it on the page, out of sight until the reveal (see .globe-area--hidden). */
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--palette-background-default);
+  touch-action: none;
+}
+
+/* As the cut-off note uses it: the globe dimmed, as opaque as the theme's dim, so it still shows
+   through, and it takes its pointer and touch input through it, so it can still be moved. */
+.loading-screen--movable {
+  background: color-mix(
+    in srgb,
+    var(--palette-background-default) calc(0.6 * 100%),
+    transparent
+  );
+  pointer-events: none;
+  touch-action: auto;
+}
+
+/* Before the reveal (see loading/revealPhase.ts): the controls and messages over the globe wait out
+   of sight, still laid out (so the rail's clearance is measured), so nothing comes in on its own while
+   the rocket flies. */
+.globe-area--hidden > :is(.rail, .top-rail, .bottom-stack) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The reveal: they fade in as the loading screen fades away, over the same 0.4 s, and the welcome
+   tour with them, so the globe, its cards and names, the controls and the tour come in as one. */
+.globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label, .consent-banner) {
+  animation: fade-in 0.4s ease-out both;
+}
+
+/* Ready: the dim fades away, letting the globe have its input at once. */
+.loading-screen--leaving {
+  pointer-events: none;
+  animation: loading-screen-leave 0.4s ease-out forwards;
+}
+
+/* The rocket's box, drawn in units of a 64th of it across (--loading-screen-rocket-unit). Each moving
+   part is an element of its own, moved only by its transform, so the compositor flies it even while the
+   page is busy loading (see Rocket in LoadingScreen.tsx). */
+.loading-screen__rocket {
+  --loading-screen-rocket-unit: calc(64px / 64);
+  position: relative;
+  width: 64px;
+  height: 64px;
+  color: var(--palette-text-primary);
+}
+
+/* Turned to fly up and to the right, around the middle of the box. */
+.loading-screen__rocket-heading {
+  position: absolute;
+  inset: 0;
+  transform: rotate(45deg);
+}
+
+.loading-screen__rocket-ship {
+  position: absolute;
+  inset: 0;
+  animation: loading-screen-rocket-bob 0.8s ease-in-out infinite alternate;
+}
+
+.loading-screen__rocket-ship svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.loading-screen__rocket-body {
+  fill: currentColor;
+}
+
+/* The dim, showing through the rocket's window. */
+.loading-screen__rocket-window {
+  fill: var(--palette-background-default);
+}
+
+/* The flame: an outer layer and a quicker inner one, flickering out of step, each stretching down from
+   the foot of the ship (41 units down its box). */
+.loading-screen__rocket-flame {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% calc(41 / 64 * 100%);
+  animation: loading-screen-rocket-flame 0.15s ease-in-out infinite alternate;
+}
+
+.loading-screen__rocket-flame--outer {
+  fill: var(--palette-warning-main);
+}
+
+.loading-screen__rocket-flame--inner {
+  fill: #fde047;
+  animation-duration: 0.11s;
+  animation-direction: alternate-reverse;
+}
+
+/* Stars streaming past the rocket, down and to the left, the nearer (bigger) ones quicker: each its own
+   place, size, speed and start (LoadingScreen.tsx gives them). Their field reaches 14 units past each
+   side of the box, and fades them out toward the edge of the circle it fits. */
+.loading-screen__rocket-stars {
+  position: absolute;
+  inset: calc(-14 * var(--loading-screen-rocket-unit));
+  mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}
+
+.loading-screen__rocket-stars span {
+  position: absolute;
+  width: calc(3 * var(--loading-screen-rocket-unit));
+  height: calc(3 * var(--loading-screen-rocket-unit));
+  margin: calc(-1.5 * var(--loading-screen-rocket-unit)) 0 0 calc(-1.5 * var(--loading-screen-rocket-unit));
+  animation: loading-screen-rocket-star 1s linear infinite;
+}
+
+.loading-screen__rocket-stars svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+/* Under the rocket, saying it's loading or what's holding it up, its words drifting up into place one
+   after another (LoadingScreen.tsx staggers them), glowing. Placed from the middle, so the rocket stays
+   where it is when the message comes and goes. */
+.loading-screen__message {
+  position: absolute;
+  top: calc(50% + 64px / 2 + var(--spacing));
+  right: calc(3 * var(--spacing));
+  left: calc(3 * var(--spacing));
+  margin: 0;
+  color: var(--palette-text-primary);
+  font-size: var(--typography-h6-font-size);
+  font-weight: var(--typography-subtitle2-font-weight);
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: 0 0 14px
+    color-mix(in srgb, var(--palette-secondary-main) calc(0.45 * 100%), transparent);
+  text-wrap: balance;
+}
+
+.loading-screen__word {
+  display: inline-block;
+  white-space: pre;
+  animation: loading-screen-drift-in 0.3s ease-out both;
+}
+
+/* A closing ellipsis: three glowing dots lit one after another, drifting in after the last word. */
+.loading-screen__dots {
+  display: inline-flex;
+  gap: var(--spacing);
+  margin-left: var(--spacing);
+  vertical-align: middle;
+  animation: loading-screen-drift-in 0.3s ease-out both;
+}
+
+.loading-screen__dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--palette-secondary-main);
+  box-shadow: 0 0 calc(14px / 2) var(--palette-secondary-main);
+  animation: loading-screen-dot 1.2s ease-in-out infinite;
+}
+
+.loading-screen__dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.loading-screen__dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+/* An initialization failure takes the rocket's place until the viewer retries. */
+.loading-screen__error {
+  max-width: 32em;
+  padding: calc(3 * var(--spacing));
+  color: var(--palette-text-primary);
+  font-size: var(--typography-body2-font-size);
+  text-align: center;
+}
+
+.loading-screen__retry {
+  padding: calc(1.5 * var(--spacing)) calc(4 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--palette-primary-main);
+  border-radius: var(--controls-corner);
+  background: var(--controls-on-fill);
+  color: var(--controls-on-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+@keyframes loading-screen-leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes loading-screen-rocket-bob {
+  from {
+    transform: translateY(calc(1.5 * var(--loading-screen-rocket-unit)));
+  }
+  to {
+    transform: translateY(calc(-1.5 * var(--loading-screen-rocket-unit)));
+  }
+}
+
+@keyframes loading-screen-rocket-flame {
+  from {
+    transform: scaleY(0.7);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+
+/* 50 units either side of a star's place, back along the rocket's heading (45 degrees) and on past it. */
+@keyframes loading-screen-rocket-star {
+  from {
+    transform: translate(calc(35.355 * var(--loading-screen-rocket-unit)), calc(-35.355 * var(--loading-screen-rocket-unit)));
+  }
+  to {
+    transform: translate(calc(-35.355 * var(--loading-screen-rocket-unit)), calc(35.355 * var(--loading-screen-rocket-unit)));
+  }
+}
+
+@keyframes loading-screen-drift-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(10px);
+  }
+}
+
+@keyframes loading-screen-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+/* The rocket standing still: it fades in and out in place, for reduce motion. */
+@keyframes loading-screen-rocket-still {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* With reduce motion the rocket fades in place, its flame steady and the stars standing still, the message
+   is there at once, its dots steady, and the loading screen goes at once, everything it hid there at
+   once too. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen__rocket-ship {
+    animation: loading-screen-rocket-still 1.6s ease-in-out infinite;
+  }
+
+  .loading-screen__rocket-flame,
+  .loading-screen__rocket-stars span,
+  .loading-screen__word,
+  .loading-screen__dots,
+  .loading-screen__dots span {
+    animation: none;
+  }
+
+  .loading-screen--leaving {
+    animation: none;
+    opacity: 0;
+  }
+
+  .globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label, .consent-banner) {
+    animation: none;
+  }
+}

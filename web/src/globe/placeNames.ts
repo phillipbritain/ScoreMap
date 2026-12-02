@@ -12,7 +12,7 @@ import type {
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { PlacedGame } from '../games/placedGames'
 import type { GlobeFont } from '../theme/globeFonts'
-import { zoomStops, type Theme } from '../theme/theme'
+import { theme as defaultTheme, zoomStops, type Theme } from '../theme/tokens'
 import { cityLabels, cityList, type CityLabelSettings, type CityLabels, type ListedCity } from './cityLabels'
 import { cityNameBox, type ScreenBox } from './cityNameBox'
 import type { GlobePoint } from './geo'
@@ -60,7 +60,7 @@ export const stateNameSourceSpec: GeoJSONSourceSpecification = {
  * first, written whatever's there (the app picks which, see PlaceNames.layOutCityNames), then
  * countries, and states last, giving way to everything. Goes after the globe's lines.
  */
-export function placeNameLayers(base: StyleSpecification, theme: Theme): LayerSpecification[] {
+export function placeNameLayers(base: StyleSpecification, theme: Theme = defaultTheme): LayerSpecification[] {
   const names = base.layers.filter((l) => l.type === 'symbol' && l['source-layer'] === placeTiles && !droppedNames.has(l.id))
   const isCountry = (l: LayerSpecification) => l.id.startsWith('label_country')
   const states = names.filter((l) => !isCountry(l)).map((l) => placeName(l.id === 'label_state' ? { ...l, minzoom: stateNamesFrom } : l, 'state', theme))
@@ -112,7 +112,7 @@ const zoomed = (...stops: number[]): DataDrivenPropertyValueSpecification<number
 ]
 
 /** The kinds of place the globe names, each with its own look in the theme. */
-type PlaceKind = keyof Theme['components']['PlaceNames']
+type PlaceKind = keyof Theme['placeNames']
 
 /**
  * States and countries in capitals; city names as they are. Their colors, outlines, fonts, sizes and
@@ -128,11 +128,11 @@ const capitals: ReadonlySet<PlaceKind> = new Set(['state', 'country'])
 export const englishName: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]
 
 /** A kind of place's text sizes in the theme, as zoom, size stops (see zoomed), by zoom. */
-const sizeStops = (kind: PlaceKind, theme: Theme): number[] => zoomStops(theme.components.PlaceNames[kind].size).flat()
+const sizeStops = (kind: PlaceKind, theme: Theme): number[] => zoomStops(theme.placeNames[kind].size).flat()
 
 /** A place name in the theme's look for its kind of place, in capitals or not (see capitals). */
 function placeName(layer: LayerSpecification, kind: PlaceKind, theme: Theme): LayerSpecification {
-  const look = theme.components.PlaceNames[kind]
+  const look = theme.placeNames[kind]
   return {
     ...layer,
     layout: {
@@ -210,7 +210,7 @@ const sdfSpread = 8
  * game's venue is near enough for its pin to touch it (see coverDots): a venue's pin comes first.
  */
 function cityNameLayers(theme: Theme): { big: LayerSpecification; game: LayerSpecification } {
-  const look = theme.components.PlaceNames.city
+  const look = theme.placeNames.city
   const layer = (kind: 'big' | 'game'): LayerSpecification => {
     const city: SymbolLayerSpecification = {
       id: cityNameLayerIds[kind],
@@ -268,8 +268,8 @@ export interface CityNameLook {
 }
 
 /** How a city's name looks at a zoom level, worked out from the same theme the map draws it with. */
-export function cityNameLook(zoom: number, theme: Theme): CityNameLook {
-  const look = theme.components.PlaceNames.city
+export function cityNameLook(zoom: number, theme: Theme = defaultTheme): CityNameLook {
+  const look = theme.placeNames.city
   const size = atZoom(sizeStops('city', theme), zoom)
   return {
     font: cssFont(look.font, size),
@@ -277,7 +277,7 @@ export function cityNameLook(zoom: number, theme: Theme): CityNameLook {
     offset: cityNameOffset * size,
     maxWidth: cityNameMaxWidth * size,
     letterSpacing: look.letterSpacing,
-    clearance: theme.components.ScoreCard.size.nameClearance,
+    clearance: theme.scoreCard.size.nameClearance,
   }
 }
 /** A globe font as a CSS font at this size, for measuring text in it on the page. */
@@ -323,10 +323,9 @@ export interface PlaceNames {
 /**
  * Keeps the city names on a map up to date with the games shown: the Big cities, and the cities
  * labeled for the games (see cityLabels) by `settings` until they're changed, each city's dot hidden
- * while a game's venue's pin would touch it (see coverDots). The names' boxes are worked out in the
- * theme `theme` gives at the time.
+ * while a game's venue's pin would touch it (see coverDots).
  */
-export function addPlaceNames(map: MapLibreMap, theme: () => Theme, settings: CityLabelSettings): PlaceNames {
+export function addPlaceNames(map: MapLibreMap, theme: Theme, settings: CityLabelSettings): PlaceNames {
   let venues: GlobePoint[] = []
   let labels: CityLabels
   const relabel = () => (labels = cityLabels(venues, cityList, settings))
@@ -376,7 +375,7 @@ export function addPlaceNames(map: MapLibreMap, theme: () => Theme, settings: Ci
       return typeof id === 'number' && id < labels.gameCities.length
     },
     layOutCityNames() {
-      const look = cityNameLook(map.getZoom(), theme())
+      const look = cityNameLook(map.getZoom(), theme)
       const onScreen = [...labels.gameCities, ...labels.otherBigCities]
         .filter((city) => !isBehindGlobe(map, [city.longitude, city.latitude]))
         .map((city) => ({ city, dot: map.project([city.longitude, city.latitude]) }))
@@ -392,7 +391,7 @@ export function addPlaceNames(map: MapLibreMap, theme: () => Theme, settings: Ci
       written = now
       if (changed) showLabels()
       // After any relabeling, which numbers the cities afresh.
-      covers.cover([...labels.gameCities, ...labels.otherBigCities], venues, theme())
+      covers.cover([...labels.gameCities, ...labels.otherBigCities], venues, theme)
       return onScreen.filter(({ city }) => now.get(nameKey(city))).map(({ city, dot }) => cityNameBox(city.name, dot, look, measureText))
     },
     remove() {
@@ -412,7 +411,7 @@ function coverDots(map: MapLibreMap): { cover(cities: readonly ListedCity[], ven
   const mark = (id: number, on: boolean) => map.setFeatureState({ source: cityNameSource, id }, { [coveredState]: on })
   return {
     cover(cities, venues, theme) {
-      const dot = theme.components.PlaceNames.city.dot
+      const { dot } = theme.placeNames.city
       const reach = venueMarkerReach(theme) + dot.radius + dot.ring
       const onScreen = venues
         .filter((venue) => !isBehindGlobe(map, [venue.longitude, venue.latitude]))
@@ -436,9 +435,9 @@ function coverDots(map: MapLibreMap): { cover(cities: readonly ListedCity[], ven
 
 /** How far a game's marker at its venue reaches on screen, in pixels: the largest small pin's core and ring, or a score card's venue dot's ring. */
 function venueMarkerReach(theme: Theme): number {
-  const { Pin, Trail } = theme.components
-  const pins = [Pin.live, Pin.upcoming, Pin.final].map(({ core }) => core.radius + core.ring)
-  return Math.max(...pins, Trail.venue.ring.radius + Trail.venue.ring.width / 2)
+  const { pin, trail } = theme
+  const pins = [pin.live, pin.upcoming, pin.final].map(({ core }) => core.radius + core.ring)
+  return Math.max(...pins, trail.venue.ring.radius + trail.venue.ring.width / 2)
 }
 
 /** A city, the same from frame to frame whatever else is named, for remembering whether its name was written. */

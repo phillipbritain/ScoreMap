@@ -1,0 +1,98 @@
+/* ScoreMap's shared design tokens. Linked in index.html and imported at the top of index.css so
+   first paint is dark and browser tests receive every token automatically. Values shared with
+   MapLibre, Canvas, or card layout are read from this file by web/src/theme/tokens.ts so CSS and
+   TypeScript stay in sync. Component-private values live in their own stylesheets. */
+
+:root {
+  /* Palette */
+  --palette-primary-main: #333842;
+  --palette-primary-light: #68707d;
+  --palette-primary-dark: #111317;
+  --palette-secondary-main: #a78bfa;
+  --palette-secondary-light: #c4b5fd;
+  --palette-secondary-contrast-text: #0c081a;
+  --palette-error-main: #ef4444;
+  --palette-error-light: #fca5a5;
+  --palette-warning-main: #f97316;
+  --palette-accent: #cbd5e1;
+  --palette-background-default: #000000;
+  --palette-background-paper: #0f1115;
+  --palette-text-primary: #f8fafc;
+  --palette-text-secondary: #949ca8;
+  --palette-text-link: #c4b5fd;
+  --palette-divider: #22262e;
+  --palette-action-hover: #22262e;
+
+  /* Typography */
+  --typography-font-family: 'Open Sans Variable', 'Open Sans', sans-serif;
+  --typography-h6-font-weight: 700;
+  --typography-h6-font-size: 20px;
+  --typography-subtitle1-font-weight: 700;
+  --typography-subtitle1-font-size: 16px;
+  --typography-subtitle2-font-weight: 600;
+  --typography-body1-font-weight: 400;
+  --typography-body1-font-size: 16px;
+  --typography-body2-font-weight: 400;
+  --typography-body2-font-size: 14px;
+  --typography-button-font-weight: 600;
+  --typography-button-font-size: 14px;
+  --typography-caption-font-weight: 400;
+  --typography-caption-font-size: 12px;
+  --typography-overline-font-weight: 700;
+  --typography-overline-font-size: 12px;
+  --typography-overline-letter-spacing: 0.14em;
+  --typography-footnote-font-size: 11px;
+  --typography-small-font-size: 10px;
+  --typography-tiny-font-weight: 400;
+  --typography-tiny-font-size: 9px;
+
+  /* Spacing & shape */
+  --spacing: 4px;
+  --shape-border-radius: 4px;
+  --shape-border-width-thin: 1px;
+  --shape-border-width-medium: 2px;
+  --shape-border-width-thick: 3px;
+
+  /* Shared with MapLibre & Canvas (read by web/src/theme/tokens.ts) */
+  --globe-surface: #1b232d;
+  --globe-sea: #031022;
+  --globe-coastlines-color: rgba(115, 165, 220, 0.38);
+  --globe-country-borders-color: #688098;
+  --selection-color: #ffffff;
+  --selection-width: 2px;
+  --score-card-fill: #0d0f13;
+  --score-card-text: var(--palette-text-primary);
+  --score-card-frost: 0.62;
+  --score-card-size-min-width: 64px;
+  --score-card-hot-indicator-spectrum-pink: #9333ea;
+  --score-card-hot-indicator-spectrum-yellow: #7c3aed;
+  --score-card-hot-indicator-spectrum-aqua: #3b82f6;
+  --score-card-hot-indicator-spectrum-blue: #6366f1;
+  --score-card-hot-indicator-spectrum-violet: #a855f7;
+
+  /* Shared across components & stylesheets */
+  --menu-corner: 8px;
+  --menu-item-corner: 6px;
+  --controls-corner: 999px;
+  --controls-off-opacity: 0.6;
+  --controls-on-fill: #f8fafc;
+  --controls-on-text: #040507;
+  --page-background-bottom: #020305;
+  --events-list-size-width: 400px;
+  --events-list-on-start: #2563eb;
+  --events-list-on-end: #9333ea;
+  --event-panel-corner: 8px;
+  --event-panel-score-block-top: #090b0e;
+  --event-panel-logo-plate-fill: #f8fafc;
+  --event-panel-size-close-height: 26px;
+  --rail-size-button: 36px;
+  --rail-size-icon: 18px;
+  --rail-on-tint: 0.14;
+  --rail-on-glow-radius: 8px;
+  --rail-on-glow-opacity: 0.35;
+}
+
+/* Dark first paint before any script runs. */
+html {
+  background: var(--palette-background-default);
+}

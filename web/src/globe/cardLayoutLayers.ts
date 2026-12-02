@@ -1,6 +1,6 @@
 import type { CircleLayerSpecification, GeoJSONSourceSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import type { Feature, FeatureCollection } from 'geojson'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import type { CardLayout, ScreenCard } from './cardLayout'
 import { accentColor } from '../settings/gameColor'
 import { clusterColor, mixedColors, sharedColorProperty, sharedColorKey } from './clusterColor'
@@ -39,9 +39,9 @@ export const cardlessSmallPinLayer = 'cardless-pins'
 export const cardlessSelectedPinLayer = 'cardless-pin-selected'
 
 /**
- * How far a card cluster reaches from its middle, outline and all (see the theme's Cluster).
+ * How far a card cluster reaches from its middle, outline and all (see the theme's cluster).
  */
-export const cardClusterReach = (theme: Theme): number => theme.components.Cluster.radius
+export const cardClusterReach = (theme: Theme = defaultTheme): number => theme.cluster.radius
 
 export const cardLayoutSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
 
@@ -88,7 +88,7 @@ export function cardLayoutDrawing(
   cards: readonly CardOnGlobe[],
   layout: Pick<CardLayout, 'shows' | 'gatherings'>,
   unproject: (x: number, y: number) => [number, number],
-  theme: Theme,
+  theme: Theme = defaultTheme,
 ): CardLayoutDrawing {
   const features: Feature[] = []
   const trails: TrailOnGlobe[] = []
@@ -165,7 +165,7 @@ function feature(properties: Feature['properties'], geometry: Feature['geometry'
  * indicators and all.
  */
 export function cardLayoutLayers(
-  theme: Theme,
+  theme: Theme = defaultTheme,
 ): [
   CircleLayerSpecification,
   CircleLayerSpecification,
@@ -174,13 +174,13 @@ export function cardLayoutLayers(
   CircleLayerSpecification,
   SymbolLayerSpecification,
 ] {
-  const { Cluster: cluster } = theme.components
-  const { venue } = theme.components.Trail
+  const { cluster } = theme
+  const { venue } = theme.trail
   // Each cluster in its games' color (see clusterColor).
   const clusterPaint = clusterColor(theme)
   // The cluster's wider disc needs the same span outside its edge as the small pin's glow.
-  const glowRadius = cluster.matchPinGlow ? byStatus(theme, ({ glow, core }) =>
-    glow.radius === 0 ? 0 : Math.max(0, glow.radius + cluster.radius - core.radius - core.ring)) : cluster.glowRadius
+  const glowRadius = byStatus(theme, ({ glow, core }) =>
+    glow.radius === 0 ? 0 : Math.max(0, glow.radius + cluster.radius - core.radius - core.ring))
   return [
     {
       // A venue cluster's ring, beneath its dot, as the trail layer draws a venue dot's.
@@ -230,7 +230,7 @@ export function cardLayoutLayers(
       paint: {
         // As wide as cardClusterReach, outline and all: the stroke is drawn outside the radius.
         'circle-radius': cardClusterReach(theme) - cluster.outlineWidth,
-        'circle-color': cluster.fillWithGameColor ? clusterPaint : cluster.fill,
+        'circle-color': clusterPaint,
         'circle-opacity': byStatus(theme, (look) => look.clusterOpacity),
         'circle-stroke-width': cluster.outlineWidth,
         'circle-stroke-color': clusterPaint,
@@ -244,13 +244,13 @@ export function cardLayoutLayers(
       filter: kindIs('cardCluster'),
       layout: {
         'text-field': ['to-string', ['get', 'count']],
-        'text-font': [theme.components.Cluster.count.font.name],
-        'text-size': theme.components.Cluster.count.size,
+        'text-font': [cluster.count.font.name],
+        'text-size': cluster.count.size,
         'text-allow-overlap': true,
       },
       paint: {
         'text-color': cluster.count.color ?? clusterPaint,
-        'text-opacity': cluster.fillWithGameColor ? 1 : byStatus(theme, (look) => look.clusterOpacity),
+        'text-opacity': 1,
       },
     },
   ]
@@ -286,7 +286,7 @@ export const cardFootprintLayerSpec: SymbolLayerSpecification = {
  * card cluster, outline and all. A venue cluster has none, as a venue dot has none: it has no count
  * to keep readable.
  */
-export function cardClusterFootprintLayerSpec(theme: Theme): SymbolLayerSpecification {
+export function cardClusterFootprintLayerSpec(theme: Theme = defaultTheme): SymbolLayerSpecification {
   return {
     id: 'card-cluster-footprints',
     type: 'symbol',

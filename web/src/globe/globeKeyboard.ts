@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { gameLabel } from '../games/gameLabel'
 import type { PlacedGame } from '../games/placedGames'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { cardClusterReach, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
 import { isBehindGlobe } from './horizon'
 import {
@@ -16,7 +16,7 @@ import type { PlacedCard } from './placedCard'
 
 export interface GlobeKeyboardOptions {
   map: MapLibreMap
-  theme: () => Theme
+  theme?: Theme
   isReady: () => boolean
   onPan: (offset: [number, number]) => void
   onZoomIn: () => void
@@ -118,9 +118,9 @@ export class GlobeKeyboard {
       this.idByElement.set(button, id)
     }
 
-    const theme = this.options.theme()
+    const theme = this.options.theme ?? defaultTheme
     const clusterDiameter = 2 * cardClusterReach(theme)
-    const pinDiameter = Math.max(12, 2 * (theme.components.Pin.live.core.radius + theme.components.Pin.live.core.ring))
+    const pinDiameter = Math.max(12, 2 * (theme.pin.live.core.radius + theme.pin.live.core.ring))
 
     this.syncSmallPins(smallPins, games, screen, pinDiameter, onScreen, markers)
     this.syncCardClusters(cardClusters, clusterDiameter, onScreen, markers)

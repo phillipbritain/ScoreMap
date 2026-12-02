@@ -1,0 +1,23 @@
+/* The label over the globe in a demo (ADR-0019), saying its games are made up: a small pane of the
+   controls' surface at the top, centered, ringed as the rail's popovers are, which clicks pass through to
+   the globe. */
+.demo-label {
+  position: absolute;
+  top: calc(3 * var(--spacing));
+  left: 50%;
+  z-index: 1;
+  margin: 0;
+  padding: var(--spacing) calc(4 * var(--spacing));
+  line-height: var(--demo-label-line-height);
+  border: var(--shape-border-width-thin) solid var(--palette-primary-light);
+  border-radius: var(--controls-corner);
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-body2-font-size);
+  font-weight: var(--typography-body2-font-weight);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  background: var(--palette-background-paper);
+  pointer-events: none;
+  user-select: none;
+}

@@ -2,7 +2,6 @@ import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
 import { focusGameNavigation } from '../games/gameFocus'
 import type { Game } from '../games/game'
 import type { Scorer } from '../games/scorers'
-import type { Theme } from '../theme/theme'
 import { cardComingDuration } from './cardComings'
 import type { ScreenOffset } from './cardLayout'
 import { cardMoveDuration, cardMoveEasing, type CardMove } from './cardMoves'
@@ -35,7 +34,7 @@ export class PlacedCard {
   /** The card last drawn into the element, so an unchanged card isn't redrawn every frame. */
   drawn = ''
   /** What the card was last drawn from, so it's worked out afresh only when one of them changes. */
-  drawnFrom: { game: Game; color: string; hotIndicator: boolean; selected: boolean; theme: Theme; scorer: Scorer | undefined } | null = null
+  drawnFrom: { game: Game; color: string; hotIndicator: boolean; selected: boolean; scorer: Scorer | undefined } | null = null
   /** The card's two rows as last drawn, top first. */
   rows: Element[] = []
   /** The card's size on screen, as last measured. */
@@ -139,7 +138,7 @@ export class PlacedCard {
     this.element.style.height = `${this.height}px`
   }
 
-  /** Measures the card's size afresh, after it's restyled (a change of theme): set again from what it shows now. */
+  /** Measures the card's size afresh after a restyle: set again from what it shows now. */
   measureAfresh(): void {
     this.sizeSet = false
     this.element.style.width = ''

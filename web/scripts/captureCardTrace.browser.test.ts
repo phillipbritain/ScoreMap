@@ -10,8 +10,6 @@ import '../src/index.css'
 import type { Game, GameStatus } from '../src/games/game'
 import type { Camera } from '../src/globe/camera'
 import { GlobeMap } from '../src/globe/globeMap'
-import { applyTheme } from '../src/theme/applyTheme'
-import { builtInTheme } from '../src/theme/builtInTheme'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -66,11 +64,10 @@ function game({ id, longitude, latitude, status }: (typeof venues)[number]): Gam
 
 it('captures a pan across a scene for the card layout replay', async ({ skip }) => {
   if (!(await commands.cardTracePath())) skip('CARD_TRACE names no file to save the trace to')
-  applyTheme(document.documentElement, builtInTheme)
   const container = document.createElement('div')
   container.style.cssText = `position: relative; width: ${size.width}px; height: ${size.height}px`
   document.body.append(container)
-  const globe = new GlobeMap(container, { style: plainStyle, theme: builtInTheme, startCamera: start, onSelect: () => {}, onCameraMove: () => {}, onStage: () => {} })
+  const globe = new GlobeMap(container, { style: plainStyle, startCamera: start, onSelect: () => {}, onCameraMove: () => {}, onStage: () => {} })
   const map = (globe as unknown as { map: MapLibreMap }).map
   try {
     globe.show(venues.map(game))

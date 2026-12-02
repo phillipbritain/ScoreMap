@@ -1,11 +1,9 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type HaloGlow, type Theme } from '../theme/tokens'
 import { radians } from './geo'
 
 /** The halo around a globe (see addGlobeGlow). */
 export interface GlobeGlow {
-  /** Draws it where the globe is now, in the theme as it is now. */
-  place(): void
   remove(): void
 }
 
@@ -13,9 +11,9 @@ export interface GlobeGlow {
  * A soft, even halo around the globe in the theme's colors: an inner glow close to its edge and a
  * wider, fainter outer one. MapLibre's own atmosphere is lit from one side and its color can't be
  * set, so this draws a circle the size of the globe, in the globe's surface color, behind the map
- * canvas and gives it the glow, in the theme `theme` gives each time it's placed.
+ * canvas and gives it the glow.
  */
-export function addGlobeGlow(map: MapLibreMap, theme: () => Theme): GlobeGlow {
+export function addGlobeGlow(map: MapLibreMap, theme: Theme = defaultTheme): GlobeGlow {
   const container = map.getContainer()
   const glow = document.createElement('div')
   glow.className = 'globe-glow'
@@ -41,12 +39,12 @@ export function addGlobeGlow(map: MapLibreMap, theme: () => Theme): GlobeGlow {
   }
 
   const place = () => {
-    const globe = theme().components.Globe
+    const { globe } = theme
     const radius = radiusNow()
     const center = map.project(map.getCenter())
     // Each glow grows with the globe on screen, up to the theme's most.
     const size = ({ share, max }: { share: number; max: number }) => Math.min(radius * share, max)
-    const shadow = ({ color, blur, spread }: Theme['components']['Globe']['halo']['inner']) => `0 0 ${size(blur)}px ${size(spread)}px ${color}`
+    const shadow = ({ color, blur, spread }: HaloGlow) => `0 0 ${size(blur)}px ${size(spread)}px ${color}`
     const rect = {
       width: `${2 * radius}px`,
       height: `${2 * radius}px`,
@@ -66,7 +64,6 @@ export function addGlobeGlow(map: MapLibreMap, theme: () => Theme): GlobeGlow {
   map.on('idle', place)
   place()
   return {
-    place,
     remove() {
       map.off('move', place)
       map.off('resize', place)

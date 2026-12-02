@@ -13,11 +13,7 @@ import { noListFilters, screenModel } from '../settings/screenModel'
 import { pinnedEvents } from './pinnedEvents'
 import { useGameSelection } from './useGameSelection'
 import { EventPanel } from '../panel/EventPanel'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
 import '../index.css'
-
-applyTheme(document.documentElement, builtInTheme)
 
 function game(id: string): Game {
   const longitude = 0, latitude = 0, status = 'Live', home = '0', away = '0', clock = null
@@ -195,7 +191,7 @@ it('selects a game from the list while it is in a card cluster', async () => {
   const globe = new GlobeMap(mapContainer, {
     style: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } }] },
     zoomSettings,
-    theme: builtInTheme, startCamera: { longitude: 0, latitude: 0, zoom: 4 }, onSelect: () => {}, onCameraMove: () => {}, onStage: () => {},
+    startCamera: { longitude: 0, latitude: 0, zoom: 4 }, onSelect: () => {}, onCameraMove: () => {}, onStage: () => {},
   })
   try {
     globe.show(games)

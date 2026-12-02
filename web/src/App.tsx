@@ -45,12 +45,11 @@ import { useBrowserTelemetry } from './telemetry/browserTelemetry'
 import { ConsentBanner } from './telemetry/ConsentBanner'
 import type { TelemetryConsent } from './telemetry/telemetryConsent'
 import { Tooltips } from './tooltip/Tooltips'
-import type { Theme } from './theme/theme'
-import { useTheme } from './theme/useTheme'
+import { theme } from './theme/tokens'
 import { WelcomeTourScreen } from './welcomeTour/WelcomeTourScreen'
 import { useWelcomeTour } from './welcomeTour/welcomeTourLifecycle'
 
-// The width below which the page takes its phone layout, as index.css has it.
+// The width below which the page takes its phone layout, as base.css has it.
 const phoneLayout = '(max-width: 640px)'
 
 function subscribePhoneLayout(onChange: () => void): () => void {
@@ -79,21 +78,15 @@ function openingCamera(store: SettingsStore, zoom: ZoomSettings) {
 }
 
 interface AppProps {
-  /** The theme to start in. */
-  theme: Theme
   /**
    * Whether this is a demo (ADR-0019): the demo's made-up games, under a label saying so, with no
-   * scenario controls, in the built-in look, and nothing saved in the browser.
+   * scenario controls, and nothing saved in the browser.
    */
   demo?: boolean
 }
 
-/**
- * The app, in a theme: the page's CSS reads it from the page's root (see applyTheme), the globe from
- * here (see useTheme).
- */
-export default function App({ theme: startTheme, demo = false }: AppProps) {
-  const [theme] = useTheme(startTheme)
+/** The ScoreMap app. */
+export default function App({ demo = false }: AppProps) {
   // A demo opens on first-visit settings and saves none.
   const store = demo ? demoStore : savedStore
   // How far the globe's initial load has got, and whether the loading screen has gone since it was ready.
@@ -187,7 +180,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
     if (touring || past.showing || shownGames === null) return
     scoreCardPins.retain(new Set(pinnedOnGlobe))
   }, [touring, past.showing, shownGames, pinnedOnGlobe, scoreCardPins])
-  const colorOf = useCallback((game: Pick<Game, 'sport'>) => gameColor(game, theme), [theme])
+  const colorOf = useCallback((game: Pick<Game, 'sport'>) => gameColor(game), [])
   // Not before the reveal, nor during the welcome tour.
   const message = !revealed || touring
     ? null
@@ -202,7 +195,7 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
   // A game finishing while its panel is open celebrates there, then the panel closes itself and the game
   // leaves the globe with it (see usePanelCelebration).
   const celebrate = useCallback((gameId: string) => setCelebrated((before) => withCelebrated(before, gameId, games ?? [])), [games])
-  usePanelCelebration(past.showing ? null : selectedGame, panel, selectedGame && gameColor(selectedGame, theme), celebrate)
+  usePanelCelebration(past.showing ? null : selectedGame, panel, selectedGame && gameColor(selectedGame), celebrate)
   // A closed panel stays a moment as it goes (see .event-panel--leaving), out of reach: longer when it
   // closed itself after its game's celebration, as it slides away slower.
   const panelLeave = useCallback((game: Game) => (celebrated.has(game.id) ? celebratedPanelLeaveDuration : panelLeaveDuration), [celebrated])
@@ -257,7 +250,6 @@ export default function App({ theme: startTheme, demo = false }: AppProps) {
         <Globe
           key={`globe-${globeAttempt}`}
           ref={globe}
-          theme={theme}
           cityLabels={cityLabelSettings}
           zoomSettings={zoom}
           cardEvents={cardEvents}

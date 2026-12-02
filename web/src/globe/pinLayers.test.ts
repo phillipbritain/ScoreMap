@@ -1,8 +1,9 @@
 import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
 import type { LayerSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import { describe, expect, it } from 'vitest'
+import { notoSansRegular } from '../theme/globeFonts'
 import { themeWith } from '../theme/testTheme'
-import type { Theme } from '../theme/theme'
+import type { Theme } from '../theme/tokens'
 import type { GameStatus } from '../games/game'
 import type { CardLayout } from './cardLayout'
 import { cardClusterFootprintLayerSpec, cardLayoutDrawing, cardLayoutLayers } from './cardLayoutLayers'
@@ -14,9 +15,8 @@ const pins: PinSet = { source: 'pins', prefix: '', only: ['==', ['get', 'kind'],
 
 /** The built-in theme, with cluster counts in another font and size. */
 function testTheme(): Theme {
-  return themeWith((json) => {
-    json.components.Cluster.count = { font: 'Noto Sans Regular', size: 'body1' }
-    json.typography.body1.fontSize = 16
+  return themeWith((draft) => {
+    draft.cluster.count = { font: notoSansRegular, size: 16, color: draft.cluster.count.color }
   })
 }
 
@@ -35,48 +35,47 @@ const paintOf = (layers: readonly LayerSpecification[], id: string) =>
 
 /** The built-in theme, with clusters in sizes of their own. */
 function sizedTheme(): Theme {
-  return themeWith((json) => {
-    json.components.Cluster.radius = 14
-    json.components.Cluster.glowRadius = 27
-    delete json.components.Cluster.matchPinGlow
-    json.components.Cluster.outlineWidth = 2
+  return themeWith((draft) => {
+    draft.cluster.radius = 14
+    draft.cluster.outlineWidth = 2
   })
 }
 
 describe('clusters', () => {
   it('glow as small pins of their status do, as strongly as the theme says, or not at all', () => {
-    const theme = themeWith((json) => {
-      json.components.Pin.live.glow.opacity = 0.8
-      json.components.Pin.final.glow.opacity = 0
-      json.components.Cluster.glowOpacity = 0.5
+    const theme = themeWith((draft) => {
+      draft.pin.live.glow.opacity = 0.8
+      draft.pin.final.glow.opacity = 0
+      draft.cluster.glowOpacity = 0.5
     })
     const cardClusterGlow = paintOf(cardLayoutLayers(theme), 'card-cluster-glows')['circle-opacity']
     expect(evaluate(cardClusterGlow, { status: 'Live' })).toBeCloseTo(0.4, 6)
     expect(evaluate(cardClusterGlow, { status: 'Final' })).toBe(0)
   })
 
-  it('fade as the status they show as says, disc, outline and count alike', () => {
-    const theme = themeWith((json) => {
-      delete json.components.Cluster.fillWithGameColor
-      json.components.Cluster.live.opacity = 1
-      json.components.Cluster.final.opacity = 0.4
+  it('fade their disc and outline as the status they show as says, keeping counts readable', () => {
+    const theme = themeWith((draft) => {
+      draft.cluster.live.opacity = 1
+      draft.cluster.final.opacity = 0.4
     })
-    /** How opaque a cluster's disc, outline and count are, for a cluster with these properties. */
-    const faded = (layers: readonly LayerSpecification[], [disc, count]: [string, string], properties: Record<string, unknown>) =>
-      [paintOf(layers, disc)['circle-opacity'], paintOf(layers, disc)['circle-stroke-opacity'], paintOf(layers, count)['text-opacity']].map(
+    const faded = (layers: readonly LayerSpecification[], properties: Record<string, unknown>) =>
+      [paintOf(layers, 'card-clusters')['circle-opacity'], paintOf(layers, 'card-clusters')['circle-stroke-opacity']].map(
         (opacity) => evaluate(opacity, properties),
       )
     const cardClusters = cardLayoutLayers(theme)
-    const cardCluster: [string, string] = ['card-clusters', 'card-cluster-counts']
-    expect(faded(cardClusters, cardCluster, { status: 'Live' })).toEqual([1, 1, 1])
-    expect(faded(cardClusters, cardCluster, { status: 'Final' })).toEqual([0.4, 0.4, 0.4])
+    expect(faded(cardClusters, { status: 'Live' })).toEqual([1, 1])
+    expect(faded(cardClusters, { status: 'Final' })).toEqual([0.4, 0.4])
+    expect(paintOf(cardClusters, 'card-cluster-counts')['text-opacity']).toBe(1)
   })
 
-  it("draw a card cluster at the theme's size, its outline inside its size", () => {
-    const paint = (id: string) => paintOf(cardLayoutLayers(sizedTheme()), id)
+  it("draw a card cluster at the theme's size, its outline inside its size, and its glow matching a pin's span", () => {
+    const sized = sizedTheme()
+    const paint = (id: string) => paintOf(cardLayoutLayers(sized), id)
     expect(paint('card-clusters')['circle-radius']).toBe(14 - 2)
     expect(paint('card-clusters')['circle-stroke-width']).toBe(2)
-    expect(paint('card-cluster-glows')['circle-radius']).toBe(27)
+    const { core, glow } = sized.pin.live
+    expect(evaluate(paint('card-cluster-glows')['circle-radius'], { status: 'Live' })).toBe(glow.radius + 14 - core.radius - core.ring)
+    expect(evaluate(paint('card-cluster-glows')['circle-radius'], { status: 'Final' })).toBe(0)
   })
 })
 
@@ -107,11 +106,10 @@ describe("a game's color", () => {
     expect(evaluate(paint('pins')['circle-stroke-color'], game)).toBe('#123456')
   })
 
-  it("lights a small pin's core in the color, but where the theme gives its status a bright core of its own", () => {
-    // A Live pin's core paler than Live's color; an Upcoming pin's core just Upcoming's color.
-    const theme = themeWith((json) => {
-      json.components.Pin.live.core.color = '#ffcccc'
-      json.components.Pin.upcoming.core.color = 'upcoming.main'
+  it("lights a small pin's core in the color, or in a fixed core color when set", () => {
+    const theme = themeWith((draft) => {
+      draft.pin.live.core.color = '#ffcccc'
+      draft.pin.upcoming.core.color = null
     })
     const core = paintOf(smallPinLayers(theme, pins), 'pins')['circle-color']
     expect(evaluate(core, game)).toBe('#ffcccc')
@@ -120,11 +118,11 @@ describe("a game's color", () => {
 })
 
 describe("a cluster's color", () => {
-  /** The built-in theme, its accent (Live's color) unlike any game's below. */
+  /** The built-in theme, its accent unlike any game's below. */
   function colorTheme(): Theme {
-    return themeWith((json) => {
-      json.palette.live.main = '#ff0000'
-      delete json.components.Cluster.count.color
+    return themeWith((draft) => {
+      draft.palette.accent = '#ff0000'
+      draft.cluster.count.color = null
     })
   }
 
@@ -189,8 +187,8 @@ describe("a cluster's color", () => {
 
 describe('the selected pin', () => {
   it("is ringed in the theme's selection color and width, out to as far as a small pin reaches", () => {
-    const theme = themeWith((json) => {
-      json.components.Selection = { color: '#00ff00', width: 4 }
+    const theme = themeWith((draft) => {
+      draft.selection = { color: '#00ff00', width: 4 }
     })
     expect(selectedPinLayerSpec(theme, 'a', pins).paint).toMatchObject({
       'circle-radius': smallPinReach - 4,

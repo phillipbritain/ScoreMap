@@ -103,9 +103,9 @@ describe('cardLayoutDrawing', () => {
   })
 
   it("dims an Upcoming or Final game's color toward the paper, as far as its status's dim, on its trail, small pin and venue cluster", () => {
-    const dimmed = themeWith((json) => {
-      json.components.Pin.upcoming.dim = 0.5
-      json.components.Pin.final.dim = 1
+    const dimmed = themeWith((draft) => {
+      draft.pin.upcoming.dim = 0.5
+      draft.pin.final.dim = 1
     })
     const paper = dimmed.palette.background.paper
     const draw = (cards: CardOnGlobe[], layout: Pick<CardLayout, 'shows' | 'gatherings'>) => cardLayoutDrawing(cards, layout, unproject, dimmed)
@@ -127,7 +127,7 @@ describe('cardLayoutDrawing', () => {
     expect(kind(draw(finals, atOneVenue), 'venueCluster')[0].properties?.color).toBe(paper)
     const sameColor = [upcoming, { ...a, gameId: 'b', status: 'Final' as const }]
     expect(kind(draw(sameColor, atOneVenue), 'venueCluster')[0].properties?.color).toBe(mixColors('#aaaaaa', paper, 0.5))
-    expect(kind(draw([a, b], atOneVenue), 'venueCluster')[0].properties?.color).toBe(dimmed.palette.live.main)
+    expect(kind(draw([a, b], atOneVenue), 'venueCluster')[0].properties?.color).toBe(dimmed.palette.accent)
   })
 
   it('shows the hot indicator on a card cluster holding a game showing it, but never on a venue cluster', () => {

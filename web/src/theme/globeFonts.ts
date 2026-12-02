@@ -15,9 +15,11 @@ const font = (variant: string, weight: number, style: GlobeFont['style'] = 'norm
   style,
 })
 
+export const notoSansRegular = font('Regular', 400)
+export const notoSansBold = font('Bold', 700)
+export const notoSansItalic = font('Italic', 400, 'italic')
+
 /** The faces shipped by OpenFreeMap’s Liberty style. */
-export const globeFonts: ReadonlyMap<string, GlobeFont> = new Map([
-  font('Regular', 400),
-  font('Bold', 700),
-  font('Italic', 400, 'italic'),
-].map((face) => [face.name, face]))
+export const globeFonts: ReadonlyMap<string, GlobeFont> = new Map(
+  [notoSansRegular, notoSansBold, notoSansItalic].map((face) => [face.name, face]),
+)

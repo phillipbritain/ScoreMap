@@ -3,9 +3,8 @@ import type { GeoJSONSource, Map as MapLibreMap, StyleSpecification, SymbolLayer
 import type { FeatureCollection } from 'geojson'
 import { describe, expect, it } from 'vitest'
 import type { PlacedGame } from '../games/placedGames'
-import { builtInTheme } from '../theme/builtInTheme'
 import { globeFonts } from '../theme/globeFonts'
-import type { Theme } from '../theme/theme'
+import { theme as builtInTheme, type Theme } from '../theme/tokens'
 import { cityLabelSettings } from './cityLabels'
 import { addPlaceNames, cityDotImage, cityDotImageData, cityNameLook, placeNameLayers } from './placeNames'
 
@@ -55,13 +54,10 @@ describe('cityNameLook', () => {
   it("writes each kind of place's name at the theme's text sizes as the map zooms", () => {
     const theme: Theme = {
       ...builtInTheme,
-      components: {
-        ...builtInTheme.components,
-        PlaceNames: {
-          ...builtInTheme.components.PlaceNames,
-          city: { ...builtInTheme.components.PlaceNames.city, size: { '2': 10, '6': 20 } },
-          state: { ...builtInTheme.components.PlaceNames.state, size: { '5': 14 } },
-        },
+      placeNames: {
+        ...builtInTheme.placeNames,
+        city: { ...builtInTheme.placeNames.city, size: { '2': 10, '6': 20 } },
+        state: { ...builtInTheme.placeNames.state, size: { '5': 14 } },
       },
     }
     const size = (id: string, zoom: number) => atZoom(layout(id, theme)['text-size'], zoom)
@@ -80,12 +76,9 @@ describe('cityNameLook', () => {
     const font = (name: string) => globeFonts.get(name)!
     const theme: Theme = {
       ...builtInTheme,
-      components: {
-        ...builtInTheme.components,
-        PlaceNames: {
-          ...builtInTheme.components.PlaceNames,
-          city: { ...builtInTheme.components.PlaceNames.city, font: font('Noto Sans Bold') },
-        },
+      placeNames: {
+        ...builtInTheme.placeNames,
+        city: { ...builtInTheme.placeNames.city, font: font('Noto Sans Bold') },
       },
     }
     expect(layout('city_names', theme)['text-font']).toEqual(['Noto Sans Bold'])
@@ -143,7 +136,7 @@ describe('addPlaceNames', () => {
 
   it('names the shown games afresh by new settings', () => {
     const { map, gameCities } = mapWithCityNames()
-    const names = addPlaceNames(map, () => builtInTheme, { ...cityLabelSettings, gameCityKm: 50 })
+    const names = addPlaceNames(map, builtInTheme, { ...cityLabelSettings, gameCityKm: 50 })
     names.showGames([evergladesGame])
     expect(gameCities()).toEqual([])
 
@@ -153,7 +146,7 @@ describe('addPlaceNames', () => {
 
   it('keeps a game’s city whole near the horizon, wherever the view is centered, as its game has a score card', () => {
     const { map, gameCities } = mapWithCityNames()
-    const names = addPlaceNames(map, () => builtInTheme, { ...cityLabelSettings, gameCityKm: 150 })
+    const names = addPlaceNames(map, builtInTheme, { ...cityLabelSettings, gameCityKm: 150 })
     names.showGames([evergladesGame])
     expect(gameCities()).toEqual(['Miami'])
     const miami = 0
@@ -164,7 +157,7 @@ describe('addPlaceNames', () => {
 
   it("writes the more populous of two games' cities whose names overlap, sticking through small moves, and gives only written names for cards to keep clear of", () => {
     const { map, writtenCities, given, spreadTo } = mapWithCityNames()
-    const names = addPlaceNames(map, () => builtInTheme, cityLabelSettings)
+    const names = addPlaceNames(map, builtInTheme, cityLabelSettings)
     const losAngeles = { id: 'la', venue: { longitude: -118.1819, latitude: 33.9919 } } as PlacedGame
     const sanDiego = { id: 'sd', venue: { longitude: -117.1819, latitude: 32.822 } } as PlacedGame
     names.showGames([losAngeles, sanDiego])
@@ -190,7 +183,7 @@ describe('addPlaceNames', () => {
 
   it("hides a city's dot whole where a game's venue on screen is near enough for its pin to touch it, showing it once clear", () => {
     const { map, dotShown, spreadTo } = mapWithCityNames()
-    const names = addPlaceNames(map, () => builtInTheme, cityLabelSettings)
+    const names = addPlaceNames(map, builtInTheme, cityLabelSettings)
     // The Rose Bowl, about 15 km from the middle of Los Angeles.
     const roseBowl = { id: 'rose-bowl', venue: { longitude: -118.1675, latitude: 34.1613 } } as PlacedGame
     names.showGames([roseBowl])
@@ -206,7 +199,7 @@ describe('addPlaceNames', () => {
 
   it("writes Big cities' names with games' cities', the more populous of two that overlap, and gives cards all the names written", () => {
     const { map, writtenCities, spreadTo } = mapWithCityNames()
-    const names = addPlaceNames(map, () => builtInTheme, cityLabelSettings)
+    const names = addPlaceNames(map, builtInTheme, cityLabelSettings)
     // A game in Los Angeles; Seattle is Big by the Big list, with no game near.
     names.showGames([{ id: 'la', venue: { longitude: -118.1819, latitude: 33.9919 } } as PlacedGame])
     spreadTo(10)
@@ -217,7 +210,7 @@ describe('addPlaceNames', () => {
 
   it("gives the map the cities' dot, a circle it can color, once its style loads, or when it finds the dot missing", () => {
     const { map, emit, images } = mapWithCityNames()
-    addPlaceNames(map, () => builtInTheme, cityLabelSettings)
+    addPlaceNames(map, builtInTheme, cityLabelSettings)
     emit('style.load')
     expect(images.get(cityDotImage.name)?.options).toEqual({ sdf: true })
     images.clear()

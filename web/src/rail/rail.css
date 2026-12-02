@@ -1,0 +1,1070 @@
+/* The rail at the top right: its groups of buttons stacked down, close together, its popovers to its
+   left. Above the no-pins message along the bottom, which an open popover can reach down to. */
+.rail {
+  --rail-group-gap: calc(0.5 * var(--spacing));
+
+  position: absolute;
+  top: calc(3 * var(--spacing));
+  right: calc(3 * var(--spacing));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rail-group-gap);
+}
+
+/* Out of sight, yet still laid out (so the rail's clearance is measured), until the welcome tour's Your
+   controls step brings it in: all but More, and its popover, which stay in reach throughout the tour.
+   Until then More sits at the rail's top, rather than alone partway down; it
+   goes back to its place as the rest of the rail comes in. */
+.globe-area--rail-hidden > .rail {
+  visibility: hidden;
+}
+
+.globe-area--rail-hidden > .rail .rail__group--more,
+.globe-area--rail-hidden > .rail .rail__group--menu,
+.globe-area--rail-hidden > .rail > .rail__popover {
+  visibility: visible;
+}
+
+.globe-area--rail-hidden > .rail .rail__group--more {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* While the welcome tour shows, the rail sits under it, dimmed and out of use, but for More (on
+   desktop/tablets) or Menu (on phones), its popover and the Feedback panel, lifted above the tour
+   so they can be used (see Rail's touring). The rail has no layer of its own then, so they can rise
+   out of it. */
+.rail--touring {
+  z-index: auto;
+}
+
+.rail--touring .rail__group--more,
+.rail--touring .rail__group--menu,
+.rail--touring > .rail__popover {
+  z-index: 3;
+}
+
+/* The rail's buttons. The inner box's padding, reaching past them, leaves room for a badge's
+   corner where the box clips (scrolling on a short screen, see below), and takes no pointer itself, so
+   the globe beside the rail stays usable. */
+.rail__buttons {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.rail__buttons-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rail-group-gap);
+  min-height: 0;
+  margin: calc(-2.5 * var(--spacing)) calc(-3 * var(--spacing));
+  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rail__buttons-inner > .rail__group {
+  pointer-events: auto;
+}
+
+/* A rail popover opening slides out a little from the rail as it fades in, over 160 ms; closed, it slides
+   back as it fades out, over 120 ms (popoverLeaveDuration, in web/src/rail/railControls.ts, keeps it on
+   the page that long), out of reach meanwhile. The top rail's drops from its row. With reduce motion it
+   fades in place, and goes at once. */
+.rail__popover {
+  animation: rail-popover-in 160ms ease-out;
+}
+
+.rail__popover--leaving {
+  animation: rail-popover-out 120ms ease-in forwards;
+  pointer-events: none;
+}
+
+.top-rail__popover {
+  --popover-from: 0 calc(-2 * var(--spacing));
+}
+
+@keyframes rail-popover-in {
+  from {
+    opacity: 0;
+    translate: var(--popover-from, calc(2 * var(--spacing)) 0);
+  }
+}
+
+@keyframes rail-popover-out {
+  to {
+    opacity: 0;
+    translate: var(--popover-from, calc(2 * var(--spacing)) 0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail__popover {
+    animation-name: fade-in;
+  }
+}
+
+/* The top rail (see TopRail, local runs only): the local-run tools' buttons in a row at the top left,
+   on the rail's surface, each popover hanging below the row at the screen's left, whichever button
+   opened it. */
+.top-rail {
+  position: absolute;
+  top: calc(3 * var(--spacing));
+  left: calc(3 * var(--spacing));
+  z-index: 2;
+}
+
+.rail__group.top-rail__group {
+  flex-direction: row;
+}
+
+.top-rail__item + .top-rail__item {
+  border-left: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.rail__popover.top-rail__popover {
+  top: calc(100% + 2 * var(--spacing));
+  right: auto;
+  left: 0;
+}
+
+/* On a phone (upright or landscape) the Menu sheet spans the width left of the Menu button from its
+   top down, which the top rail would lie over: hide the top rail while the sheet is open. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .globe-area:has(> .rail .rail__popover) > .top-rail {
+    display: none;
+  }
+}
+
+/* A group of buttons on the rail's surface, a divider between each. */
+.rail__group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--menu-corner);
+}
+
+/* The rail's and the top rail's groups of buttons are glass, as a score card is (see .score-card): its
+   fill as solid as its frost, a sheen from the top left and lit edges, with the globe behind left
+   sharp. Unlike a card, they cast no shadow. Their popovers stay solid (ADR-0023). So are a badge (see
+   .rail__badge) and the globe's Expand globe / Show list button (see .view-toggle). */
+.rail__group,
+.rail__badge,
+.view-toggle {
+  --frost: var(--score-card-frost);
+  --glass-shine: calc(1 - var(--frost));
+  --glass-fill: color-mix(in srgb, var(--score-card-fill) calc(var(--frost) * 100%), transparent);
+  --glass-edges:
+    inset 1px 1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(18% + 50% * var(--glass-shine)), transparent),
+    inset -1px -1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(6% + 22% * var(--glass-shine)), transparent);
+}
+
+.rail__group,
+.view-toggle {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) calc(10% * var(--glass-shine)), transparent) 0%, transparent 35%),
+    linear-gradient(315deg, color-mix(in srgb, var(--palette-text-primary) calc(8% * var(--glass-shine)), transparent) 0%, transparent 30%),
+    var(--glass-fill);
+  box-shadow: var(--glass-edges);
+}
+
+/* A group's buttons are square where they meet, so the lines between them run straight across; the
+   ends keep the group's corners. */
+.rail__group > .rail__button {
+  border-radius: 0;
+}
+
+.rail__group > .rail__button:first-child {
+  border-top-left-radius: var(--menu-corner);
+  border-top-right-radius: var(--menu-corner);
+}
+
+.rail__group > .rail__button:last-child {
+  border-bottom-left-radius: var(--menu-corner);
+  border-bottom-right-radius: var(--menu-corner);
+}
+
+/* The phone's Menu button is a circle. */
+.rail .rail__group--menu,
+.rail .rail__group--menu > .rail__button {
+  border-radius: 50%;
+}
+
+/* The lines between buttons, faint on the glass so they don't box the icons in. */
+.rail__group > .rail__button + .rail__button {
+  border-top: var(--shape-border-width-thin) solid color-mix(in srgb, var(--palette-text-primary) 12%, transparent);
+}
+
+.rail__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--rail-size-button);
+  height: var(--rail-size-button);
+  padding: 0;
+  border: none;
+  border-radius: var(--menu-corner);
+  background: none;
+  color: var(--palette-text-primary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .rail__button:hover:enabled {
+    background: var(--palette-action-hover);
+  }
+}
+
+.rail__button:disabled {
+  opacity: var(--controls-off-opacity);
+  cursor: default;
+}
+
+/* A popover's button, while its popover is open, in the theme's open color (gold); Past events' too, while they show. */
+.rail__button:is([aria-expanded='true'], [aria-pressed='true']) {
+  color: var(--palette-secondary-main);
+}
+
+
+/* A count on a button's corner: a chip of the rail's glass, ringed and
+   numbered in the open color, as a score card is outlined in its game's. */
+.rail__button { position: relative; }
+
+.rail__badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  box-sizing: border-box;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) calc(14% * var(--glass-shine)), transparent) 0%, transparent 45%),
+    var(--glass-fill);
+  box-shadow:
+    inset 0 0 0 var(--shape-border-width-thin) var(--palette-secondary-main),
+    inset 1px 1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(18% + 50% * var(--glass-shine)), transparent);
+  color: var(--palette-secondary-main);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* A dot on a button's corner (the Leagues button's, while games are filtered): solid in the open color,
+   as the Games count is ringed in it, edged in the rail's glass so it stands off the button's. */
+.rail__dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--palette-secondary-main);
+  box-shadow: 0 0 0 var(--shape-border-width-thin) var(--score-card-fill);
+  pointer-events: none;
+}
+
+.rail__icon {
+  width: var(--rail-size-icon);
+  height: var(--rail-size-icon);
+}
+
+/* A popover, Leagues or Display Settings, to the left of the rail and level with its top, on the rail's
+   surface, outlined to stand off the globe under it. */
+.rail__popover {
+  --rail-popover-padding: calc(3 * var(--spacing));
+  position: absolute;
+  top: 0;
+  right: calc(100% + 2 * var(--spacing));
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - var(--rail-size-button) - 8 * var(--spacing));
+  max-height: calc(100dvh - 6 * var(--spacing));
+  overflow-y: auto;
+  padding: var(--rail-popover-padding);
+  border: var(--shape-border-width-thin) solid var(--palette-primary-light);
+  border-radius: var(--menu-corner);
+  background: var(--palette-background-paper);
+  color: var(--palette-text-primary);
+  font-size: var(--typography-body2-font-size);
+}
+
+/* A panel popover's header (Leagues, Display Settings and Games, see Rail): its name, and a close button
+   at its right as the event panel's, across the popover's top and pinned there as the popover scrolls,
+   a line under it. */
+.rail__popover-header {
+  position: sticky;
+  top: calc(-1 * var(--rail-popover-padding));
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--spacing));
+  margin: calc(-1 * var(--rail-popover-padding)) calc(-1 * var(--rail-popover-padding)) var(--rail-popover-padding);
+  padding: var(--spacing) var(--spacing) var(--spacing) var(--rail-popover-padding);
+  border-bottom: var(--shape-border-width-thin) solid var(--palette-divider);
+  background: var(--palette-background-paper);
+}
+
+/* In the header's flow, not in a corner as the event panel's is. */
+.rail__popover-close {
+  position: static;
+  flex: none;
+}
+
+.rail__popover-title {
+  margin: 0;
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-subtitle1-font-size);
+  font-weight: var(--typography-subtitle1-font-weight);
+}
+
+/* On a phone (upright or on its side): the Menu sheet across all the width left of the Menu button,
+   from the rail's top down, growing or shrinking to fit whichever view is inside it. */
+.rail__popover--phone {
+  width: calc(100vw - var(--rail-size-button) - 8 * var(--spacing));
+  max-width: calc(100vw - var(--rail-size-button) - 8 * var(--spacing));
+  overflow: hidden;
+  padding: 0;
+}
+
+.phone-menu {
+  margin: 0;
+  padding: var(--spacing) 0;
+  max-height: calc(100dvh - 6 * var(--spacing));
+  overflow-y: auto;
+  list-style: none;
+}
+
+.phone-menu__divider {
+  height: 0;
+  margin: var(--spacing) 0;
+  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.phone-menu__item {
+  display: flex;
+  align-items: center;
+  gap: calc(2.5 * var(--spacing));
+  width: 100%;
+  padding: calc(2.5 * var(--spacing)) calc(3.5 * var(--spacing));
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-body2-font-size);
+  font-weight: var(--typography-body2-font-weight);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.phone-menu__item:disabled {
+  opacity: var(--controls-off-opacity);
+  cursor: default;
+}
+
+.phone-menu__item {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
+}
+
+@media (hover: hover) {
+  .phone-menu__item:hover:enabled {
+    background: var(--palette-action-hover);
+  }
+}
+
+.phone-menu__icon {
+  flex: none;
+  width: var(--rail-size-icon);
+  height: var(--rail-size-icon);
+}
+
+.phone-menu__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone-menu__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--palette-secondary-main);
+}
+
+.phone-menu__badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 20px;
+  padding: 0 6px;
+  border: var(--shape-border-width-thin) solid var(--palette-secondary-main);
+  border-radius: 999px;
+  color: var(--palette-secondary-main);
+  font-size: var(--typography-footnote-font-size);
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.phone-menu__chevron {
+  flex: none;
+  width: calc(4 * var(--spacing));
+  height: calc(4 * var(--spacing));
+  color: var(--palette-text-secondary);
+}
+
+/* The Menu list held behind a drilled-in panel while it slides in from the right. */
+.phone-sheet__backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+
+/* A panel drilled into from the phone Menu list (Leagues, Display Settings, Feedback): slides
+   in from the right over the list, and slides back out to the right on Back (phoneSlideDuration). */
+.phone-sheet__panel {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 6 * var(--spacing));
+  overflow-y: auto;
+  padding: var(--rail-popover-padding);
+  background: var(--palette-background-paper);
+  animation: phone-sheet-in 200ms ease-out;
+}
+
+.phone-sheet__panel--leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  animation: phone-sheet-out 200ms ease-in forwards;
+  pointer-events: none;
+}
+
+.rail__popover-header--back {
+  justify-content: flex-start;
+  gap: calc(2 * var(--spacing));
+  padding: var(--spacing) var(--rail-popover-padding) var(--spacing) calc(2 * var(--spacing));
+}
+
+.phone-sheet__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing);
+  padding: var(--spacing) calc(2 * var(--spacing)) var(--spacing) var(--spacing);
+  border: none;
+  border-radius: var(--menu-item-corner);
+  background: none;
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-button-font-size);
+  font-weight: var(--typography-button-font-weight);
+  cursor: pointer;
+}
+
+.phone-sheet__back-icon {
+  width: calc(4.5 * var(--spacing));
+  height: calc(4.5 * var(--spacing));
+}
+
+@media (hover: hover) {
+  .phone-sheet__back:hover {
+    background: var(--palette-action-hover);
+    color: var(--palette-text-primary);
+  }
+}
+
+@keyframes phone-sheet-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes phone-sheet-out {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-sheet__panel,
+  .phone-sheet__panel--leaving {
+    animation: none;
+  }
+}
+
+/* The More popover (see More): its few choices as a list of rows, level with its button (Rail sets its
+   top), as narrow as they are, on a phone too. The rows fill it edge to edge, so a row's hover fills its
+   whole rectangle, the popover's rounded corners clipping the first and last. */
+.rail__popover--more {
+  width: auto;
+  padding: 0;
+}
+
+.more {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A line between the rows, straight across. */
+.more > li + li {
+  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.more__item {
+  display: flex;
+  align-items: center;
+  gap: calc(2.5 * var(--spacing));
+  width: 100%;
+  padding: calc(2.5 * var(--spacing)) calc(4 * var(--spacing));
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-body2-font-size);
+  font-weight: var(--typography-body2-font-weight);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more__icon {
+  flex: none;
+  width: var(--rail-size-icon);
+  height: var(--rail-size-icon);
+}
+
+.more__item,
+.rail__button {
+  /* Inside the control, as its group or popover clips anything past its edges. */
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
+}
+
+@media (hover: hover) {
+  .more__item:hover {
+    background: var(--palette-action-hover);
+  }
+}
+
+/* Display Settings' Map type (see MapTypes): a picture of each map type side by side, its name under it. */
+.map-types {
+  display: flex;
+  gap: calc(2 * var(--spacing));
+  margin-bottom: calc(4 * var(--spacing));
+}
+
+.map-type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-button-font-weight);
+  cursor: pointer;
+}
+
+/* The map showing: its name in the main text color, its picture ringed in the open color (gold). */
+.map-type[aria-pressed='true'] {
+  color: var(--palette-text-primary);
+}
+
+.map-type__picture {
+  display: block;
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  border: var(--shape-border-width-thick) solid var(--palette-divider);
+  border-radius: var(--menu-item-corner);
+  object-fit: cover;
+}
+
+@media (hover: hover) {
+  .map-type:hover .map-type__picture {
+    border-color: var(--palette-text-secondary);
+  }
+}
+
+.map-type[aria-pressed='true'] .map-type__picture {
+  border-color: var(--palette-secondary-main);
+}
+
+/* The plain map drawn small, in the globe's own colors. */
+.map-type__picture--plain {
+  background: var(--globe-surface);
+}
+
+.map-type__sea {
+  fill: var(--globe-sea);
+}
+
+.map-type__coast {
+  fill: none;
+  stroke: var(--globe-coastlines-color);
+  stroke-width: 1.2;
+}
+
+.map-type__border {
+  fill: none;
+  stroke: var(--globe-country-borders-color);
+  stroke-width: 1;
+}
+
+.map-type__city {
+  fill: var(--palette-text-primary);
+}
+
+/* A league as a pill. Off, it's a faint outline; on, it's lit as a Live score card is: its outline in
+   the lit color, its fill tinted with it, and a soft glow around it. */
+.rail-chip {
+  padding: var(--spacing) calc(3 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--palette-primary-main);
+  border-radius: var(--controls-corner);
+  background: transparent;
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-button-font-size);
+  font-weight: var(--typography-button-font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Lit, not bolder: bold text would widen the chip and shift the chips after it. */
+.rail-chip[aria-pressed='true'] {
+  border-color: var(--palette-secondary-main);
+  background: color-mix(in srgb, var(--palette-secondary-main) calc(var(--rail-on-tint) * 100%), var(--palette-primary-dark));
+  box-shadow: 0 0 var(--rail-on-glow-radius) color-mix(in srgb, var(--palette-secondary-main) calc(var(--rail-on-glow-opacity) * 100%), transparent);
+  color: var(--palette-secondary-light);
+}
+
+@media (hover: hover) {
+  .rail-chip:hover {
+    border-color: var(--palette-text-secondary);
+    background: var(--palette-action-hover);
+    color: var(--palette-text-primary);
+  }
+
+  /* A lit chip under the pointer stays lit, its tint a little stronger. */
+  .rail-chip[aria-pressed='true']:hover {
+    border-color: var(--palette-secondary-main);
+    background: color-mix(in srgb, var(--palette-secondary-main) calc(var(--rail-on-tint) * 175%), var(--palette-primary-dark));
+    color: var(--palette-secondary-light);
+  }
+}
+
+/* A sport in a popover: its name, then its leagues. */
+.rail-sport + .rail-sport {
+  margin-top: calc(3 * var(--spacing));
+}
+
+/* A sport's name as a small heading in capitals, brighter while all its leagues are on. */
+.rail-sport__name {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  margin-bottom: calc(2 * var(--spacing));
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.rail-sport__name--on {
+  color: var(--palette-text-primary);
+}
+
+@media (hover: hover) {
+  .rail-sport__name:hover {
+    color: var(--palette-text-primary);
+  }
+}
+
+/* Leagues: "Show on the globe", then Top Events and My leagues as two stacked radio options, each a dot,
+   its name and what it shows; the chosen one lit as a league chip that's on is. */
+.leagues-scope__label {
+  margin-bottom: calc(2 * var(--spacing));
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}
+
+.leagues-scope {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spacing));
+  margin-bottom: calc(3 * var(--spacing));
+  padding-bottom: calc(3 * var(--spacing));
+  border-bottom: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.leagues-scope__option {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--spacing));
+  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--palette-primary-main);
+  border-radius: var(--controls-corner);
+  background: transparent;
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  text-align: left;
+  cursor: pointer;
+}
+
+.leagues-scope__option[aria-checked='true'] {
+  border-color: var(--palette-secondary-main);
+  background: color-mix(in srgb, var(--palette-secondary-main) calc(var(--rail-on-tint) * 100%), var(--palette-primary-dark));
+  box-shadow: 0 0 var(--rail-on-glow-radius) color-mix(in srgb, var(--palette-secondary-main) calc(var(--rail-on-glow-opacity) * 100%), transparent);
+  color: var(--palette-secondary-light);
+}
+
+@media (hover: hover) {
+  .leagues-scope__option[aria-checked='false']:hover {
+    border-color: var(--palette-text-secondary);
+    background: var(--palette-action-hover);
+    color: var(--palette-text-primary);
+  }
+}
+
+/* The radio dot: a ring, filled in the lit color when chosen, centered beside its name and note. */
+.leagues-scope__dot {
+  position: relative;
+  flex: none;
+  width: calc(4.5 * var(--spacing));
+  height: calc(4.5 * var(--spacing));
+  border: var(--shape-border-width-medium) solid currentColor;
+  border-radius: 50%;
+}
+
+.leagues-scope__option[aria-checked='true'] .leagues-scope__dot {
+  border-color: var(--palette-secondary-main);
+}
+
+.leagues-scope__option[aria-checked='true'] .leagues-scope__dot::after {
+  content: '';
+  position: absolute;
+  inset: calc(0.75 * var(--spacing));
+  border-radius: 50%;
+  background: var(--palette-secondary-main);
+}
+
+.leagues-scope__text {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--spacing));
+}
+
+.leagues-scope__name {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  font-size: var(--typography-button-font-size);
+  font-weight: var(--typography-button-font-weight);
+}
+
+.leagues-scope__star {
+  width: 1em;
+  height: 1em;
+}
+
+.leagues-scope__note {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+}
+
+/* The leagues under the choice. While Top Events is on, a click on them shows a note on why they're off. */
+.leagues-list-area {
+  position: relative;
+}
+
+.leagues-list-area--off {
+  cursor: not-allowed;
+}
+
+/* The note, across the popover where the click landed, fading out over 4 s (offNoteDuration, in Leagues.tsx). */
+.leagues-off-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  padding: calc(2 * var(--spacing)) calc(3 * var(--spacing));
+  border: var(--shape-border-width-thin) solid var(--palette-secondary-main);
+  border-radius: var(--controls-corner);
+  background: var(--palette-background-default);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--palette-background-default) 70%, transparent);
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  transform: translateY(-50%);
+  animation: leagues-off-note 4s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes leagues-off-note {
+  0% {
+    opacity: 0;
+  }
+
+  5%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The leagues, grayed out and out of reach while Top Events decides instead. */
+.leagues-list--off {
+  opacity: var(--controls-off-opacity);
+}
+
+/* Leagues: "All leagues", above the sports, as a bigger chip, dashed while only some leagues are on. */
+.leagues-master {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  margin-bottom: calc(3 * var(--spacing));
+  padding-bottom: calc(3 * var(--spacing));
+  border-bottom: var(--shape-border-width-thin) solid var(--palette-divider);
+}
+
+.leagues-master__chip {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  padding: 0 calc(2 * var(--spacing)) 0 calc(3 * var(--spacing));
+}
+
+/* Some on: the outline dashed in the lit color. */
+.leagues-master__chip--mixed {
+  border-style: dashed;
+  border-color: var(--palette-secondary-main);
+}
+
+/* How many leagues are on (on "All leagues", and after a sport's name), as a badge. */
+.leagues-master__count,
+.leagues-sport__count {
+  min-width: 3.2em;
+  padding: 0 calc(1.5 * var(--spacing));
+  border-radius: var(--controls-corner);
+  background: var(--palette-primary-dark);
+  text-align: center;
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-caption-font-weight);
+  letter-spacing: 0;
+}
+
+.rail-sport__name--on .leagues-sport__count {
+  color: var(--palette-secondary-light);
+}
+
+.leagues-master__hint {
+  flex: 1;
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+}
+
+.leagues-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--spacing));
+}
+
+/* A college league's chip with its conferences toggle joined onto its right end, as one split pill, so
+   the two always wrap together. */
+.leagues-league {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.leagues-league > .rail-chip:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* The toggle: the pill's smaller right half, naming the conferences chosen ("All", "SEC +1"), lit while some are. */
+.leagues-conferences__toggle {
+  margin-left: calc(-1 * var(--shape-border-width-thin));
+  padding: var(--spacing) calc(2 * var(--spacing));
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  font-size: var(--typography-caption-font-size);
+}
+
+.leagues-conferences__toggle--chosen {
+  color: var(--palette-secondary-light);
+}
+
+/* A league's conferences, opened in a full-width row straight after its league among the sport's leagues
+   (the next league wrapping below them): chips set in from a line down their left. */
+.leagues-conferences {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--spacing));
+  padding-left: calc(3 * var(--spacing));
+  border-left: var(--shape-border-width-medium) solid var(--palette-divider);
+}
+
+/* Display Settings: an on/off switch ("Only show live events", "Display venue photo on Event Panel"), its
+   name at the left and its switch at the right, above "Card colors". */
+.display-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--spacing));
+  width: 100%;
+  margin-bottom: calc(4 * var(--spacing));
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-button-font-size);
+  font-weight: var(--typography-button-font-weight);
+  cursor: pointer;
+}
+
+.display-hint {
+  margin: calc(-2.5 * var(--spacing)) 0 calc(4 * var(--spacing));
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-caption-font-weight);
+  line-height: 1.4;
+}
+
+/* A switch, its knob at the right when on: Display Settings' "Display venue photo on Event Panel". */
+.switch {
+  position: relative;
+  flex: none;
+  width: calc(7.5 * var(--spacing));
+  height: calc(4.25 * var(--spacing));
+  border-radius: calc(2.125 * var(--spacing));
+  background: var(--palette-primary-main);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: calc(0.5 * var(--spacing));
+  left: calc(0.5 * var(--spacing));
+  width: calc(3.25 * var(--spacing));
+  height: calc(3.25 * var(--spacing));
+  border-radius: 50%;
+  background: var(--palette-text-primary);
+  transition: left 0.15s;
+}
+
+.switch--on {
+  background: var(--palette-secondary-main);
+}
+
+.switch--on::after {
+  left: calc(3.75 * var(--spacing));
+  background: var(--palette-secondary-contrast-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch::after {
+    transition: none;
+  }
+}
+
+/* Display Settings choices share their borders, with corners at the group's ends and the selected
+   choice lit like a league chip. */
+.display-options {
+  display: flex;
+  margin-bottom: calc(4 * var(--spacing));
+}
+
+.display-options .rail-chip {
+  flex: 1;
+  border-radius: 0;
+  white-space: normal;
+}
+
+.display-options .rail-chip + .rail-chip {
+  margin-left: calc(-1 * var(--shape-border-width-thin));
+}
+
+.display-options .rail-chip:first-child {
+  border-radius: var(--controls-corner) 0 0 var(--controls-corner);
+}
+
+.display-options .rail-chip:last-child {
+  border-radius: 0 var(--controls-corner) var(--controls-corner) 0;
+}
+
+/* The lit one, and the one under the pointer, draw their whole outline over their neighbors' shared edges. */
+.display-options .rail-chip[aria-pressed='true'],
+.display-options .rail-chip:hover,
+.display-options .rail-chip:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* Display Settings: a section's heading, "Card count" or "Card colors": small gold capitals, a line running on from it to
+   the edge, set apart from the sports' names under it. */
+.display-section {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  margin: 0 0 calc(2 * var(--spacing));
+  color: var(--palette-secondary-main);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}
+
+.display-section::after {
+  content: '';
+  flex: 1;
+  height: var(--shape-border-width-thin);
+  background: var(--palette-divider);
+}
+
+/* On a short landscape screen, the rail's popovers use the dynamic viewport height so they stay clear of
+   a phone browser's bars. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .rail__popover {
+    max-width: calc(100vw - var(--rail-left-inset, 0px) - 5 * var(--spacing));
+    max-height: calc(100dvh - 6 * var(--spacing));
+  }
+}

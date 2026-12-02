@@ -28,7 +28,7 @@ export type PhoneSubPanel = 'leagues' | 'display' | 'feedback'
 
 /**
  * The screen sizes where the rail is a single Menu button instead of a column: phones held upright
- * (640px wide or narrower) or on their side (landscape, 500px tall or shorter). Matches index.css.
+ * (640px wide or narrower) or on their side (landscape, 500px tall or shorter). Matches rail.css.
  */
 export const phoneRailQuery = '(max-width: 640px), (orientation: landscape) and (max-height: 500px)'
 

@@ -8,7 +8,7 @@ import type {
   StyleSpecification,
 } from 'maplibre-gl'
 import type { MapType } from '../settings/viewerSettings'
-import { zoomStops, type Theme } from '../theme/theme'
+import { theme as defaultTheme, zoomStops, type GlobeLine, type Theme } from '../theme/tokens'
 import { cityNameSource, cityNameSourceSpec, placeNameLayers, stateNameSource, stateNameSourceSpec } from './placeNames'
 import stateLinesUrl from './stateLines.json?url'
 import { fullBuildingHeightZoom, streetZoom } from './streetZoom'
@@ -69,11 +69,11 @@ const satelliteSourceSpec: RasterSourceSpecification = {
  * map also shows the 3D buildings. These layers share the globe's existing vector tiles.
  *
  * Both map types' layers are always in the style, those of the other type hidden, so switching
- * between them is a restyle like a theme's (see layerChanges). MapLibre loads no tiles for a source
+ * between them is a restyle in place (see layerChanges). MapLibre loads no tiles for a source
  * whose layers are all hidden, so the plain map fetches no imagery.
  */
-export function globeStyle(base: StyleSpecification, theme: Theme, mapType: MapType = 'plain'): StyleSpecification {
-  const globe = theme.components.Globe
+export function globeStyle(base: StyleSpecification, theme: Theme = defaultTheme, mapType: MapType = 'plain'): StyleSpecification {
+  const { globe } = theme
   const byId = new Map(base.layers.map((layer) => [layer.id, layer]))
   const layer = (id: string) => {
     const found = byId.get(id)
@@ -231,8 +231,6 @@ export function globeStyle(base: StyleSpecification, theme: Theme, mapType: MapT
     ],
   }
 }
-
-type GlobeLine = Theme['components']['Globe']['coastlines']
 
 /** A line in the theme's color, at its widths as the map zooms, growing evenly from one to the next. */
 function linePaint({ color, width }: GlobeLine): LineLayerSpecification['paint'] {

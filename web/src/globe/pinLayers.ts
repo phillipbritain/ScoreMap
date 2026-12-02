@@ -1,5 +1,5 @@
 import type { CircleLayerSpecification, ExpressionSpecification, SymbolLayerSpecification } from 'maplibre-gl'
-import type { Theme } from '../theme/theme'
+import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { hotIndicatorImage } from './hotIndicator'
 import { smallPinReach } from './panelClearance'
 import { byStatus, smallPinWidth } from './statusLook'
@@ -57,7 +57,7 @@ export function clusterHotIndicatorLayout(image: ExpressionSpecification | strin
 
 /** The hot indicator wrapping a cluster whose disc reaches this far. */
 export function clusterHotIndicatorImage(theme: Theme, reach: number): string {
-  return hotIndicatorImage(theme, theme.components.Cluster.hotIndicator, reach)
+  return hotIndicatorImage(theme, theme.cluster.hotIndicator, reach)
 }
 
 /** A small pin's game's color (see gameColor). */
@@ -92,7 +92,7 @@ export function smallPinLayers(
       type: 'symbol',
       filter: ['all', set.only, ['==', ['get', 'hotIndicator'], true]],
       layout: {
-        'icon-image': byStatus(theme, (look) => hotIndicatorImage(theme, theme.components.Pin.hotIndicator, look.core.radius + look.core.ring)),
+        'icon-image': byStatus(theme, (look) => hotIndicatorImage(theme, theme.pin.hotIndicator, look.core.radius + look.core.ring)),
         'icon-anchor': 'center',
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
@@ -105,7 +105,7 @@ export function smallPinLayers(
       layout: { 'circle-sort-key': byStatus(theme, (look) => look.stacking) },
       paint: {
         'circle-radius': byStatus(theme, (look) => look.core.radius),
-        'circle-color': byStatus(theme, (look) => (look.core.color === look.color ? gameColor : look.core.color)),
+        'circle-color': byStatus(theme, (look) => look.core.color ?? gameColor),
         'circle-opacity': byStatus(theme, (look) => look.core.opacity),
         'circle-stroke-width': byStatus(theme, (look) => look.core.ring),
         'circle-stroke-color': gameColor,
@@ -124,10 +124,10 @@ export function selectedPinLayerSpec(theme: Theme, gameId: string | null, set: P
     type: 'circle',
     filter: selectedPin(gameId),
     paint: {
-      'circle-radius': smallPinReach - theme.components.Selection.width,
+      'circle-radius': smallPinReach - theme.selection.width,
       'circle-color': 'transparent',
-      'circle-stroke-width': theme.components.Selection.width,
-      'circle-stroke-color': theme.components.Selection.color,
+      'circle-stroke-width': theme.selection.width,
+      'circle-stroke-color': theme.selection.color,
     },
   }
 }
@@ -145,7 +145,7 @@ export function selectedPin(gameId: string | null): ExpressionSpecification {
  * too (see cardLayoutLayers' cardFootprint), and card clusters theirs (see clusterFootprintLayout).
  * Footprints draw nothing.
  */
-export function pinFootprint(theme: Theme): { image: string; size: number } {
+export function pinFootprint(theme: Theme = defaultTheme): { image: string; size: number } {
   return { image: pinFootprintImage, size: smallPinWidth(theme) + 2 }
 }
 

@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import '../index.css'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
 import { panelBox } from './panelBox'
-
-applyTheme(document.documentElement, builtInTheme)
 
 let area: HTMLElement | null = null
 

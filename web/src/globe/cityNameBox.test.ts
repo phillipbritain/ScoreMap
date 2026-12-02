@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { cityNameBox } from './cityNameBox'
 import { cityNameLook } from './placeNames'
-import { builtInTheme } from '../theme/builtInTheme'
+import { themeWith } from '../theme/testTheme'
+import { theme } from '../theme/tokens'
 
 describe('cityNameBox', () => {
   // Every letter 10 px wide.
   const measure = (text: string) => text.length * 10
   // Wide enough for the longest word below, "Santísima", to fit on a line.
-  const look = { ...cityNameLook(4, builtInTheme), maxWidth: 100 }
+  const look = { ...cityNameLook(4, theme), maxWidth: 100 }
 
   it('sits right of the dot, past the offset, level with it, with room for the outline', () => {
     const box = cityNameBox('Tampa', { x: 100, y: 200 }, look, measure)
@@ -19,10 +20,10 @@ describe('cityNameBox', () => {
   })
 
   it("keeps the theme's clearance for score cards around the name's letters", () => {
-    const { components } = builtInTheme
-    const scoreCard = { ...components.ScoreCard, size: { ...components.ScoreCard.size, nameClearance: 7 } }
-    const theme = { ...builtInTheme, components: { ...components, ScoreCard: scoreCard } }
-    const clear = { ...cityNameLook(4, theme), maxWidth: 100 }
+    const custom = themeWith((draft) => {
+      draft.scoreCard.size.nameClearance = 7
+    })
+    const clear = { ...cityNameLook(4, custom), maxWidth: 100 }
     const box = cityNameBox('Tampa', { x: 100, y: 200 }, clear, measure)
     expect(box.width).toBe(measure('Tampa') + 2 * 7)
     expect(box.x - box.width / 2).toBe(100 + clear.offset - 7)

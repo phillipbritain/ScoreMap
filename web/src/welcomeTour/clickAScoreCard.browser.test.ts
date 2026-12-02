@@ -7,8 +7,6 @@ import type { PlacedGame } from '../games/placedGames'
 import { GlobeMap } from '../globe/globeMap'
 import type { ShownScoreCard } from '../globe/scoreCardMarkers'
 import { zoomSettings } from '../globe/zoomLevels'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
 import { firstVisitSettings } from '../settings/viewerSettings'
 import { WelcomeTourScreen } from './WelcomeTourScreen'
 import { tourCamera, tourGameToTry, tourGames } from './tourGames'
@@ -17,7 +15,6 @@ import '../index.css'
 // Click a score card, pointing at cards the globe gives it (see GlobeMap.shownScoreCards). The cards
 // here are plain boxes on the page: what the step does with them doesn't depend on how a card looks.
 
-applyTheme(document.documentElement, builtInTheme)
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let root: Root | undefined
 
@@ -150,7 +147,7 @@ it("points at a card on the globe, named as the card's own button names its game
   map.style.cssText = 'position: fixed; inset: 0'
   document.body.append(map)
   const globe = new GlobeMap(map, {
-    style: plainStyle, theme: builtInTheme, startCamera: { longitude: 0, latitude: 0, zoom: 3 },
+    style: plainStyle, startCamera: { longitude: 0, latitude: 0, zoom: 3 },
     onSelect: () => {}, onCameraMove: () => {}, onStage: () => {},
   })
   opened.push(globe)
@@ -178,7 +175,7 @@ it.each([
     map.style.cssText = 'position: fixed; inset: 0'
     document.body.append(map)
     const globe = new GlobeMap(map, {
-      style: plainStyle, theme: builtInTheme, startCamera: tourCamera(kind), zoomSettings,
+      style: plainStyle, startCamera: tourCamera(kind), zoomSettings,
       onSelect: () => {}, onCameraMove: () => {}, onStage: () => {},
     })
     opened.push(globe)

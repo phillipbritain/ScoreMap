@@ -8,9 +8,7 @@ import type { GameChangeKind } from '../games/gameChange'
 import { noneJustHappened, recordJustHappened, type JustHappened } from '../games/justHappened'
 import type { PlacedGame } from '../games/placedGames'
 import { pinnedEvents, type PinnedEvents } from '../games/pinnedEvents'
-import { applyTheme } from '../theme/applyTheme'
-import { builtInTheme } from '../theme/builtInTheme'
-import { themeWith } from '../theme/testTheme'
+import { theme } from '../theme/tokens'
 import type { Camera } from './camera'
 import { cardJump } from './cardJump'
 import { cardMoveDuration } from './cardMoves'
@@ -70,8 +68,6 @@ vi.mock('./cardLayout', async (importOriginal) => {
     },
   }
 })
-
-applyTheme(document.documentElement, builtInTheme)
 
 /**
  * A plain style with nothing to fetch: no tiles, no place names, and no glyphs, so the counts of pin
@@ -148,7 +144,7 @@ function openGlobe(startCamera: Camera, { width = 800, height = 600, scoreCardPi
   const onSelect = vi.fn<(gameId: string) => void>()
   const onCameraMove = vi.fn<(camera: Camera) => void>()
   const onStage = vi.fn<(stage: LoadingStage) => void>()
-  const globe = new GlobeMap(container, { style: plainStyle, theme: builtInTheme, zoomSettings: testZoom, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
+  const globe = new GlobeMap(container, { style: plainStyle, zoomSettings: testZoom, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
   opened.push(globe)
   // MapLibre's own map, to see what it draws; the tests drive the globe only through GlobeMap.
   const map = (globe as unknown as { map: MapLibreMap }).map
@@ -270,7 +266,7 @@ describe('score cards', () => {
     // Far enough apart that neither is moved aside.
     globe.show([game('L'), game('F', { longitude: 6, status: 'Final' })])
     const [live, final] = await Promise.all(['L', 'F'].map(cardShown))
-    const { components: { ScoreCard: look }, palette } = builtInTheme
+    const { scoreCard: look, palette } = theme
 
     // Every card's fill as opaque as its glass's frost, whatever its status.
     const fillOpacity = look.frost
@@ -280,7 +276,7 @@ describe('score cards', () => {
     }
     expect(channels(getComputedStyle(live).color).slice(0, 3).map(Math.round)).toEqual(hexChannels(look.text))
     expect(between(getComputedStyle(final).color, look.text, look.fill)).toBe(true)
-    expect(between(getComputedStyle(final).borderTopColor, palette.final.main, look.fill)).toBe(true)
+    expect(between(getComputedStyle(final).borderTopColor, palette.accent, look.fill)).toBe(true)
   })
 
   it.each(['right-click', 'long press'])('zooms to the card’s venue from its %s menu', async (gesture) => {
@@ -1518,8 +1514,8 @@ describe('hot indicator', () => {
       // card: A beside it is left its small pin.
       const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 }, { width: 400, height: 40 })
       // Around a Live small pin's core and ring (see smallPinLayers).
-      const { core } = builtInTheme.components.Pin.live
-      const id = hotIndicatorImage(builtInTheme, builtInTheme.components.Pin.hotIndicator, core.radius + core.ring)
+      const { core } = theme.pin.live
+      const id = hotIndicatorImage(theme, theme.pin.hotIndicator, core.radius + core.ring)
       globe.show([game('CARD'), hot('A', { longitude: 3 })])
       await vi.waitFor(() => expect(map.hasImage(id)).toBe(true), { timeout: 10_000 })
       const pixels = () => Array.from(map.getImage(id).data.data)
@@ -1595,61 +1591,6 @@ describe('hot indicator', () => {
         ).toEqual([]),
       { timeout: 10_000 },
     )
-  })
-})
-
-describe('changing theme', () => {
-  /** A game this many pixels east of the center of the view. */
-  const gameEastBy = (map: MapLibreMap, id: string, pixels: number) => {
-    const { width, height } = map.getContainer().getBoundingClientRect()
-    const { lng, lat } = map.unproject([width / 2 + pixels, height / 2])
-    return game(id, { longitude: lng, latitude: lat })
-  }
-
-  afterEach(() => applyTheme(document.documentElement, builtInTheme))
-
-  it('restyles the games’ layers in place, without making the map again', async () => {
-    // A strip of globe with room for one card: A beside it is left its small pin.
-    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 }, { width: 400, height: 40 })
-    const a = game('A', { longitude: 3 })
-    globe.show([game('CARD'), a])
-    await pinsDrawn(map, cardlessSmallPinLayer, a)
-    let reloaded = false
-    map.once('style.load', () => (reloaded = true))
-
-    globe.setTheme(themeWith((json) => ((json.components.Cluster.outlineWidth = 6), (json.components.Pin.live.core.color = '#ff0000'))))
-
-    expect(map.getPaintProperty('card-clusters', 'circle-stroke-width')).toBe(6)
-    expect(JSON.stringify(map.getPaintProperty(cardlessSmallPinLayer, 'circle-color'))).toContain('#ff0000')
-    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
-    expect(drawnAt(map, cardlessSmallPinLayer, a)).not.toEqual([])
-    expect(reloaded).toBe(false)
-  })
-
-  it('redraws the halo in the new theme', async () => {
-    const { globe } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
-    const glow = container.querySelector<HTMLElement>('.globe-glow')!
-
-    globe.setTheme(themeWith((json) => (json.components.Globe.surface = '#ff0000')))
-
-    expect(channels(getComputedStyle(glow).backgroundColor).slice(0, 3)).toEqual([255, 0, 0])
-  })
-
-  it('measures score cards afresh in the new theme’s sizes, moving apart cards that now overlap', async () => {
-    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
-    await new Promise((resolve) => map.once('idle', resolve))
-    // Room for two cards side by side, but not two cards twice as wide.
-    const [a, b] = [gameEastBy(map, 'A', -70), gameEastBy(map, 'B', 70)]
-    globe.show([a, b])
-    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
-    expect(container.querySelector('[data-moved]')).toBeNull()
-
-    const larger = themeWith((json) => (json.components.ScoreCard.size.minWidth = 200))
-    // As the app does it: the page's CSS first, then the globe (see useTheme).
-    applyTheme(document.documentElement, larger)
-    globe.setTheme(larger)
-
-    await vi.waitFor(() => expect(container.querySelector('[data-moved]')).not.toBeNull(), { timeout: 10_000 })
   })
 })
 

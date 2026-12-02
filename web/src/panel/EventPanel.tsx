@@ -21,7 +21,7 @@ interface EventPanelProps {
   scorer?: Scorer
   /** The game's color (see gameColor), for the panel's top edge, glow and progress line. */
   color: string
-  /** The color of text on the game's color, readable on it (see textOn). */
+  /** The color of text on the panel's accent color, readable on it. */
   textOnColor: string
   /** Whether to show the venue's photo (the viewer's "Venue photos" switch); off, the faint glow shows in its place. */
   venuePhotos: boolean

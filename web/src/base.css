@@ -1,0 +1,300 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--palette-background-default);
+  font-family: var(--typography-font-family);
+  font-weight: var(--typography-body1-font-weight);
+  font-size: var(--typography-body1-font-size);
+}
+
+/* One shared focus ring for every control on the site (score cards, card clusters, small pins,
+   panels, the rail, dialogs and the bare globe), shown only for keyboard focus. Edge-clipped
+   controls set --focus-ring-offset to draw the same ring inside their box. */
+:focus-visible {
+  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
+  outline-offset: var(--focus-ring-offset, var(--shape-border-width-medium));
+}
+
+/* Every scrollbar (the welcome tour's panel, the event panel, the events list, the rail's popovers):
+   slim, a soft thumb in the theme's text color on no track, so it sits in the dark surfaces rather
+   than standing out as the browser's light one. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--palette-text-primary) 30%, transparent) transparent;
+}
+
+/* The same where scrollbar-color isn't known (older Safari), drawn with WebKit's own scrollbar
+   parts: a rounded thumb inset from the edge, on no track. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: calc(2.5 * var(--spacing));
+    height: calc(2.5 * var(--spacing));
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: calc(0.5 * var(--spacing)) solid transparent;
+    border-radius: calc(2 * var(--spacing));
+    background: color-mix(in srgb, var(--palette-text-primary) 30%, transparent) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--palette-text-primary) 45%, transparent);
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* On a touch screen, text boxes (the Games search, the Feedback note) are at least 16px: Safari on an
+   iPhone zooms the page in on focusing a smaller one, and stays zoomed, pushing the rail off the
+   screen. */
+@media (pointer: coarse) {
+  .app input,
+  .app textarea,
+  .app select {
+    font-size: max(16px, var(--typography-body2-font-size));
+  }
+}
+
+/* The page (see View): in split view the globe and the events list, side by side on a wide screen (the
+   list a column at the right) and stacked on a phone (the globe on top); in globe view the globe alone,
+   across the whole screen, the list's track closed. Between the views the list's track opens or closes
+   over 300 ms, the list sliding in or out past the screen's edge as the globe gives it room or takes it
+   back (see .events-list's width). Behind them, the page's background, lit by a glow from each corner. */
+.app {
+  --view-slide: 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: grid;
+  grid-template: 'globe list' minmax(0, 1fr) / minmax(0, 1fr) 0px;
+  height: 100%;
+  overflow: clip;
+  transition: grid-template-columns var(--view-slide), grid-template-rows var(--view-slide);
+  background:
+    radial-gradient(120% 80% at 0% 0%, #08101c 0%, transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, #0c0e12 0%, transparent 60%),
+    linear-gradient(160deg, #08090c 0%, var(--page-background-bottom) 100%);
+}
+
+.app--split {
+  grid-template-columns: minmax(0, 1fr) var(--events-list-size-width);
+}
+
+@media (max-width: 640px) {
+  .app {
+    grid-template: 'globe' minmax(0, 1fr) 'list' minmax(0, 0fr) / minmax(0, 1fr);
+  }
+
+  .app--split {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+
+  /* A phone's event panel opens from the globe in split view too (see App), its box reaching down over
+     the list to the screen's foot, so it's the size it is in globe view. */
+  .app--split > .globe-area > .event-panel-host {
+    /* The list's 1.15fr to the globe's 1fr, as the grid above has them. */
+    bottom: -115%;
+  }
+}
+
+.app > .globe-area {
+  grid-area: globe;
+}
+
+.app > .events-list {
+  grid-area: list;
+}
+
+/* The globe with the rail and the no-pins message laid over it. */
+.globe-area {
+  --demo-label-line-height: calc(1.4 * var(--typography-body2-font-size));
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  /* The event panel slides in and out past the screen's foot (see .event-panel), which mustn't make the page scroll. */
+  overflow: clip;
+}
+
+/* In split view the rail's popovers can hang out of the globe's half, over the list (a phone's Menu
+   sheet does): the globe's half lies over the list. The event panel clips itself (see .event-panel-host). */
+.app--split > .globe-area {
+  z-index: 2;
+  overflow: visible;
+}
+
+/* The event panel's box: the whole of where it lies (the globe's area in globe view, the events list's in
+   split view), out of the pointer's way but for the panel. The panel is laid out by this box's size, not
+   the screen's, so in the list's narrow column on a wide screen it takes the narrow layout, its details
+   under its names. It clips the panel as it slides in and out past its foot. */
+.event-panel-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container: event-panel / size;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.event-panel-host > .event-panel {
+  pointer-events: auto;
+}
+
+/* Focusable controls placed over card clusters and small pins: transparent and pass-through to the
+   pointer so MapLibre keeps mouse and touch gestures, while keyboard focus shows the shared ring. */
+.globe-markers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.globe-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+}
+
+.globe .maplibregl-canvas {
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
+}
+
+/* Space behind the globe: pitch-black sky, its glow in the middle, and three prime-sized tiles of
+   crisp white stars (313, 431, 577 px) so no repeating grid shows. */
+.globe {
+  --star: 1px;
+  --big-star: 1.5px;
+  position: relative;
+  /* Keeps the score cards' stacking among themselves, so the menus and messages laid over the
+     globe stay above every card. */
+  isolation: isolate;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background-color: #020306;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='313' height='313'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='19' cy='27' r='.65' opacity='.52'/%3E%3Ccircle cx='67' cy='14' r='.55' opacity='.32'/%3E%3Ccircle cx='122' cy='43' r='.75' opacity='.62'/%3E%3Ccircle cx='178' cy='19' r='.5' opacity='.38'/%3E%3Ccircle cx='241' cy='38' r='.7' opacity='.48'/%3E%3Ccircle cx='294' cy='21' r='.6' opacity='.42'/%3E%3Ccircle cx='42' cy='78' r='.5' opacity='.34'/%3E%3Ccircle cx='98' cy='96' r='.8' opacity='.68'/%3E%3Ccircle cx='154' cy='72' r='.55' opacity='.38'/%3E%3Ccircle cx='209' cy='89' r='.65' opacity='.52'/%3E%3Ccircle cx='268' cy='67' r='.5' opacity='.3'/%3E%3Ccircle cx='14' cy='138' r='.7' opacity='.58'/%3E%3Ccircle cx='73' cy='151' r='.55' opacity='.35'/%3E%3Ccircle cx='131' cy='129' r='.6' opacity='.45'/%3E%3Ccircle cx='189' cy='158' r='.75' opacity='.62'/%3E%3Ccircle cx='252' cy='142' r='.5' opacity='.35'/%3E%3Ccircle cx='301' cy='119' r='.65' opacity='.48'/%3E%3Ccircle cx='36' cy='198' r='.6' opacity='.42'/%3E%3Ccircle cx='91' cy='217' r='.5' opacity='.3'/%3E%3Ccircle cx='147' cy='194' r='.7' opacity='.58'/%3E%3Ccircle cx='216' cy='223' r='.55' opacity='.38'/%3E%3Ccircle cx='274' cy='204' r='.75' opacity='.62'/%3E%3Ccircle cx='22' cy='266' r='.55' opacity='.38'/%3E%3Ccircle cx='84' cy='281' r='.7' opacity='.52'/%3E%3Ccircle cx='139' cy='259' r='.5' opacity='.34'/%3E%3Ccircle cx='197' cy='289' r='.65' opacity='.48'/%3E%3Ccircle cx='249' cy='272' r='.8' opacity='.68'/%3E%3Ccircle cx='296' cy='296' r='.55' opacity='.38'/%3E%3Ccircle cx='58' cy='118' r='.45' opacity='.28'/%3E%3Ccircle cx='171' cy='244' r='.45' opacity='.3'/%3E%3Ccircle cx='229' cy='177' r='.5' opacity='.36'/%3E%3Ccircle cx='112' cy='173' r='.45' opacity='.26'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='431' height='431'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='31' cy='52' r='.95' opacity='.78'/%3E%3Ccircle cx='143' cy='29' r='.85' opacity='.62'/%3E%3Ccircle cx='264' cy='61' r='1.05' opacity='.85'/%3E%3Ccircle cx='382' cy='41' r='.8' opacity='.58'/%3E%3Ccircle cx='88' cy='134' r='1.0' opacity='.82'/%3E%3Ccircle cx='207' cy='118' r='.75' opacity='.55'/%3E%3Ccircle cx='329' cy='149' r='.95' opacity='.75'/%3E%3Ccircle cx='411' cy='123' r='.85' opacity='.68'/%3E%3Ccircle cx='47' cy='229' r='.8' opacity='.6'/%3E%3Ccircle cx='169' cy='204' r='1.1' opacity='.88'/%3E%3Ccircle cx='286' cy='238' r='.75' opacity='.52'/%3E%3Ccircle cx='367' cy='214' r='.95' opacity='.76'/%3E%3Ccircle cx='24' cy='318' r='1.0' opacity='.8'/%3E%3Ccircle cx='126' cy='342' r='.8' opacity='.6'/%3E%3Ccircle cx='241' cy='311' r='.9' opacity='.72'/%3E%3Ccircle cx='349' cy='336' r='1.05' opacity='.84'/%3E%3Ccircle cx='418' cy='298' r='.75' opacity='.55'/%3E%3Ccircle cx='71' cy='404' r='.9' opacity='.7'/%3E%3Ccircle cx='192' cy='388' r='.85' opacity='.64'/%3E%3Ccircle cx='308' cy='412' r='1.0' opacity='.82'/%3E%3Ccircle cx='396' cy='391' r='.8' opacity='.58'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='577' height='577'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='64' cy='91' r='1.35' opacity='.95'/%3E%3Ccircle cx='289' cy='47' r='1.2' opacity='.88'/%3E%3Ccircle cx='492' cy='112' r='1.4' opacity='.96'/%3E%3Ccircle cx='178' cy='218' r='1.15' opacity='.82'/%3E%3Ccircle cx='394' cy='256' r='1.3' opacity='.92'/%3E%3Ccircle cx='541' cy='289' r='1.1' opacity='.78'/%3E%3Ccircle cx='83' cy='367' r='1.25' opacity='.9'/%3E%3Ccircle cx='246' cy='419' r='1.4' opacity='.95'/%3E%3Ccircle cx='458' cy='392' r='1.2' opacity='.85'/%3E%3Ccircle cx='134' cy='524' r='1.3' opacity='.92'/%3E%3Ccircle cx='361' cy='548' r='1.15' opacity='.84'/%3E%3Ccircle cx='519' cy='506' r='1.35' opacity='.94'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(62% 62% at 50% 50%, color-mix(in srgb, #061224 60%, transparent) 0%, transparent 70%);
+  background-size: 313px 313px, 431px 431px, 577px 577px, 100% 100%;
+  background-repeat: repeat, repeat, repeat, no-repeat;
+}
+
+/* The globe-sized circle behind the map that carries the halo, colored from the theme (see globe/globeGlow.ts). */
+.globe-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Soft orbital atmospheric Fresnel limb over the globe canvas and beneath score card markers. */
+.globe-atmosphere {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 0%,
+    transparent 60%,
+    rgba(38, 108, 196, 0.13) 76%,
+    rgba(72, 148, 234, 0.26) 88%,
+    rgba(130, 192, 252, 0.45) 95.5%,
+    rgba(190, 224, 255, 0.66) 98.7%,
+    rgba(222, 240, 255, 0.76) 99.5%,
+    transparent 100%
+  );
+  box-shadow: inset 0 0 5px rgba(170, 214, 255, 0.46);
+}
+
+/* Glass: a score card is a pane of glass the globe shows through (ADR-0018). Its frost, 0 to 1, says
+   how far: at 0 clear glass, its edges catching the light; at 1 opaque. The glass is tinted with the
+   card's own surface color (--glass-tint), as solid as the frost. The event panel's score block is glass
+   too on a desktop (see .event-panel__score). Every other surface over the globe (the rest of the game
+   panel, the rail and its popovers, the no-pins message, the demo label, the Feedback button and panel,
+   welcome tour panels and tooltips) is solid, its surface color with nothing behind it blurred
+   (ADR-0023). */
+.score-card,
+.consent-banner {
+  /* How brightly the glass catches the light: most when clear. */
+  --glass-shine: calc(1 - var(--frost));
+  --glass-fill: color-mix(in srgb, var(--glass-tint) calc(var(--frost) * 100%), transparent);
+  /* Its edges, lit from the top left, and the shadow it casts on the globe. */
+  --glass-rim:
+    inset 1px 1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(18% + 50% * var(--glass-shine)), transparent),
+    inset -1px -1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(6% + 22% * var(--glass-shine)), transparent),
+    0 6px 22px 0 color-mix(in srgb, var(--palette-background-default) 35%, transparent);
+  /* A sheen across it from the top left, and fainter from the bottom right, over its tint. */
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) calc(10% * var(--glass-shine)), transparent) 0%, transparent 35%),
+    linear-gradient(315deg, color-mix(in srgb, var(--palette-text-primary) calc(8% * var(--glass-shine)), transparent) 0%, transparent 30%),
+    var(--glass-fill);
+  box-shadow: var(--glass-rim);
+}
+
+/* The close button: a bare ×, no fill, flush in the panel's top right corner under its top edge, over
+   the details and the photo, quiet until hovered; a shadow keeps it readable over the photo. The text it
+   would cover keeps clear of it (see .event-panel__venue, and on a phone .event-panel__league). A welcome
+   tour panel's × is the same, in its own top right corner. */
+.event-panel__close,
+.game-videos__viewer-close,
+.welcome-tour__close,
+.rail__popover-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  width: 30px;
+  height: var(--event-panel-size-close-height);
+  padding: 0;
+  border: none;
+  background: none;
+  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
+  color: var(--palette-text-secondary);
+  font-family: var(--typography-font-family);
+  font-size: var(--typography-h6-font-size);
+  font-weight: var(--typography-body2-font-weight);
+  line-height: 1;
+  text-shadow: 0 1px 3px var(--palette-background-default);
+  cursor: pointer;
+}
+
+.event-panel__close:hover,
+.game-videos__viewer-close:hover,
+.welcome-tour__close:hover,
+.rail__popover-close:hover {
+  color: var(--palette-text-primary);
+}
+
+/* Along the bottom of the globe: the no-pins message centered. */
+.bottom-stack {
+  position: absolute;
+  right: calc(3 * var(--spacing));
+  bottom: calc(8 * var(--spacing));
+  left: calc(3 * var(--spacing));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  pointer-events: none;
+}
+
+.no-pins {
+  margin: 0;
+  padding: calc(2 * var(--spacing)) calc(4 * var(--spacing));
+  border-radius: 8px;
+  background: var(--palette-background-paper);
+  color: var(--palette-text-primary);
+}

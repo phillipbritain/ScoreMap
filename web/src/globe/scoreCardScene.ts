@@ -74,7 +74,7 @@ export interface CardsOnPage {
  * which says whether to ask for another.
  */
 export interface ScoreCardScene {
-  /** Keeps pinned cards ahead of ordinary cards, retaining the last position of each. Nothing if they're these already. */
+  /** Keeps pinned cards ahead of ordinary cards, retaining the last position of each. Nothing if given the same list as last time. */
   setPinned(gameIds: readonly string[]): void
   /**
    * Which events may have a score card: only these (in split view, the pinned events; see screenModel),
@@ -286,11 +286,12 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   return {
     reveal(gameIds) {
       // A card cluster can also count visible cards whose trails end at it.
+      const hadRevealed = revealed.size > 0
       revealed = new Set(gameIds.filter(gameId => games.has(gameId) && layout.shows(gameId).as !== 'card'))
       if (revealed.size > 0) {
         revealRequested = true
         mostCardsChanged = true
-      }
+      } else if (!hadRevealed) return
       // Even with none to reveal: any revealed before no longer are.
       settling.changed('reveal')
     },

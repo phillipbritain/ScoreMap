@@ -163,6 +163,19 @@ describe('scoreCardScene', () => {
       expect(told()).toContain('drawLayout')
     })
 
+    it('keeps holding the layout on a reveal with nothing to reveal and none revealed before', () => {
+      const { scene, page, told } = sceneOnPage()
+      scene.showGames([game('A'), game('B')])
+      page.redraws = true
+      expect(framesUntilSettled(scene)).toBe(maxSettlingFrames)
+      told()
+
+      // A and B are cards, so there's nothing to reveal.
+      scene.reveal(['A', 'B'])
+      expect(scene.frame(frame())).toBe('held')
+      expect(told().filter((said) => said.startsWith('placeAt') || said === 'drawLayout')).toEqual([])
+    })
+
     it('lays out a card new to the layout while holding it, and settles afresh', () => {
       const { scene, page, told } = sceneOnPage()
       scene.showGames([game('A'), game('B'), game('C')])

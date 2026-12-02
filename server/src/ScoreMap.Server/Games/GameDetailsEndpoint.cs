@@ -20,29 +20,26 @@ public static class GameDetailsEndpoint
     {
         var espnDirect = app.Configuration.GetValue("Highlights:EspnDirect", true);
         app.MapGet("/api/game-details", async (string id, string league, bool? demo, string? day, string? timeZone, string? eventLink,
-            RunningGameBoard board, DemoBoard demos, IOptions<List<League>> leagues, CancellationToken cancellationToken) =>
+            GameBoards boards, IOptions<List<League>> leagues, CancellationToken cancellationToken) =>
         {
             var configured = leagues.Value.FirstOrDefault(item => item.Name == league);
-            var games = demo == true ? demos.Running : board;
-            if (configured is null || games is null)
+            var board = boards.For(demo == true);
+            if (configured is null || board is null)
                 return Results.NotFound();
             var past = day is null && timeZone is null ? null : ViewerDay.Parse(day, timeZone);
             if (past is null && (day is not null || timeZone is not null))
                 return Results.BadRequest(ViewerDay.Expected);
 
-            var (lookup, details) = past is { } span
-                ? await games.FetchPastGameDetailsAsync(configured, id, span.From, span.To, cancellationToken)
-                : await games.FetchGameDetailsAsync(configured, id, cancellationToken);
-            if (lookup != DetailsLookup.Found && eventLink is not null)
-                (lookup, details) = await games.FetchLinkedGameDetailsAsync(configured, id, eventLink, past, cancellationToken);
+            var (lookup, details) = await board.FetchDetailsAsync(configured, id, past, eventLink, cancellationToken);
             if (lookup == DetailsLookup.NotOnBoard) return Results.NotFound();
             if (details is null) return Results.StatusCode(StatusCodes.Status502BadGateway);
-            if (espnDirect && demo != true && board.IsRealGameBoard) return Results.Ok(details);
+            // ESPN's direct video links are only for real events.
+            if (espnDirect && board.IsRealGameBoard) return Results.Ok(details);
             return Results.Ok(details with { Videos = details.Videos.Select(video => video with { Playback = null }).ToArray() });
         });
 
         // The welcome tour's games are made up in the browser, so it sends the facts the details need.
-        app.MapPost("/api/tour-game-details", async (HttpRequest request, IOptions<List<League>> leagues, ScenarioLibrary scenarios,
+        app.MapPost("/api/tour-game-details", async (HttpRequest request, IOptions<List<League>> leagues,
             CancellationToken cancellationToken) =>
         {
             TourGame? game;

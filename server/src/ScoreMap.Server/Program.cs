@@ -104,6 +104,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<RunningGameBoard>(
 builder.Services.Configure<ScenarioOptions>(builder.Configuration.GetSection("Scenarios"));
 builder.Services.AddSingleton<ScenarioLibrary>();
 builder.Services.AddSingleton<DemoBoard>();
+builder.Services.AddSingleton<GameBoards>();
 builder.Services.AddSignalR();
 
 // Feedback from the Feedback button, filed as issues in the repo with the owner's token (only logged without one).

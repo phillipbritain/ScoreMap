@@ -40,7 +40,7 @@ public sealed partial class RunningGameBoard
     /// board's events as they turn Final, which the feed's list of the day may not have yet, so one on the
     /// board is looked up as the board's are.
     /// </summary>
-    public async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchPastGameDetailsAsync(
+    private async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchPastGameDetailsAsync(
         League league, string id, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         if (Games.Any(game => game.Id == id && game.League == league.Name))
@@ -79,7 +79,7 @@ public sealed partial class RunningGameBoard
     }
 
     /// <summary>Details for a linked event outside the running game board's pin window.</summary>
-    public async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchLinkedGameDetailsAsync(
+    private async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchLinkedGameDetailsAsync(
         League league, string id, string linkId, ViewerDay? past, CancellationToken cancellationToken)
     {
         if (EventLinkId.Parse(Leagues, linkId) is not { } target || target.League != league || target.Id != id)

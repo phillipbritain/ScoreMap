@@ -9,7 +9,8 @@ import { spotlightElapsed, type Scorer } from '../games/scorers'
 import { useSwipeToClose } from './useSwipeToClose'
 import { boutChip, chipSizers } from './panelLines'
 import { GameDetailsPanel } from './GameDetailsPanel'
-import { useGameDetails, type PastDay } from './useGameDetails'
+import { useGameDetails } from './useGameDetails'
+import type { EventReference } from './eventReference'
 import { panelClock } from './panelClock'
 
 /** How long a closed panel takes to go, in milliseconds: its way out is the CSS's (`.event-panel--leaving`). */
@@ -17,7 +18,8 @@ export const panelLeaveDuration = 160
 
 interface EventPanelProps {
   game: Game
-  linkedOutsideBoard?: boolean
+  /** Where the game lives, which its details are looked up by. */
+  reference: EventReference
   initialTab?: string
   onTabChange?: (tab: string) => void
   /** The side that last scored, lit up for a moment (see justHappened.ts); none since the last snapshot. */
@@ -28,10 +30,6 @@ interface EventPanelProps {
   textOnColor: string
   /** Whether to show the venue's photo (the viewer's "Venue photos" switch); off, the faint glow shows in its place. */
   venuePhotos: boolean
-  /** Whether the game is a demo's, whose details come from the demo board. */
-  demo?: boolean
-  /** The day of Past events the game is one of, whose details are looked up among that day's rather than the board's. */
-  pastDay?: PastDay
   /** Whether its tabs can't be used yet: the welcome tour, until its Event details step. */
   tabsLocked?: boolean
   /** Whether the welcome tour owns this panel as part of the same Escape layer. */
@@ -53,7 +51,7 @@ interface EventPanelProps {
  * The selected game's score and venue above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, demo = false, pastDay, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange, linkedOutsideBoard = false }: EventPanelProps) {
+export function EventPanel({ game, reference, scorer, color, textOnColor, venuePhotos, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
   const panelElement = useRef<HTMLElement | null>(null)
   const [fallbackOpener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const setPanelRef = useCallback((node: HTMLElement | null) => {
@@ -69,7 +67,7 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, demo
   })
   const [watchGame, setWatchGame] = useState<string | null>(null)
   const onVideosVisibility = useCallback((visible: boolean) => setWatchGame(visible ? game.id : null), [game.id])
-  const { data: details, failed } = useGameDetails(game, !leaving, demo, watchGame === game.id, pastDay, linkedOutsideBoard)
+  const { data: details, failed } = useGameDetails(game, reference, !leaving, watchGame === game.id)
   const { venue } = game
   const place = venuePlace(venue)
   // A tennis match's venue is its tournament, which its note already names, so it shows the court and city on one line.

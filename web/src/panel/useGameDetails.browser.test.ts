@@ -6,6 +6,7 @@ import type { TourGame } from '../welcomeTour/tourGame'
 import { tourGames, tourGameToTry } from '../welcomeTour/tourGames'
 import { tourPlayStart, tourPlayTick } from '../welcomeTour/tourPlay'
 import { EventPanel } from './EventPanel'
+import { eventReference } from './eventReference'
 import type { GameDetails } from './gameDetails'
 import { useGameDetails } from './useGameDetails'
 
@@ -41,7 +42,8 @@ it('refreshes a Final event as long as its Watch tab is open', async () => {
   const tick = () => act(() => vi.advanceTimersByTimeAsync(20_000))
 
   await act(() => mounted.render(createElement(EventPanel, {
-    game, color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, onClose: () => {},
+    game, reference: eventReference(game, { demo: false, pastDay: null, outsideBoard: false }),
+    color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, onClose: () => {},
   })))
   await tick()
   expect(fetchDetails).toHaveBeenCalledTimes(1)
@@ -69,7 +71,7 @@ it('refreshes tour Event details when the period, note, or numeric score changes
   })
   vi.stubGlobal('fetch', fetchDetails)
   function Details({ game }: { game: TourGame }) {
-    const { data } = useGameDetails(game, true)
+    const { data } = useGameDetails(game, { kind: 'tour', game }, true)
     return createElement('output', null, data && [
       data.periodScores[0].label, data.broadcasts[0] ?? '', data.homeTotal, data.awayTotal,
     ].join('|'))

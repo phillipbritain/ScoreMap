@@ -31,6 +31,7 @@ import { useInstall } from './install/useInstall'
 import { LoadingScreen } from './loading/LoadingScreen'
 import { revealPhase } from './loading/revealPhase'
 import { EventPanel, panelLeaveDuration } from './panel/EventPanel'
+import { eventReference } from './panel/eventReference'
 import { useRailClearance } from './panel/useRailClearance'
 import { celebratedPanelLeaveDuration, usePanelCelebration } from './panel/usePanelCelebration'
 import { useLeaving } from './motion/useLeaving'
@@ -234,6 +235,11 @@ export default function App({ demo = false }: AppProps) {
             key={panelKey}
             ref={panelLeaving ? undefined : panel}
             game={panelGame}
+            reference={eventReference(panelGame, {
+              demo,
+              pastDay: past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : null,
+              outsideBoard: restored.outsideBoard(panelGame.id),
+            })}
             scorer={scorerOf(justHappened, panelGame.id)}
             color={theme.palette.secondary.main}
             textOnColor={theme.palette.secondary.contrastText}
@@ -243,9 +249,6 @@ export default function App({ demo = false }: AppProps) {
             tabsLocked={tour.tabsLocked}
             inTour={touring}
             opener={panelOpener}
-            linkedOutsideBoard={restored.outsideBoard(panelGame.id)}
-            demo={demo}
-            pastDay={past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : undefined}
             onZoomToVenue={venueZoomPrototype && !touring && !panelLeaving ? () => globe.current?.zoomToVenue(panelGame.id) : undefined}
             onClose={closeGame}
             leaving={panelLeaving}

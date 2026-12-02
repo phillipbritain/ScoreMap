@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PlacedGame } from '../games/placedGames'
 import { cardComingDuration } from './cardComings'
 import { globeSettling, maxSettlingFrames, type GlobeSettling } from './globeSettling'
-import { scoreCardScene, type CardsOnPage, type SceneFrame, type ScoreCardScene } from './scoreCardScene'
+import type { ScreenOffset } from './cardLayout'
+import { scoreCardScene, type CardEntrance, type CardsOnPage, type SceneFrame, type ScoreCardScene } from './scoreCardScene'
 import type { TrailOnGlobe } from './trailLayer'
 
 const screen = { width: 1000, height: 600 }
@@ -15,37 +16,80 @@ function game(id: string, [longitude, latitude]: [number, number] = venues[id]):
   return { id, status: 'Live', hot: false, venue: { longitude, latitude }, contest: { kind: 'sides', home: side, away: side } } as unknown as PlacedGame
 }
 
-/** The page the scene tells, recording what it's told, and each card's trail as the map would draw it. */
+/** A card on the fake page: where it is, how it entered, and where the layout last put it. */
+interface CardShown {
+  lngLat: [number, number]
+  entrance: CardEntrance
+  /** Whether it's done coming in or appearing (see CardsOnPage.cameIn). */
+  cameIn: boolean
+  /** Where the layout last put it, once it's been laid out. */
+  placed?: { offset: ScreenOffset; moved: boolean; inCardCluster: boolean; glides: boolean }
+}
+
+/** A card's size on the fake page, unless given another. */
+const cardSize = { width: 80, height: 40 }
+
+/**
+ * The page the scene tells, keeping the cards on it and those going out, as the page would, and each
+ * card's trail as the map would draw it. It throws on a call no page could follow, such as placing a
+ * card already placed or removing one not going out.
+ */
 function fakePage() {
-  const told: string[] = []
+  const cardsShown = new Map<string, CardShown>()
+  /** Cards going out: how far in each started, and whether it's fading out of view rather than going. */
+  const goingOut = new Map<string, { since: number; outOfView: boolean }>()
   let trailsShown: TrailOnGlobe[] = []
-  /** Whether each card drawn is redrawn, as a card whose clock changes every frame would be. */
-  const page = { redraws: false }
+  const page = {
+    /** Whether each card drawn is redrawn, as a card whose clock changes every frame would be. */
+    redraws: false,
+    /** Each card's size as measured when it's drawn, if not cardSize. */
+    sizes: new Map<string, { width: number; height: number }>(),
+    /** How many times the cards have been put where a layout has them, and the layout drawn. */
+    layoutsDrawn: 0,
+  }
+  const shown = (gameId: string) => {
+    const card = cardsShown.get(gameId)
+    if (!card) throw new Error(`No card for ${gameId} on the page`)
+    return card
+  }
   const cardsOnPage: CardsOnPage = {
-    place: (gameId) => told.push(`place ${gameId}`),
-    comeIn: (gameId) => told.push(`comeIn ${gameId}`),
-    appear: (gameId, since) => told.push(`appear ${gameId} ${since}`),
-    cameIn: (gameId) => told.push(`cameIn ${gameId}`),
-    moveTo: (gameId, lngLat) => told.push(`moveTo ${gameId} ${lngLat.join(',')}`),
-    draw: () => page.redraws,
-    size: () => ({ width: 80, height: 40 }),
-    placeAt: (gameId) => told.push(`placeAt ${gameId}`),
-    drawLayout: (cards) => {
-      told.push('drawLayout')
-      return cards.map(({ gameId, lngLat }) => ({ gameId, color: 'red', venue: lngLat, start: { dx: 0, dy: -10 }, end: lngLat, dot: true }))
+    place: (gameId, lngLat, entrance) => {
+      if (cardsShown.has(gameId)) throw new Error(`A card for ${gameId} is on the page already`)
+      if (goingOut.has(gameId)) throw new Error(`The old card for ${gameId} is still going out`)
+      cardsShown.set(gameId, { lngLat, entrance, cameIn: false })
+    },
+    drawCards: (cards) => {
+      for (const card of cards) {
+        shown(card.gameId).lngLat = card.lngLat
+        const { width, height } = page.sizes.get(card.gameId) ?? cardSize
+        card.width = width
+        card.height = height
+      }
+      return page.redraws
+    },
+    placeCards: (cards, laidOut) => {
+      for (const { gameId, offset, moved, glide, inCardCluster } of cards) shown(gameId).placed = { offset, moved, inCardCluster, glides: glide !== undefined }
+      page.layoutsDrawn++
+      return laidOut.map(({ gameId, lngLat }) => ({ gameId, color: 'red', venue: lngLat, start: { dx: 0, dy: -10 }, end: lngLat, dot: true }))
+    },
+    cameIn: (gameId) => {
+      shown(gameId).cameIn = true
     },
     showTrails: (trails) => (trailsShown = trails),
-    goOut: (gameId, since, outOfView) => told.push(`goOut ${gameId} ${since}${outOfView ? ' outOfView' : ''}`),
-    dispose: (gameId) => told.push(`dispose ${gameId}`),
-    removeGoingOut: (gameId) => told.push(`removeGoingOut ${gameId}`),
+    goOut: (gameId, since, outOfView) => {
+      shown(gameId)
+      cardsShown.delete(gameId)
+      goingOut.set(gameId, { since, outOfView })
+    },
+    dispose: (gameId) => {
+      shown(gameId)
+      cardsShown.delete(gameId)
+    },
+    removeGoingOut: (gameId) => {
+      if (!goingOut.delete(gameId)) throw new Error(`No card for ${gameId} going out`)
+    },
   }
-  return {
-    cardsOnPage,
-    page,
-    /** What the page was told since it was last asked, in order. */
-    told: () => told.splice(0),
-    trailsShown: () => trailsShown,
-  }
+  return { cardsOnPage, page, cardsShown, goingOut, trailsShown: () => trailsShown }
 }
 
 function sceneOnPage(syncCards = () => false) {
@@ -136,6 +180,20 @@ describe('scoreCardScene', () => {
     })
   })
 
+  it("lays a card out at the size it's measured at as it's first drawn", () => {
+    // B's venue 300 px from A's: cards 80 px wide sit over their venues, but 400 px wide they'd overlap.
+    const narrow = sceneOnPage()
+    narrow.scene.showGames([game('A'), game('B')])
+    narrow.scene.frame(frame())
+    expect([...narrow.cardsShown.values()].map(({ placed }) => placed?.moved)).toEqual([false, false])
+
+    const wide = sceneOnPage()
+    for (const gameId of ['A', 'B']) wide.page.sizes.set(gameId, { width: 400, height: 40 })
+    wide.scene.showGames([game('A'), game('B')])
+    wide.scene.frame(frame())
+    expect([...wide.cardsShown.values()].map(({ placed }) => placed?.moved)).toContain(true)
+  })
+
   describe('giving up settling', () => {
     const changesFromOutside: [string, (scene: ScoreCardScene) => void][] = [
       ['the camera moving', (scene) => scene.cameraMoved()],
@@ -147,126 +205,122 @@ describe('scoreCardScene', () => {
     ]
 
     it.each(changesFromOutside)('holds the layout as last drawn, frame after frame, until %s', (_change, change) => {
-      const { scene, page, told } = sceneOnPage()
+      const { scene, page } = sceneOnPage()
       scene.showGames([game('A'), game('B')])
       // Cards redrawn every frame never settle: the scene asks for frames up to the budget, then gives up.
       page.redraws = true
       expect(framesUntilSettled(scene)).toBe(maxSettlingFrames)
-      told()
+      const layoutsDrawn = page.layoutsDrawn
 
       for (let i = 0; i < 5; i++) {
         expect(scene.frame(frame())).toBe('held')
-        expect(told().filter((said) => said.startsWith('placeAt') || said === 'drawLayout')).toEqual([])
+        expect(page.layoutsDrawn).toBe(layoutsDrawn)
       }
 
       change(scene)
       expect(scene.frame(frame())).toBe('askForFrame')
-      expect(told()).toContain('drawLayout')
+      expect(page.layoutsDrawn).toBe(layoutsDrawn + 1)
     })
 
     it('keeps holding the layout on a reveal with nothing to reveal and none revealed before', () => {
-      const { scene, page, told } = sceneOnPage()
+      const { scene, page } = sceneOnPage()
       scene.showGames([game('A'), game('B')])
       page.redraws = true
       expect(framesUntilSettled(scene)).toBe(maxSettlingFrames)
-      told()
+      const layoutsDrawn = page.layoutsDrawn
 
       // A and B are cards, so there's nothing to reveal.
       scene.reveal(['A', 'B'])
       expect(scene.frame(frame())).toBe('held')
-      expect(told().filter((said) => said.startsWith('placeAt') || said === 'drawLayout')).toEqual([])
+      expect(page.layoutsDrawn).toBe(layoutsDrawn)
     })
 
     it('lays out a card new to the layout while holding it, and settles afresh', () => {
-      const { scene, page, told } = sceneOnPage()
+      const { scene, page, cardsShown } = sceneOnPage()
       scene.showGames([game('A'), game('B'), game('C')])
       page.redraws = true
       // C's venue off screen, the others on it.
       framesUntilSettled(scene, -2.5)
       expect(scene.frame(frame(-2.5))).toBe('held')
-      told()
+      expect(cardsShown.has('C')).toBe(false)
+      const layoutsDrawn = page.layoutsDrawn
 
       // C's venue on screen in a frame with no change from outside to settle afresh.
       expect(scene.frame(frame())).toBe('askForFrame')
-      expect(told()).toEqual(expect.arrayContaining(['place C', 'placeAt C', 'drawLayout']))
+      expect(cardsShown.get('C')?.placed).toBeDefined()
+      expect(page.layoutsDrawn).toBe(layoutsDrawn + 1)
     })
   })
 
   describe('cards coming in and going out', () => {
     it('brings in no card for the games first shown, the board as ScoreMap opened on it, but brings in those arriving later', () => {
-      const { scene, told } = sceneOnPage()
+      const { scene, cardsShown } = sceneOnPage()
       scene.showGames([game('A')])
       scene.frame(frame())
-      expect(told()).not.toContain('comeIn A')
+      expect(cardsShown.get('A')?.entrance).toBeNull()
 
       scene.showGames([game('A'), game('B')])
       scene.frame(frame())
-      expect(told()).toContain('comeIn B')
+      expect(cardsShown.get('B')?.entrance).toEqual({ as: 'comingIn' })
     })
 
     it('brings in no card for an arrival out of view on the frame after it arrives: it appears later as cards do', () => {
-      const { scene, settling, told } = sceneOnPage()
+      const { scene, settling, cardsShown } = sceneOnPage()
       scene.showGames([game('A')])
       ready(scene, settling)
       scene.showGames([game('A'), game('B', [20, 0])])
       scene.frame(frame())
-      expect(told()).not.toContain('place B')
+      expect(cardsShown.has('B')).toBe(false)
 
       scene.cameraMoved()
       scene.frame(frame(20))
-      const said = told()
-      expect(said).toContain('appear B 0')
-      expect(said).not.toContain('comeIn B')
+      expect(cardsShown.get('B')?.entrance).toEqual({ as: 'appearing', since: 0 })
     })
 
     it('brings in no card for an arrival out of view in a later change of games either', () => {
-      const { scene, settling, told } = sceneOnPage()
+      const { scene, settling, cardsShown } = sceneOnPage()
       scene.showGames([game('A')])
       ready(scene, settling)
       scene.showGames([game('A'), game('B')])
       scene.frame(frame())
-      expect(told()).toContain('comeIn B')
+      expect(cardsShown.get('B')?.entrance).toEqual({ as: 'comingIn' })
 
       scene.showGames([game('A'), game('B'), game('C', [-20, 0])])
       scene.frame(frame())
-      expect(told()).not.toContain('place C')
+      expect(cardsShown.has('C')).toBe(false)
       scene.cameraMoved()
       scene.frame(frame(-20))
-      const said = told()
-      expect(said).toContain('appear C 0')
-      expect(said).not.toContain('comeIn C')
+      expect(cardsShown.get('C')?.entrance).toEqual({ as: 'appearing', since: 0 })
     })
 
     it('brings in no card for an arrival behind the globe: it appears as its venue crosses the horizon', () => {
-      const { scene, settling, told } = sceneOnPage()
+      const { scene, settling, cardsShown } = sceneOnPage()
       scene.showGames([game('A')])
       ready(scene, settling)
       scene.showGames([game('A'), game('B', [120, 0])])
       scene.select('B')
       scene.frame(frame())
       // Not even the selected game's, behind the globe.
-      expect(told()).not.toContain('place B')
+      expect(cardsShown.has('B')).toBe(false)
 
       scene.cameraMoved()
       scene.frame(frame(120))
-      const said = told()
-      expect(said).toContain('appear B 0')
-      expect(said).not.toContain('comeIn B')
+      expect(cardsShown.get('B')?.entrance).toEqual({ as: 'appearing', since: 0 })
     })
 
     it("places the selected game's card though its venue is off screen", () => {
-      const { scene, told } = sceneOnPage()
+      const { scene, cardsShown } = sceneOnPage()
       scene.showGames([game('A'), game('B', [20, 0])])
       scene.frame(frame())
-      expect(told()).not.toContain('place B')
+      expect(cardsShown.has('B')).toBe(false)
 
       scene.select('B')
       scene.frame(frame())
-      expect(told()).toContain('place B')
+      expect(cardsShown.has('B')).toBe(true)
     })
 
     it.each([true, false])('publishes all 12 departing trails once before the next map draw (immediate card sync: %s)', (syncNow) => {
-      const { scene, settling, clock, cardsOnPage, trailsShown, told } = sceneOnPage(() => {
+      const { scene, settling, clock, cardsOnPage, trailsShown, goingOut } = sceneOnPage(() => {
         if (syncNow) scene.frame(frame())
         return syncNow
       })
@@ -281,83 +335,80 @@ describe('scoreCardScene', () => {
       scene.showGames([])
       expect(publish).toHaveBeenCalledTimes(1)
       expect(publish).toHaveBeenCalledWith(trails.map(trail => ({ ...trail, coming: { in: false, at: 1000 } })))
+      expect([...goingOut.keys()].sort()).toEqual(events.map(({ id }) => id))
 
-      told()
       clock.now += cardComingDuration
       scene.comingsOver()
-      expect(told().sort()).toEqual(events.map(({ id }) => `removeGoingOut ${id}`))
+      expect(goingOut.size).toBe(0)
       expect(trailsShown()).toEqual([])
     })
 
     it('replaces the fading trail of a returning event while other departures keep their fade times', () => {
-      const { scene, clock, told, trailsShown } = sceneOnPage()
+      const { scene, clock, trailsShown, cardsShown, goingOut } = sceneOnPage()
       scene.showGames([game('A'), game('B'), game('C')])
       framesUntilSettled(scene)
-      told()
 
       scene.showGames([game('A'), game('B')])
       clock.now = 50
-      told()
       scene.showGames([game('A')])
-      expect(told()).toEqual(['goOut B 0'])
+      expect(cardsShown.has('B')).toBe(false)
+      expect(goingOut.get('B')).toEqual({ since: 0, outOfView: false })
       expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toEqual([expect.objectContaining({ coming: { in: false, at: 50 } })])
       scene.frame(frame())
       expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toHaveLength(1)
-      told()
 
       clock.now = 100
       scene.showGames([game('A'), game('B')])
-      expect(told()).toEqual(['removeGoingOut B'])
+      // Its old card goes at once; the fake page throws should the scene try to remove it again.
+      expect(goingOut.has('B')).toBe(false)
+      expect(goingOut.has('C')).toBe(true)
       expect(trailsShown().some(({ gameId }) => gameId === 'B')).toBe(false)
       scene.frame(frame())
-      const said = told()
-      expect(said.indexOf('place B')).toBeGreaterThanOrEqual(0)
-      expect(said).toContain('comeIn B')
-      expect(said).not.toContain('removeGoingOut B')
+      expect(cardsShown.get('B')?.entrance).toEqual({ as: 'comingIn' })
       // One trail for the game: the new card's, coming in.
       expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toEqual([expect.objectContaining({ coming: { in: true, at: 100 } })])
       expect(trailsShown().filter(({ gameId }) => gameId === 'C')).toEqual([expect.objectContaining({ coming: { in: false, at: 0 } })])
 
-      // Its old card done going out is long gone: the new card is left as it came in.
+      // Its old card done going out is long gone: the new card is left coming in.
       clock.now = cardComingDuration + 50
       scene.comingsOver()
-      expect(told()).toEqual(['removeGoingOut C'])
+      expect(goingOut.size).toBe(0)
+      expect(cardsShown.get('B')).toMatchObject({ entrance: { as: 'comingIn' }, cameIn: false })
       expect(trailsShown().map(({ gameId }) => gameId)).toEqual(['A', 'B'])
     })
 
     it('fades a card out as its venue crosses the horizon, and one back in view meanwhile replaces it, fading in from as far as it got', () => {
-      const { scene, settling, clock, told, trailsShown } = sceneOnPage()
+      const { scene, settling, clock, trailsShown, cardsShown, goingOut } = sceneOnPage()
       scene.showGames([game('A'), game('B')])
       ready(scene, settling)
-      told()
 
       clock.now = 1000
       scene.cameraMoved()
       scene.frame(frame(95))
-      expect(told()).toContain('goOut B 0 outOfView')
+      expect(cardsShown.has('B')).toBe(false)
+      expect(goingOut.get('B')).toEqual({ since: 0, outOfView: true })
 
       clock.now = 1075
       scene.cameraMoved()
       scene.frame(frame())
-      const said = told()
-      expect(said.indexOf('removeGoingOut B')).toBeLessThan(said.indexOf('place B'))
+      expect(goingOut.has('B')).toBe(false)
       // A quarter of the way out, it fades in from three quarters in.
-      expect(said).toContain('appear B 225')
+      expect(cardsShown.get('B')?.entrance).toEqual({ as: 'appearing', since: 225 })
       expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toHaveLength(1)
     })
 
     it('just takes off a card with no room, or not yet laid out, as its game goes', () => {
-      const { scene, told } = sceneOnPage()
+      const { scene, cardsShown, goingOut } = sceneOnPage()
       scene.showGames([game('A'), game('B')])
       scene.showGames([game('A')])
       scene.frame(frame())
-      expect(told()).not.toContain('place B')
+      expect(cardsShown.has('B')).toBe(false)
 
       // C's venue out of view: it has no card to take off.
       scene.showGames([game('A'), game('C', [20, 0])])
       scene.frame(frame())
       scene.showGames([game('A')])
-      expect(told().some((said) => said.startsWith('goOut'))).toBe(false)
+      expect(goingOut.size).toBe(0)
     })
   })
 })

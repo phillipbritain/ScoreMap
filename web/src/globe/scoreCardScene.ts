@@ -31,29 +31,66 @@ export interface SceneFrame {
 }
 
 /**
+ * How a card enters the page as it's placed (see CardsOnPage.place): coming in, its game just arrived
+ * on the board; appearing, `since` milliseconds into its fade, as its venue came into view; or there
+ * at once (null).
+ */
+export type CardEntrance = { as: 'comingIn' } | { as: 'appearing'; since: number } | null
+
+/**
+ * A card the scene wants on the page this frame, for the page to draw (see CardsOnPage.drawCards):
+ * kept by the scene from its placing until it's taken off, and written over in place each frame, so a
+ * frame allocates nothing per card for it. Its size is the page's to write.
+ */
+export interface CardToDraw {
+  readonly gameId: string
+  /** Its venue. */
+  readonly lngLat: [number, number]
+  /** Its size on screen, as the page last measured it. */
+  width: number
+  height: number
+}
+
+/** A card laid out this frame, for the page to put where the layout has it (see CardsOnPage.placeCards). */
+export interface CardToPlace {
+  readonly gameId: string
+  /** Where it sits from its venue. */
+  readonly offset: ScreenOffset
+  /** Whether it's moved aside for its neighbors. */
+  readonly moved: boolean
+  /** Its glide there from where it was, if it glides (see cardMoves). */
+  readonly glide: CardMove | undefined
+  /** Whether there's no room for it, its game in a card cluster or on its small pin. */
+  readonly inCardCluster: boolean
+}
+
+/**
  * The score cards on the page and the map, which the scene tells what to show (see ScoreCardScene):
  * ScoreCardMarkers, which applies it to the page's elements and to MapLibre. Each card is named by its
- * game; a card going out is a card of its own, apart from any new card for the same game.
+ * game; a card going out is a card of its own, apart from any new card for the same game. The games
+ * the cards are drawn from, and the selection, are the scene's to read (see ShownGames).
+ *
+ * A frame comes in two phases, as a card must be drawn to be measured before it's laid out: drawCards,
+ * then, unless the layout is held, placeCards. The other calls come between frames, or as cards come
+ * and go in one.
  */
 export interface CardsOnPage {
-  /** Puts a new card for a game on the globe, at its venue. */
-  place(gameId: string, lngLat: [number, number]): void
-  /** Starts a card just placed coming in, its game having just arrived on the board. */
-  comeIn(gameId: string): void
-  /** Fades a card just placed in, `since` milliseconds in, as it's come into view. */
-  appear(gameId: string, since: number): void
+  /** Puts a new card for a game on the globe, at its venue, drawn for its game as it is now and entering as given. */
+  place(gameId: string, lngLat: [number, number], entrance: CardEntrance): void
+  /**
+   * A frame's first phase: moves each of these cards to its venue, if it has moved, and draws it for its
+   * game as it is now, if anything it's drawn from has changed, writing on each its size as measured.
+   * True if any was redrawn.
+   */
+  drawCards(cards: readonly CardToDraw[]): boolean
+  /**
+   * A frame's second phase, the cards laid out: puts each of these where the layout has it, gliding
+   * there if it's to glide, and gives the map the layout of `laidOut` (see cardLayoutLayers). Gives
+   * back the moved cards' trails, or null if the map can't draw the layout yet.
+   */
+  placeCards(cards: readonly CardToPlace[], laidOut: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null
   /** Leaves a card as it is, now it's come in or appeared. */
   cameIn(gameId: string): void
-  /** Moves a card to its venue, if it has moved. */
-  moveTo(gameId: string, lngLat: [number, number]): void
-  /** Draws a card for its game as it is now, if anything it's drawn from has changed: true if it was redrawn. */
-  draw(gameId: string, game: PlacedGame): boolean
-  /** A card's size on screen, as last measured. */
-  size(gameId: string): { width: number; height: number }
-  /** Puts a card where the layout has it, gliding there if `glide` is given, in a card cluster or not. */
-  placeAt(gameId: string, at: { offset: ScreenOffset; moved: boolean; glide?: CardMove; inCardCluster: boolean }): void
-  /** Gives the map a layout of the cards (see cardLayoutLayers): gives the moved cards' trails, or null if the map can't draw it yet. */
-  drawLayout(cards: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null
   /** Shows these trails, each fading or gliding with its card. */
   showTrails(trails: TrailOnGlobe[]): void
   /** Starts a card going out, `since` milliseconds in, until it's removed; then it's a card going out. Its trail is the scene's to show (see showTrails). */
@@ -65,6 +102,17 @@ export interface CardsOnPage {
 }
 
 /**
+ * The games the score card scene shows, and the selected one, for the page and the keyboard to read
+ * rather than keep copies of their own. Up to date as soon as the scene is told, before any sync.
+ */
+export interface ShownGames {
+  /** The game shown with this id, if it's shown. */
+  game(gameId: string): PlacedGame | undefined
+  /** The selected game's id, if any. */
+  readonly selected: string | null
+}
+
+/**
  * The score cards' scene: which games have score cards, and each frame, what becomes of them (see
  * frame). A plain object, holding no page element or map: told what happens (games, selection, card
  * count, the camera, a restyle, each frame of the map), it decides, and has the cards on the page
@@ -73,7 +121,7 @@ export interface CardsOnPage {
  * so a setter is done with the scene before the cards may sync. Each frame, it reports to the settling,
  * which says whether to ask for another.
  */
-export interface ScoreCardScene {
+export interface ScoreCardScene extends ShownGames {
   /** Keeps pinned cards ahead of ordinary cards, retaining the last position of each. Nothing if given the same list as last time. */
   setPinned(gameIds: readonly string[]): void
   /**
@@ -116,13 +164,22 @@ export interface ScoreCardScene {
   clear(): void
 }
 
-/** A card placed for a game: where its venue is, and how the layout last had it. */
-interface Card {
+/** A card placed for a game: where its venue is, its size, and how the layout last had it. */
+interface Card extends CardToDraw, CardToPlace {
   lngLat: [number, number]
+  offset: ScreenOffset
+  moved: boolean
+  glide: CardMove | undefined
+  inCardCluster: boolean
   /** Whether it has been laid out, so it has a place on screen (or none, for no room). */
   laidOut: boolean
-  inCardCluster: boolean
 }
+
+/** Where a card sits until it's first laid out, which the page isn't given. */
+const notLaidOut: ScreenOffset = { dx: 0, dy: 0 }
+
+/** How a card comes in, its game just arrived on the board (see CardEntrance). */
+const comingIn: CardEntrance = { as: 'comingIn' }
 
 export interface ScoreCardSceneOptions {
   page: CardsOnPage
@@ -143,6 +200,9 @@ export interface ScoreCardSceneOptions {
 /** The score cards' scene (see ScoreCardScene). */
 export function scoreCardScene({ page, settling, cardCount: count, cardPositionPriority: priority = 'venue', pinned = [], reducedMotion, now = () => performance.now(), laidOut }: ScoreCardSceneOptions): ScoreCardScene {
   const cards = new Map<string, Card>()
+  /** The cards wanted on the page this frame (see frame), and their games: one list and set, emptied each frame rather than made anew. */
+  const wanted: Card[] = []
+  const keep = new Set<string>()
   let games = new Map<string, PlacedGame>()
   let selectedGameId: string | null = null
   /**
@@ -218,14 +278,13 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     }
   }
 
-  /** Lays out these cards and puts each where the layout has it: true if the layout differs from the frame before. */
-  const layOut = (gameIds: ReadonlySet<string>, frame: SceneFrame): boolean => {
+  /** Lays out these cards, drawn and measured, and puts each where the layout has it: true if the layout differs from the frame before. */
+  const layOut = (wanted: readonly Card[], frame: SceneFrame): boolean => {
     const screen = frame.screen()
     // In game order, whatever order the games came in: the layout lands the same way, and so then do its
     // trails, so the layout isn't given to the map again for their order alone.
-    const laidOutCards = [...gameIds].sort().map((gameId): CardLaidOut => {
-      const { lngLat } = cards.get(gameId)!
-      const { width, height } = page.size(gameId)
+    const laidOutCards = wanted.map(({ gameId }) => gameId).sort().map((gameId): CardLaidOut => {
+      const { lngLat, width, height } = cards.get(gameId)!
       const venue = frame.venue(lngLat)
       const game = games.get(gameId)!
       const selected = gameId === selectedGameId
@@ -244,7 +303,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       return { gameId, status: game.status, rank, selected, revealed: requested, lockedOffset, venueX: venue.x, venueY: venue.y, width, height, lngLat }
     })
     const screenCards = laidOutCards.map(({ lngLat: _lngLat, ...card }): ScreenCard => card)
-    const allowed = cardEvents && [...gameIds].filter((gameId) => cardEvents!.includes(gameId)).length
+    const allowed = cardEvents && wanted.filter(({ gameId }) => cardEvents!.includes(gameId)).length
     const scene: LayoutScene = {
       ...screen,
       ...frame.layoutScene(),
@@ -268,21 +327,24 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     const noRoom = { dx: 0, dy: -scene.venueGap }
     const at = now()
     const glides = animates() && !reducedMotion()
-    for (const gameId of gameIds) {
-      const card = cards.get(gameId)!
+    for (const card of wanted) {
+      const { gameId } = card
       const showing = layout.shows(gameId)
       card.laidOut = true
       card.inCardCluster = showing.as !== 'card'
       if (showing.as === 'card') {
         if (pins.includes(gameId) && !lockedOffsets.has(gameId)) lockedOffsets.set(gameId, showing.offset)
-        const glide = glides ? moves.placeAt(gameId, showing.offset, at) : undefined
-        page.placeAt(gameId, { offset: showing.offset, moved: showing.moved, glide, inCardCluster: false })
+        card.offset = showing.offset
+        card.moved = showing.moved
+        card.glide = glides ? moves.placeAt(gameId, showing.offset, at) : undefined
       } else {
-        page.placeAt(gameId, { offset: noRoom, moved: false, inCardCluster: true })
+        card.offset = noRoom
+        card.moved = false
+        card.glide = undefined
         moves.forget(gameId)
       }
     }
-    const trails = page.drawLayout(laidOutCards, layout, scene.moving === true)
+    const trails = page.placeCards(wanted, laidOutCards, layout, scene.moving === true)
     if (trails) {
       layoutTrails = trails
       trailsDue = true
@@ -378,40 +440,37 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       // room in the layout with it): cards fade in and out as their venues cross the horizon, out of
       // the layout at once. Nor does a venue off screen (but the selected game's), so no card hangs
       // over the edge for a venue out of view.
-      const wanted = [...games.values()].flatMap((game) => {
-        const lngLat: [number, number] = [game.venue.longitude, game.venue.latitude]
-        return !frame.behindGlobe(lngLat) && (game.id === selectedGameId || frame.onScreen(lngLat)) ? [{ game, lngLat }] : []
-      })
-
-      const keep = new Set<string>()
-      for (const { game, lngLat } of wanted) {
+      wanted.length = 0
+      keep.clear()
+      for (const game of games.values()) {
         const gameId = game.id
-        keep.add(gameId)
-        const card = cards.get(gameId)
-        if (card) {
-          card.lngLat = lngLat
-          page.moveTo(gameId, lngLat)
-        } else {
+        const lngLat: [number, number] = [game.venue.longitude, game.venue.latitude]
+        if (frame.behindGlobe(lngLat) || (gameId !== selectedGameId && !frame.onScreen(lngLat))) continue
+        let card = cards.get(gameId)
+        if (card) card.lngLat = lngLat
+        else {
           const at = now()
           const comes = comings.cardPlaced(gameId, at, animates())
           // Its old card, still fading out of view, goes at once: the new one fades in from as far as that got.
           removeGoingOut(gameId)
-          page.place(gameId, lngLat)
-          if (comes === 'comesIn') page.comeIn(gameId)
-          else if (animates()) page.appear(gameId, at - comings.coming(gameId)!.at)
-          cards.set(gameId, { lngLat, laidOut: false, inCardCluster: false })
+          const entrance: CardEntrance = comes === 'comesIn' ? comingIn : animates() ? { as: 'appearing', since: at - comings.coming(gameId)!.at } : null
+          page.place(gameId, lngLat, entrance)
+          card = { gameId, lngLat, width: 0, height: 0, offset: notLaidOut, moved: false, glide: undefined, inCardCluster: false, laidOut: false }
+          cards.set(gameId, card)
           changed = true
         }
-        if (page.draw(gameId, game)) changed = true
+        wanted.push(card)
+        keep.add(gameId)
       }
+      if (page.drawCards(wanted)) changed = true
 
       // Any game arrived and not given a card now comes into view later as cards always have, at once.
       comings.arrivalsSeen()
 
       // Having given up settling, the cards stay as the map last drew them and their trails, so the two
       // match, unless a card is new and has yet to be laid out (see GlobeSettling.holdsLayout).
-      const held = settling.holdsLayout({ everyCardLaidOut: [...keep].every((gameId) => cards.get(gameId)!.laidOut) })
-      if (!held && layOut(keep, frame)) changed = true
+      const held = settling.holdsLayout({ everyCardLaidOut: wanted.every(({ laidOut }) => laidOut) })
+      if (!held && layOut(wanted, frame)) changed = true
 
       const at = now()
       for (const [gameId, card] of cards) {
@@ -444,12 +503,20 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
 
     shows: (gameId) => layout.shows(gameId),
 
+    game: (gameId) => games.get(gameId),
+
+    get selected() {
+      return selectedGameId
+    },
+
     clear() {
       for (const gameId of [...cards.keys()]) {
         cards.delete(gameId)
         page.dispose(gameId)
       }
       for (const gameId of [...goingOut.keys()]) removeGoingOut(gameId)
+      wanted.length = 0
+      keep.clear()
       layoutTrails = []
       trailsDue = false
       layout = cardLayout()

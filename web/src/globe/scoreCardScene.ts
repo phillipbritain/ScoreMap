@@ -68,16 +68,20 @@ export interface CardsOnPage {
  * The score cards' scene: which games have score cards, and each frame, what becomes of them (see
  * frame). A plain object, holding no page element or map: told what happens (games, selection, card
  * count, the camera, a restyle, each frame of the map), it decides, and has the cards on the page
- * (see CardsOnPage) follow. It reports to the globe's settling, which says when to ask for a frame.
+ * (see CardsOnPage) follow. Each setter records what changed, then names the change to the globe's
+ * settling (see GlobeSettling.changed), which syncs the cards and asks for frames as that change needs:
+ * so a setter is done with the scene before the cards may sync. Each frame, it reports to the settling,
+ * which says whether to ask for another.
  */
 export interface ScoreCardScene {
-  /** Keeps pinned cards ahead of ordinary cards, retaining the last position of each. */
+  /** Keeps pinned cards ahead of ordinary cards, retaining the last position of each. Nothing if they're these already. */
   setPinned(gameIds: readonly string[]): void
   /**
    * Which events may have a score card: only these (in split view, the pinned events; see screenModel),
-   * or any (null, in globe view). The cards settle afresh.
+   * or any (null, in globe view). The cards settle afresh; nothing if it's these events already.
    */
   setCardEvents(gameIds: readonly string[] | null): void
+  /** Brings these events' score cards in where they fit, those not already showing as cards. */
   reveal(gameIds: readonly string[]): void
   /**
    * Shows these games: a game gone from the board has its card, if on screen, go out, and one back
@@ -86,9 +90,9 @@ export interface ScoreCardScene {
   showGames(games: readonly PlacedGame[]): void
   /** The selected game, whose card has a place on screen wherever its venue is. The cards settle afresh. */
   select(gameId: string | null): void
-  /** Shows as many cards at once as this card count allows (see mostCards), laid out afresh. False if it was that count already. */
-  setCardCount(count: CardCount): boolean
-  /** Which placement strategy to use the next time the cards need laying out. */
+  /** Shows as many cards at once as this card count allows (see mostCards), laid out afresh. Nothing if it's that count already. */
+  setCardCount(count: CardCount): void
+  /** Which placement strategy to use the next time the cards need laying out: it doesn't lay them out afresh itself. */
   setCardPositionPriority(priority: CardPositionPriority): void
   /** The cards were restyled, so they're laid out afresh: held where they were, they would overlap. */
   restyled(): void
@@ -122,10 +126,12 @@ interface Card {
 
 export interface ScoreCardSceneOptions {
   page: CardsOnPage
-  /** The globe's settling, told each frame's result and each change from outside (see GlobeSettling). */
+  /** The globe's settling, told each frame's result and named each change from outside (see GlobeSettling). */
   settling: GlobeSettling
   cardCount: CardCount
   cardPositionPriority?: CardPositionPriority
+  /** The pinned events to start with, until setPinned: none unless given. */
+  pinned?: readonly string[]
   /** Whether the viewer asks for less motion: cards then go straight where they're moved. */
   reducedMotion: () => boolean
   /** The time now, as `performance.now()` gives it. */
@@ -135,7 +141,7 @@ export interface ScoreCardSceneOptions {
 }
 
 /** The score cards' scene (see ScoreCardScene). */
-export function scoreCardScene({ page, settling, cardCount: count, cardPositionPriority: priority = 'venue', reducedMotion, now = () => performance.now(), laidOut }: ScoreCardSceneOptions): ScoreCardScene {
+export function scoreCardScene({ page, settling, cardCount: count, cardPositionPriority: priority = 'venue', pinned = [], reducedMotion, now = () => performance.now(), laidOut }: ScoreCardSceneOptions): ScoreCardScene {
   const cards = new Map<string, Card>()
   let games = new Map<string, PlacedGame>()
   let selectedGameId: string | null = null
@@ -161,7 +167,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
   let cardPositionPriority = priority
   /** Whether the card count changed since the cards were last laid out (see cardLayout's CardScene.mostCardsChanged). */
   let mostCardsChanged = false
-  let pins: readonly string[] = []
+  let pins: readonly string[] = pinned
   let cardEvents: readonly string[] | null = null
   const lockedOffsets = new Map<string, ScreenOffset>()
   let revealed = new Set<string>()
@@ -281,10 +287,12 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     reveal(gameIds) {
       // A card cluster can also count visible cards whose trails end at it.
       revealed = new Set(gameIds.filter(gameId => games.has(gameId) && layout.shows(gameId).as !== 'card'))
-      if (revealed.size === 0) return
-      revealRequested = true
-      mostCardsChanged = true
-      settling.settleAfresh()
+      if (revealed.size > 0) {
+        revealRequested = true
+        mostCardsChanged = true
+      }
+      // Even with none to reveal: any revealed before no longer are.
+      settling.changed('reveal')
     },
 
     setPinned(gameIds) {
@@ -297,7 +305,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
         if (showing.as === 'card') lockedOffsets.set(gameId, showing.offset)
       }
       mostCardsChanged = true
-      settling.settleAfresh()
+      settling.changed('pinnedEvents')
     },
 
     setCardEvents(gameIds) {
@@ -305,7 +313,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
       if (same) return
       cardEvents = gameIds
       mostCardsChanged = true
-      settling.settleAfresh()
+      settling.changed('cardEvents')
     },
 
     showGames(shown) {
@@ -320,38 +328,38 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
         // A card on screen goes out; one with no room (or not yet laid out) just goes, as the next frame removes it.
         if (card?.laidOut && !card.inCardCluster) goOut(gameId, at)
       }
-      settling.settleAfresh()
+      settling.changed('games')
     },
 
     select(gameId) {
       selectedGameId = gameId
-      settling.settleAfresh()
+      settling.changed('selection')
     },
 
     setCardCount(next) {
-      if (next === cardCount) return false
+      if (next === cardCount) return
       cardCount = next
       mostCardsChanged = true
-      settling.settleAfresh()
-      return true
+      settling.changed('cardCount')
     },
 
     setCardPositionPriority(next) {
       cardPositionPriority = next
+      settling.changed('cardPositionPriority')
     },
 
     restyled() {
       layout = cardLayout()
-      settling.settleAfresh()
+      settling.changed('restyle')
     },
 
     cameraMoved() {
       moving = true
-      settling.settleAfresh()
+      settling.changed('cameraMoved')
     },
 
     cameraStopped() {
-      settling.settleAfresh()
+      settling.changed('cameraStopped')
     },
 
     frame(frame) {

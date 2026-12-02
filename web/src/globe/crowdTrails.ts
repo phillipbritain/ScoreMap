@@ -115,8 +115,8 @@ function fitsAt(card: PlacedBox, at: ReadonlyMap<string, Point>, cards: readonly
   return !clear.names.some((name) => inside(name.x, name.y, name.width / 2 + clear.gap, name.height / 2 + clear.gap))
 }
 
-/** Where on its card a trail leaves: where the card faces its venue, or the middle of a side. */
-export type TrailExit = 'facing' | 'top' | 'bottom' | 'left' | 'right'
+/** Where a trail leaves its card: facing the endpoint, at the middle of a side or at the nearest corner. */
+export type TrailExit = 'facing' | 'top' | 'bottom' | 'left' | 'right' | 'corner'
 
 /** How a card's trail is routed: where it leaves the card, and which way it goes first (see trailCorners). */
 export interface RouteChoice {
@@ -127,6 +127,13 @@ export interface RouteChoice {
 /** A card's trail as routed: its choice, and the point on screen it leaves the card at. */
 export interface Route extends RouteChoice {
   from: Point
+}
+
+/** A score card where it was placed, with its trail endpoint after gathering. */
+export interface TrailCard extends PlacedBox {
+  end: Point
+  last?: RouteChoice
+  held?: Route
 }
 
 // What a route costs, to pick the cheapest: crossing its own card, crossing another card, crossing a
@@ -146,26 +153,23 @@ const leaving = 4
 const keepLastRoute = { still: 90, moving: cost.ownCard / 2 }
 
 /**
- * Routes each moved card's trail to its venue, in the order given: leaving the card where it faces its
- * venue, or from the middle of a side, and going straight or at 45° first, whichever crosses the fewest
+ * Routes each card's trail to its gathered endpoint, in the order given: leaving the card where it faces its
+ * endpoint, from a side or at a corner, and going straight or at 45° first, whichever crosses the fewest
  * cards, then the fewest trails routed already, then is shortest. A trail keeps the route it had last
  * time (`last`) unless another would cross fewer cards, or, while the camera is `moving`, unless it
- * crosses its own card. A card that isn't moved keeps its trail
- * straight down to its venue below.
+ * crosses its own card. An unmoved card with its own venue dot keeps its trail straight down to it.
  */
-export function routeTrails(
-  cards: readonly PlacedBox[],
-  last: ReadonlyMap<string, RouteChoice> = new Map(),
-  moving = false,
-): Map<string, Route> {
+export function routeTrails(cards: readonly TrailCard[], moving = false): Map<string, Route> {
   const routes = new Map<string, Route>()
   const routed: Point[][] = []
   for (const card of cards) {
-    const venue = { x: card.venueX, y: card.venueY }
-    const facing = facingEdge(card)
-    if (!card.moved) {
-      routes.set(card.gameId, { exit: 'facing', from: facing, firstLeg: 'straight' })
-      routed.push([facing, venue])
+    const { end, held } = card
+    const facing = facingEdge(card, end)
+    const ownVenue = end.x === card.venueX && end.y === card.venueY
+    if (held || (!card.moved && ownVenue)) {
+      const route: Route = held ?? { exit: 'facing', from: facing, firstLeg: 'straight' }
+      routes.set(card.gameId, route)
+      routed.push(trailCorners(route.from, end, route.firstLeg))
       continue
     }
     const exits: [TrailExit, Point][] = [
@@ -175,12 +179,22 @@ export function routeTrails(
       ['left', { x: card.x - card.width / 2, y: card.y }],
       ['right', { x: card.x + card.width / 2, y: card.y }],
     ]
-    const was = last.get(card.gameId)
+    // When gathering shifts the endpoint, a trail can pass between two cards by leaving at the
+    // nearest corner instead of running along its own edge to reach that corner.
+    if (!ownVenue) {
+      exits.push(['corner', {
+        x: card.x + Math.sign(end.x - card.x) * card.width / 2,
+        y: card.y + Math.sign(end.y - card.y) * card.height / 2,
+      }])
+    }
+    const was = card.last
     let best: { route: Route; corners: Point[]; cost: number } | undefined
     let kept: typeof best
-    for (const [exit, from] of exits)
+    for (const [exit, from] of exits) {
+      // Prefer the usual exits when one costs less than a card crossing.
+      if (exit === 'corner' && was?.exit !== 'corner' && best && best.cost < cost.card) continue
       for (const firstLeg of ['straight', 'diagonal'] as const) {
-        const corners = trailCorners(from, venue, firstLeg)
+        const corners = trailCorners(from, end, firstLeg)
         let total = 0
         // How far along the trail stays near its own card: past the first few pixels, it's running along
         // the card's edge, or back across it.
@@ -198,6 +212,7 @@ export function routeTrails(
         if (!best || total < best.cost) best = route
         if (was?.exit === exit && was.firstLeg === firstLeg) kept = route
       }
+    }
     const chosen = kept && kept.cost < best!.cost + (moving ? keepLastRoute.moving : keepLastRoute.still) ? kept : best!
     routes.set(card.gameId, chosen.route)
     routed.push(chosen.corners)
@@ -205,10 +220,10 @@ export function routeTrails(
   return routes
 }
 
-/** Where a line from a card's center to its venue leaves the card. */
-function facingEdge({ x, y, width, height, venueX, venueY }: PlacedBox): Point {
-  const toX = venueX - x
-  const toY = venueY - y
+/** Where a line from a card's center to its trail endpoint leaves the card. */
+function facingEdge({ x, y, width, height }: PlacedBox, end: Point): Point {
+  const toX = end.x - x
+  const toY = end.y - y
   const edge = Math.min(1, width / 2 / Math.abs(toX), height / 2 / Math.abs(toY))
   return { x: x + toX * edge, y: y + toY * edge }
 }

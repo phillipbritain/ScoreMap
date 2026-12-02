@@ -2,9 +2,9 @@ import type { GameStatus } from '../games/game'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
 import { cardJump } from './cardJump'
 import type { ScreenBox } from './cityNameBox'
-import { routeTrails, untangle, type TrailExit } from './crowdTrails'
+import { routeTrails, untangle, type Route, type RouteChoice, type TrailCard, type TrailExit } from './crowdTrails'
 import { groupStatus, statusProminence } from './statusLook'
-import type { FirstLeg } from './trailRoute'
+import type { FirstLeg, Point } from './trailRoute'
 
 /** One game's score card, as the map shows it: its venue on screen and the card's measured size. */
 export interface ScreenCard {
@@ -58,7 +58,7 @@ export interface CardScene {
   /**
    * Whether only pins that would overlap gather, as in split view, where nearly every event shows as its
    * small pin: a game with no room then starts a card cluster of its own rather than joining one within
-   * cardClusterRadius, gathering only as its pin would overlap another mark (see gather). A cluster
+   * cardClusterRadius, gathering only as its pin would overlap another mark (see gatherMarks). A cluster
    * otherwise counts games whose pins are a little apart, which suits a screen of cards, not of pins.
    */
   gatherOnlyOverlapping?: boolean
@@ -104,11 +104,13 @@ export interface CardPlacement {
   inCardCluster: boolean
   /** Whether the card was moved aside from above its venue to make room. */
   moved: boolean
-  /** From the edge of the card to its venue; null for a card in a card cluster. */
+  /** From the edge of the card to its gathered endpoint; null for a card in a card cluster. */
   trail: Segment | null
+  /** The trail end's offset from its venue, when they differ. A held card can keep its route while this holds. */
+  endOffset?: ScreenOffset
   /** Which way the trail goes first from the card, drawn as a transit line (see trailCorners): straight, unless given. */
   firstLeg?: FirstLeg
-  /** Where on the card the trail leaves (see routeTrails): where the card faces its venue, unless given. */
+  /** Where on the card the trail leaves (see routeTrails): where it faces the endpoint, unless given. */
   exit?: TrailExit
   /** For a card in a card cluster, how many layouts ago it last looked for room (see CardScene.moving). */
   lookedAgo?: number
@@ -116,7 +118,7 @@ export interface CardPlacement {
 
 /**
  * Games with no room for a card near each other, as placing leaves them: counted at the first one's
- * venue, until gathering takes in the clusters and venue dots that would overlap (see gather).
+ * venue, until gathering takes in the clusters and venue dots that would overlap (see gatherMarks).
  */
 export interface CardCluster {
   gameIds: string[]
@@ -135,7 +137,7 @@ export interface CardPlacements {
 
 /**
  * How far, on screen, a trail's venue dot reaches, a venue cluster, and a card cluster, ring or
- * outline and all: what gathering keeps from overlapping (see gather).
+ * outline and all: what gathering keeps from overlapping (see gatherMarks).
  */
 export interface VenueSizes {
   dot: number
@@ -184,7 +186,7 @@ export type Showing =
 
 /**
  * The card layout of one globe: given the measured cards and the scene each frame, it places the cards
- * (see layOutCards), gathers venue dots and card clusters that would overlap (see gather), and shows
+ * (see layOutCards), gathers venue dots and card clusters that would overlap (see gatherMarks), and shows
  * lone games with no room as their small pins. It keeps the frame before itself, so cards stay put
  * from one frame to the next: offsets, who's in a card cluster, and their turns at looking for room;
  * games no longer given drop out of it. All in screen pixels; turning them into places on the globe,
@@ -211,10 +213,10 @@ export function cardLayout(): CardLayout {
   let cardClusters: (readonly string[])[] = []
   return {
     layOut(cards, scene) {
-      const placements = layOutCards(cards, scene, previous)
+      const { placements, marks } = layOutFrame(cards, scene, previous)
       previous = placements.cards
       const was = showing
-      ;({ showing, gathered, cardClusters } = gather(cards, placements, scene.venueSizes, scene.gatherOnlyOverlapping))
+      ;({ showing, gathered, cardClusters } = showGatherings(placements.cards, marks))
       return differs(was, showing)
     },
     shows: (gameId) => showing.get(gameId) ?? notLaidOut,
@@ -235,34 +237,88 @@ function differs(was: ReadonlyMap<string, Showing>, now: ReadonlyMap<string, Sho
   return false
 }
 
-/**
- * Lays out the score cards on screen: while the camera moves, afresh each frame (see placeCards), and
- * once it's still, not at all, unless the card count changed (see CardScene.mostCardsChanged). Then each card laid out last time holds where it was, its offset from
- * its venue, whether it's in a card cluster and its trail's route, so whatever changes on screen (a
- * score, a selection, a game gone), the cards stay as the viewer left them; only a game given for the
- * first time is placed, around the others. Before anything is laid out, they're placed as for a still
- * camera.
- */
+/** The card placements for one frame. Without venue sizes, each trail ends at its own venue. */
 export function layOutCards(
   cards: readonly ScreenCard[],
-  scene: CardScene,
+  scene: CardScene & { venueSizes?: VenueSizes },
   previous: ReadonlyMap<string, CardPlacement> = new Map(),
 ): CardPlacements {
+  return layOutFrame(cards, scene, previous).placements
+}
+
+/** Place the cards, gather the venues, then choose each trail's exit and bend for the mark where it ends. */
+function layOutFrame(cards: readonly ScreenCard[], scene: CardScene & { venueSizes?: VenueSizes }, previous: ReadonlyMap<string, CardPlacement>) {
+  const placements = positionCards(cards, scene, previous)
+  const byGame = new Map(cards.map((card) => [card.gameId, card]))
+  const withRoom = cards.filter((card) => !placements.cards.get(card.gameId)!.inCardCluster)
+  const sizes = scene.venueSizes ?? { dot: 0, venueCluster: 0, cardCluster: 0 }
+  const marks = gatherMarks(
+    withRoom,
+    placements.cardClusters.map(({ gameIds }) => gameIds.map((id) => byGame.get(id)!)),
+    scene.gatherOnlyOverlapping ? sizes : { ...sizes, smallPin: undefined },
+  )
+  routePlacedCards(withRoom, placements.cards, marks, previous, scene)
+  return { placements, marks }
+}
+
+/** Routes the trails to the same marks the drawing will use, in placement order so later trails can avoid earlier ones. */
+function routePlacedCards(
+  withRoom: ScreenCard[],
+  placements: Map<string, CardPlacement>,
+  marks: readonly Mark[],
+  previous: ReadonlyMap<string, CardPlacement>,
+  scene: CardScene,
+) {
+  const ends = new Map<string, Point>()
+  for (const mark of marks) for (const { gameId } of mark.cards) ends.set(gameId, mark)
+  const trailCards: TrailCard[] = []
+  withRoom.sort((a, b) => rankOf(a, scene) - rankOf(b, scene) || (a.gameId < b.gameId ? -1 : a.gameId > b.gameId ? 1 : 0))
+  for (const card of withRoom) {
+    const { gameId, width, height, venueX, venueY } = card
+    const position = placements.get(gameId)!
+    const end = ends.get(gameId)!
+    const endOffset = { dx: end.x - venueX, dy: end.y - venueY }
+    const was = previous.get(gameId)
+    const last: RouteChoice | undefined = was?.trail ? { exit: was.exit ?? 'facing', firstLeg: was.firstLeg ?? 'straight' } : undefined
+    let held: Route | undefined
+    if (position === was) {
+      if (!was.trail) continue
+      // Translate a held route with its card, unless gathering moved the endpoint relative to its venue.
+      if (last && endOffset.dx === (was.endOffset?.dx ?? 0) && endOffset.dy === (was.endOffset?.dy ?? 0)) {
+        const from = { x: was.trail.x1 + (end.x - was.trail.x2), y: was.trail.y1 + (end.y - was.trail.y2) }
+        held = { ...last, from }
+      }
+    }
+    trailCards.push({
+      gameId, width, height, venueX, venueY, end, last, held,
+      moved: position.moved,
+      x: venueX + position.offset.dx,
+      y: venueY + position.offset.dy - height / 2,
+    })
+  }
+  const routes = routeTrails(trailCards, scene.moving || scene.cameraMoving)
+  for (const { gameId, end, venueX, venueY } of trailCards) {
+    const { offset, moved } = placements.get(gameId)!
+    const { from, firstLeg, exit } = routes.get(gameId)!
+    const endOffset = { dx: end.x - venueX, dy: end.y - venueY }
+    placements.set(gameId, {
+      offset, moved, inCardCluster: false, trail: { x1: from.x, y1: from.y, x2: end.x, y2: end.y },
+      ...(isMoved(endOffset) && { endOffset }),
+      ...(firstLeg === 'diagonal' && { firstLeg }),
+      ...(exit !== 'facing' && { exit }),
+    })
+  }
+}
+
+/** Hold existing positions on a still camera. Place new cards around them, or lay out afresh when the card count changes. */
+function positionCards(cards: readonly ScreenCard[], scene: CardScene, previous: ReadonlyMap<string, CardPlacement>): CardPlacements {
   const moving = scene.moving === true || scene.cameraMoving === true
   if (moving || scene.mostCardsChanged || !cards.some((card) => previous.has(card.gameId))) return placeCards(cards, scene, previous)
   const placed = cards.every((card) => previous.has(card.gameId)) ? undefined : placeCards(cards, scene, previous)
   const placements = new Map(placed?.cards)
   for (const card of cards) {
     const was = previous.get(card.gameId)
-    if (!was) continue
-    // Its trail following its venue, should it have moved on screen without the camera (the map resized).
-    const trail = was.trail && {
-      x1: was.trail.x1 + card.venueX - was.trail.x2,
-      y1: was.trail.y1 + card.venueY - was.trail.y2,
-      x2: card.venueX,
-      y2: card.venueY,
-    }
-    placements.set(card.gameId, { ...was, trail })
+    if (was) placements.set(card.gameId, was)
   }
   // The card clusters as before, of those still given, by rank as placing has them.
   const cardClusters: Omit<CardCluster, 'status'>[] = []
@@ -287,7 +343,7 @@ export function layOutCards(
  * to it, unless that overlaps another card, a venue or a city's name: then it's moved aside, wholly on
  * screen and as near its venue as it can be but never nearer than the gap, its trail following it (see
  * arrange). A crowd's cards are then handed round their spots so their trails don't cross (see
- * untangle), and each moved card's trail is routed round the cards in its way (see routeTrails). Cards get room by rank
+ * untangle). Cards get room by rank
  * (see cardRank; by status, most prominent first, unless given), those whose venues are on screen
  * first, whichever is selected, so selecting a card never moves it; a card with no room within reach
  * joins a card cluster, as does every card past the card count (see mostCards) but the selected game's. Cards whose venues are well off screen stay where they'd
@@ -297,12 +353,12 @@ export function layOutCards(
  * for room leaves others where they were, so cards don't jump about as the globe turns.
  */
 function placeCards(cards: readonly ScreenCard[], scene: CardScene, previous: ReadonlyMap<string, CardPlacement>): CardPlacements {
-  const sitting = (card: ScreenCard): CardPlacement => ({
+  const sitting: CardPlacement = {
+    trail: null,
     offset: { dx: 0, dy: -scene.venueGap },
     inCardCluster: false,
     moved: false,
-    trail: { x1: card.venueX, y1: card.venueY - scene.venueGap, x2: card.venueX, y2: card.venueY },
-  })
+  }
   const statuses = new Map(cards.map((card) => [card.gameId, card.status]))
   const rank = (card: ScreenCard) => rankOf(card, scene)
   const boxes = cards
@@ -347,19 +403,7 @@ function placeCards(cards: readonly ScreenCard[], scene: CardScene, previous: Re
     if (box.locked) continue
     shifts.set(gameId, { dx: x - box.x, dy: y - box.y })
   }
-  // Each trail's route last time, which it keeps unless another crosses fewer cards (see routeTrails).
-  const lastRoutes = new Map(
-    [...previous].flatMap(([gameId, { trail, exit, firstLeg }]) =>
-      trail ? [[gameId, { exit: exit ?? 'facing', firstLeg: firstLeg ?? 'straight' }] as const] : [],
-    ),
-  )
-  const routes = routeTrails(
-    withRoom.map((box) => ({ ...box, ...centers.get(box.gameId)! })),
-    lastRoutes,
-    cameraMoving,
-  )
-
-  const placements = new Map(cards.map((card) => [card.gameId, sitting(card)]))
+  const placements = new Map(cards.map((card) => [card.gameId, sitting]))
   for (const box of boxes) {
     const shift = shifts.get(box.gameId)
     if (!shift) {
@@ -372,14 +416,11 @@ function placeCards(cards: readonly ScreenCard[], scene: CardScene, previous: Re
       })
       continue
     }
-    const { from, firstLeg, exit } = routes.get(box.gameId)!
     placements.set(box.gameId, {
       offset: { dx: shift.dx, dy: shift.dy - scene.venueGap },
       inCardCluster: false,
       moved: isMoved(shift),
-      trail: { x1: from.x, y1: from.y, x2: box.venueX, y2: box.venueY },
-      ...(firstLeg === 'diagonal' && { firstLeg }),
-      ...(exit !== 'facing' && { exit }),
+      trail: null,
     })
   }
   return {
@@ -975,28 +1016,14 @@ function crosses({ x1, y1, x2, y2 }: Segment, x: number, y: number, halfWidth: n
   return true
 }
 
-/**
- * Gathers the placed cards' venue dots and the card clusters placing left so no two overlap (see
- * gatherMarks), and works out from that how each game shows. A cluster is never of one game: a game
- * with no room that nothing gathers in shows as its small pin, at its venue.
- */
-function gather(
-  cards: readonly ScreenCard[],
-  { cards: placements, cardClusters: noRoom }: CardPlacements,
-  sizes: VenueSizes,
-  onlyOverlapping = false,
+/** How each game shows once the card layout has gathered the venues and routed the trails. */
+function showGatherings(
+  placements: ReadonlyMap<string, CardPlacement>,
+  marks: readonly Mark[],
 ): { showing: Map<string, Showing>; gathered: Gathering[]; cardClusters: (readonly string[])[] } {
-  const byGame = new Map(cards.map((card) => [card.gameId, card]))
-  const withTrails = cards.filter((card) => placements.get(card.gameId)?.trail)
-  const marks = gatherMarks(
-    withTrails,
-    noRoom.map(({ gameIds }) => gameIds.map((id) => byGame.get(id)!)),
-    onlyOverlapping ? sizes : { ...sizes, smallPin: undefined },
-  )
   const showing = new Map<string, Showing>()
-  for (const card of withTrails) {
-    const { offset, moved, trail, firstLeg } = placements.get(card.gameId)!
-    showing.set(card.gameId, { as: 'card', offset, moved, trail: trail!, ...(firstLeg && { firstLeg }) })
+  for (const [gameId, { offset, moved, trail, firstLeg }] of placements) {
+    if (trail) showing.set(gameId, { as: 'card', offset, moved, trail, ...(firstLeg && { firstLeg }) })
   }
   const gathered: Gathering[] = []
   const cardClusters: (readonly string[])[] = []

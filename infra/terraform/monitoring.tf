@@ -53,11 +53,11 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "new_exceptions" {
       let recent = AppExceptions
       | where TimeGenerated > ago(5m)
       | where ClientType != "Browser"
-      | extend Fingerprint = coalesce(nullif(ProblemId, ""), nullif(ExceptionType, ""), OuterMessage);
+      | extend Fingerprint = coalesce(ProblemId, ExceptionType, OuterMessage);
       let prior = AppExceptions
       | where TimeGenerated between (ago(24h) .. ago(5m))
       | where ClientType != "Browser"
-      | extend Fingerprint = coalesce(nullif(ProblemId, ""), nullif(ExceptionType, ""), OuterMessage)
+      | extend Fingerprint = coalesce(ProblemId, ExceptionType, OuterMessage)
       | distinct Fingerprint;
       recent
       | where Fingerprint !in (prior)

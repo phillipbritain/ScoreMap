@@ -14,5 +14,5 @@ A game's color comes from one function of the viewer's picked colors, the game a
 - A fixed set of twenty, not the browser's full color picker, which offered far more than anyone needs: ten hues round the wheel, light and deeper, worked out to sit with the dark theme's gold and stand out on its globe (`pickableColors` in `web/src/settings/gameColor.ts`). No color-blind-safe preset: which of them the viewer picks is theirs.
 - Color still says nothing about status: a picked color is the same for a Live, Upcoming or Final game, which glow and fade as before.
 - Text written on a game's color (the game panel's progress line) is the theme's light text or its dark surface, whichever stands out from the color more, and on a score card's header, tinted with it, the card's text or its fill, rather than the palette's `contrastText`, so it reads on any color. A status's color has no `contrastText`.
-- Small pins carry their color in the pin source, rather than the layers working it out from status, so a change of color or theme reloads the pins.
+- Small pins carry their color in the card layout source, rather than the layers working it out from status, so a change of color or theme redraws the card layout.
 - Pin clusters, card clusters and venue clusters show the color their games share, or the theme's accent (Live's color) when their colors differ (#177).

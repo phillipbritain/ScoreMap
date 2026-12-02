@@ -14,23 +14,22 @@ export type SettlingStage = Exclude<LoadingStage, 'constructionError'>
  * Ready (see GLOSSARY.md). A plain object, told what happens on the map and answering what follows;
  * it never touches MapLibre or the page. GlobeMap and the score card scene (see ScoreCardScene) both report to the one object.
  *
- * Whether the pin source has loaded is given in by its caller each time it's needed.
+ * Whether the card layout source has loaded (see cardLayoutSource) is given in by its caller each
+ * time going idle or being settled needs it. A card sync doesn't wait on it: the cards give it new data
+ * on most frames while they move, so it is loading on most of them.
  *
  * GlobeMap tells it of each frame and idle only after that event's score card sync (see
  * cardsSynced), so Ready is checked on going idle after that idle's card sync (see wentIdle).
  */
 export interface GlobeSettling {
   /**
-   * A score card sync's result: whether it changed any card (placed, redrawn, moved or removed), and
-   * whether the pins it places them from were loaded. Answers whether the cards should ask the map
-   * for another frame: each frame's layout starts from the last, and the map draws a frame only when
-   * something on it changes, so while the cards are still moving they ask for another, up to
-   * maxSettlingFrames in a row. On the next changing sync with the pins loaded they give up, and ask
-   * for nothing more until they settle afresh (see holdsLayout and settleAfresh). Pins still loading
-   * spend none of the count: they'll draw frames of their own, and the layout gets its full count
-   * once they've loaded, however long they took.
+   * A score card sync's result: whether it changed any card (placed, redrawn, moved or removed).
+   * Answers whether the cards should ask the map for another frame: each frame's layout starts from
+   * the last, and the map draws a frame only when something on it changes, so while the cards are
+   * still moving they ask for another, up to maxSettlingFrames in a row. On the next changing sync
+   * they give up, and ask for nothing more until they settle afresh (see holdsLayout and settleAfresh).
    */
-  cardsSynced(sync: { changed: boolean; pinsLoaded: boolean }): AfterCardSync
+  cardsSynced(sync: { changed: boolean }): AfterCardSync
   /**
    * Whether a card sync should hold the card layout as the map last drew it, cards and trails alike
    * so the two match, and tell nothing of the sync (see cardsSynced): so once given up, until a
@@ -48,29 +47,28 @@ export interface GlobeSettling {
   frameDrawn(): void
   /**
    * The map has gone idle: nothing loading, moving or left to place. Ready the first time this
-   * comes with games, the pins loaded, and the score cards steady or given up: a layout that never
+   * comes with games, the card layout loaded, and the score cards steady or given up: a layout that never
    * steadies mustn't keep the loading screen up. Only on going idle can the globe become settled:
    * every other change to the cards comes with a frame drawn or the globe unsettled. Having given
    * up, the cards ask for no frames and give the map nothing new to draw, so it goes idle after them.
    */
-  wentIdle(pins: { pinsLoaded: boolean }): void
+  wentIdle(layout: { layoutLoaded: boolean }): void
   /** The server's first snapshot of games has arrived (or a later one). */
   gamesArrived(): void
   /** The initial style failed to load. */
   styleFailed(): void
   /**
-   * Whether the globe is still right now: the map idle with the pins loaded, and the score cards
+   * Whether the globe is still right now: the map idle with the card layout loaded, and the score cards
    * steady. False again after any change or frame drawn. Not a synonym for Ready (see stage).
    */
-  settled(pins: { pinsLoaded: boolean }): boolean
+  settled(layout: { layoutLoaded: boolean }): boolean
   /**
    * How far the initial load has got: waiting for games until they first arrive, drawing until first
    * Ready, then ready for good. A failed initial style stays at styleError.
    */
   stage(): SettlingStage
   /**
-   * Whether the score cards have stopped moving: their last sync changed nothing, with the pins
-   * loaded. Unlike settled, this holds while the camera moves.
+   * Whether the score cards have stopped moving: their last sync changed nothing. Unlike settled, this holds while the camera moves.
    */
   cardsSteady(): boolean
 }
@@ -80,7 +78,7 @@ export interface GlobeSettling {
  * is told the once the globe becomes Ready, just before onStage is.
  */
 export function globeSettling({ onStage, onReady }: { onStage: (stage: SettlingStage) => void; onReady: () => void }): GlobeSettling {
-  /** Whether the last card sync changed any card, or couldn't yet read the pins (see cardsSteady). */
+  /** Whether the last card sync changed any card, or there has been none yet (see cardsSteady). */
   let cardsChanged = true
   /** How many card syncs in a row have changed something, to stop asking for frames that never settle. */
   let changingSyncs = 0
@@ -109,15 +107,11 @@ export function globeSettling({ onStage, onReady }: { onStage: (stage: SettlingS
     toldStage = now
     onStage(now)
   }
-  const still = (pinsLoaded: boolean) => pinsLoaded && idle
+  const still = (layoutLoaded: boolean) => layoutLoaded && idle
 
   return {
-    cardsSynced({ changed, pinsLoaded }) {
+    cardsSynced({ changed }) {
       cardsChanged = changed
-      if (!pinsLoaded) {
-        changingSyncs = 0
-        return 'nothing'
-      }
       changingSyncs = changed ? changingSyncs + 1 : 0
       if (!changed) return 'nothing'
       if (changingSyncs <= maxSettlingFrames) return 'askForFrame'
@@ -137,10 +131,10 @@ export function globeSettling({ onStage, onReady }: { onStage: (stage: SettlingS
     frameDrawn() {
       idle = false
     },
-    wentIdle({ pinsLoaded }) {
+    wentIdle({ layoutLoaded }) {
       idle = true
       if (wasReady || !hasGames) return
-      if (!still(pinsLoaded) || !(!cardsChanged || gaveUp)) return
+      if (!still(layoutLoaded) || !(!cardsChanged || gaveUp)) return
       wasReady = true
       onReady()
       tellStage()
@@ -153,7 +147,7 @@ export function globeSettling({ onStage, onReady }: { onStage: (stage: SettlingS
       failed = true
       tellStage()
     },
-    settled: ({ pinsLoaded }) => still(pinsLoaded) && !cardsChanged,
+    settled: ({ layoutLoaded }) => still(layoutLoaded) && !cardsChanged,
     stage,
     cardsSteady: () => !cardsChanged,
   }

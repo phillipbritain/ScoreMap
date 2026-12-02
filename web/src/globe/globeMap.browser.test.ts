@@ -18,9 +18,6 @@ import { hotIndicatorImage } from './hotIndicator'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
 import { fullBuildingHeightZoom } from './streetZoom'
-import {
-  pinSource,
-} from './pinLayers'
 import { fieldOfView, fittedZoomSettings, zoomAtEquator, zoomSettings } from './zoomLevels'
 
 // About one country on screen: a zoom the tests look closer at the cards from.
@@ -876,7 +873,7 @@ describe('score cards', () => {
     globe.show([game('A', { clock: '15:00' })])
     await cardShown('A')
 
-    // Every change reloads the pin source; changes coming faster than it loads mustn't hold cards back.
+    // Changes coming faster than the map draws mustn't hold cards back.
     for (let second = 59; second >= 40; second--) {
       const clock = `14:${second}`
       globe.show([game('A', { clock })])
@@ -1150,51 +1147,37 @@ describe('settling', () => {
     expect(globe.settled()).toBe(true)
   })
 
-  it('settles once its pins load, however many frames the map drew while they were loading', async () => {
+  it('settles however many frames the map draws for other reasons as the cards are laid out', async () => {
     const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
-    // Pins slow to load, as on a slow machine, while the map draws frames for other reasons: more
-    // frames than a layout gets to settle in once it can start.
-    const loadingFrames = 90
-    let framesDrawn = 0
-    const isSourceLoaded = map.isSourceLoaded.bind(map)
-    vi.spyOn(map, 'isSourceLoaded').mockImplementation((source) => (source === pinSource && framesDrawn < loadingFrames ? false : isSourceLoaded(source)))
-    const drawAnother = () => {
-      if (++framesDrawn < loadingFrames) map.triggerRepaint()
+    // More frames than a layout gets to settle in, drawn as the map draws them for other reasons: the
+    // card layout source given new data on each frame the cards move doesn't hold back their settling.
+    const otherFrames = 90
+    let framesAsked = 0
+    const askForFrame = () => {
+      map.triggerRepaint()
+      if (++framesAsked < otherFrames) requestAnimationFrame(askForFrame)
     }
-    map.on('render', drawAnother)
     globe.show(crowd)
+    requestAnimationFrame(askForFrame)
 
+    await vi.waitFor(() => expect(framesAsked).toBe(otherFrames), { timeout: 10_000 })
     await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
-    map.off('render', drawAnother)
-    expect(framesDrawn).toBeGreaterThanOrEqual(loadingFrames)
-    expect(globe.settled()).toBe(true)
+    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
     expect(cardsOnPage()).toHaveLength(crowd.length)
   })
 
-  it('becomes ready with every score card and trail landed, its pins readable only as the map goes idle', async () => {
+  it('becomes ready with every score card and trail landed, and the card layout loaded', async () => {
     const { globe, map, onStage } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
-    // The pins can't be read as the map draws a frame, only once it goes idle, as when MapLibre lets
-    // go of tiles held over from the last load after a frame's render event and goes idle without
-    // drawing another frame: so each idle is the first the pins are readable since the last frame.
-    let pinsReadable = false
-    const isSourceLoaded = map.isSourceLoaded.bind(map)
-    vi.spyOn(map, 'isSourceLoaded').mockImplementation((source) => (source === pinSource && !pinsReadable ? false : isSourceLoaded(source)))
-    const fire = map.fire.bind(map)
-    vi.spyOn(map, 'fire').mockImplementation((event, properties) => {
-      // MapLibre fires its own events as Event objects, which the spy's types don't allow for.
-      const { type } = event as unknown as { type: string }
-      if (type === 'render' || type === 'idle') pinsReadable = type === 'idle'
-      return fire(event, properties)
-    })
-    let atReady: { cards: string[]; trails: string[] } | undefined
+    let atReady: { cards: string[]; trails: string[]; layoutLoaded: boolean } | undefined
     onStage.mockImplementation((stage) => {
-      if (stage === 'ready') atReady ??= { cards: cardsOnPage(), trails: trailsDrawn(map).map(({ gameId }) => gameId) }
+      if (stage === 'ready') atReady ??= { cards: cardsOnPage(), trails: trailsDrawn(map).map(({ gameId }) => gameId), layoutLoaded: map.isSourceLoaded(cardLayoutSource) }
     })
     globe.show(crowd)
 
     await vi.waitFor(() => expect(atReady).toBeDefined(), { timeout: 10_000 })
     expect(atReady!.cards).toHaveLength(crowd.length)
     expect(atReady!.trails).not.toEqual([])
+    expect(atReady!.layoutLoaded).toBe(true)
     await pause(500)
     expect(cardsOnPage()).toEqual(atReady!.cards)
     expect(trailsDrawn(map).map(({ gameId }) => gameId)).toEqual(atReady!.trails)
@@ -1401,8 +1384,8 @@ describe('animations', () => {
     await vi.waitFor(() => expect(container.querySelector('.pin-pulse--cluster.pin-pulse--score')).not.toBeNull())
   })
 
-  // Looking 50° west of 0°, 0° zoomed out, a game 90° east is behind the globe, but still in the
-  // pin source's loaded tiles.
+  // Looking 50° west of 0°, 0° zoomed out, a game 90° east is behind the globe, but still projects
+  // on screen.
   it('does not play over a game on the far side of the globe', async () => {
     const { globe } = openGlobe({ ...awayFromGames, zoom: 2 })
     const near = game('NEAR', { home: '0' })
@@ -1594,36 +1577,34 @@ describe('hot indicator', () => {
   })
 })
 
-describe('the pin source', () => {
-  it('shows no score card until the pin source has loaded the games, then shows them', async () => {
+describe('the card layout', () => {
+  it('shows the score cards of games given before the style loaded, once it has', async () => {
     const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
-    let loading = true
-    const isSourceLoaded = map.isSourceLoaded.bind(map)
-    vi.spyOn(map, 'isSourceLoaded').mockImplementation((source) => (source === pinSource && loading ? false : isSourceLoaded(source)))
-    // Frames drawn all the while, as the map draws them for other reasons.
-    const drawAnother = () => map.triggerRepaint()
-    map.on('render', drawAnother)
     globe.show([game('A')])
-    await pause(500)
-    expect(card('A')).toBeNull()
+    globe.show([game('A'), game('B', { longitude: 3 })])
+    expect(map.getSource(cardLayoutSource)).toBeUndefined()
 
-    loading = false
     await cardShown('A')
-    map.off('render', drawAnother)
+    await cardShown('B')
+    await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
   })
 
-  it('does not reload the pin source for a change of score or clock alone, but does for a change its pins show', async () => {
-    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
-    const a = game('A', { clock: '15:00' })
-    globe.show([a])
+  it('redraws a small pin for a change of status, which it shows, but not for a change of score or clock alone', async () => {
+    // A strip of globe with room for one card: the game beside it is left its small pin.
+    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 }, { width: 400, height: 40 })
+    const b = game('B', { longitude: 3, clock: '15:00' })
+    globe.show([game('A'), b])
     await cardShown('A')
-    const setData = vi.spyOn(map.getSource<GeoJSONSource>(pinSource)!, 'setData')
+    await pinsDrawn(map, cardlessSmallPinLayer, b)
+    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
+    const setData = vi.spyOn(map.getSource<GeoJSONSource>(cardLayoutSource)!, 'setData')
 
-    globe.show([game('A', { clock: '14:59', home: '7' })])
+    globe.show([game('A'), game('B', { longitude: 3, clock: '14:59', home: '7' })])
+    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
     expect(setData).not.toHaveBeenCalled()
 
-    globe.show([game('A', { status: 'Final', home: '7' })])
-    expect(setData).toHaveBeenCalledOnce()
+    globe.show([game('A'), game('B', { longitude: 3, status: 'Final', home: '7' })])
+    await vi.waitFor(() => expect(drawnAt(map, cardlessSmallPinLayer, b).map((pin) => pin.properties.status)).toEqual(['Final']), { timeout: 10_000 })
   })
 
   it('rings the selected game’s small pin when it has no room for its score card', async () => {

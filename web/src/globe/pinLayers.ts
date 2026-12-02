@@ -5,24 +5,6 @@ import { smallPinReach } from './panelClearance'
 import { byStatus, smallPinWidth } from './statusLook'
 
 /**
- * The source of every game shown, never clustered, for score cards to be read from (see
- * ScoreCardMarkers.sync). It draws nothing itself: a game shows as its score card, in a card cluster,
- * or as its small pin, which the card layout draws (see cardLayoutLayers).
- */
-export const pinSource = 'pins'
-
-/**
- * The one layer on the pin source, drawing nothing: it keeps the source's tiles loaded, for the score
- * cards to be read from. MapLibre loads a source's tiles only while a layer showing it uses them.
- */
-export const cardPinsLayerSpec: CircleLayerSpecification = {
-  id: 'card-pins',
-  type: 'circle',
-  source: pinSource,
-  paint: { 'circle-radius': 0, 'circle-opacity': 0, 'circle-stroke-width': 0 },
-}
-
-/**
  * A set of small pins in a source shared with other features: those of games with no room for a card
  * (see cardlessPins), each set with its own layers.
  */

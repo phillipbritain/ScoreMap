@@ -1,6 +1,5 @@
 import { gameLabel } from '../games/gameLabel'
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
-import type { Feature, Point } from 'geojson'
 import type { Game } from '../games/game'
 import type { PlacedGame } from '../games/placedGames'
 import { sidesTopFirst } from '../games/sides'
@@ -10,7 +9,6 @@ import type { PinnedEvents } from '../games/pinnedEvents'
 import { spotlightElapsed, type Scorer } from '../games/scorers'
 import { statusKey, type Theme } from '../theme/tokens'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
-import { cardPins } from './cardPins'
 import type { CardLayout, Showing, VenueSizes } from './cardLayout'
 import { cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
 import type { GlobeKeyboard } from './globeKeyboard'
@@ -18,7 +16,6 @@ import type { PinAnimation } from './pinAnimation'
 import { PlacedCard, animationClass } from './placedCard'
 import { confettiOnCard } from '../celebration/celebration'
 import { teamColors } from '../celebration/teamColors'
-import { pinSource } from './pinLayers'
 import type { PlaceNames } from './placeNames'
 import { pulse } from './pinPulse'
 import { isBehindGlobe } from './horizon'
@@ -211,17 +208,16 @@ export class ScoreCardMarkers {
   }
 
   /**
-   * Shows the score card scene a frame of the map (see ScoreCardScene.frame): the pins as the pin
-   * source has them, if it can be read, and where their venues are on screen.
+   * Shows the score card scene a frame of the map (see ScoreCardScene.frame): where the games' venues
+   * are on screen. Nothing until the style has loaded and the card layout source is on the map: games
+   * given before then stay arrivals until the first frame places their cards.
    */
   sync(): void {
     const map = this.map
-    if (!map.getSource(pinSource)) return
+    if (!map.getSource(cardLayoutSource)) return
     this.keyboard?.beforeSync()
-    const pins = map.isSourceLoaded(pinSource) ? cardPins(map.querySourceFeatures(pinSource) as Feature<Point>[]) : null
     const screen = () => (this.mapSize ??= { width: map.getCanvas().clientWidth, height: map.getCanvas().clientHeight })
     const after = this.scene.frame({
-      pins,
       behindGlobe: (lngLat) => isBehindGlobe(map, lngLat),
       onScreen: (lngLat) => {
         const canvas = map.getCanvas()

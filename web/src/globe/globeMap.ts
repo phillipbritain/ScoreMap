@@ -34,14 +34,14 @@ import { cardPinMenu } from './cardPinMenu'
 import { drawHotIndicatorsOnDemand } from './hotIndicator'
 import {
   cardClusterLayer,
+  cardlessSelectedPinLayer,
   cardlessSmallPinLayer,
   cardFootprint,
   cardLayoutSource,
   cardLayoutSourceSpec,
   overTrails,
 } from './cardLayoutLayers'
-import { clusterFootprint } from './pinLayers'
-import { addPinSource, type PinSource } from './pinSource'
+import { clusterFootprint, pinFootprint, selectedPin } from './pinLayers'
 import { applyLayerChanges, layerChanges, type LayerChange } from './restyle'
 import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
@@ -144,8 +144,6 @@ export class GlobeMap {
   private cardEvents: readonly string[] | null = null
   /** The number of the latest change from the server the globe has played (see show), so none plays twice. */
   private changesPlayed = 0
-  /** The globe's pin source, added once the style loads (see addPins). */
-  private pins: PinSource | null = null
   private selectedGameId: string | null = null
   private readonly moves: CameraMoves
   private readonly orbit: Orbit
@@ -256,7 +254,7 @@ export class GlobeMap {
           this.unsettle()
           this.selectedGameId = gameId
           this.cards.setSelected(gameId)
-          this.pins?.select(gameId)
+          this.ringCardlessPin(gameId)
         },
       })
       this.orbit = new Orbit(
@@ -268,7 +266,7 @@ export class GlobeMap {
       container.addEventListener('wheel', this.stopOrbit, { capture: true, passive: true })
       drawHotIndicatorsOnDemand(map)
 
-      map.on('style.load', this.addPins)
+      map.on('style.load', this.addGameLayers)
       // Each frame event syncs the cards, then tells the settling: one listener for each, so the
       // settling always hears of a frame or idle after that event's card sync (see frameDrawn, wentIdle).
       map.on('render', this.frameDrawn)
@@ -308,7 +306,6 @@ export class GlobeMap {
     const placed = placedGames(games)
     const before = this.shown
     this.shown = new Map(placed.map((game) => [game.id, game]))
-    this.pins?.showGames(placed)
     // Names first: cards are laid out around them.
     this.names.showGames(placed)
     this.cards.setGames(placed, justHappened)
@@ -403,7 +400,6 @@ export class GlobeMap {
     if (on === this.hotIndicator) return
     this.hotIndicator = on
     this.unsettle()
-    this.pins?.showGames([...this.shown.values()])
     this.cards.restyle()
   }
 
@@ -436,19 +432,22 @@ export class GlobeMap {
   }
 
   /**
-   * Whether everything the globe was last given is on screen and still: the pin source has loaded
-   * the games, the map has drawn them and gone idle (tiles loaded, the camera still, every place name
-   * placed), the score cards have settled, and no change of map type is still fading in. Still right
+   * Whether everything the globe was last given is on screen and still: the card layout source has
+   * loaded the cards' last layout, the map has drawn them and gone idle (tiles loaded, the camera
+   * still, every place name placed), the score cards have settled, and no change of map type is still fading in. Still right
    * now: false again after any change or move, so tests and scripts wait on it after one. For the
    * initial load, see stage.
    */
   settled(): boolean {
-    return this.settling.settled({ pinsLoaded: this.pinsLoaded() }) && !this.mapTypeFade.running()
+    return this.settling.settled({ layoutLoaded: this.layoutLoaded() }) && !this.mapTypeFade.running()
   }
 
-  /** Whether the pin source has loaded the games last given it (not before the style loads). */
-  private pinsLoaded(): boolean {
-    return this.pins?.loaded() ?? false
+  /**
+   * Whether the card layout source has loaded the layout last given it (not before the style loads):
+   * so Ready and settled wait for the cards' trails, card clusters and small pins to be drawable.
+   */
+  private layoutLoaded(): boolean {
+    return !!this.map.getSource(cardLayoutSource) && this.map.isSourceLoaded(cardLayoutSource)
   }
 
   /**
@@ -573,14 +572,19 @@ export class GlobeMap {
     this.settling.styleFailed()
   }
 
-  private readonly addPins = () => {
+  /**
+   * Adds the card layout to a map whose style has just loaded: its source, which the score cards give
+   * each layout (see ScoreCardMarkers.drawLayout), the footprints' images, and the games' layers, the
+   * selected game's small pin ringed.
+   */
+  private readonly addGameLayers = () => {
     const map = this.map
     map.setProjection({ type: 'globe' })
-    const pins = addPinSource(map, { games: [...this.shown.values()], theme: this.theme, colorOf: this.colorOf, hotIndicatorOf: this.hotIndicatorOf })
-    this.pins = pins
     map.addSource(cardLayoutSource, cardLayoutSourceSpec)
     addBlankImage(map, cardFootprint.image, cardFootprint.width, cardFootprint.height)
     addBlankImage(map, clusterFootprint.image, clusterFootprint.size, clusterFootprint.size)
+    const smallPin = pinFootprint(this.theme)
+    addBlankImage(map, smallPin.image, smallPin.size, smallPin.size)
     const layers = gameLayers(this.theme, this.selectedGameId)
     const belowNames = firstPlaceNameLayer(map.getStyle())
     for (const layer of layers.belowNames) map.addLayer(layer, belowNames)
@@ -589,7 +593,12 @@ export class GlobeMap {
     for (const layer of layers.belowGameNames) map.addLayer(layer, gameCityNameLayer)
   }
 
-  /** The map has drawn a frame: the cards follow the pin source, which changes as the camera moves and data arrives. */
+  /** Rings this game's small pin, if it shows as one, or none (see cardlessPins). */
+  private ringCardlessPin(gameId: string | null): void {
+    if (this.map.getLayer(cardlessSelectedPinLayer)) this.map.setFilter(cardlessSelectedPinLayer, selectedPin(gameId))
+  }
+
+  /** The map has drawn a frame: the cards follow the games' venues, which move on screen as the camera moves. */
   private readonly frameDrawn = () => {
     this.cards.sync()
     this.settling.frameDrawn()
@@ -597,14 +606,13 @@ export class GlobeMap {
 
   /**
    * The map has gone idle, with nothing loading, moving or left to place (see settled). The cards
-   * sync first, as this can be the first the pin source counts as loaded: MapLibre lets go of tiles
-   * held over from the last load after a frame's render event, and goes idle without drawing another
-   * frame (as after the pin source reloads). Only then is the settling told, so Ready is checked
-   * after this idle's card sync.
+   * sync first, as the map can go idle without drawing another frame after one with new games (as
+   * after the card layout source loads). Only then is the settling told, with whether the card
+   * layout has loaded, so Ready is checked after this idle's card sync.
    */
   private readonly wentIdle = () => {
     this.cards.sync()
-    this.settling.wentIdle({ pinsLoaded: this.pinsLoaded() })
+    this.settling.wentIdle({ layoutLoaded: this.layoutLoaded() })
   }
 
   /** Not settled until the map has drawn a frame since, so drawing one even if nothing else asks for it. */

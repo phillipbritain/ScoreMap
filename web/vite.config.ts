@@ -1,9 +1,12 @@
 /// <reference types="vitest/config" />
-import { writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { brotliCompress, constants, gzip } from 'node:zlib'
 import { playwright } from '@vitest/browser-playwright'
 import type { BrowserCommand } from 'vitest/node'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 // The server's URL, which Aspire passes to Vite on a local run (ADR-0013); a bare `npm run dev`
 // has none, so nothing reaches the server.
@@ -25,9 +28,40 @@ const saveCardTrace: BrowserCommand<[json: string]> = async (_, json) => {
   await writeFile(process.env.CARD_TRACE!, json)
 }
 
+/** The built files worth compressing: text, not images or fonts, which are compressed already. */
+const compressible = /\.(js|css|json|svg|webmanifest|txt)$/
+
+/**
+ * Writes a Brotli (.br) and a gzip (.gz) copy beside each text file the build makes, once, at the
+ * highest levels, so the server sends a compressed file without compressing it per request.
+ * Not index.html: the server fills that in per request.
+ */
+function precompress(): Plugin {
+  const brotli = promisify(brotliCompress)
+  const gzipped = promisify(gzip)
+  return {
+    name: 'scoremap-precompress',
+    apply: 'build',
+    async writeBundle({ dir }) {
+      if (!dir) return
+      const files = (await readdir(dir, { recursive: true })).filter((file) => compressible.test(file))
+      await Promise.all(
+        files.map(async (file) => {
+          const path = join(dir, file)
+          const content = await readFile(path)
+          await Promise.all([
+            writeFile(`${path}.br`, await brotli(content, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } })),
+            writeFile(`${path}.gz`, await gzipped(content, { level: 9 })),
+          ])
+        }),
+      )
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), precompress()],
   server: {
     proxy: {
       '/hubs': { target: server, ws: true },

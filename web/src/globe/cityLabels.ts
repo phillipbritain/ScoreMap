@@ -1,5 +1,5 @@
 import { kmApart, type GlobePoint } from './geo'
-import listed from './cityList.json'
+import cityListUrl from './cityList.json?url'
 import settings from './cityLabelSettings.json'
 
 /** A city in the city list labels are chosen from (see docs/city-labels.md). */
@@ -34,8 +34,25 @@ export interface CityLabelSettings {
 /** The settings the app labels cities by, from cityLabelSettings.json. */
 export const cityLabelSettings: CityLabelSettings = settings
 
-/** The city list included with the app, from cityList.json (made by `npm run city-list`), most populous first. */
-export const cityList: readonly ListedCity[] = listed
+let cityList: Promise<readonly ListedCity[]> | undefined
+
+/**
+ * The city list included with the app, from cityList.json (made by `npm run city-list`), most
+ * populous first. It's fetched as an asset of its own, apart from the app's code, the first time
+ * it's asked for; if it can't be had, there are no cities to label.
+ */
+export function loadCityList(): Promise<readonly ListedCity[]> {
+  cityList ??= fetch(cityListUrl)
+    .then((response) => {
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+      return response.json() as Promise<ListedCity[]>
+    })
+    .catch((error: unknown) => {
+      console.error('The city list failed to load, so no cities are labeled:', error)
+      return []
+    })
+  return cityList
+}
 
 /** The cities to label, by why. */
 export interface CityLabels {
@@ -61,7 +78,7 @@ export function cityLabels(venues: readonly GlobePoint[], cities: readonly Liste
   const otherBigCities: ListedCity[] = []
   for (const city of big) (venues.some((venue) => near(venue, city)) ? gameCities : otherBigCities).push(city)
   let unlabeled = venues.filter((venue) => !gameCities.some((city) => near(venue, city)))
-  for (const city of [...cities].sort(byPopulation)) {
+  for (const city of byPopulationOf(cities)) {
     if (unlabeled.length === 0) break
     if (big.has(city) || !unlabeled.some((venue) => near(venue, city))) continue
     gameCities.push(city)
@@ -77,6 +94,14 @@ const kmPerDegree = 110
 /** Most populous first; cities as populous by name and country, so the order never depends on the list's. */
 const byPopulation = (a: ListedCity, b: ListedCity) =>
   b.population - a.population || a.name.localeCompare(b.name) || a.country.localeCompare(b.country) || a.longitude - b.longitude
+
+// Each list sorted once (see byPopulation), not on every relabeling.
+const sortedLists = new WeakMap<readonly ListedCity[], readonly ListedCity[]>()
+function byPopulationOf(cities: readonly ListedCity[]): readonly ListedCity[] {
+  let sorted = sortedLists.get(cities)
+  if (!sorted) sortedLists.set(cities, (sorted = [...cities].sort(byPopulation)))
+  return sorted
+}
 
 /** The cities on the Big list: every listed city of each entry's name and country. */
 function bigListCities(bigList: readonly BigListEntry[], cities: readonly ListedCity[]): ListedCity[] {

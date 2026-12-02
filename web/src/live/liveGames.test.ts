@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Game } from '../games/game'
 import type { PageVisibility } from './asleep'
 import { changeSince, lastNumber, noneJustHappened, scorerOf } from '../games/justHappened'
-import { startLiveGames, type GamesHub, type GamesHubEvents, type LiveGames } from './liveGames'
+import { startLiveGames, type GamesHub, type GamesHubEvents, type LiveGames, type LiveGamesState } from './liveGames'
 
 const minutes = (n: number) => n * 60_000
 const idleTimeout = minutes(5)
@@ -77,6 +77,25 @@ function fakeHub() {
   }
 }
 
+/** Frames the test draws: each callback asked for runs when the test draws the next frame. */
+function fakeFrames() {
+  let waiting = new Set<() => void>()
+  return {
+    nextFrame: (callback: () => void) => {
+      waiting.add(callback)
+      return () => void waiting.delete(callback)
+    },
+    get waiting() {
+      return waiting.size
+    },
+    draw: () => {
+      const now = waiting
+      waiting = new Set()
+      for (const callback of now) callback()
+    },
+  }
+}
+
 /** Lets settled promises run their callbacks. */
 const flush = () => vi.advanceTimersByTimeAsync(0)
 
@@ -98,6 +117,8 @@ describe('live games', () => {
     const page = fakePage()
     const hub = fakeHub()
     const scenarios: unknown[] = []
+    const frames = fakeFrames()
+    const told: LiveGamesState[] = []
     live = startLiveGames(
       {
         page: page.page,
@@ -106,10 +127,11 @@ describe('live games', () => {
         hub: hub.hub,
         onScenarioChanged: (listing) => scenarios.push(listing),
         now: () => clock,
+        nextFrame: frames.nextFrame,
       },
-      () => {},
+      (state) => told.push(state),
     )
-    return { live, page, hub, scenarios }
+    return { live, page, hub, scenarios, frames, told }
   }
 
   it('has no games until the first snapshot, then the snapshot’s games', async () => {
@@ -163,6 +185,101 @@ describe('live games', () => {
 
     expect(changeSince(live.state.justHappened, 'a', 0)).toBe('Started')
     expect(changeSince(live.state.justHappened, 'b', 0)).toBe('ScoreChanged')
+  })
+
+  describe('told once a frame', () => {
+    it('tells of a burst of changes once, on the next frame, applied in order with the last change to each game kept', async () => {
+      const { live, hub, frames, told } = start()
+      await hub.latest.connect()
+      hub.latest.events.snapshot([game('a'), game('b'), game('c')])
+      told.length = 0
+
+      hub.latest.events.change({ kind: 'Started', game: game('a', '0') })
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '7') })
+      hub.latest.events.change({ kind: 'Added', game: game('d') })
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('b', '3') })
+      hub.latest.events.change({ kind: 'Removed', game: game('c') })
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '14') })
+      expect(told).toEqual([])
+      expect(frames.waiting).toBe(1)
+
+      frames.draw()
+
+      expect(told).toHaveLength(1)
+      expect(told[0]).toBe(live.state)
+      expect(told[0]!.games).toEqual([game('a', '14'), game('b', '3'), game('d')])
+      expect(changeSince(told[0]!.justHappened, 'a', 0)).toBe('Started')
+      expect(changeSince(told[0]!.justHappened, 'b', 0)).toBe('ScoreChanged')
+      expect(scorerOf(told[0]!.justHappened, 'b')).toEqual({ side: 'home', at: clock })
+      frames.draw()
+      expect(told).toHaveLength(1)
+    })
+
+    it('tells of a snapshot at once, and of the changes after it on the next frame', async () => {
+      const { hub, frames, told } = start()
+      await hub.latest.connect()
+
+      hub.latest.events.snapshot([game('a')])
+      expect(told.map((state) => state.games)).toEqual([[game('a')]])
+
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '7') })
+      hub.latest.events.change({ kind: 'Added', game: game('b') })
+      frames.draw()
+
+      expect(told.map((state) => state.games)).toEqual([[game('a')], [game('a', '7'), game('b')]])
+      expect(changeSince(told[1]!.justHappened, 'a', 0)).toBe('ScoreChanged')
+    })
+
+    it('tells of a snapshot that comes before the changes waiting are told as the snapshot alone, with nothing after it', async () => {
+      const { hub, frames, told } = start()
+      await hub.latest.connect()
+      hub.latest.events.snapshot([game('a')])
+      told.length = 0
+
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '7') })
+      hub.latest.events.snapshot([game('a', '7'), game('b')])
+      frames.draw()
+
+      expect(told).toEqual([{ games: [game('a', '7'), game('b')], justHappened: noneJustHappened, cutOffSince: null, waking: false, boardClock: null }])
+      expect(frames.waiting).toBe(0)
+    })
+
+    it('tells of being cut off at once, with the changes before it, and of the snapshot after reconnecting', async () => {
+      const { hub, frames, told } = start()
+      await hub.latest.connect()
+      hub.latest.events.snapshot([game('a')])
+      told.length = 0
+
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '7') })
+      clock = 5_000
+      hub.latest.events.reconnecting()
+      expect(told).toHaveLength(1)
+      expect(told[0]).toMatchObject({ games: [game('a', '7')], cutOffSince: 5_000 })
+
+      hub.latest.events.snapshot([game('a', '14')])
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '21') })
+      frames.draw()
+
+      expect(told.map((state) => [state.games, state.cutOffSince])).toEqual([
+        [[game('a', '7')], 5_000],
+        [[game('a', '14')], null],
+        [[game('a', '21')], null],
+      ])
+      expect(changeSince(told[2]!.justHappened, 'a', 0)).toBe('ScoreChanged')
+    })
+
+    it('tells nothing once stopped', async () => {
+      const { live, hub, frames, told } = start()
+      await hub.latest.connect()
+      hub.latest.events.snapshot([game('a')])
+      told.length = 0
+      hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '7') })
+
+      live.stop()
+      frames.draw()
+
+      expect(told).toEqual([])
+    })
   })
 
   it('has no changes after a snapshot, so it animates nothing', async () => {

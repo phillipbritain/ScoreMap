@@ -1,13 +1,16 @@
 import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
 import { focusGameNavigation } from '../games/gameFocus'
 import type { Game } from '../games/game'
+import { gameLabel } from '../games/gameLabel'
 import type { Scorer } from '../games/scorers'
 import { cardComingDuration } from './cardComings'
+import { cardDotAt } from './cardDot'
 import type { ScreenOffset } from './cardLayout'
 import { cardMoveDuration, cardMoveEasing, type CardMove } from './cardMoves'
 import type { PinAnimation } from './pinAnimation'
-import type { TrailOnGlobe } from './trailLayer'
-import type { Point } from './trailRoute'
+import { scoreCard } from './scoreCard'
+import { animationClass, ScoreCardDrawing } from './scoreCardDrawing'
+import { selectedStacking, stacking } from './statusLook'
 
 /** What a viewer does to a placed card, for whoever placed it. */
 export interface PlacedCardEvents {
@@ -19,45 +22,56 @@ export interface PlacedCardEvents {
   releaseFocus?: () => void
 }
 
+/** What a score card is drawn from (see PlacedCard.draw), worked out by its owner each sync. */
+export interface CardDrawnFrom {
+  game: Game
+  /** Its game's color now (see gameColor). */
+  color: string
+  /** Whether it shows the hot indicator now. */
+  hotIndicator: boolean
+  selected: boolean
+  /** The side that just scored, lit up for what's left of its spotlight, if any. */
+  scorer: Scorer | undefined
+  /** Whether it's a pinned score card, or undefined where score cards can't be pinned. */
+  pinned: boolean | undefined
+}
+
 /**
  * One game's score card on the globe, from being placed at its venue until it's disposed: its marker
- * and element, the pulse playing on it (kept as it's redrawn), its coming in and going out (or into
- * view and out of it), its glide as the card layout moves it, the trail it keeps while going out, and letting go of keyboard focus as it leaves or joins a card cluster.
- * Whichever way it leaves the globe (no longer wanted, gone out, or the globe cleared), it's through
- * dispose, which does it all once.
+ * and element, its drawing (redrawn only when what it's drawn from changes, and measured once it's
+ * drawn), the pulse playing on it (kept as it's redrawn), its coming in and going out (or into view and
+ * out of it), its glide as the card layout moves it, its trail dot, and letting go of keyboard focus as
+ * it leaves or joins a card cluster. Whichever way it leaves the globe (no longer wanted, gone out, or
+ * the globe cleared), it's through dispose, which does it all once.
  *
- * What it's drawn with, and where the card layout puts it, are kept on it for its owner (see
- * ScoreCardMarkers), which draws it and lays it out.
+ * Its owner (see ScoreCardMarkers) works out what it's drawn from and where the card layout puts it;
+ * its size and place are kept on it, to be read back for laying it out and for keyboard navigation.
  */
 export class PlacedCard {
   readonly gameId: string
-  /** The card last drawn into the element, so an unchanged card isn't redrawn every frame. */
-  drawn = ''
-  /** What the card was last drawn from, so it's worked out afresh only when one of them changes. */
-  drawnFrom: { game: Game; color: string; hotIndicator: boolean; selected: boolean; scorer: Scorer | undefined } | null = null
-  /** The card's two rows as last drawn, top first. */
-  rows: Element[] = []
-  /** The card's size on screen, as last measured. */
-  width = 0
-  height = 0
-  /** Whether its size is set (see measure). */
-  private sizeSet = false
-  /**
-   * Where the card sits from its venue: just above it, or moved aside to make room for others (see
-   * cardLayout). Null until it's first laid out.
-   */
-  offset: ScreenOffset | null = null
-  /** True while there's no room for the card: its game is counted in a card cluster, or shows as its small pin. */
-  inCardCluster = false
 
   private readonly map: MapLibreMap
   private readonly onReleaseFocus?: () => void
   /** MapLibre owns the marker element's classes and transform, so the card goes inside it. */
   private readonly marker: Marker
+  /** The card's drawing in its element, which changes only what differs from the last draw. */
+  private readonly drawing: ScoreCardDrawing
+  /** What the card was last drawn from, so it's worked out afresh only when one of them changes. */
+  private drawnFrom: Omit<CardDrawnFrom, 'pinned'> | null = null
+  /** The card last drawn into the element, so a card worked out the same as before isn't redrawn. */
+  private drawn = ''
+  /** The card's rows as last drawn, top first. */
+  private drawnRows: Element[] = []
+  /** The card's size on screen, as last measured. */
+  private measured = { width: 0, height: 0 }
+  /** Whether its size is set (see measure). */
+  private sizeSet = false
+  /** Where the card layout last put it from its venue, until it's first laid out. */
+  private placedAt: ScreenOffset | null = null
+  /** Whether there's no room for it now (see setInCardCluster). */
+  private hidden = false
   /** The pulse playing on the card, so redrawing it (say, with its new score) doesn't cut the pulse short. */
   private playing: PinAnimation | undefined
-  /** The trail the card had when it started going out, drawn until it's gone. */
-  private trailGoingOut: TrailOnGlobe | undefined
   /** The card's glide to where the card layout last moved it, while it plays. */
   private gliding: Animation | undefined
   private disposed = false
@@ -86,6 +100,7 @@ export class PlacedCard {
     // not rounded to a pixel as MapLibre's markers are by default: its trail and venue dot are drawn
     // exactly, so a rounded card would shake against them as the globe moves.
     this.marker = new Marker({ element, anchor: 'bottom', subpixelPositioning: true }).setLngLat(lngLat).addTo(map)
+    this.drawing = new ScoreCardDrawing(button)
   }
 
   /** The marker's element, which MapLibre moves with the camera, holding the card. */
@@ -93,7 +108,7 @@ export class PlacedCard {
     return this.marker.getElement()
   }
 
-  /** The card itself, drawn into (see drawScoreCard in scoreCardDrawing). */
+  /** The card itself, drawn into (see draw). */
   get element(): HTMLElement {
     return this.marker.getElement().firstElementChild as HTMLElement
   }
@@ -103,14 +118,37 @@ export class PlacedCard {
     return this.marker.getLngLat().toArray()
   }
 
-  /** The pulse playing on the card, to draw it with (see drawScoreCard in scoreCardDrawing), if any. */
+  /** The pulse playing on the card, if any. */
   get animation(): PinAnimation | undefined {
     return this.playing
   }
 
-  /** The trail the card had when it started going out, while it's going out. */
-  get trail(): TrailOnGlobe | undefined {
-    return this.trailGoingOut
+  /** The card's rows as last drawn, top first. */
+  get rows(): readonly Element[] {
+    return this.drawnRows
+  }
+
+  /** The card's width on screen, as last measured (see draw). */
+  get width(): number {
+    return this.measured.width
+  }
+
+  /** The card's height on screen, as last measured (see draw). */
+  get height(): number {
+    return this.measured.height
+  }
+
+  /**
+   * Where the card sits from its venue: just above it, or moved aside to make room for others (see
+   * cardLayout). Null until it's first laid out.
+   */
+  get offset(): ScreenOffset | null {
+    return this.placedAt
+  }
+
+  /** True while there's no room for the card: its game counted in a card cluster, or shown as its small pin. */
+  get inCardCluster(): boolean {
+    return this.hidden
   }
 
   /** Moves the card to its venue, if it has moved. MapLibre moves it with the camera itself: setting it again only moves it again. */
@@ -120,25 +158,30 @@ export class PlacedCard {
   }
 
   /**
-   * Measures the card's size on screen, after it's drawn, the first time only: then its size is set,
-   * so no change of score, clock or selection resizes it and nudges the cards round it (see
-   * layOutCards). What no longer fits is cut short (the page's CSS). Set only once the page's fonts are
-   * in, as measured in a fallback font it would be too small: until then, each time it's drawn.
+   * Draws the card from these, if any of them has changed since it was last drawn: true if it was
+   * redrawn. Live cards are drawn on top, as Live small pins are, and the selected card above all; the
+   * side that just scored is lit up, and a pulse playing carries on. Measured once it's drawn (see
+   * measure). Whether it's pinned is marked on it, though that alone doesn't redraw it.
    */
-  measure(): void {
-    if (this.sizeSet) return
-    this.width = this.element.offsetWidth
-    this.height = this.element.offsetHeight
-    if (document.fonts.status !== 'loaded') return
-    this.sizeSet = true
-    // A pixel more across: offsetWidth rounds, and a fraction of a pixel short would cut its text short.
-    this.width += 1
-    this.element.style.boxSizing = 'border-box'
-    this.element.style.width = `${this.width}px`
-    this.element.style.height = `${this.height}px`
+  draw({ pinned, ...from }: CardDrawnFrom): boolean {
+    this.markPinned(pinned)
+    const { game, color, hotIndicator, selected, scorer } = from
+    const was = this.drawnFrom
+    if (was?.game === game && was.color === color && was.hotIndicator === hotIndicator && was.selected === selected && was.scorer === scorer) return false
+    this.drawnFrom = from
+    const card = { ...scoreCard(game), hotIndicator }
+    this.element.setAttribute('aria-label', gameLabel(game))
+    const drawn = JSON.stringify({ card, color, selected, scorer })
+    if (this.drawn === drawn) return false
+    this.markerElement.style.zIndex = String(selected ? selectedStacking : stacking[card.status])
+    this.drawnRows = this.drawing.draw(card, color, selected, this.playing)
+    this.drawing.spotlight(game, scorer)
+    this.drawn = drawn
+    this.measure()
+    return true
   }
 
-  /** Measures the card's size afresh after a restyle: set again from what it shows now. */
+  /** Measures the card's size afresh after a restyle: set again from what it shows now (see measure). */
   measureAfresh(): void {
     this.sizeSet = false
     this.element.style.width = ''
@@ -148,18 +191,20 @@ export class PlacedCard {
 
   /** Puts the card where the card layout has it from its venue, moved aside for its neighbors or not. */
   placeAt(offset: ScreenOffset, moved: boolean): void {
-    if (offset.dx === this.offset?.dx && offset.dy === this.offset?.dy) return
-    this.offset = offset
+    if (offset.dx === this.placedAt?.dx && offset.dy === this.placedAt?.dy) return
+    this.placedAt = offset
     this.marker.setOffset([offset.dx, offset.dy])
     this.markerElement.toggleAttribute('data-moved', moved)
   }
 
   /**
-   * Puts the dot where the card's trail meets it, `at` pixels from its top left (see cardDotAt), or
-   * takes it off while the card has no trail. Kept as the card is redrawn.
+   * Puts the dot where the card's trail meets it, its trail starting `start` from the card's venue (see
+   * cardDotAt), or takes it off while the card has no trail or hasn't been laid out. Kept as the card is
+   * redrawn.
    */
-  showTrailDot(at: Point | null): void {
+  showTrailDot(start: ScreenOffset | null): void {
     const element = this.element
+    const at = start && this.placedAt ? cardDotAt(start, this.placedAt, this.measured) : null
     element.toggleAttribute('data-trail-dot', at !== null)
     if (!at) return
     element.style.setProperty('--trail-dot-x', `${at.x}px`)
@@ -185,8 +230,8 @@ export class PlacedCard {
    * next frame; its focus goes back to the events list as it hides (see focusGameNavigation).
    */
   setInCardCluster(inCardCluster: boolean): void {
-    if (inCardCluster === this.inCardCluster) return
-    this.inCardCluster = inCardCluster
+    if (inCardCluster === this.hidden) return
+    this.hidden = inCardCluster
     if (inCardCluster) this.releaseFocus()
     this.markerElement.inert = inCardCluster
     this.markerElement.toggleAttribute('aria-hidden', inCardCluster)
@@ -234,16 +279,15 @@ export class PlacedCard {
   }
 
   /**
-   * Starts the card going out, `since` milliseconds in (going out from partway in), drawn with the
-   * trail it had until it's disposed: lifting away, its game gone from the board, or fading in place,
-   * gone out of view. It can't be selected or focused meanwhile. `over` is called once it's had time
-   * to go (see CardComings.over).
+   * Starts the card going out, `since` milliseconds in (going out from partway in), until it's
+   * disposed: lifting away, its game gone from the board, or fading in place, gone out of view. It
+   * can't be selected or focused meanwhile. `over` is called once it's had time to go (see
+   * CardComings.over).
    */
-  goOut(since: number, trail: TrailOnGlobe | undefined, over: () => void, outOfView = false): void {
+  goOut(since: number, over: () => void, outOfView = false): void {
     const element = this.markerElement
     this.releaseFocus()
     this.playing = undefined
-    this.trailGoingOut = trail
     element.inert = true
     element.setAttribute('aria-hidden', 'true')
     this.transition(outOfView ? 'score-card-fading' : 'score-card-going', since, over)
@@ -257,8 +301,8 @@ export class PlacedCard {
   }
 
   /**
-   * Takes the card off the globe: focus goes back to the events list, and the marker, its pulse and its
-   * trail going out go with it. Once only: disposing it again does nothing.
+   * Takes the card off the globe: focus goes back to the events list, and the marker and its pulse go
+   * with it. Once only: disposing it again does nothing.
    */
   dispose(): void {
     if (this.disposed) return
@@ -268,7 +312,6 @@ export class PlacedCard {
     this.gliding?.cancel()
     this.gliding = undefined
     this.playing = undefined
-    this.trailGoingOut = undefined
   }
 
   /**
@@ -284,6 +327,34 @@ export class PlacedCard {
     element.classList.add(className)
     setTimeout(over, cardComingDuration - delay + 20)
   }
-}
 
-export const animationClass = (animation: PinAnimation) => `score-card--animate-${animation}`
+  /**
+   * Measures the card's size on screen, after it's drawn, the first time only: then its size is set,
+   * so no change of score, clock or selection resizes it and nudges the cards round it (see
+   * layOutCards). What no longer fits is cut short (the page's CSS). Set only once the page's fonts are
+   * in, as measured in a fallback font it would be too small: until then, each time it's drawn.
+   */
+  private measure(): void {
+    if (this.sizeSet) return
+    const element = this.element
+    this.measured = { width: element.offsetWidth, height: element.offsetHeight }
+    if (document.fonts.status !== 'loaded') return
+    this.sizeSet = true
+    // A pixel more across: offsetWidth rounds, and a fraction of a pixel short would cut its text short.
+    this.measured.width += 1
+    element.style.boxSizing = 'border-box'
+    element.style.width = `${this.measured.width}px`
+    element.style.height = `${this.measured.height}px`
+  }
+
+  /** Marks the card pinned or not, for the page's CSS and assistive tech; unmarked where score cards can't be pinned. */
+  private markPinned(pinned: boolean | undefined): void {
+    if (pinned === undefined) return
+    const element = this.element
+    if (!element.hasAttribute('data-pinnable')) element.setAttribute('data-pinnable', '')
+    if (element.hasAttribute('data-pinned') === pinned) return
+    element.toggleAttribute('data-pinned', pinned)
+    if (pinned) element.setAttribute('aria-description', 'Pinned score card')
+    else element.removeAttribute('aria-description')
+  }
+}

@@ -4,8 +4,10 @@ import { sidesTopFirst } from '../games/sides'
 import { logoFailed, shownLogo } from '../games/teamLogo'
 import { statusKey } from '../theme/tokens'
 import type { PinAnimation } from './pinAnimation'
-import { animationClass } from './placedCard'
 import type { ScoreCard, ScoreCardRow } from './scoreCard'
+
+/** The class a pulse plays by on a score card (the page's CSS). */
+export const animationClass = (animation: PinAnimation) => `score-card--animate-${animation}`
 
 /**
  * What's in a card as last drawn, so the next draw changes only what differs: a score or a clock
@@ -25,102 +27,116 @@ interface DrawnRow {
   logo: { url: string | null; mark: string | undefined; element: HTMLElement }
   label: { text: string; rank: string | undefined; element: HTMLElement }
   score: HTMLElement
-  /** The scorer the row is lit for (see spotlightScorer), while it's lit. */
+  /** The scorer the row is lit for (see spotlight), while it's lit. */
   scorer: Scorer | undefined
 }
 
-const drawnCards = new WeakMap<HTMLElement, DrawnCard>()
-const drawnRows = new WeakMap<Element, DrawnRow>()
-
 /**
- * Draws a score card into its element, giving its rows, top first. The first time it builds the card;
- * after that it changes only the text, classes and nodes that differ from what's there.
+ * A score card's drawing, one for each card's element (see PlacedCard): it remembers what it last drew
+ * there, so the next draw changes only what differs. Nothing else draws into the element; if anything
+ * else has changed what's in it, it's drawn afresh.
  */
-export function drawScoreCard(element: HTMLElement, card: ScoreCard, color: string, selected: boolean, animation?: PinAnimation): Element[] {
-  let className = `score-card score-card--${statusKey(card.status)}`
-  if (selected) className += ' score-card--selected'
-  if (animation) className += ` ${animationClass(animation)}`
-  if (element.className !== className) element.className = className
-  if (element.dataset.gameId !== card.gameId) element.dataset.gameId = card.gameId
-  const drawn = drawnCards.get(element)
-  // Drawn afresh the first time, or if anything else has changed what's in it.
-  if (!drawn || drawn.trailDot.parentElement !== element) return drawAfresh(element, card, color)
-  if (drawn.color !== color) {
+export class ScoreCardDrawing {
+  private readonly element: HTMLElement
+  /** What's in the card as last drawn, until it's first drawn. */
+  private drawn: DrawnCard | undefined
+
+  constructor(element: HTMLElement) {
+    this.element = element
+  }
+
+  /**
+   * Draws the score card, giving its rows, top first. The first time it builds the card; after that it
+   * changes only the text, classes and nodes that differ from what's there.
+   */
+  draw(card: ScoreCard, color: string, selected: boolean, animation?: PinAnimation): Element[] {
+    const element = this.element
+    let className = `score-card score-card--${statusKey(card.status)}`
+    if (selected) className += ' score-card--selected'
+    if (animation) className += ` ${animationClass(animation)}`
+    if (element.className !== className) element.className = className
+    if (element.dataset.gameId !== card.gameId) element.dataset.gameId = card.gameId
+    const drawn = this.drawn
+    // Drawn afresh the first time, or if anything else has changed what's in it.
+    if (!drawn || drawn.trailDot.parentElement !== element) return this.drawAfresh(card, color)
+    if (drawn.color !== color) {
+      element.style.setProperty('--game-color', color)
+      drawn.color = color
+    }
+    setText(drawn.clock, card.clockLine || card.status)
+    card.rows.forEach((row, i) => {
+      const before = drawn.rows[i]
+      if (before) updateTeam(before, row)
+      else {
+        const added = team(row)
+        // After the last row, ahead of the hot indicator and the trail dot.
+        element.insertBefore(added.element, drawn.rows[i - 1].element.nextSibling)
+        drawn.rows.push(added)
+      }
+    })
+    for (const gone of drawn.rows.splice(card.rows.length)) gone.element.remove()
+    if (card.hotIndicator && !drawn.hotIndicator) {
+      drawn.hotIndicator = hotIndicatorElement()
+      element.insertBefore(drawn.hotIndicator, drawn.trailDot)
+    } else if (!card.hotIndicator && drawn.hotIndicator) {
+      drawn.hotIndicator.remove()
+      drawn.hotIndicator = null
+    }
+    return drawn.rows.map(({ element }) => element)
+  }
+
+  /**
+   * Lights up the row of the side that just scored, for what's left of its spotlight: the glow is the
+   * CSS's, started as far in as the spotlight already is, so a card first drawn partway carries on rather
+   * than starting over. A row already lit for that score carries on as it is; lit for an earlier score,
+   * it starts over; the rows not lit for it go dark. Nothing until the card is drawn.
+   */
+  spotlight(game: Game, scorer: Scorer | undefined): void {
+    const rows = this.drawn?.rows ?? []
+    const elapsed = spotlightElapsed(scorer, performance.now())
+    const lit = elapsed !== null && scorer && game.contest.kind === 'sides'
+      ? rows[sidesTopFirst(game.sport, game.contest).indexOf(game.contest[scorer.side])]
+      : undefined
+    for (const row of rows) {
+      const { element } = row
+      const was = row.scorer
+      if (row !== lit) {
+        if (!was) continue
+        element.classList.remove('score-card__team--scored')
+        element.style.removeProperty('--scorer-spotlight-delay')
+        row.scorer = undefined
+        continue
+      }
+      if (was && was.side === scorer!.side && was.at === scorer!.at) continue
+      if (was) {
+        // Reading layout between taking the class off and putting it back starts the glow over.
+        element.classList.remove('score-card__team--scored')
+        void element.offsetWidth
+      }
+      element.classList.add('score-card__team--scored')
+      element.style.setProperty('--scorer-spotlight-delay', `${-elapsed!}ms`)
+      row.scorer = scorer
+    }
+  }
+
+  private drawAfresh(card: ScoreCard, color: string): Element[] {
+    const element = this.element
+    // In its game's color, in place of the accent fallback in CSS.
     element.style.setProperty('--game-color', color)
-    drawn.color = color
-  }
-  setText(drawn.clock, card.clockLine || card.status)
-  card.rows.forEach((row, i) => {
-    const before = drawn.rows[i]
-    if (before) updateTeam(before, row)
-    else {
-      const added = team(row)
-      // After the last row, ahead of the hot indicator and the trail dot.
-      element.insertBefore(added.element, drawn.rows[i - 1].element.nextSibling)
-      drawn.rows.push(added)
-    }
-  })
-  for (const gone of drawn.rows.splice(card.rows.length)) gone.element.remove()
-  if (card.hotIndicator && !drawn.hotIndicator) {
-    drawn.hotIndicator = hotIndicatorElement()
-    element.insertBefore(drawn.hotIndicator, drawn.trailDot)
-  } else if (!card.hotIndicator && drawn.hotIndicator) {
-    drawn.hotIndicator.remove()
-    drawn.hotIndicator = null
-  }
-  return drawn.rows.map(({ element }) => element)
-}
-
-function drawAfresh(element: HTMLElement, card: ScoreCard, color: string): Element[] {
-  // In its game's color, in place of the accent fallback in CSS.
-  element.style.setProperty('--game-color', color)
-  // A header strip with the clock (or the status), then the teams.
-  const header = document.createElement('div')
-  header.className = 'score-card__header'
-  const clock = span('score-card__clock', card.clockLine || card.status)
-  header.append(clock)
-  const rows = card.rows.map(team)
-  element.replaceChildren(header, ...rows.map((row) => row.element))
-  const hotIndicator = card.hotIndicator ? hotIndicatorElement() : null
-  if (hotIndicator) element.append(hotIndicator)
-  // Where its trail meets it, put there by its placed card (see showTrailDot).
-  const trailDot = span('score-card__trail-dot', '')
-  element.append(trailDot)
-  drawnCards.set(element, { color, clock, rows, hotIndicator, trailDot })
-  return rows.map((row) => row.element)
-}
-
-/**
- * Lights up the row of the side that just scored, for what's left of its spotlight: the glow is the
- * CSS's, started as far in as the spotlight already is, so a card first drawn partway carries on rather
- * than starting over. A row already lit for that score carries on as it is; lit for an earlier score,
- * it starts over; the rows not lit for it go dark.
- */
-export function spotlightScorer(rows: readonly Element[], game: Game, scorer: Scorer | undefined): void {
-  const elapsed = spotlightElapsed(scorer, performance.now())
-  const lit = elapsed !== null && scorer && game.contest.kind === 'sides'
-    ? rows[sidesTopFirst(game.sport, game.contest).indexOf(game.contest[scorer.side])]
-    : undefined
-  for (const element of rows) {
-    const row = drawnRows.get(element)
-    if (!row || !(element instanceof HTMLElement)) continue
-    const was = row.scorer
-    if (element !== lit) {
-      if (!was) continue
-      element.classList.remove('score-card__team--scored')
-      element.style.removeProperty('--scorer-spotlight-delay')
-      row.scorer = undefined
-      continue
-    }
-    if (was && was.side === scorer!.side && was.at === scorer!.at) continue
-    if (was) {
-      // Reading layout between taking the class off and putting it back starts the glow over.
-      element.classList.remove('score-card__team--scored')
-      void element.offsetWidth
-    }
-    element.classList.add('score-card__team--scored')
-    element.style.setProperty('--scorer-spotlight-delay', `${-elapsed!}ms`)
-    row.scorer = scorer
+    // A header strip with the clock (or the status), then the teams.
+    const header = document.createElement('div')
+    header.className = 'score-card__header'
+    const clock = span('score-card__clock', card.clockLine || card.status)
+    header.append(clock)
+    const rows = card.rows.map(team)
+    element.replaceChildren(header, ...rows.map((row) => row.element))
+    const hotIndicator = card.hotIndicator ? hotIndicatorElement() : null
+    if (hotIndicator) element.append(hotIndicator)
+    // Where its trail meets it, put there by its placed card (see showTrailDot).
+    const trailDot = span('score-card__trail-dot', '')
+    element.append(trailDot)
+    this.drawn = { color, clock, rows, hotIndicator, trailDot }
+    return rows.map((row) => row.element)
   }
 }
 
@@ -177,7 +193,6 @@ function team(card: ScoreCardRow): DrawnRow {
     scorer: undefined,
   }
   element.append(drawLogo(row, card), row.label.element, row.score)
-  drawnRows.set(element, row)
   return row
 }
 

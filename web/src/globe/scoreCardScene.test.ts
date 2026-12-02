@@ -35,7 +35,7 @@ function fakePage() {
       return cards.map(({ gameId, lngLat }) => ({ gameId, color: 'red', venue: lngLat, start: { dx: 0, dy: -10 }, end: lngLat, dot: true }))
     },
     showTrails: (trails) => (trailsShown = trails),
-    goOut: (gameId, since, trail, outOfView) => told.push(`goOut ${gameId} ${since} ${trail ? 'withTrail' : 'noTrail'}${outOfView ? ' outOfView' : ''}`),
+    goOut: (gameId, since, outOfView) => told.push(`goOut ${gameId} ${since}${outOfView ? ' outOfView' : ''}`),
     dispose: (gameId) => told.push(`dispose ${gameId}`),
     removeGoingOut: (gameId) => told.push(`removeGoingOut ${gameId}`),
   }
@@ -299,7 +299,7 @@ describe('scoreCardScene', () => {
       clock.now = 50
       told()
       scene.showGames([game('A')])
-      expect(told()).toEqual(['goOut B 0 withTrail'])
+      expect(told()).toEqual(['goOut B 0'])
       expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toEqual([expect.objectContaining({ coming: { in: false, at: 50 } })])
       scene.frame(frame())
       expect(trailsShown().filter(({ gameId }) => gameId === 'B')).toHaveLength(1)
@@ -334,7 +334,7 @@ describe('scoreCardScene', () => {
       clock.now = 1000
       scene.cameraMoved()
       scene.frame(frame(95))
-      expect(told()).toContain('goOut B 0 noTrail outOfView')
+      expect(told()).toContain('goOut B 0 outOfView')
 
       clock.now = 1075
       scene.cameraMoved()

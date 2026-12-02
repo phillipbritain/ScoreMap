@@ -10,7 +10,7 @@ import type { CardLayout, Showing, VenueSizes } from './cardLayout'
 import { CardLayoutSubmitter, cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
 import type { GlobeKeyboard } from './globeKeyboard'
 import type { PinAnimation } from './pinAnimation'
-import { PlacedCard } from './placedCard'
+import { PlacedCard, type CardDrawnFrom } from './placedCard'
 import { confettiOnCard } from '../celebration/celebration'
 import { teamColors } from '../celebration/teamColors'
 import type { PlaceNames } from './placeNames'
@@ -18,11 +18,7 @@ import { pulse } from './pinPulse'
 import { isBehindGlobe } from './horizon'
 import { traceLayout } from './layoutTrace'
 import type { GlobeSettling } from './globeSettling'
-import { scoreCard } from './scoreCard'
-import { drawScoreCard, spotlightScorer } from './scoreCardDrawing'
 import type { TrailLayer, TrailOnGlobe } from './trailLayer'
-import { cardDotAt } from './cardDot'
-import { selectedStacking, stacking } from './statusLook'
 import { scoreCardScene, type CardLaidOut, type CardsOnPage, type ScoreCardScene } from './scoreCardScene'
 
 /**
@@ -38,7 +34,7 @@ export interface ShownScoreCard {
   /** The card itself. */
   element: Element
   /** Its rows, top first: for an arrow to end level with. */
-  rows: Element[]
+  rows: readonly Element[]
 }
 
 /**
@@ -265,7 +261,7 @@ export class ScoreCardMarkers {
     appear: (gameId, since) => this.placed.get(gameId)!.appear(since, this.comingsOver),
     cameIn: (gameId) => this.placed.get(gameId)?.cameIn(),
     moveTo: (gameId, lngLat) => this.placed.get(gameId)!.moveTo(lngLat),
-    draw: (gameId, game) => this.draw(this.placed.get(gameId)!, gameId, game),
+    draw: (gameId, game) => this.placed.get(gameId)!.draw(this.drawnFrom(gameId, game)),
     size: (gameId) => this.placed.get(gameId)!,
     placeAt: (gameId, { offset, moved, glide, inCardCluster }) => {
       const placed = this.placed.get(gameId)!
@@ -275,9 +271,9 @@ export class ScoreCardMarkers {
     },
     drawLayout: (cards, layout, moving) => this.drawLayout(cards, layout, moving),
     showTrails: (trails) => this.trails.show(trails),
-    goOut: (gameId, since, trail, outOfView) => {
+    goOut: (gameId, since, outOfView) => {
       const placed = this.takeOff(gameId)!
-      placed.goOut(since, trail, this.comingsOver, outOfView)
+      placed.goOut(since, this.comingsOver, outOfView)
       this.goingOut.set(gameId, placed)
     },
     dispose: (gameId) => this.takeOff(gameId)?.dispose(),
@@ -289,35 +285,16 @@ export class ScoreCardMarkers {
 
   private readonly comingsOver = () => this.scene.comingsOver()
 
-  /** Draws a card for its game as it is now, if anything it's drawn from has changed: true if it was redrawn. */
-  private draw(placed: PlacedCard, gameId: string, game: PlacedGame): boolean {
-    if (this.scoreCardPins) {
-      if (!placed.element.hasAttribute('data-pinnable')) placed.element.setAttribute('data-pinnable', '')
-      const pinned = this.scoreCardPins.games().includes(gameId)
-      if (placed.element.hasAttribute('data-pinned') !== pinned) {
-        placed.element.toggleAttribute('data-pinned', pinned)
-        if (pinned) placed.element.setAttribute('aria-description', 'Pinned score card')
-        else placed.element.removeAttribute('aria-description')
-      }
+  /** What a game's card is drawn from now (see PlacedCard.draw). */
+  private drawnFrom(gameId: string, game: PlacedGame): CardDrawnFrom {
+    return {
+      game,
+      color: this.colorOf(game),
+      hotIndicator: this.hotIndicatorOf(game),
+      selected: gameId === this.selectedGameId,
+      scorer: scorerOf(this.justHappened, gameId),
+      pinned: this.scoreCardPins?.games().includes(gameId),
     }
-    const color = this.colorOf(game)
-    const hotIndicator = this.hotIndicatorOf(game)
-    const selected = gameId === this.selectedGameId
-    const scorer = scorerOf(this.justHappened, gameId)
-    const from = placed.drawnFrom
-    if (from?.game === game && from.color === color && from.hotIndicator === hotIndicator && from.selected === selected && from.scorer === scorer) return false
-    placed.drawnFrom = { game, color, hotIndicator, selected, scorer }
-    const card = { ...scoreCard(game), hotIndicator }
-    placed.element.setAttribute('aria-label', gameLabel(game))
-    const drawn = JSON.stringify({ card, color, selected, scorer })
-    if (placed.drawn === drawn) return false
-    // Live cards draw on top, as Live small pins do; the selected card above all.
-    placed.markerElement.style.zIndex = String(selected ? selectedStacking : stacking[card.status])
-    placed.rows = drawScoreCard(placed.element, card, color, selected, placed.animation)
-    spotlightScorer(placed.rows, game, scorer)
-    placed.drawn = drawn
-    placed.measure()
-    return true
   }
 
   /**
@@ -339,11 +316,7 @@ export class ScoreCardMarkers {
     if (!source) return null
     // A dot on each card where its trail meets it, so it's plain which card a trail is.
     const starts = new Map(trails.map(({ gameId, start }) => [gameId, start]))
-    for (const { gameId } of cards) {
-      const placed = this.placed.get(gameId)
-      const start = starts.get(gameId)
-      placed?.showTrailDot(start && placed.offset ? cardDotAt(start, placed.offset, placed) : null)
-    }
+    for (const { gameId } of cards) this.placed.get(gameId)?.showTrailDot(starts.get(gameId) ?? null)
     this.submitter.submit(drawing, source, moving)
     return trails
   }

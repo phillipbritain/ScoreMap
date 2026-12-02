@@ -56,8 +56,8 @@ export interface CardsOnPage {
   drawLayout(cards: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null
   /** Shows these trails, each fading or gliding with its card. */
   showTrails(trails: TrailOnGlobe[]): void
-  /** Starts a card going out, `since` milliseconds in, drawn with its trail until it's removed; then it's a card going out. */
-  goOut(gameId: string, since: number, trail: TrailOnGlobe | undefined, outOfView: boolean): void
+  /** Starts a card going out, `since` milliseconds in, until it's removed; then it's a card going out. Its trail is the scene's to show (see showTrails). */
+  goOut(gameId: string, since: number, outOfView: boolean): void
   /** Takes a card off the globe at once. */
   dispose(gameId: string): void
   /** Takes a card going out off the globe. */
@@ -210,7 +210,7 @@ export function scoreCardScene({ page, settling, cardCount: count, cardPositionP
     if (!cards.delete(gameId)) return
     comings.goOut(gameId, at)
     const trail = layoutTrails.find((trail) => trail.gameId === gameId)
-    page.goOut(gameId, at - comings.coming(gameId)!.at, trail, outOfView)
+    page.goOut(gameId, at - comings.coming(gameId)!.at, outOfView)
     goingOut.set(gameId, trail)
     if (trail) {
       layoutTrails = layoutTrails.filter((trail) => trail.gameId !== gameId)

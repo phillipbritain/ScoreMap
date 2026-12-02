@@ -2,9 +2,9 @@ import { Map as MapLibreMap, Marker, setWorkerUrl, type StyleSpecification } fro
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../index.css'
+import type { Game } from '../games/game'
 import { cardComingDuration } from './cardComings'
-import { PlacedCard, type PlacedCardEvents } from './placedCard'
-import type { TrailOnGlobe } from './trailLayer'
+import { PlacedCard, type CardDrawnFrom, type PlacedCardEvents } from './placedCard'
 
 // MapLibre's default worker path doesn't survive Vite's bundling (see globeMap).
 setWorkerUrl(workerUrl)
@@ -41,7 +41,45 @@ function place(events: PlacedCardEvents = noEvents) {
   return card
 }
 
-const trail: TrailOnGlobe = { gameId: 'A', color: '#ffffff', venue: [0, 0], start: { dx: 0, dy: -40 }, end: [0, 0], dot: true }
+function game({ status = 'Live', away = 'BUF', home = 'KC', score = '21' }: { status?: Game['status']; away?: string; home?: string; score?: string } = {}): Game {
+  return {
+    id: 'A',
+    league: 'NFL',
+    sport: 'Football',
+    startTime: '2026-10-04T17:00:00+00:00',
+    status,
+    delayed: false,
+    endTime: null,
+    contest: {
+      kind: 'sides',
+      home: { abbreviation: home, fullName: 'Kansas City Chiefs', logoUrl: null, score, rank: null, record: null, conference: null },
+      away: { abbreviation: away, fullName: 'Buffalo Bills', logoUrl: null, score: '17', rank: null, record: null, conference: null },
+    },
+    clock: '8:12',
+    period: 3,
+    hot: false,
+    venue: { name: 'Arrowhead Stadium', city: null, region: null, country: null, latitude: 0, longitude: 0, timeZone: null, photo: null, court: null },
+    streamLinks: [],
+    note: null,
+    situation: null,
+    keyEvents: [],
+    topEvent: false,
+    scoreline: null,
+    espnUrl: null,
+    tv: null,
+  }
+}
+
+/** What a card is drawn from, its game Live and nothing else on it. */
+const drawnFrom = (from: Partial<CardDrawnFrom> = {}): CardDrawnFrom => ({
+  game: game(),
+  color: '#f5a623',
+  hotIndicator: false,
+  selected: false,
+  scorer: undefined,
+  pinned: undefined,
+  ...from,
+})
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -78,26 +116,85 @@ describe('a placed card', () => {
     }
   })
 
-  it('keeps the size it was first measured at, cutting short what grows after, until measured afresh', () => {
+  it('is measured once it is first drawn, keeping that size, cutting short what grows after, until measured afresh', () => {
     expect(document.fonts.status).toBe('loaded')
     const card = place()
-    card.element.className = 'score-card'
-    card.measure()
+    expect([card.width, card.height]).toEqual([0, 0])
+    card.draw(drawnFrom())
     const { width, height } = card
     expect(width).toBeGreaterThan(0)
-    card.element.textContent = 'BUF 117 KC 121 in double overtime'
-    card.measure()
+    expect(height).toBeGreaterThan(0)
+    expect(card.draw(drawnFrom({ game: game({ away: 'BUFFALO BILLS OF WESTERN NEW YORK', score: '121' }) }))).toBe(true)
     expect([card.width, card.height]).toEqual([width, height])
     expect(card.element.offsetWidth).toBe(width)
     card.measureAfresh()
     expect(card.width).toBeGreaterThan(width)
   })
 
+  it('is redrawn only when something it is drawn from has changed', () => {
+    const card = place()
+    const from = drawnFrom()
+    expect(card.draw(from)).toBe(true)
+    const rows = card.rows
+    expect(rows.map((row) => row.textContent)).toEqual(['BBUF17', 'KKC21'])
+    expect(card.draw(from)).toBe(false)
+    // A game given afresh, but the same card for it.
+    expect(card.draw(drawnFrom({ game: game() }))).toBe(false)
+    expect(card.draw(drawnFrom({ game: game({ score: '28' }) }))).toBe(true)
+    expect(card.rows).toEqual(rows)
+    expect(rows.map((row) => row.textContent)).toEqual(['BBUF17', 'KKC28'])
+    expect(card.draw(drawnFrom({ game: game({ score: '28' }), selected: true }))).toBe(true)
+  })
+
+  it('marks whether it is pinned without being redrawn for it', () => {
+    const card = place()
+    card.draw(drawnFrom({ pinned: false }))
+    expect(card.element.hasAttribute('data-pinnable')).toBe(true)
+    expect(card.element.hasAttribute('data-pinned')).toBe(false)
+    expect(card.draw(drawnFrom({ pinned: true }))).toBe(false)
+    expect(card.element.hasAttribute('data-pinned')).toBe(true)
+    expect(card.element.getAttribute('aria-description')).toBe('Pinned score card')
+    card.draw(drawnFrom({ pinned: false }))
+    expect(card.element.hasAttribute('aria-description')).toBe(false)
+  })
+
+  it('draws Live cards above the rest, and the selected card above all, as it changes', () => {
+    const cards = (['Final', 'Upcoming', 'Live'] as const).map((status) => {
+      const card = place()
+      card.draw(drawnFrom({ game: game({ status }) }))
+      return card
+    })
+    const [final, upcoming, live] = cards
+    const stacked = (card: PlacedCard) => Number(card.markerElement.style.zIndex)
+    expect(stacked(live)).toBeGreaterThan(stacked(upcoming))
+    expect(stacked(upcoming)).toBeGreaterThan(stacked(final))
+    final.draw(drawnFrom({ game: game({ status: 'Final' }), selected: true }))
+    expect(stacked(final)).toBeGreaterThan(stacked(live))
+    final.draw(drawnFrom({ game: game({ status: 'Final' }) }))
+    expect(stacked(final)).toBeLessThan(stacked(upcoming))
+  })
+
+  it('puts its trail dot where its trail meets it once it is laid out, kept as it is redrawn', () => {
+    const card = place()
+    card.draw(drawnFrom())
+    card.showTrailDot({ dx: 0, dy: -10 })
+    expect(card.element.hasAttribute('data-trail-dot')).toBe(false)
+    card.placeAt({ dx: 0, dy: -40 }, true)
+    card.showTrailDot({ dx: 0, dy: -10 })
+    expect(card.element.hasAttribute('data-trail-dot')).toBe(true)
+    expect(card.element.style.getPropertyValue('--trail-dot-x')).toBe(`${card.width / 2}px`)
+    expect(card.element.style.getPropertyValue('--trail-dot-y')).toBe(`${card.height + 30}px`)
+    card.draw(drawnFrom({ game: game({ score: '28' }) }))
+    expect(card.element.hasAttribute('data-trail-dot')).toBe(true)
+    card.showTrailDot(null)
+    expect(card.element.hasAttribute('data-trail-dot')).toBe(false)
+  })
+
   it('keeps a pulse through a redraw, until the pulse is over', () => {
     const card = place()
     card.pulse('score')
     expect(card.animation).toBe('score')
-    // A redraw sets the card's classes afresh, from what it's drawn with (see drawScoreCard).
+    // A redraw sets the card's classes afresh, from what it's drawn with (see ScoreCardDrawing.draw).
     card.element.className = 'score-card'
     expect(card.animation).toBe('score')
     // The score inside ends its own flash first: the card's pulse plays on.
@@ -130,7 +227,7 @@ describe('a placed card', () => {
     expect(card.markerElement.classList.contains('score-card-coming')).toBe(false)
   })
 
-  it('goes out from partway in, as far in as it got, keeping its trail and taking no input meanwhile', async () => {
+  it('goes out from partway in, as far in as it got, taking no input meanwhile', async () => {
     const card = place()
     card.comeIn(() => {})
     card.element.focus()
@@ -138,7 +235,7 @@ describe('a placed card', () => {
     card.pulse('score')
     const over = vi.fn()
     const since = cardComingDuration - 100
-    card.goOut(since, trail, over)
+    card.goOut(since, over)
 
     expect(card.markerElement.classList.contains('score-card-coming')).toBe(false)
     expect(card.markerElement.classList.contains('score-card-going')).toBe(true)
@@ -147,7 +244,6 @@ describe('a placed card', () => {
     expect(card.markerElement.getAttribute('aria-hidden')).toBe('true')
     expect(card.element.contains(document.activeElement)).toBe(false)
     expect(card.animation).toBeUndefined()
-    expect(card.trail).toBe(trail)
     // Only what's left of going out, not the whole of it.
     expect(over).not.toHaveBeenCalled()
     await pause(cardComingDuration - since + 60)
@@ -157,11 +253,10 @@ describe('a placed card', () => {
 
   it('lets a new card come in while the old one, going out, is disposed: its game came back', async () => {
     const old = place()
-    old.goOut(0, trail, () => {})
+    old.goOut(0, () => {})
     const back = place()
     back.comeIn(() => {})
     old.dispose()
-    expect(old.trail).toBeUndefined()
     expect(old.markerElement.isConnected).toBe(false)
     expect(back.markerElement.isConnected).toBe(true)
     expect(back.markerElement.classList.contains('score-card-coming')).toBe(true)
@@ -200,7 +295,7 @@ describe('a placed card', () => {
     const exits: Record<string, (card: PlacedCard) => void> = {
       'no longer wanted': (card) => card.dispose(),
       'gone out': (card) => {
-        card.goOut(0, trail, () => {})
+        card.goOut(0, () => {})
         card.dispose()
       },
       'from a card cluster': (card) => {
@@ -226,7 +321,6 @@ describe('a placed card', () => {
         expect(card.markerElement.isConnected).toBe(false)
         expect(document.activeElement).toBe(map.getCanvas())
         expect(card.animation).toBeUndefined()
-        expect(card.trail).toBeUndefined()
       })
     }
   })

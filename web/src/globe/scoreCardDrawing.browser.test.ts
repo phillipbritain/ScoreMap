@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Game, GameTeam } from '../games/game'
 import type { Scorer } from '../games/scorers'
 import type { ScoreCard, ScoreCardRow } from './scoreCard'
-import { drawScoreCard, spotlightScorer } from './scoreCardDrawing'
+import { ScoreCardDrawing } from './scoreCardDrawing'
 
 /** A logo that loads, and one that never will. */
 const logoUrl = (name: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><title>${name}</title></svg>`)}`
@@ -13,10 +13,13 @@ const kansasCity: ScoreCardRow = { label: 'KC', logoUrl: logoUrl('KC'), mark: 'K
 const live: ScoreCard = { gameId: 'A', status: 'Live', rows: [buffalo, kansasCity], clockLine: 'Q3 8:12', hotIndicator: false }
 
 let element: HTMLElement
+/** The card's drawing in its element, as its placed card keeps it. */
+let drawing: ScoreCardDrawing
 
 beforeEach(() => {
   element = document.createElement('div')
   document.body.append(element)
+  drawing = new ScoreCardDrawing(element)
 })
 
 afterEach(() => element.remove())
@@ -25,7 +28,7 @@ afterEach(() => element.remove())
 function draw(card: ScoreCard, { color = '#f5a623', selected = false } = {}) {
   const changes = new MutationObserver(() => {})
   changes.observe(element, { childList: true, subtree: true })
-  const rows = drawScoreCard(element, card, color, selected)
+  const rows = drawing.draw(card, color, selected)
   const records = changes.takeRecords()
   changes.disconnect()
   const added = records.flatMap((record) => [...record.addedNodes])
@@ -83,9 +86,9 @@ describe('drawing a score card', () => {
     expect([added, removed]).toEqual([[], []])
     expect(element.classList.contains('score-card--selected')).toBe(true)
     expect(element.style.getPropertyValue('--game-color')).toBe('#00ff00')
-    drawScoreCard(element, live, '#00ff00', false, 'score')
+    drawing.draw(live, '#00ff00', false, 'score')
     expect(element.className).toBe('score-card score-card--live score-card--animate-score')
-    drawScoreCard(element, live, '#00ff00', false)
+    drawing.draw(live, '#00ff00', false)
     expect(element.className).toBe('score-card score-card--live')
   })
 
@@ -173,33 +176,33 @@ describe('lighting up the side that scored', () => {
   it('lights the scorer’s row as far in as its spotlight is, and keeps it lit as it was through a redraw', () => {
     const scorer: Scorer = { side: 'home', at: performance.now() - 1000 }
     const { rows } = draw(live)
-    spotlightScorer(rows, game, scorer)
+    drawing.spotlight(game, scorer)
     expect(lit(rows)).toEqual([false, true])
     const started = delay(rows[1])
     expect(Number.parseFloat(started)).toBeLessThanOrEqual(-1000)
     const redrawn = draw({ ...live, clockLine: 'Q3 8:05' }).rows
-    spotlightScorer(redrawn, game, scorer)
+    drawing.spotlight(game, scorer)
     expect(lit(redrawn)).toEqual([false, true])
     expect(delay(redrawn[1])).toBe(started)
   })
 
   it('starts the glow over for a new score by the same side, and moves it for the other side', () => {
     const { rows } = draw(live)
-    spotlightScorer(rows, game, { side: 'home', at: performance.now() - 2000 })
-    spotlightScorer(rows, game, { side: 'home', at: performance.now() })
+    drawing.spotlight(game, { side: 'home', at: performance.now() - 2000 })
+    drawing.spotlight(game, { side: 'home', at: performance.now() })
     expect(Number.parseFloat(delay(rows[1]))).toBeGreaterThan(-1000)
-    spotlightScorer(rows, game, { side: 'away', at: performance.now() })
+    drawing.spotlight(game, { side: 'away', at: performance.now() })
     expect(lit(rows)).toEqual([true, false])
     expect(delay(rows[1])).toBe('')
   })
 
   it('goes dark once the spotlight is over, or with no scorer', () => {
     const { rows } = draw(live)
-    spotlightScorer(rows, game, { side: 'home', at: performance.now() })
-    spotlightScorer(rows, game, { side: 'home', at: performance.now() - 60_000 })
+    drawing.spotlight(game, { side: 'home', at: performance.now() })
+    drawing.spotlight(game, { side: 'home', at: performance.now() - 60_000 })
     expect(lit(rows)).toEqual([false, false])
-    spotlightScorer(rows, game, { side: 'away', at: performance.now() })
-    spotlightScorer(rows, game, undefined)
+    drawing.spotlight(game, { side: 'away', at: performance.now() })
+    drawing.spotlight(game, undefined)
     expect(lit(rows)).toEqual([false, false])
   })
 })

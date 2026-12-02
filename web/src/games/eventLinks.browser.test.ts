@@ -227,3 +227,13 @@ it.each([true, false])('shares only the event address (native sharing: %s)', asy
     expect(panel()?.textContent).toContain('Link copied')
   }
 })
+
+it('keeps the Share hit target clear of Close in the narrow event panel', async () => {
+  board.games = [match]
+  history.replaceState(null, '', `?event=${match.eventLinkId}`)
+  await show()
+  const openPanel = panel()!
+  const share = openPanel.querySelector('[aria-label="Share"]')!.getBoundingClientRect()
+  const close = openPanel.querySelector('.event-panel__close')!.getBoundingClientRect()
+  expect(share.right).toBeLessThan(close.left)
+})

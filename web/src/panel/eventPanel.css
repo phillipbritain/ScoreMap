@@ -134,7 +134,7 @@
 .event-panel__score-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: calc(2 * var(--spacing));
   min-width: 0;
 }
 
@@ -168,7 +168,7 @@
 
 .event-panel__share-note:not(:empty) {
   position: absolute;
-  right: 0;
+  left: 0;
   top: 100%;
   z-index: 1;
   padding: var(--spacing) calc(2 * var(--spacing));
@@ -565,10 +565,14 @@
     min-width: 0;
   }
 
-  /* The league, at the panel's top, keeps clear of the close button in its corner. */
+  /* Keep the score heading out of the close button's corner. */
+  .event-panel__score-heading {
+    padding-right: 30px;
+  }
+
   .event-panel__league {
     margin-bottom: 0;
-    padding-right: calc(30px + var(--spacing));
+    padding-right: 0;
   }
 
   .event-panel__details {

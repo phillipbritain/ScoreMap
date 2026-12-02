@@ -110,10 +110,10 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
         <div className="event-panel__main">
           <div className="event-panel__score">
             <div className="event-panel__score-heading">
+              {!inTour && <ShareEventButton key={game.id} game={game} demo={demo} />}
               <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
                 {game.league}
               </div>
-              {!inTour && <ShareEventButton key={game.id} game={game} demo={demo} />}
             </div>
             {contest.kind === 'sides' && sidesTopFirst(game.sport, contest).map((team, i, teams) => (
                 <TeamRow key={i} team={team} scores={teams.map(teamScore)} scoredAt={scorer && contest[scorer.side] === team ? scorer.at : null} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { themeWith } from '../theme/testTheme'
-import { trailShapes, type TrailOnScreen, type TrailShape } from './trailLayer'
+import { sameTrails, trailShapes, type TrailOnGlobe, type TrailOnScreen, type TrailShape } from './trailLayer'
 
 const theme = themeWith((draft) => {
   draft.trail = {
@@ -76,5 +76,34 @@ describe('trailShapes', () => {
   it('fades a trail and its venue dot with its card as it comes in or goes out', () => {
     const halfway = trailShapes([{ ...a, opacity: 0.5 }], ['#aaaaaa'], [], theme)
     expect(halfway.map((shape) => (shape.kind === 'line' ? shape.opacity : [shape.opacity, shape.strokeOpacity]))).toEqual([0.15, 0.4, [1, 0.5], [0.5, 1]])
+  })
+})
+
+describe('sameTrails', () => {
+  const trail: TrailOnGlobe = { gameId: 'a', color: '#aaaaaa', venue: [10, 20], start: { dx: 30, dy: -40 }, end: [10, 20], dot: true }
+  const copy = (changed: Partial<TrailOnGlobe> = {}): TrailOnGlobe => ({ ...structuredClone(trail), ...changed })
+
+  it('takes trails given afresh with every field the same as the same, needing no new frame', () => {
+    expect(sameTrails([copy()], [trail])).toBe(true)
+    const animated = { coming: { in: true, at: 5 }, move: { from: { dx: 1, dy: 2 }, at: 6 }, firstLeg: 'diagonal' as const }
+    expect(sameTrails([copy(structuredClone(animated))], [copy(animated)])).toBe(true)
+  })
+
+  it('takes trails differing in any field, or in how many there are, as new', () => {
+    for (const changed of [
+      { gameId: 'b' },
+      { color: '#bbbbbb' },
+      { venue: [10, 21] as [number, number] },
+      { start: { dx: 30, dy: -41 } },
+      { end: [11, 20] as [number, number] },
+      { dot: false },
+      { firstLeg: 'diagonal' as const },
+      { coming: { in: true, at: 5 } },
+      { move: { from: { dx: 1, dy: 2 }, at: 6 } },
+    ])
+      expect(sameTrails([copy(changed)], [trail]), JSON.stringify(changed)).toBe(false)
+    expect(sameTrails([copy({ coming: { in: true, at: 5 } })], [copy({ coming: { in: false, at: 5 } })])).toBe(false)
+    expect(sameTrails([copy({ move: { from: { dx: 1, dy: 2 }, at: 6 } })], [copy({ move: { from: { dx: 1, dy: 3 }, at: 6 } })])).toBe(false)
+    expect(sameTrails([trail, trail], [trail])).toBe(false)
   })
 })

@@ -74,6 +74,9 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
   let trails: readonly TrailOnGlobe[] = []
   let hovered: string | null = null
   let selected: string | null = null
+  const triangles = trailVertices()
+  // How many floats the buffer holds room for.
+  let bufferFloats = 0
 
   const onScreen = (now = performance.now()): TrailOnScreen[] => {
     if (!map) return []
@@ -96,6 +99,7 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
       map = added
       program = linkProgram(context)
       buffer = context.createBuffer()
+      bufferFloats = 0
       vao = context.createVertexArray()
       context.bindVertexArray(vao)
       context.bindBuffer(context.ARRAY_BUFFER, buffer)
@@ -124,13 +128,19 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
       // While a trail fades in or out with its card, or glides with it, each frame draws it a little further along.
       if (trails.some(({ coming, move }) => (coming && stillComing(coming, now)) || (move && stillMoving(move, now)))) map.triggerRepaint()
       const shapes = trailShapes(onScreen(now), trails.map(({ color }) => color), [hovered, selected], theme)
-      const triangles = vertices(shapes, pixelRatio)
+      writeVertices(triangles, shapes, pixelRatio)
+      if (triangles.length === 0) return
       context.useProgram(program)
       context.uniform2f(uniforms.viewport, map.getCanvas().width / pixelRatio, map.getCanvas().height / pixelRatio)
       context.uniform1f(uniforms.pixelRatio, pixelRatio)
       context.bindVertexArray(vao)
       context.bindBuffer(context.ARRAY_BUFFER, buffer)
-      context.bufferData(context.ARRAY_BUFFER, triangles, context.STREAM_DRAW)
+      // The buffer is made over only when the vertices outgrow it, as large as their array.
+      if (bufferFloats < triangles.floats.length) {
+        bufferFloats = triangles.floats.length
+        context.bufferData(context.ARRAY_BUFFER, bufferFloats * 4, context.DYNAMIC_DRAW)
+      }
+      context.bufferSubData(context.ARRAY_BUFFER, 0, triangles.floats, 0, triangles.length)
       context.disable(context.DEPTH_TEST)
       context.disable(context.STENCIL_TEST)
       context.drawArrays(context.TRIANGLES, 0, triangles.length / vertexFloats)
@@ -138,7 +148,7 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
     },
 
     show(shown) {
-      const changed = JSON.stringify(shown) !== JSON.stringify(trails)
+      const changed = !sameTrails(shown, trails)
       trails = shown
       // Each frame draws them where the cards are then: a new frame is needed only for new trails.
       if (changed) map?.triggerRepaint()
@@ -159,6 +169,31 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
     drawn: () => onScreen(),
   }
 }
+
+/** Whether these trails are drawn just as those are: each field of each the same. */
+export function sameTrails(these: readonly TrailOnGlobe[], those: readonly TrailOnGlobe[]): boolean {
+  return these === those || (these.length === those.length && these.every((trail, i) => sameTrail(trail, those[i])))
+}
+
+const sameTrail = (a: TrailOnGlobe, b: TrailOnGlobe) =>
+  trailFields.every((field) => (sameField[field] as (a: unknown, b: unknown) => boolean)(a[field], b[field]))
+
+const same = (a: unknown, b: unknown) => a === b
+const samePlace = (a: [number, number], b: [number, number]) => a[0] === b[0] && a[1] === b[1]
+const sameOffset = (a: { dx: number; dy: number }, b: { dx: number; dy: number }) => a.dx === b.dx && a.dy === b.dy
+// One for each field, so a field added to TrailOnGlobe needs one too.
+const sameField: { [Field in keyof TrailOnGlobe]-?: (a: TrailOnGlobe[Field], b: TrailOnGlobe[Field]) => boolean } = {
+  gameId: same,
+  color: same,
+  venue: samePlace,
+  start: sameOffset,
+  end: samePlace,
+  dot: same,
+  firstLeg: same,
+  coming: (a, b) => a === b || (!!a && !!b && a.in === b.in && a.at === b.at),
+  move: (a, b) => a === b || (!!a && !!b && a.at === b.at && sameOffset(a.from, b.from)),
+}
+const trailFields = Object.keys(sameField) as (keyof TrailOnGlobe)[]
 
 // Each vertex: where it is on screen (2), where it is in its shape (2), its fill color (4, premultiplied),
 // its stroke color (4, premultiplied), and its shape (4: kind, then the kind's sizes).
@@ -235,18 +270,82 @@ export function trailShapes(
   return shapes
 }
 
-/** The triangles for these shapes, for the trail shader. */
-function vertices(shapes: readonly TrailShape[], pixelRatio: number): Float32Array {
-  const out: number[] = []
-  for (const shape of shapes) {
+/**
+ * The trail shader's vertices, written in place each frame into an array kept from frame to frame,
+ * which grows when a frame needs more: a pan draws every frame, and building them afresh each time
+ * was most of the layer's work.
+ */
+interface TrailVertices {
+  floats: Float32Array
+  /** How many of the floats this frame's vertices fill. */
+  length: number
+}
+
+const trailVertices = (): TrailVertices => ({ floats: new Float32Array(0), length: 0 })
+
+// Each shape is a quad of two triangles, six vertices.
+const quadFloats = 6 * vertexFloats
+
+/** Writes the triangles for these shapes, for the trail shader, over those of the frame before. */
+function writeVertices(out: TrailVertices, shapes: readonly TrailShape[], pixelRatio: number): void {
+  const most = shapes.length * quadFloats
+  if (out.floats.length < most) out.floats = new Float32Array(Math.max(most, out.floats.length * 2))
+  out.length = 0
+  for (let i = 0; i < shapes.length; i++) {
+    const shape = shapes[i]
     if (shape.kind === 'line') line(out, shape, pixelRatio)
     else circle(out, shape, pixelRatio)
   }
-  return new Float32Array(out)
+}
+
+// The shape being written's fill color, stroke color and shape, the same for each of its vertices.
+const shapeFloats = new Float32Array(vertexFloats - 4)
+
+// The shape being written's corners, each where it is on screen then where it is in the shape (x, y, local x, local y).
+const corners = new Float64Array(16)
+
+function setCorner(corner: number, x: number, y: number, localX: number, localY: number): void {
+  corners[corner * 4] = x
+  corners[corner * 4 + 1] = y
+  corners[corner * 4 + 2] = localX
+  corners[corner * 4 + 3] = localY
+}
+
+// The quad of corners `a b c d` (`a b` along one side, `c d` the other) as two triangles, `a b c` and `c b d`.
+const quadCorners = [0, 1, 2, 2, 1, 3]
+
+/** Writes the shape being written, from its corners and shapeFloats, as two triangles. */
+function quad(out: TrailVertices): void {
+  const { floats } = out
+  let at = out.length
+  for (let v = 0; v < quadCorners.length; v++) {
+    const corner = quadCorners[v] * 4
+    for (let i = 0; i < 4; i++) floats[at + i] = corners[corner + i]
+    for (let i = 0; i < shapeFloats.length; i++) floats[at + 4 + i] = shapeFloats[i]
+    at += vertexFloats
+  }
+  out.length = at
+}
+
+/** Sets a color, premultiplied by `opacity`, into shapeFloats from `at`. */
+function setPremultiplied(at: number, color: Rgba, opacity: number): void {
+  const alpha = color[3] * opacity
+  shapeFloats[at] = color[0] * alpha
+  shapeFloats[at + 1] = color[1] * alpha
+  shapeFloats[at + 2] = color[2] * alpha
+  shapeFloats[at + 3] = alpha
+}
+
+/** Sets the shape, its kind then the kind's sizes, into shapeFloats. */
+function setShape(kind: number, a: number, b: number, c: number): void {
+  shapeFloats[8] = kind
+  shapeFloats[9] = a
+  shapeFloats[10] = b
+  shapeFloats[11] = c
 }
 
 /** A line `width` pixels wide with butt ends, its edges blurred over `blur` pixels, as MapLibre draws a line layer's. */
-function line(out: number[], { from, to, width, blur, color, opacity }: Extract<TrailShape, { kind: 'line' }>, pixelRatio: number): void {
+function line(out: TrailVertices, { from, to, width, blur, color, opacity }: Extract<TrailShape, { kind: 'line' }>, pixelRatio: number): void {
   const halfWidth = width / 2
   const length = Math.hypot(to.x - from.x, to.y - from.y)
   if (halfWidth === 0 || length === 0) return
@@ -254,33 +353,35 @@ function line(out: number[], { from, to, width, blur, color, opacity }: Extract<
   const outset = halfWidth + 1 / pixelRatio / 2
   const nx = (-(to.y - from.y) / length) * outset
   const ny = ((to.x - from.x) / length) * outset
-  const fill = premultiplied(rgba(color), opacity)
-  const shape = [lineKind, outset, blur, 0]
-  const corner = (p: Point, side: number) => [p.x + nx * side, p.y + ny * side, 0, outset * side, ...fill, 0, 0, 0, 0, ...shape]
-  const [a, b, c, d] = [corner(from, 1), corner(from, -1), corner(to, 1), corner(to, -1)]
-  out.push(...a, ...b, ...c, ...c, ...b, ...d)
+  setPremultiplied(0, rgba(color), opacity)
+  shapeFloats.fill(0, 4, 8)
+  setShape(lineKind, outset, blur, 0)
+  // Its corners: each end, out one side then the other.
+  setCorner(0, from.x + nx, from.y + ny, 0, outset)
+  setCorner(1, from.x - nx, from.y - ny, 0, -outset)
+  setCorner(2, to.x + nx, to.y + ny, 0, outset)
+  setCorner(3, to.x - nx, to.y - ny, 0, -outset)
+  quad(out)
 }
 
 /**
  * A circle `radius` pixels across with a stroke `strokeWidth` wide outside it, blurred by `blur` (a
  * share of its radius), as MapLibre draws a circle layer's.
  */
-function circle(out: number[], { at, radius, strokeWidth, blur, color, opacity, stroke, strokeOpacity }: Extract<TrailShape, { kind: 'circle' }>, pixelRatio: number): void {
+function circle(out: TrailVertices, { at, radius, strokeWidth, blur, color, opacity, stroke, strokeOpacity }: Extract<TrailShape, { kind: 'circle' }>, pixelRatio: number): void {
   const reach = radius + strokeWidth
   if (reach <= 0) return
-  const fill = premultiplied(rgba(color), opacity)
-  const strokeColor = premultiplied(rgba(stroke), strokeOpacity)
+  setPremultiplied(0, rgba(color), opacity)
+  setPremultiplied(4, rgba(stroke), strokeOpacity)
   // MapLibre's circle smooths its edge over a pixel, or blurs it further.
   const antialiasBlur = -Math.max(1 / pixelRatio / reach, blur)
-  const shape = [circleKind, radius / reach, antialiasBlur, strokeWidth]
-  const corner = (ex: number, ey: number) => [at.x + ex * reach, at.y + ey * reach, ex, ey, ...fill, ...strokeColor, ...shape]
-  const [a, b, c, d] = [corner(-1, -1), corner(1, -1), corner(-1, 1), corner(1, 1)]
-  out.push(...a, ...b, ...c, ...c, ...b, ...d)
-}
-
-const premultiplied = ([r, g, b, a]: Rgba, opacity: number): Rgba => {
-  const alpha = a * opacity
-  return [r * alpha, g * alpha, b * alpha, alpha]
+  setShape(circleKind, radius / reach, antialiasBlur, strokeWidth)
+  // Its corners: top left, top right, bottom left, bottom right.
+  setCorner(0, at.x - reach, at.y - reach, -1, -1)
+  setCorner(1, at.x + reach, at.y - reach, 1, -1)
+  setCorner(2, at.x - reach, at.y + reach, -1, 1)
+  setCorner(3, at.x + reach, at.y + reach, 1, 1)
+  quad(out)
 }
 
 /** A CSS color as red, green, blue and alpha from 0 to 1, read back from a canvas, which knows every CSS color. */

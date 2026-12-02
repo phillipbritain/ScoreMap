@@ -285,16 +285,21 @@ export class ScoreCardMarkers {
 
   private readonly comingsOver = () => this.scene.comingsOver()
 
-  /** What a game's card is drawn from now (see PlacedCard.draw). */
+  private drawingFrom: CardDrawnFrom | undefined
+
+  /**
+   * What a game's card is drawn from now (see PlacedCard.draw), filled into one object reused for every
+   * card: drawing a card keeps none of it, and a sync during a pan draws every card wanted.
+   */
   private drawnFrom(gameId: string, game: PlacedGame): CardDrawnFrom {
-    return {
-      game,
-      color: this.colorOf(game),
-      hotIndicator: this.hotIndicatorOf(game),
-      selected: gameId === this.selectedGameId,
-      scorer: scorerOf(this.justHappened, gameId),
-      pinned: this.scoreCardPins?.games().includes(gameId),
-    }
+    const from = (this.drawingFrom ??= { game, color: '', hotIndicator: false, selected: false, scorer: undefined, pinned: undefined })
+    from.game = game
+    from.color = this.colorOf(game)
+    from.hotIndicator = this.hotIndicatorOf(game)
+    from.selected = gameId === this.selectedGameId
+    from.scorer = scorerOf(this.justHappened, gameId)
+    from.pinned = this.scoreCardPins?.games().includes(gameId)
+    return from
   }
 
   /**

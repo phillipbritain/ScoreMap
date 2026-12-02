@@ -32,7 +32,7 @@ export interface CardDrawnFrom {
   selected: boolean
   /** The side that just scored, lit up for what's left of its spotlight, if any. */
   scorer: Scorer | undefined
-  /** Whether it's a pinned score card, or undefined where score cards can't be pinned. */
+  /** Whether its event is a pinned event, or undefined where events can't be pinned. */
   pinned: boolean | undefined
 }
 
@@ -56,8 +56,15 @@ export class PlacedCard {
   private readonly marker: Marker
   /** The card's drawing in its element, which changes only what differs from the last draw. */
   private readonly drawing: ScoreCardDrawing
-  /** What the card was last drawn from, so it's worked out afresh only when one of them changes. */
-  private drawnFrom: Omit<CardDrawnFrom, 'pinned'> | null = null
+  /**
+   * What the card was last drawn from (see draw), so it's worked out afresh only when one of them
+   * changes. Kept field by field, so checking it allocates nothing on the many syncs where nothing has.
+   */
+  private drawnGame: Game | null = null
+  private drawnColor = ''
+  private drawnHotIndicator = false
+  private drawnSelected = false
+  private drawnScorer: Scorer | undefined = undefined
   /** The card last drawn into the element, so a card worked out the same as before isn't redrawn. */
   private drawn = ''
   /** The card's rows as last drawn, top first. */
@@ -142,7 +149,7 @@ export class PlacedCard {
    * Where the card sits from its venue: just above it, or moved aside to make room for others (see
    * cardLayout). Null until it's first laid out.
    */
-  get offset(): ScreenOffset | null {
+  get offset(): Readonly<ScreenOffset> | null {
     return this.placedAt
   }
 
@@ -163,12 +170,15 @@ export class PlacedCard {
    * side that just scored is lit up, and a pulse playing carries on. Measured once it's drawn (see
    * measure). Whether it's pinned is marked on it, though that alone doesn't redraw it.
    */
-  draw({ pinned, ...from }: CardDrawnFrom): boolean {
+  draw(from: Readonly<CardDrawnFrom>): boolean {
+    const { game, color, hotIndicator, selected, scorer, pinned } = from
     this.markPinned(pinned)
-    const { game, color, hotIndicator, selected, scorer } = from
-    const was = this.drawnFrom
-    if (was?.game === game && was.color === color && was.hotIndicator === hotIndicator && was.selected === selected && was.scorer === scorer) return false
-    this.drawnFrom = from
+    if (this.drawnGame === game && this.drawnColor === color && this.drawnHotIndicator === hotIndicator && this.drawnSelected === selected && this.drawnScorer === scorer) return false
+    this.drawnGame = game
+    this.drawnColor = color
+    this.drawnHotIndicator = hotIndicator
+    this.drawnSelected = selected
+    this.drawnScorer = scorer
     const card = { ...scoreCard(game), hotIndicator }
     this.element.setAttribute('aria-label', gameLabel(game))
     const drawn = JSON.stringify({ card, color, selected, scorer })

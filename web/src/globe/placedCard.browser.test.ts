@@ -192,11 +192,13 @@ describe('a placed card', () => {
 
   it('keeps a pulse through a redraw, until the pulse is over', () => {
     const card = place()
+    card.draw(drawnFrom())
     card.pulse('score')
     expect(card.animation).toBe('score')
     // A redraw sets the card's classes afresh, from what it's drawn with (see ScoreCardDrawing.draw).
-    card.element.className = 'score-card'
+    expect(card.draw(drawnFrom({ game: game({ score: '28' }) }))).toBe(true)
     expect(card.animation).toBe('score')
+    expect(card.element.classList.contains('score-card--animate-score')).toBe(true)
     // The score inside ends its own flash first: the card's pulse plays on.
     const score = document.createElement('span')
     card.element.append(score)

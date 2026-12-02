@@ -1,0 +1,216 @@
+import type { Game } from '../games/game'
+import { spotlightElapsed, type Scorer } from '../games/scorers'
+import { sidesTopFirst } from '../games/sides'
+import { logoFailed, shownLogo } from '../games/teamLogo'
+import { statusKey } from '../theme/tokens'
+import type { PinAnimation } from './pinAnimation'
+import { animationClass } from './placedCard'
+import type { ScoreCard, ScoreCardRow } from './scoreCard'
+
+/**
+ * What's in a card as last drawn, so the next draw changes only what differs: a score or a clock
+ * changing rewrites its text, leaving every other node (the logos' images above all) as it is.
+ */
+interface DrawnCard {
+  color: string
+  clock: HTMLElement
+  rows: DrawnRow[]
+  hotIndicator: HTMLElement | null
+  trailDot: HTMLElement
+}
+
+interface DrawnRow {
+  element: HTMLElement
+  /** The logo shown (see shownLogo) and the mark it falls back to, as drawn. */
+  logo: { url: string | null; mark: string | undefined; element: HTMLElement }
+  label: { text: string; rank: string | undefined; element: HTMLElement }
+  score: HTMLElement
+  /** The scorer the row is lit for (see spotlightScorer), while it's lit. */
+  scorer: Scorer | undefined
+}
+
+const drawnCards = new WeakMap<HTMLElement, DrawnCard>()
+const drawnRows = new WeakMap<Element, DrawnRow>()
+
+/**
+ * Draws a score card into its element, giving its rows, top first. The first time it builds the card;
+ * after that it changes only the text, classes and nodes that differ from what's there.
+ */
+export function drawScoreCard(element: HTMLElement, card: ScoreCard, color: string, selected: boolean, animation?: PinAnimation): Element[] {
+  let className = `score-card score-card--${statusKey(card.status)}`
+  if (selected) className += ' score-card--selected'
+  if (animation) className += ` ${animationClass(animation)}`
+  if (element.className !== className) element.className = className
+  if (element.dataset.gameId !== card.gameId) element.dataset.gameId = card.gameId
+  const drawn = drawnCards.get(element)
+  // Drawn afresh the first time, or if anything else has changed what's in it.
+  if (!drawn || drawn.trailDot.parentElement !== element) return drawAfresh(element, card, color)
+  if (drawn.color !== color) {
+    element.style.setProperty('--game-color', color)
+    drawn.color = color
+  }
+  setText(drawn.clock, card.clockLine || card.status)
+  card.rows.forEach((row, i) => {
+    const before = drawn.rows[i]
+    if (before) updateTeam(before, row)
+    else {
+      const added = team(row)
+      // After the last row, ahead of the hot indicator and the trail dot.
+      element.insertBefore(added.element, drawn.rows[i - 1].element.nextSibling)
+      drawn.rows.push(added)
+    }
+  })
+  for (const gone of drawn.rows.splice(card.rows.length)) gone.element.remove()
+  if (card.hotIndicator && !drawn.hotIndicator) {
+    drawn.hotIndicator = hotIndicatorElement()
+    element.insertBefore(drawn.hotIndicator, drawn.trailDot)
+  } else if (!card.hotIndicator && drawn.hotIndicator) {
+    drawn.hotIndicator.remove()
+    drawn.hotIndicator = null
+  }
+  return drawn.rows.map(({ element }) => element)
+}
+
+function drawAfresh(element: HTMLElement, card: ScoreCard, color: string): Element[] {
+  // In its game's color, in place of the accent fallback in CSS.
+  element.style.setProperty('--game-color', color)
+  // A header strip with the clock (or the status), then the teams.
+  const header = document.createElement('div')
+  header.className = 'score-card__header'
+  const clock = span('score-card__clock', card.clockLine || card.status)
+  header.append(clock)
+  const rows = card.rows.map(team)
+  element.replaceChildren(header, ...rows.map((row) => row.element))
+  const hotIndicator = card.hotIndicator ? hotIndicatorElement() : null
+  if (hotIndicator) element.append(hotIndicator)
+  // Where its trail meets it, put there by its placed card (see showTrailDot).
+  const trailDot = span('score-card__trail-dot', '')
+  element.append(trailDot)
+  drawnCards.set(element, { color, clock, rows, hotIndicator, trailDot })
+  return rows.map((row) => row.element)
+}
+
+/**
+ * Lights up the row of the side that just scored, for what's left of its spotlight: the glow is the
+ * CSS's, started as far in as the spotlight already is, so a card first drawn partway carries on rather
+ * than starting over. A row already lit for that score carries on as it is; lit for an earlier score,
+ * it starts over; the rows not lit for it go dark.
+ */
+export function spotlightScorer(rows: readonly Element[], game: Game, scorer: Scorer | undefined): void {
+  const elapsed = spotlightElapsed(scorer, performance.now())
+  const lit = elapsed !== null && scorer && game.contest.kind === 'sides'
+    ? rows[sidesTopFirst(game.sport, game.contest).indexOf(game.contest[scorer.side])]
+    : undefined
+  for (const element of rows) {
+    const row = drawnRows.get(element)
+    if (!row || !(element instanceof HTMLElement)) continue
+    const was = row.scorer
+    if (element !== lit) {
+      if (!was) continue
+      element.classList.remove('score-card__team--scored')
+      element.style.removeProperty('--scorer-spotlight-delay')
+      row.scorer = undefined
+      continue
+    }
+    if (was && was.side === scorer!.side && was.at === scorer!.at) continue
+    if (was) {
+      // Reading layout between taking the class off and putting it back starts the glow over.
+      element.classList.remove('score-card__team--scored')
+      void element.offsetWidth
+    }
+    element.classList.add('score-card__team--scored')
+    element.style.setProperty('--scorer-spotlight-delay', `${-elapsed!}ms`)
+    row.scorer = scorer
+  }
+}
+
+function hotIndicatorElement(): HTMLElement {
+  const holo = span('score-card__hot-indicator', '')
+  holo.setAttribute('aria-hidden', 'true')
+  return holo
+}
+
+/**
+ * Draws a row's logo on its plate; with no logo, or once it fails to load, a team's mark on the plate
+ * (see logoMark), and for an entrant or a bout's side with no flag, an empty space.
+ */
+function drawLogo(row: DrawnRow, { logoUrl, mark }: ScoreCardRow): HTMLElement {
+  const url = shownLogo(logoUrl)
+  if (!url) {
+    row.logo = { url, mark, element: noLogo(mark) }
+    return row.logo.element
+  }
+  const image = document.createElement('img')
+  image.className = 'score-card__logo'
+  image.alt = ''
+  image.addEventListener('error', () => {
+    logoFailed(url)
+    const fallback = noLogo(mark)
+    image.replaceWith(fallback)
+    // As it's drawn now, so the next draw (the logo having failed) leaves the mark as it is.
+    if (row.logo.element === image) row.logo = { url: null, mark, element: fallback }
+  }, { once: true })
+  image.src = url
+  row.logo = { url, mark, element: image }
+  return image
+}
+
+function noLogo(mark: string | undefined): HTMLElement {
+  if (mark) {
+    const stand = span('score-card__logo score-card__logo--mark', mark)
+    stand.setAttribute('aria-hidden', 'true')
+    return stand
+  }
+  const space = span('score-card__logo', '')
+  space.style.visibility = 'hidden'
+  return space
+}
+
+function team(card: ScoreCardRow): DrawnRow {
+  const element = document.createElement('div')
+  element.className = 'score-card__team'
+  const row: DrawnRow = {
+    element,
+    logo: { url: null, mark: undefined, element }, // drawn just below (see drawLogo)
+    label: { text: card.label, rank: card.rank, element: label(card) },
+    score: span('score-card__score', card.score),
+    scorer: undefined,
+  }
+  element.append(drawLogo(row, card), row.label.element, row.score)
+  drawnRows.set(element, row)
+  return row
+}
+
+function updateTeam(row: DrawnRow, card: ScoreCardRow): void {
+  if (row.logo.url !== shownLogo(card.logoUrl) || row.logo.mark !== card.mark) {
+    const before = row.logo.element
+    before.replaceWith(drawLogo(row, card))
+  }
+  if (row.label.text !== card.label || row.label.rank !== card.rank) {
+    const before = row.label.element
+    row.label = { text: card.label, rank: card.rank, element: label(card) }
+    before.replaceWith(row.label.element)
+  }
+  setText(row.score, card.score)
+}
+
+function label(card: ScoreCardRow): HTMLElement {
+  const label = span('score-card__abbreviation', card.label)
+  if (card.rank) label.prepend(span('score-card__rank', card.rank), ' ')
+  return label
+}
+
+/** Sets an element's text if it differs, in the text node it has where it has one rather than a new one. */
+function setText(element: HTMLElement, text: string): void {
+  if (element.textContent === text) return
+  const node = element.firstChild
+  if (text && node instanceof Text && node === element.lastChild) node.data = text
+  else element.textContent = text
+}
+
+function span(className: string, text: string): HTMLElement {
+  const element = document.createElement('span')
+  element.className = className
+  element.textContent = text
+  return element
+}

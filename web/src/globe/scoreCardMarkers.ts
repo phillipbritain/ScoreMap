@@ -2,18 +2,15 @@ import { gameLabel } from '../games/gameLabel'
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
 import type { Game } from '../games/game'
 import type { PlacedGame } from '../games/placedGames'
-import { sidesTopFirst } from '../games/sides'
-import { logoFailed, shownLogo } from '../games/teamLogo'
 import { noneJustHappened, scorerOf, type JustHappened } from '../games/justHappened'
 import type { PinnedEvents } from '../games/pinnedEvents'
-import { spotlightElapsed, type Scorer } from '../games/scorers'
-import { statusKey, type Theme } from '../theme/tokens'
+import type { Theme } from '../theme/tokens'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
 import type { CardLayout, Showing, VenueSizes } from './cardLayout'
 import { CardLayoutSubmitter, cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
 import type { GlobeKeyboard } from './globeKeyboard'
 import type { PinAnimation } from './pinAnimation'
-import { PlacedCard, animationClass } from './placedCard'
+import { PlacedCard } from './placedCard'
 import { confettiOnCard } from '../celebration/celebration'
 import { teamColors } from '../celebration/teamColors'
 import type { PlaceNames } from './placeNames'
@@ -21,7 +18,8 @@ import { pulse } from './pinPulse'
 import { isBehindGlobe } from './horizon'
 import { traceLayout } from './layoutTrace'
 import type { GlobeSettling } from './globeSettling'
-import { scoreCard, type ScoreCard, type ScoreCardRow } from './scoreCard'
+import { scoreCard } from './scoreCard'
+import { drawScoreCard, spotlightScorer } from './scoreCardDrawing'
 import type { TrailLayer, TrailOnGlobe } from './trailLayer'
 import { cardDotAt } from './cardDot'
 import { selectedStacking, stacking } from './statusLook'
@@ -83,8 +81,10 @@ export class ScoreCardMarkers {
   /** Gives the map each layout's drawing when it has changed enough to show (see CardLayoutSubmitter). */
   private readonly submitter: CardLayoutSubmitter
   /**
-   * The map's size on screen, until it's resized: reading it from the page each frame would have the
-   * browser work out the cards' styles, just moved, there and then.
+   * The map's size on screen, until it's resized: reading it from the page for each game each frame
+   * would have the browser work out the cards' styles, just moved, there and then. MapLibre watches its
+   * container's size and fires `resize` on any change (the window, or switching to and from split
+   * view), and project() uses the size it had then, so this stays in step with where venues land.
    */
   private mapSize: { width: number; height: number } | null = null
   /**
@@ -241,9 +241,9 @@ export class ScoreCardMarkers {
     const after = this.scene.frame({
       behindGlobe: (lngLat) => isBehindGlobe(map, lngLat),
       onScreen: (lngLat) => {
-        const canvas = map.getCanvas()
+        const { width, height } = screen()
         const { x, y } = map.project(lngLat)
-        return x >= 0 && y >= 0 && x <= canvas.clientWidth && y <= canvas.clientHeight
+        return x >= 0 && y >= 0 && x <= width && y <= height
       },
       venue: (lngLat) => map.project(lngLat),
       screen,
@@ -470,89 +470,4 @@ function venueSizes(theme: Theme): VenueSizes {
     // A pin's core and ring reach 4.25 px: two leave a little room between them before they gather.
     smallPin: 6,
   }
-}
-
-/** Draws a score card into its element, giving its rows, top first. */
-function drawScoreCard(element: HTMLElement, card: ScoreCard, color: string, selected: boolean, animation?: PinAnimation): Element[] {
-  element.className = `score-card score-card--${statusKey(card.status)}`
-  // In its game's color, in place of the accent fallback in CSS.
-  element.style.setProperty('--game-color', color)
-  element.classList.toggle('score-card--selected', selected)
-  if (animation) element.classList.add(animationClass(animation))
-  element.dataset.gameId = card.gameId
-  // A header strip with the clock (or the status), then the teams.
-  const header = document.createElement('div')
-  header.className = 'score-card__header'
-  header.append(span('score-card__clock', card.clockLine || card.status))
-  const rows = card.rows.map(team)
-  element.replaceChildren(header, ...rows)
-  if (card.hotIndicator) element.append(hotIndicatorElement())
-  // Where its trail meets it, put there by its placed card (see showTrailDot).
-  element.append(span('score-card__trail-dot', ''))
-  return rows
-}
-
-/** The hot indicator around a hot game's card, a glowing outline shaped and animated by the CSS. */
-/**
- * Lights up the row of the side that just scored, for what's left of its spotlight: the glow is the
- * CSS's, started as far in as the spotlight already is, so a card redrawn partway (for its clock)
- * carries on rather than starting over.
- */
-function spotlightScorer(rows: readonly Element[], game: Game, scorer: Scorer | undefined): void {
-  const elapsed = spotlightElapsed(scorer, performance.now())
-  if (elapsed === null || !scorer || game.contest.kind !== 'sides') return
-  const row = rows[sidesTopFirst(game.sport, game.contest).indexOf(game.contest[scorer.side])] as HTMLElement | undefined
-  row?.classList.add('score-card__team--scored')
-  row?.style.setProperty('--scorer-spotlight-delay', `${-elapsed}ms`)
-}
-
-function hotIndicatorElement(): HTMLElement {
-  const holo = span('score-card__hot-indicator', '')
-  holo.setAttribute('aria-hidden', 'true')
-  return holo
-}
-
-/**
- * A row's logo on its plate; with no logo, or once it fails to load, a team's mark on the plate (see
- * logoMark), and for an entrant or a bout's side with no flag, an empty space.
- */
-function logo({ logoUrl, mark }: ScoreCardRow): HTMLElement {
-  const url = shownLogo(logoUrl)
-  if (!url) return noLogo(mark)
-  const image = document.createElement('img')
-  image.className = 'score-card__logo'
-  image.alt = ''
-  image.addEventListener('error', () => {
-    logoFailed(url)
-    image.replaceWith(noLogo(mark))
-  }, { once: true })
-  image.src = url
-  return image
-}
-
-function noLogo(mark: string | undefined): HTMLElement {
-  if (mark) {
-    const stand = span('score-card__logo score-card__logo--mark', mark)
-    stand.setAttribute('aria-hidden', 'true')
-    return stand
-  }
-  const space = span('score-card__logo', '')
-  space.style.visibility = 'hidden'
-  return space
-}
-
-function team(card: ScoreCardRow): HTMLElement {
-  const row = document.createElement('div')
-  row.className = 'score-card__team'
-  const label = span('score-card__abbreviation', card.label)
-  if (card.rank) label.prepend(span('score-card__rank', card.rank), ' ')
-  row.append(logo(card), label, span('score-card__score', card.score))
-  return row
-}
-
-function span(className: string, text: string): HTMLElement {
-  const element = document.createElement('span')
-  element.className = className
-  element.textContent = text
-  return element
 }

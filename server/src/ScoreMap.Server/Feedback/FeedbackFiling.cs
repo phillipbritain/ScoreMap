@@ -1,7 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
 using ScoreMap.Server.Live;
-using ScoreMap.Server.Scenarios;
 
 namespace ScoreMap.Server.Feedback;
 
@@ -16,7 +15,7 @@ public sealed record FeedbackResult(FeedbackOutcome Outcome, string? IssueUrl = 
 /// toward the allowances; a failed submission returns exactly the day and send it reserved.
 /// </summary>
 public sealed class FeedbackFiling(
-    TimeProvider clock, IFeedbackSink sink, RunningGameBoard board, DemoBoard demo, ILogger<FeedbackFiling> logger)
+    TimeProvider clock, IFeedbackSink sink, RunningGameBoard board, GameBoards boards, ILogger<FeedbackFiling> logger)
 {
     public const int PerVisitorLimit = 3;
     public static readonly TimeSpan PerVisitorWindow = TimeSpan.FromMinutes(10);
@@ -55,7 +54,7 @@ public sealed class FeedbackFiling(
         {
             var context = submission.Context ?? new FeedbackContext();
             var issue = FeedbackIssue.Write(text, context, userAgent, board.Leagues,
-                context.Demo ? demo.Games : board.Games);
+                boards.For(context.Demo)?.Games ?? []);
             var url = await sink.FileAsync(issue, cancellationToken);
             filed = true;
             return new(FeedbackOutcome.Filed, IssueUrl: url.AbsoluteUri);

@@ -1,6 +1,5 @@
 using System.Globalization;
 using ScoreMap.Server.Live;
-using ScoreMap.Server.Scenarios;
 
 namespace ScoreMap.Server.Games;
 
@@ -13,15 +12,14 @@ public static class PastEventsEndpoint
     /// </summary>
     public static WebApplication MapPastEvents(this WebApplication app)
     {
-        app.MapGet("/api/past-events", async (string? day, string? timeZone, bool? demo, RunningGameBoard board,
-            DemoBoard demos, CancellationToken cancellationToken) =>
+        app.MapGet("/api/past-events", async (string? day, string? timeZone, bool? demo, GameBoards boards,
+            CancellationToken cancellationToken) =>
         {
             if (ViewerDay.Parse(day, timeZone) is not { } span)
                 return Results.BadRequest(ViewerDay.Expected);
-            var games = demo == true ? demos.Running : board;
-            if (games is null)
+            if (boards.For(demo == true) is not { } board)
                 return Results.Ok(Array.Empty<Game>());
-            return Results.Ok(await games.FetchPastEventsAsync(span.From, span.To, cancellationToken));
+            return Results.Ok(await board.FetchPastEventsAsync(span.From, span.To, cancellationToken));
         });
         return app;
     }

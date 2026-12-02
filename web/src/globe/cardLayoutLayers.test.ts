@@ -69,36 +69,28 @@ describe('cardLayoutDrawing', () => {
       ['a', [10, -20], false],
       ['b', [10, -20], false],
     ])
-    expect(features('venueCluster').map(({ geometry }) => (geometry as Point).coordinates)).toEqual([[10, -20]])
+    expect(drawing().venueClusters.map(({ lngLat }) => lngLat)).toEqual([[10, -20]])
   })
 
-  it('draws a venue cluster with the status the most prominent of its games shows as', () => {
-    const upcoming = { ...a, status: 'Upcoming' as const }
-    expect(features('venueCluster', [upcoming, b, c, d]).map(({ properties }) => properties?.status)).toEqual(['Live'])
+  it('gives a venue cluster no footprint, as a venue dot has none', () => {
+    expect(features('venueCluster')).toEqual([])
   })
 
-  it("draws a card cluster at its first game's venue, with its count and the status it shows as", () => {
+  it("draws a card cluster at its first game's venue, its games, the status it shows as and its color, with a footprint there", () => {
+    // c's and d's colors differ, so it's in the accent (see clusterColor).
+    expect(drawing().cardClusters).toEqual([{ gameIds: ['c', 'd'], lngLat: [30, -40.5], status: 'Final', color: themeWith().palette.accent, hotIndicator: false }])
     expect(features('cardCluster')).toEqual([
-      {
-        type: 'Feature',
-        // c's and d's colors differ (see clusterColor).
-        properties: { kind: 'cardCluster', status: 'Final', sharedColor: 'mixed', count: 2, firstGameId: 'c', hotIndicator: false },
-        geometry: { type: 'Point', coordinates: [30, -40.5] },
-      } satisfies Feature<Point>,
+      { type: 'Feature', properties: { kind: 'cardCluster' }, geometry: { type: 'Point', coordinates: [30, -40.5] } } satisfies Feature<Point>,
     ])
-    expect(drawing().cardClusters).toEqual([{ gameIds: ['c', 'd'], lngLat: [30, -40.5] }])
   })
 
   it('draws a lone game with no room as its small pin at its venue, named for its game', () => {
     const lone = { ...c, status: 'Live' as const, hotIndicator: true }
     const alone = drawing([lone], laidOut({ c: { as: 'smallPin' } }, [{ kind: 'smallPin', trails: [], noRoom: ['c'], at: { venueOf: 'c' } }]))
     expect(alone.cardClusters).toEqual([])
+    expect(alone.smallPins).toEqual([{ gameId: 'c', lngLat: [30, -40.5], status: 'Live', color: '#cccccc', hotIndicator: true }])
     expect(alone.source.features).toEqual([
-      {
-        type: 'Feature',
-        properties: { kind: 'smallPin', gameId: 'c', status: 'Live', color: '#cccccc', hotIndicator: true },
-        geometry: { type: 'Point', coordinates: [30, -40.5] },
-      } satisfies Feature<Point>,
+      { type: 'Feature', properties: { kind: 'smallPin' }, geometry: { type: 'Point', coordinates: [30, -40.5] } } satisfies Feature<Point>,
     ])
   })
 
@@ -109,7 +101,6 @@ describe('cardLayoutDrawing', () => {
     })
     const paper = dimmed.palette.background.paper
     const draw = (cards: CardOnGlobe[], layout: Pick<CardLayout, 'shows' | 'gatherings'>) => cardLayoutDrawing(cards, layout, unproject, dimmed)
-    const kind = (drawn: ReturnType<typeof draw>, k: string) => drawn.source.features.filter((f) => f.properties?.kind === k)
 
     // A Live game's trail keeps its color; an Upcoming game's is mixed halfway; a Final game's all the way.
     const upcoming = { ...a, status: 'Upcoming' as const }
@@ -118,23 +109,23 @@ describe('cardLayoutDrawing', () => {
     expect(draw([c], laidOut({ c: sitting }, [dot('c')])).trails[0].color).toBe(paper)
 
     const pin = draw([c], laidOut({ c: { as: 'smallPin' } }, [{ kind: 'smallPin', trails: [], noRoom: ['c'], at: { venueOf: 'c' } }]))
-    expect(kind(pin, 'smallPin')[0].properties?.color).toBe(paper)
+    expect(pin.smallPins[0].color).toBe(paper)
 
     // A venue cluster dims by the status it shows as: Final only when all its games are, in the accent
     // where their colors differ.
     const atOneVenue = laidOut({ a: sitting, b: moved }, [{ kind: 'venueCluster', trails: ['a', 'b'], noRoom: [], at: { x: 100, y: 200 } }])
     const finals = [{ ...a, status: 'Final' as const }, { ...b, status: 'Final' as const }]
-    expect(kind(draw(finals, atOneVenue), 'venueCluster')[0].properties?.color).toBe(paper)
+    expect(draw(finals, atOneVenue).venueClusters[0].color).toBe(paper)
     const sameColor = [upcoming, { ...a, gameId: 'b', status: 'Final' as const }]
-    expect(kind(draw(sameColor, atOneVenue), 'venueCluster')[0].properties?.color).toBe(mixColors('#aaaaaa', paper, 0.5))
-    expect(kind(draw([a, b], atOneVenue), 'venueCluster')[0].properties?.color).toBe(dimmed.palette.accent)
+    expect(draw(sameColor, atOneVenue).venueClusters[0].color).toBe(mixColors('#aaaaaa', paper, 0.5))
+    expect(draw([a, b], atOneVenue).venueClusters[0].color).toBe(dimmed.palette.accent)
   })
 
   it('shows the hot indicator on a card cluster holding a game showing it, but never on a venue cluster', () => {
     const hot = [{ ...a, hotIndicator: true }, b, c, { ...d, hotIndicator: true }]
 
-    expect(features('cardCluster', hot).map(({ properties }) => properties?.hotIndicator)).toEqual([true])
-    expect(features('venueCluster', hot).map(({ properties }) => properties?.hotIndicator)).toEqual([undefined])
+    expect(drawing(hot).cardClusters.map(({ hotIndicator }) => hotIndicator)).toEqual([true])
+    expect(drawing(hot).venueClusters.map((cluster) => 'hotIndicator' in cluster)).toEqual([false])
   })
 
   it('gives every card with room a footprint where it is, moved or not, at its venue and offset to it on screen', () => {
@@ -165,10 +156,10 @@ describe('cardLayoutDrawing', () => {
     const crowd = (cards: CardOnGlobe[] = [p, q, r, s]) => drawing(cards, layout)
 
     it('counts every game, and shows as the most prominent status among them, with the hot indicator only for a game with no room', () => {
-      const [cluster] = crowd().source.features.filter((feature) => feature.properties?.kind === 'cardCluster')
-      expect([cluster.properties?.count, cluster.properties?.status, cluster.properties?.hotIndicator]).toEqual([4, 'Live', true])
+      const [cluster] = crowd().cardClusters
+      expect([cluster.gameIds.length, cluster.status, cluster.hotIndicator]).toEqual([4, 'Live', true])
       const onlyOnScreenHot = [p, { ...q, hotIndicator: false }, { ...r, hotIndicator: true }, s]
-      expect(crowd(onlyOnScreenHot).source.features.find((feature) => feature.properties?.kind === 'cardCluster')?.properties?.hotIndicator).toBe(false)
+      expect(crowd(onlyOnScreenHot).cardClusters[0].hotIndicator).toBe(false)
     })
 
     it('has the trails of its games with cards on screen meet at it, where it is on the globe', () => {
@@ -179,7 +170,7 @@ describe('cardLayoutDrawing', () => {
     })
 
     it('gives all its games, those with no room first, for pulses over it', () => {
-      expect(crowd().cardClusters).toEqual([{ gameIds: ['p', 'q', 'r', 's'], lngLat: [50, -50] }])
+      expect(crowd().cardClusters.map(({ gameIds, lngLat }) => [gameIds, lngLat])).toEqual([[['p', 'q', 'r', 's'], [50, -50]]])
     })
   })
 })
@@ -194,12 +185,12 @@ describe('CardLayoutSubmitter', () => {
     const given: FeatureCollection[] = []
     return { given, setData: (data: FeatureCollection) => given.push(data) }
   }
-  // a's card nudged `dx` px to the side, its footprint with it; a and b's venue cluster at (100, 200) on screen.
+  // a's card nudged `dx` px to the side, its footprint with it; c and d's card cluster at (300, 390) on screen, between their venues.
   const nudged = (dx: number, cards = [a, b, c, d]) => {
     const inCluster: Showing = { as: 'inCardCluster', cardCluster: ['c', 'd'] }
     const layout = laidOut({ a: { ...sitting, offset: { dx, dy: -6 } }, b: moved, c: inCluster, d: inCluster }, [
       { kind: 'venueCluster', trails: ['a', 'b'], noRoom: [], at: { x: 100, y: 200 } },
-      { kind: 'cardCluster', trails: [], noRoom: ['c', 'd'], at: { venueOf: 'c' } },
+      { kind: 'cardCluster', trails: [], noRoom: ['c', 'd'], at: { x: 300, y: 390 } },
     ])
     return cardLayoutDrawing(cards, layout, turnedUnproject, themeWith())
   }
@@ -221,7 +212,7 @@ describe('CardLayoutSubmitter', () => {
     const submitting = submitter()
     const map = source()
     submitting.submit(nudged(0), map, false)
-    // Each frame the globe turns 0.3 px, under the threshold, and the venue cluster stays at (100, 200) on screen.
+    // Each frame the globe turns 0.3 px, under the threshold, and the card cluster stays at (300, 390) on screen.
     turned = 0.3
     expect(submitting.submit(nudged(0), map, false)).toBe(false)
     turned = 0.6
@@ -260,7 +251,13 @@ describe('CardLayoutSubmitter', () => {
     const map = source()
     submitting.submit(nudged(0), map, true)
     expect(submitting.submit(nudged(0, [{ ...a, lngLat: [10, -20.4] }, b, c, d]), map, true)).toBe(true)
-    expect(submitting.submit(nudged(0, [a, b, { ...c, status: 'Live' }, d]), map, true)).toBe(true)
-    expect(submitting.submit(nudged(0, [a, b, { ...c, status: 'Live' }, d]), map, true)).toBe(false)
+    expect(submitting.submit(nudged(0, [{ ...a, lngLat: [10, -20.4] }, b, c, d]), map, true)).toBe(false)
+  })
+
+  it('gives no drawing again for a change in how the clusters and small pins look alone, which the map is not given', () => {
+    const submitting = submitter()
+    const map = source()
+    submitting.submit(nudged(0), map, true)
+    expect(submitting.submit(nudged(0, [a, b, { ...c, status: 'Live', hotIndicator: true }, { ...d, color: '#123456' }]), map, true)).toBe(false)
   })
 })

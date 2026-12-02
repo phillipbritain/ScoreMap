@@ -284,7 +284,7 @@ const premultiplied = ([r, g, b, a]: Rgba, opacity: number): Rgba => {
 }
 
 /** A CSS color as red, green, blue and alpha from 0 to 1, read back from a canvas, which knows every CSS color. */
-function rgba(color: string): Rgba {
+export function rgba(color: string): Rgba {
   const known = parsed.get(color)
   if (known) return known
   parsing ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })

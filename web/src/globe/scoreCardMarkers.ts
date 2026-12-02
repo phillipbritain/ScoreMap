@@ -23,6 +23,7 @@ import { traceLayout } from './layoutTrace'
 import type { GlobeSettling } from './globeSettling'
 import { scoreCard, type ScoreCard, type ScoreCardRow } from './scoreCard'
 import type { TrailLayer, TrailOnGlobe } from './trailLayer'
+import type { GatheringLayer } from './gatheringLayer'
 import { cardDotAt } from './cardDot'
 import { selectedStacking, stacking } from './statusLook'
 import { scoreCardScene, type CardLaidOut, type CardsOnPage, type ScoreCardScene } from './scoreCardScene'
@@ -46,8 +47,9 @@ export interface ShownScoreCard {
 /**
  * At every zoom, shows each pin near the center of the view as an HTML score card (logos,
  * abbreviations, score, clock line). Cards that would overlap are moved apart with a trail back to
- * their venue; where there's no room for them all, the rest are shown as a card cluster. The trails
- * and card clusters are drawn by the map, beneath the place names (see cardLayoutLayers).
+ * their venue; where there's no room for them all, the rest are shown as a card cluster. The trails,
+ * clusters and small pins are drawn by the map, beneath the place names (see trailLayer and
+ * gatheringLayer).
  *
  * Which games have cards, and what becomes of them each frame, is the score card scene's (see
  * ScoreCardScene): this tells it what happens on the map, and applies what it decides to the page's
@@ -71,6 +73,8 @@ export class ScoreCardMarkers {
   private readonly hotIndicatorOf: (game: Game) => boolean
   private readonly placeNames: PlaceNames
   private readonly trails: TrailLayer
+  /** The venue clusters, card clusters and small pins, drawn on the map (see gatheringLayer). */
+  private readonly gatherings: GatheringLayer
   private readonly onSelect: (gameId: string) => void
   /** Which games have cards, and what becomes of them each frame (see ScoreCardScene). */
   private readonly scene: ScoreCardScene
@@ -92,7 +96,7 @@ export class ScoreCardMarkers {
    * `theme` gives the theme as it is now, for how far above its venue a card sits; `colorOf` gives a
    * game's color as it is now (see gameColor), for its card, its trail and its pulses over card
    * clusters; `hotIndicatorOf` whether a game shows the hot indicator now, on its card and the clusters it's in; `placeNames` gives the names cards keep clear of; `trails` draws the moved cards'
-   * trails; `onSelect` is called with a game's id when its card is selected; `settling` is the
+   * trails, and `gatherings` the clusters and small pins they end at or stand for; `onSelect` is called with a game's id when its card is selected; `settling` is the
    * globe's settling, which the cards report to and which says when to ask for a frame; `cardCount`
    * says how many cards show at once where it's busy, until setCardCount.
    */
@@ -103,6 +107,7 @@ export class ScoreCardMarkers {
     hotIndicatorOf: (game: Game) => boolean,
     placeNames: PlaceNames,
     trails: TrailLayer,
+    gatherings: GatheringLayer,
     onSelect: (gameId: string) => void,
     settling: GlobeSettling,
     cardCount: CardCount,
@@ -116,6 +121,7 @@ export class ScoreCardMarkers {
     this.hotIndicatorOf = hotIndicatorOf
     this.placeNames = placeNames
     this.trails = trails
+    this.gatherings = gatherings
     this.onSelect = onSelect
     this.scoreCardPins = scoreCardPins
     this.keyboard = keyboard
@@ -158,10 +164,11 @@ export class ScoreCardMarkers {
     this.sync()
   }
 
-  /** Highlights the selected game's card and its trail, if it has them. */
+  /** Highlights the selected game's card and its trail, if it has them, or rings its small pin. */
   setSelected(gameId: string | null): void {
     this.selectedGameId = gameId
     this.trails.select(gameId)
+    this.gatherings.select(gameId)
     this.scene.select(gameId)
     this.sync()
   }
@@ -320,10 +327,11 @@ export class ScoreCardMarkers {
   }
 
   /**
-   * Gives the trail layer the moved cards' trails, and the map the venue clusters, card clusters and
-   * footprints of a layout (see cardLayoutLayers), when they've changed enough to show (see
-   * CardLayoutSubmitter). The trail layer draws the trails each frame where the cards are then. Gives
-   * back the moved cards' trails, or null if the map has no source for the layout yet.
+   * Gives the gathering layer the venue clusters, card clusters and small pins of a layout, and the map
+   * its footprints (see cardLayoutLayers), when they've changed enough to show (see
+   * CardLayoutSubmitter). The trail layer draws the trails each frame where the cards are then, and
+   * the gathering layer what they end at. Gives back the moved cards' trails, for the trail layer, or
+   * null if the map has no source for the layout yet.
    */
   private drawLayout(laidOut: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null {
     const cards = laidOut.map((card): CardOnGlobe => {
@@ -331,11 +339,12 @@ export class ScoreCardMarkers {
       return { ...card, color: this.colorOf(game), hotIndicator: this.hotIndicatorOf(game) }
     })
     const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme)
-    const { trails, cardClusters, smallPins } = drawing
+    const { trails, venueClusters, cardClusters, smallPins } = drawing
     this.cardClustersDrawn = cardClusters
     this.smallPinsDrawn = smallPins
     const source = this.map.getSource<GeoJSONSource>(cardLayoutSource)
     if (!source) return null
+    this.gatherings.show({ venueClusters, cardClusters, smallPins })
     // A dot on each card where its trail meets it, so it's plain which card a trail is.
     const starts = new Map(trails.map(({ gameId, start }) => [gameId, start]))
     for (const { gameId } of cards) {
@@ -420,12 +429,12 @@ export class ScoreCardMarkers {
   }
 }
 
-/** How far what the card layout gathers into reaches on screen (see VenueSizes), as cardLayoutLayers draws it. */
+/** How far what the card layout gathers into reaches on screen (see VenueSizes), as the trail and gathering layers draw it. */
 function venueSizes(theme: Theme): VenueSizes {
   const { ring } = theme.trail.venue
   return {
     dot: ring.radius + ring.width,
-    // A venue cluster is drawn as a venue dot is (see cardLayoutLayers).
+    // A venue cluster is drawn as a venue dot is (see gatheringLayer).
     venueCluster: ring.radius + ring.width,
     cardCluster: cardClusterReach(theme),
     // A pin's core and ring reach 4.25 px: two leave a little room between them before they gather.

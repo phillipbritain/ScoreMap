@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { GlobeMap } from '../globe/globeMap'
-import { cardClusterLayer } from '../globe/cardLayoutLayers'
+import { gatheringLayerId, type GatheringLayer } from '../globe/gatheringLayer'
 import { zoomSettings } from '../globe/zoomLevels'
 import { userEvent } from 'vitest/browser'
 import type { Game } from './game'
@@ -201,9 +201,8 @@ it('selects a game from the list while it is in a card cluster', async () => {
     const map = (globe as unknown as { map: MapLibreMap }).map
     // As long as a globe takes to start up and draw, as the globe's own tests wait.
     await vi.waitFor(() => {
-      expect(map.getLayer(cardClusterLayer)).toBeDefined()
-      const { x, y } = map.project([0, 0])
-      expect(map.queryRenderedFeatures([[x - 30, y - 30], [x + 30, y + 30]], { layers: [cardClusterLayer] }).length).toBeGreaterThan(0)
+      const gatherings = map.getLayer(gatheringLayerId) as unknown as { implementation: GatheringLayer } | undefined
+      expect(gatherings?.implementation.drawn().some(({ kind }) => kind === 'cardCluster')).toBe(true)
     }, { timeout: 10_000 })
     await show(games)
     await act(async () => choice('B').click())

@@ -1,32 +1,15 @@
 import type { LayerSpecification } from 'maplibre-gl'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
-import { cardClusterFootprintLayerSpec, cardFootprintLayerSpec, cardLayoutLayers, cardlessPins } from './cardLayoutLayers'
-import { pinFootprintLayerSpec, selectedPinLayerSpec, smallPinLayers } from './pinLayers'
+import { cardClusterFootprintLayerSpec, cardFootprintLayerSpec, smallPinFootprintLayerSpec } from './cardLayoutLayers'
 
-/** The layers the globe adds over its map style for the games, each from the bottom up. */
-export interface GameLayers {
-  /**
-   * The card layout's trails and card clusters, and the small pins of games with no room for a card
-   * with the selected pin's ring: beneath the place names, so a pin never hides a city's name and names
-   * draw over trails (ADR-0010).
-   */
-  belowNames: LayerSpecification[]
-  /**
-   * The cards', small pins' and card clusters' footprints: just beneath the games' city names, over
-   * every other name, so other names give way to them rather than go under them, while a game's city
-   * is written in its spot whatever cards, pins and clusters are there, as cards are laid out around it.
-   */
-  belowGameNames: LayerSpecification[]
-}
-
-/** The trails are drawn by the trail layer (see trailLayer), which GlobeMap adds among these. */
-export function gameLayers(theme: Theme = defaultTheme, selectedGameId: string | null = null): GameLayers {
-  return {
-    belowNames: [
-      ...cardLayoutLayers(theme),
-      ...smallPinLayers(theme, cardlessPins),
-      selectedPinLayerSpec(theme, selectedGameId, cardlessPins),
-    ],
-    belowGameNames: [cardFootprintLayerSpec, pinFootprintLayerSpec(cardlessPins), cardClusterFootprintLayerSpec(theme)],
-  }
+/**
+ * The map layers the globe adds over its map style for the games, from the bottom up: the cards',
+ * small pins' and card clusters' footprints. They go just beneath the games' city names, over every
+ * other name, so other names give way to them rather than go under them, while a game's city is
+ * written in its spot whatever cards, pins and clusters are there, as cards are laid out around it.
+ * What's seen of the games on the map, their trails, clusters and small pins, the globe draws itself
+ * beneath the place names (see trailLayer and gatheringLayer).
+ */
+export function gameLayers(theme: Theme = defaultTheme): LayerSpecification[] {
+  return [cardFootprintLayerSpec, smallPinFootprintLayerSpec, cardClusterFootprintLayerSpec(theme)]
 }

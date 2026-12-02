@@ -234,7 +234,7 @@ The indicator is in **its own purple-blue palette**, wherever it shows, so hot e
 | `components.Pin.hotIndicator.size`, `.opacity` | How far a small pin's halo reaches beyond its core and ring (pixels), and how opaque it is | 9, 0.85 |
 | `components.Cluster.hotIndicator.size`, `.opacity` | The same for card clusters, beyond the disc | 10, 0.85 |
 
-The gradients' shapes, the card's sheen and paler border, the halo's lobes, and animation timing stay in code. The globe updates the pixels of each used indicator image in place; it keeps one image per size and color, and stops scheduling animation when the image is no longer used.
+The gradients' shapes, the card's sheen and paler border, the halo's lobes, and animation timing stay in code. On the globe, a shader draws the halo each frame (`web/src/globe/hotIndicator.ts`), stepping its animation every 50 ms only while a halo shows.
 
 ### Glass
 
@@ -395,7 +395,7 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 
 ## Text on the globe
 
-MapLibre draws place names and cluster counts with glyphs from OpenFreeMap’s Liberty style ([ADR-0006](adr/0006-map-fonts-from-openmaptiles.md)), configured in `theme.placeNames` and `theme.cluster.count` (`web/src/theme/tokens.ts`) using faces from `web/src/theme/globeFonts.ts`:
+MapLibre draws place names, and the globe its card clusters' counts (`web/src/globe/countGlyphs.ts`), with glyphs from OpenFreeMap’s Liberty style ([ADR-0006](adr/0006-map-fonts-from-openmaptiles.md)), configured in `theme.placeNames` and `theme.cluster.count` (`web/src/theme/tokens.ts`) using faces from `web/src/theme/globeFonts.ts`:
 
 | Setting | Which text | Dark theme |
 | --- | --- | --- |

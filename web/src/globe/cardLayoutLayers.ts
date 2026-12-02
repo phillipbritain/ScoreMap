@@ -1,42 +1,24 @@
-import type { CircleLayerSpecification, GeoJSONSourceSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import type { GeoJSONSourceSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import type { Feature, FeatureCollection } from 'geojson'
+import type { GameStatus } from '../games/game'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import type { CardLayout, ScreenCard } from './cardLayout'
-import { accentColor } from '../settings/gameColor'
-import { clusterColor, mixedColors, sharedColorProperty, sharedColorKey } from './clusterColor'
-import {
-  clusterHotIndicatorLayout,
-  clusterHotIndicatorImage,
-  clusterFootprintAcross,
-  clusterFootprintLayout,
-  type PinSet,
-} from './pinLayers'
-import { byStatus, dimmedColor, groupStatus } from './statusLook'
+import { clusterColor } from './clusterColor'
+import { clusterFootprintAcross, clusterFootprintLayout, pinFootprintImage } from './pinLayers'
+import { dimmedColor, groupStatus } from './statusLook'
 import type { TrailOnGlobe } from './trailLayer'
 
 /**
- * What the card layout adds to the map (see cardLayout): the venue clusters moved cards' trails end
- * at, card clusters, the small pins of lone games with no room for a card, and the cards' footprints;
- * the trails themselves and their venue dots are the trail layer's (see trailLayer). They're drawn by the map rather than the page, so the place
- * names can draw over them (ADR-0010): the trails and clusters are layers beneath the names. The
- * score cards themselves are page elements above the map.
+ * What the card layout gives the map as places on the globe (see cardLayout): invisible footprints of
+ * the score cards, card clusters and small pins, which place names keep clear of. What's drawn of the
+ * layout, the trails with their venue dots and the venue clusters, card clusters and small pins they
+ * end at or stand for, is drawn on screen each frame by the trail layer and the gathering layer (see
+ * trailLayer, gatheringLayer), beneath the place names (ADR-0010). The score cards themselves are page
+ * elements above the map.
  */
 export const cardLayoutSource = 'card-layout'
 
 const kindIs = (kind: string): ['==', ['get', string], string] => ['==', ['get', 'kind'], kind]
-export const cardClusterLayer = 'card-clusters'
-
-/** The first of the card layout's layers, which the trail layer goes beneath (see GlobeMap). */
-export const overTrails = 'venue-cluster-rings'
-
-/**
- * The small pins of lone games with no room for a score card, which no other cluster or venue dot
- * would overlap (see cardLayout), among the card layout's features: drawn and selected as any
- * small pin is (see pinLayers).
- */
-export const cardlessPins: PinSet = { source: cardLayoutSource, prefix: 'cardless-', only: kindIs('smallPin') }
-export const cardlessSmallPinLayer = 'cardless-pins'
-export const cardlessSelectedPinLayer = 'cardless-pin-selected'
 
 /**
  * How far a card cluster reaches from its middle, outline and all (see the theme's cluster).
@@ -55,25 +37,45 @@ export interface CardOnGlobe extends ScreenCard {
   hotIndicator: boolean
 }
 
-/** A card cluster as drawn: its games, those with no room first (see Showing), and where on the globe it's drawn. */
-export interface DrawnCardCluster {
-  gameIds: readonly string[]
+/**
+ * A venue cluster as drawn: where on the globe, in its games' color (see clusterColor) dimmed by the
+ * status it shows as (see groupStatus).
+ */
+export interface DrawnVenueCluster {
   lngLat: [number, number]
-}
-
-/** A lone small pin as drawn: its game and where on the globe it's drawn. */
-export interface DrawnSmallPin {
-  gameId: string
-  lngLat: [number, number]
+  color: string
 }
 
 /**
- * What the map draws of a card layout: its features for the card layout source, the cards' trails,
- * the card clusters, and the small pins.
+ * A card cluster as drawn: its games, those with no room first (see Showing), where on the globe it's
+ * drawn, the status it shows as (see groupStatus), its color (see clusterColor), and whether it shows
+ * the hot indicator, for a game with no room: one whose card is on screen shows its own.
+ */
+export interface DrawnCardCluster {
+  gameIds: readonly string[]
+  lngLat: [number, number]
+  status: GameStatus
+  color: string
+  hotIndicator: boolean
+}
+
+/** A lone small pin as drawn: its game, where on the globe it's drawn, its status, its game's color dimmed by it, and whether it shows the hot indicator. */
+export interface DrawnSmallPin {
+  gameId: string
+  lngLat: [number, number]
+  status: GameStatus
+  color: string
+  hotIndicator: boolean
+}
+
+/**
+ * What the map draws of a card layout: the footprints for the card layout source, the cards' trails,
+ * and the venue clusters, card clusters and small pins.
  */
 export interface CardLayoutDrawing {
   source: FeatureCollection
   trails: TrailOnGlobe[]
+  venueClusters: DrawnVenueCluster[]
   cardClusters: DrawnCardCluster[]
   smallPins: DrawnSmallPin[]
   /** What of the source's features moves on screen as the globe turns, for CardLayoutSubmitter. */
@@ -92,10 +94,11 @@ export interface DrawingDrift {
 }
 
 /**
- * The venue clusters, card clusters, small pins and footprints of a card layout, as features for the
- * map, the cards' trails (see trailLayer), and the card clusters and small pins as drawn. The layout is worked out on
- * screen, so a point between venues is turned back into a place on the globe with `unproject`; what's
- * at a game's venue is put there, and footprints at their venues, offset on screen.
+ * The footprints of a card layout's score cards, card clusters and small pins, as features for the map,
+ * the cards' trails (see trailLayer), and the venue clusters, card clusters and small pins as drawn
+ * (see gatheringLayer). The layout is worked out on screen, so a point between venues is turned back
+ * into a place on the globe with `unproject`; what's at a game's venue is put there, and a card's
+ * footprint at its venue, offset on screen.
  */
 export function cardLayoutDrawing(
   cards: readonly CardOnGlobe[],
@@ -105,17 +108,19 @@ export function cardLayoutDrawing(
 ): CardLayoutDrawing {
   const features: Feature[] = []
   const trails: TrailOnGlobe[] = []
+  const venueClusters: DrawnVenueCluster[] = []
   const cardClusters: DrawnCardCluster[] = []
   const smallPins: DrawnSmallPin[] = []
   const fixed: unknown[] = []
   const drift: DrawingDrift = { fixed: '', points: [], footprints: [] }
   /**
-   * Adds a feature at a place on the globe, worked out from a point on screen or not, and for a
-   * footprint, offset on screen from it: those are kept apart from what's fixed, for drift.
+   * Adds a footprint at a place on the globe, worked out from a point on screen or not, and for a
+   * card's, offset on screen from it: those are kept apart from what's fixed, for drift.
    */
-  const put = (properties: NonNullable<Feature['properties']>, { lngLat, screen }: Spot, offset?: [number, number]) => {
+  const put = (kind: string, { lngLat, screen }: Spot, offset?: [number, number]) => {
+    const properties = { kind }
     features.push(feature(offset ? { ...properties, offset } : properties, { type: 'Point', coordinates: lngLat }))
-    fixed.push([properties, screen ? null : lngLat])
+    fixed.push([kind, screen ? null : lngLat])
     if (screen) drift.points.push({ screen, lngLat })
     if (offset) drift.footprints.push(offset)
   }
@@ -125,7 +130,7 @@ export function cardLayoutDrawing(
     if (showing.as !== 'card') continue
     // Centered on the card, wherever it is: at its venue, and as far from it on screen as the card, so
     // it stays on the card as the globe turns.
-    put({ kind: 'footprint' }, { lngLat: card.lngLat }, [showing.offset.dx, showing.offset.dy - card.height / 2 + cardFootprint.height / 2])
+    put('footprint', { lngLat: card.lngLat }, [showing.offset.dx, showing.offset.dy - card.height / 2 + cardFootprint.height / 2])
   }
   for (const gathering of layout.gatherings()) {
     const { kind, at } = gathering
@@ -150,24 +155,25 @@ export function cardLayoutDrawing(
     if (kind === 'venueDot') continue
     if (kind === 'smallPin') {
       const [{ gameId, status, color, hotIndicator }] = noRoom
-      smallPins.push({ gameId, lngLat })
-      put({ kind: 'smallPin', gameId, status, color: dimmedColor(theme, color, status), hotIndicator }, spot)
+      smallPins.push({ gameId, lngLat, status, color: dimmedColor(theme, color, status), hotIndicator })
+      put('smallPin', spot)
       continue
     }
     const games = [...noRoom, ...withTrails]
-    const shared = { status: groupStatus(games.map((card) => card.status)), [sharedColorProperty]: sharedColorKey(games) }
+    const status = groupStatus(games.map((card) => card.status))
     if (kind === 'venueCluster') {
-      // Dimmed by the status it shows as, in its games' color, or the accent where they differ (see clusterColor).
-      const color = shared[sharedColorProperty] === mixedColors ? accentColor(theme) : shared[sharedColorProperty]
-      put({ kind: 'venueCluster', ...shared, color: dimmedColor(theme, color, shared.status) }, spot)
+      // Dimmed by the status it shows as. A venue cluster has no footprint, as a venue dot has none: it
+      // has no count to keep readable.
+      venueClusters.push({ lngLat, color: dimmedColor(theme, clusterColor(games, theme), status) })
       continue
     }
-    cardClusters.push({ gameIds: games.map((card) => card.gameId), lngLat })
     // The hot indicator for a game with no room: one whose card is on screen shows its own.
-    put({ kind: 'cardCluster', ...shared, count: games.length, firstGameId: games[0].gameId, hotIndicator: noRoom.some((card) => card.hotIndicator) }, spot)
+    const hotIndicator = noRoom.some((card) => card.hotIndicator)
+    cardClusters.push({ gameIds: games.map((card) => card.gameId), lngLat, status, color: clusterColor(games, theme), hotIndicator })
+    put('cardCluster', spot)
   }
   drift.fixed = JSON.stringify(fixed)
-  return { source: { type: 'FeatureCollection', features }, trails, cardClusters, smallPins, drift }
+  return { source: { type: 'FeatureCollection', features }, trails, venueClusters, cardClusters, smallPins, drift }
 }
 
 /** Where a feature is put on the globe, and the point on screen it was worked out from, if it was. */
@@ -190,7 +196,7 @@ export interface DrawingSource {
 /**
  * Gives a source a card layout's drawing only when it has changed enough to show. A drawing's features
  * are places on the globe, so as it turns they move on screen with it: they're given again only when
- * what's fixed changes, or the globe turning has carried a point worked out on screen (a venue
+ * what's fixed changes, or the globe turning has carried a point worked out on screen (a card
  * cluster's, between its venues) or a footprint as its card moves off where the layout puts it, by more
  * than maxDrift. Giving them again sends them to MapLibre's worker to be made into tiles, too slow for
  * every frame of a pan. Each is compared with the drawing last given, so drift too small to give
@@ -231,109 +237,6 @@ function feature(properties: Feature['properties'], geometry: Feature['geometry'
 }
 
 /**
- * The venue clusters moved cards' trails end at, and card clusters, from the bottom up. Added beneath
- * the place names, so every name draws over them, and over the trails beneath them (see trailLayer).
- *
- * A venue cluster is drawn as the venue dot its trails would otherwise each end at (see trailLayer), a
- * dot in a ring, in its games' color (see clusterColor), with no count: its games' cards are on
- * screen. A card cluster is a disc outlined and lit in its games' color, with the count in it (see
- * cardClusterReach). A card cluster holding a game that shows
- * the hot indicator has it around its disc; a venue cluster never does, as its games' cards are on screen,
- * indicators and all.
- */
-export function cardLayoutLayers(
-  theme: Theme = defaultTheme,
-): [
-  CircleLayerSpecification,
-  CircleLayerSpecification,
-  CircleLayerSpecification,
-  SymbolLayerSpecification,
-  CircleLayerSpecification,
-  SymbolLayerSpecification,
-] {
-  const { cluster } = theme
-  const { venue } = theme.trail
-  // Each cluster in its games' color (see clusterColor).
-  const clusterPaint = clusterColor(theme)
-  // The cluster's wider disc needs the same span outside its edge as the small pin's glow.
-  const glowRadius = byStatus(theme, ({ glow, core }) =>
-    glow.radius === 0 ? 0 : Math.max(0, glow.radius + cluster.radius - core.radius - core.ring))
-  return [
-    {
-      // A venue cluster's ring, beneath its dot, as the trail layer draws a venue dot's.
-      id: overTrails,
-      type: 'circle',
-      source: cardLayoutSource,
-      filter: kindIs('venueCluster'),
-      paint: {
-        'circle-radius': venue.ring.radius,
-        'circle-opacity': 0,
-        'circle-stroke-width': venue.ring.width,
-        'circle-stroke-color': ['get', 'color'],
-      },
-    },
-    {
-      id: 'venue-clusters',
-      type: 'circle',
-      source: cardLayoutSource,
-      filter: kindIs('venueCluster'),
-      paint: { 'circle-radius': venue.radius, 'circle-color': ['get', 'color'] },
-    },
-    {
-      id: 'card-cluster-glows',
-      type: 'circle',
-      source: cardLayoutSource,
-      filter: kindIs('cardCluster'),
-      paint: {
-        'circle-radius': glowRadius,
-        'circle-color': clusterPaint,
-        'circle-blur': 1,
-        'circle-opacity': byStatus(theme, (look) => look.glow.opacity * cluster.glowOpacity),
-      },
-    },
-    {
-      id: 'card-cluster-hot-indicator',
-      type: 'symbol',
-      source: cardLayoutSource,
-      filter: ['all', kindIs('cardCluster'), ['==', ['get', 'hotIndicator'], true]],
-      layout: clusterHotIndicatorLayout(clusterHotIndicatorImage(theme, cluster.radius)),
-      paint: { 'icon-opacity': byStatus(theme, (look) => look.clusterOpacity) },
-    },
-    {
-      id: cardClusterLayer,
-      type: 'circle',
-      source: cardLayoutSource,
-      filter: kindIs('cardCluster'),
-      paint: {
-        // As wide as cardClusterReach, outline and all: the stroke is drawn outside the radius.
-        'circle-radius': cardClusterReach(theme) - cluster.outlineWidth,
-        'circle-color': clusterPaint,
-        'circle-opacity': byStatus(theme, (look) => look.clusterOpacity),
-        'circle-stroke-width': cluster.outlineWidth,
-        'circle-stroke-color': clusterPaint,
-        'circle-stroke-opacity': byStatus(theme, (look) => look.clusterOpacity),
-      },
-    },
-    {
-      id: 'card-cluster-counts',
-      type: 'symbol',
-      source: cardLayoutSource,
-      filter: kindIs('cardCluster'),
-      layout: {
-        'text-field': ['to-string', ['get', 'count']],
-        'text-font': [cluster.count.font.name],
-        'text-size': cluster.count.size,
-        'text-allow-overlap': true,
-      },
-      paint: {
-        'text-color': cluster.count.color ?? clusterPaint,
-        'text-opacity': 1,
-      },
-    },
-  ]
-}
-
-/**
  * An invisible stand-in for each score card with room, where it is, moved or not: score cards are
  * page elements MapLibre can't see, so these give place names something to avoid (see pinLayers' pin
  * footprints). A typical score card with a small margin: cards vary with their teams'
@@ -355,6 +258,16 @@ export const cardFootprintLayerSpec: SymbolLayerSpecification = {
     // Always placed, whatever else is there, and still keeps names out.
     'icon-allow-overlap': true,
   },
+  paint: { 'icon-opacity': 0 },
+}
+
+/** Each lone small pin's footprint (see pinLayers' pinFootprint). */
+export const smallPinFootprintLayerSpec: SymbolLayerSpecification = {
+  id: 'cardless-pin-footprints',
+  type: 'symbol',
+  source: cardLayoutSource,
+  filter: kindIs('smallPin'),
+  layout: { 'icon-image': pinFootprintImage, 'icon-allow-overlap': true },
   paint: { 'icon-opacity': 0 },
 }
 

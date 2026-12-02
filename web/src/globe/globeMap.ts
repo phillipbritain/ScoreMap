@@ -1,7 +1,6 @@
 import {
   Map as MapLibreMap,
   setWorkerUrl,
-  type MapGeoJSONFeature,
   type MapMouseEvent,
   type PointLike,
   type StyleSpecification,
@@ -31,17 +30,9 @@ import { Orbit } from './orbit'
 import { pinAnimation, type PinAnimation } from './pinAnimation'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import { cardPinMenu } from './cardPinMenu'
-import { drawHotIndicatorsOnDemand } from './hotIndicator'
-import {
-  cardClusterLayer,
-  cardlessSelectedPinLayer,
-  cardlessSmallPinLayer,
-  cardFootprint,
-  cardLayoutSource,
-  cardLayoutSourceSpec,
-  overTrails,
-} from './cardLayoutLayers'
-import { clusterFootprint, pinFootprint, selectedPin } from './pinLayers'
+import { cardFootprint, cardLayoutSource, cardLayoutSourceSpec } from './cardLayoutLayers'
+import { gatheringLayer, type GatheringLayer, type GatheringOnScreen } from './gatheringLayer'
+import { clusterFootprint, pinFootprint } from './pinLayers'
 import { applyLayerChanges, layerChanges, type LayerChange } from './restyle'
 import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
@@ -126,6 +117,8 @@ export class GlobeMap {
   private readonly keyboard: GlobeKeyboard
   /** The moved cards' trails, drawn on the map (see trailLayer). */
   private readonly trails: TrailLayer
+  /** The venue clusters, card clusters and small pins, drawn on the map (see gatheringLayer). */
+  private readonly gatherings: GatheringLayer
   private readonly names: PlaceNames
   /** What the city labels are chosen by (see setCityLabelSettings). */
   private cityLabels: CityLabelSettings
@@ -144,7 +137,6 @@ export class GlobeMap {
   private cardEvents: readonly string[] | null = null
   /** The number of the latest change from the server the globe has played (see show), so none plays twice. */
   private changesPlayed = 0
-  private selectedGameId: string | null = null
   private readonly moves: CameraMoves
   private readonly orbit: Orbit
   /** The furthest in the globe zooms (see fittedZoomSettings), which changes with setZoomLimits. */
@@ -214,6 +206,7 @@ export class GlobeMap {
       // games' cities, which show with their games' cards.
       this.stopHorizonFade = fadeNearHorizon(map, [cityNameSource], (_source, id) => this.names.namesAGame(id))
       this.trails = trailLayer(this.theme)
+      this.gatherings = gatheringLayer(this.theme)
       this.keyboard = new GlobeKeyboard({
         map,
         theme: this.theme,
@@ -235,6 +228,7 @@ export class GlobeMap {
         this.hotIndicatorOf,
         this.names,
         this.trails,
+        this.gatherings,
         (gameId) => {
           this.stopOrbit()
           this.onSelect(gameId)
@@ -252,9 +246,7 @@ export class GlobeMap {
         onPick: (gameId) => this.onSelect(gameId),
         onSelection: (gameId) => {
           this.unsettle()
-          this.selectedGameId = gameId
           this.cards.setSelected(gameId)
-          this.ringCardlessPin(gameId)
         },
       })
       this.orbit = new Orbit(
@@ -264,7 +256,6 @@ export class GlobeMap {
       )
       container.addEventListener('pointerdown', this.stopOrbit, true)
       container.addEventListener('wheel', this.stopOrbit, { capture: true, passive: true })
-      drawHotIndicatorsOnDemand(map)
 
       map.on('style.load', this.addGameLayers)
       // Each frame event syncs the cards, then tells the settling: one listener for each, so the
@@ -444,7 +435,8 @@ export class GlobeMap {
 
   /**
    * Whether the card layout source has loaded the layout last given it (not before the style loads):
-   * so Ready and settled wait for the cards' trails, card clusters and small pins to be drawable.
+   * so Ready and settled wait for the place names to be placed clear of the cards, card clusters and
+   * small pins (see cardLayoutLayers' footprints).
    */
   private layoutLoaded(): boolean {
     return !!this.map.getSource(cardLayoutSource) && this.map.isSourceLoaded(cardLayoutSource)
@@ -574,8 +566,8 @@ export class GlobeMap {
 
   /**
    * Adds the card layout to a map whose style has just loaded: its source, which the score cards give
-   * each layout (see ScoreCardMarkers.drawLayout), the footprints' images, and the games' layers, the
-   * selected game's small pin ringed.
+   * each layout's footprints (see ScoreCardMarkers.drawLayout), the footprints' images and layers, and
+   * the layers drawing the trails and what they end at, beneath the place names.
    */
   private readonly addGameLayers = () => {
     const map = this.map
@@ -585,17 +577,11 @@ export class GlobeMap {
     addBlankImage(map, clusterFootprint.image, clusterFootprint.size, clusterFootprint.size)
     const smallPin = pinFootprint(this.theme)
     addBlankImage(map, smallPin.image, smallPin.size, smallPin.size)
-    const layers = gameLayers(this.theme, this.selectedGameId)
     const belowNames = firstPlaceNameLayer(map.getStyle())
-    for (const layer of layers.belowNames) map.addLayer(layer, belowNames)
-    // Beneath the venue clusters and card clusters, as their trails end at them.
-    map.addLayer(this.trails, overTrails)
-    for (const layer of layers.belowGameNames) map.addLayer(layer, gameCityNameLayer)
-  }
-
-  /** Rings this game's small pin, if it shows as one, or none (see cardlessPins). */
-  private ringCardlessPin(gameId: string | null): void {
-    if (this.map.getLayer(cardlessSelectedPinLayer)) this.map.setFilter(cardlessSelectedPinLayer, selectedPin(gameId))
+    map.addLayer(this.trails, belowNames)
+    // Over the trails, which end at venue clusters and card clusters.
+    map.addLayer(this.gatherings, belowNames)
+    for (const layer of gameLayers(this.theme)) map.addLayer(layer, gameCityNameLayer)
   }
 
   /** The map has drawn a frame: the cards follow the games' venues, which move on screen as the camera moves. */
@@ -623,18 +609,11 @@ export class GlobeMap {
 
   /**
    * The small pin or card cluster nearest the point, if any is within reach of it (see markerReach), so
-   * it needn't be hit exactly, a finger least of all.
+   * it needn't be hit exactly, a finger least of all: where each is drawn now, none behind the globe.
    */
-  private markerNear(point: PointLike & { x: number; y: number }, reach: number): MapGeoJSONFeature | undefined {
-    const layers = [cardClusterLayer, cardlessSmallPinLayer].filter((layer) => this.map.getLayer(layer))
-    if (layers.length === 0) return undefined
-    const box: [PointLike, PointLike] = [[point.x - reach, point.y - reach], [point.x + reach, point.y + reach]]
-    const markers = this.map.queryRenderedFeatures(box, { layers }).flatMap((feature) => {
-      if (feature.geometry.type !== 'Point') return []
-      const { x, y } = this.map.project(feature.geometry.coordinates as [number, number])
-      return [{ x, y, feature }]
-    })
-    return nearestWithin(point, markers, reach)?.feature
+  private markerNear(point: PointLike & { x: number; y: number }, reach: number): GatheringOnScreen | undefined {
+    const markers = this.gatherings.drawn().filter(({ kind }) => kind !== 'venueCluster')
+    return nearestWithin(point, markers, reach)
   }
 
   /** A click or tap on the globe itself (not a score card over it) near a small pin or card cluster. */
@@ -642,20 +621,13 @@ export class GlobeMap {
     if (originalEvent.target !== this.map.getCanvas()) return
     const touch = originalEvent instanceof PointerEvent && originalEvent.pointerType === 'touch'
     const marker = this.markerNear(point, touch ? touchReach : mouseReach)
-    if (marker?.layer.id === cardlessSmallPinLayer) this.clickSmallPin(marker)
-    else if (marker?.layer.id === cardClusterLayer) this.clickCardCluster(marker)
+    if (marker?.kind === 'smallPin') this.openMarker([marker.gameId])
+    else if (marker?.kind === 'cardCluster') this.clickCardCluster(marker.gameIds)
   }
 
-  private clickSmallPin(pin: MapGeoJSONFeature): void {
-    const gameId: unknown = pin.properties.gameId
-    if (typeof gameId !== 'string') return
-    this.openMarker([gameId])
-  }
-
-  private clickCardCluster(cluster: MapGeoJSONFeature): void {
-    const firstGameId: unknown = cluster.properties.firstGameId
-    const showing = typeof firstGameId === 'string' ? this.cards.shows(firstGameId) : undefined
-    if (showing?.as !== 'inCardCluster') return
+  private clickCardCluster(gameIds: readonly string[]): void {
+    const showing = this.cards.shows(gameIds[0])
+    if (showing.as !== 'inCardCluster') return
     this.openMarker(showing.cardCluster)
   }
 

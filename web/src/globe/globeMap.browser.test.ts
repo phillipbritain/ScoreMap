@@ -1,5 +1,5 @@
 import type { GeoJSONSource, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
-import type { Feature, FeatureCollection, Point } from 'geojson'
+import type { FeatureCollection } from 'geojson'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import '../index.css'
@@ -12,9 +12,9 @@ import { theme } from '../theme/tokens'
 import type { Camera } from './camera'
 import { cardJump } from './cardJump'
 import { cardMoveDuration } from './cardMoves'
-import { cardClusterLayer, cardLayoutSource, cardlessSelectedPinLayer, cardlessSmallPinLayer } from './cardLayoutLayers'
+import { cardLayoutSource } from './cardLayoutLayers'
+import { gatheringLayerId, type GatheringLayer, type GatheringOnScreen } from './gatheringLayer'
 import { GlobeMap, type LoadingStage } from './globeMap'
-import { hotIndicatorImage } from './hotIndicator'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
 import { fullBuildingHeightZoom } from './streetZoom'
@@ -148,26 +148,27 @@ function openGlobe(startCamera: Camera, { width = 800, height = 600, scoreCardPi
   return { globe, map, onSelect, onCameraMove, onStage }
 }
 
-/**
- * What the map has drawn in a layer at a game's venue. Asked of a box around it: asked of no box or
- * the whole canvas, the globe projection leaves out circle layers.
- */
-function drawnAt(map: MapLibreMap, layer: string, { venue }: PlacedGame) {
-  // Nothing yet, until the style has loaded and the pins' layers are added.
-  if (!map.getLayer(layer)) return []
+/** The venue clusters, card clusters and small pins the map draws, where they are on screen now (see gatheringLayer). */
+function gatheringLayerOf(map: MapLibreMap): GatheringLayer | undefined {
+  const layer = map.getLayer(gatheringLayerId) as unknown as { implementation: GatheringLayer } | undefined
+  return layer?.implementation
+}
+
+function gatheringsDrawn(map: MapLibreMap): GatheringOnScreen[] {
+  return gatheringLayerOf(map)?.drawn() ?? []
+}
+
+/** What the map draws of a kind within 10 px of a game's venue: none behind the globe. */
+function drawnAt<Kind extends GatheringOnScreen['kind']>(map: MapLibreMap, kind: Kind, { venue }: PlacedGame) {
   const { x, y } = map.project([venue.longitude, venue.latitude])
-  return map.queryRenderedFeatures(
-    [
-      [x - 10, y - 10],
-      [x + 10, y + 10],
-    ],
-    { layers: [layer] },
+  return gatheringsDrawn(map).filter(
+    (drawn): drawn is Extract<GatheringOnScreen, { kind: Kind }> => drawn.kind === kind && Math.abs(drawn.x - x) <= 10 && Math.abs(drawn.y - y) <= 10,
   )
 }
 
-/** Waits until the map has drawn these games' small pins in a layer. */
-async function pinsDrawn(map: MapLibreMap, layer: string, ...games: PlacedGame[]) {
-  await vi.waitFor(() => expect(games.every((game) => drawnAt(map, layer, game).length > 0)).toBe(true), {
+/** Waits until the map has drawn these games' small pins. */
+async function pinsDrawn(map: MapLibreMap, ...games: PlacedGame[]) {
+  await vi.waitFor(() => expect(games.every((game) => drawnAt(map, 'smallPin', game).length > 0)).toBe(true), {
     timeout: 10_000,
   })
 }
@@ -195,23 +196,15 @@ function trailsDrawn(map: MapLibreMap): TrailOnScreen[] {
   return layer?.implementation.drawn() ?? []
 }
 
-/** Where on the map a card cluster is drawn, once there is one. */
+/** Where on the map a card cluster is drawn, once there is one, with its footprint given the map. */
 async function cardClusterDrawn(map: MapLibreMap) {
   let at = { x: 0, y: 0 }
   await vi.waitFor(
     async () => {
-      const [cardCluster] = (await laidOut(map, 'cardCluster')) as Feature<Point>[]
+      expect(await laidOut(map, 'cardCluster')).not.toEqual([])
+      const cardCluster = gatheringsDrawn(map).find(({ kind }) => kind === 'cardCluster')
       expect(cardCluster).toBeDefined()
-      const { x, y } = map.project(cardCluster.geometry.coordinates as [number, number])
-      const drawn = map.queryRenderedFeatures(
-        [
-          [x - 10, y - 10],
-          [x + 10, y + 10],
-        ],
-        { layers: [cardClusterLayer] },
-      )
-      expect(drawn).not.toEqual([])
-      at = { x, y }
+      at = { x: cardCluster!.x, y: cardCluster!.y }
     },
     { timeout: 10_000 },
   )
@@ -708,13 +701,13 @@ describe('games not placed yet', () => {
     await cardShown('B')
 
     expect(card('A')).toBeNull()
-    for (const layer of [cardlessSmallPinLayer, cardClusterLayer]) expect(drawnAt(map, layer, nullIsland)).toEqual([])
+    for (const kind of ['smallPin', 'cardCluster'] as const) expect(drawnAt(map, kind, nullIsland)).toEqual([])
 
     const a = game('A', { longitude: 0, latitude: -20 })
     globe.show([a, b])
 
     await cardShown('A')
-    for (const layer of [cardlessSmallPinLayer, cardClusterLayer]) expect(drawnAt(map, layer, nullIsland)).toEqual([])
+    for (const kind of ['smallPin', 'cardCluster'] as const) expect(drawnAt(map, kind, nullIsland)).toEqual([])
   })
 
   it('gives a game not placed yet no score card, then gives it one once it is placed', async () => {
@@ -834,7 +827,7 @@ describe('revealing score cards', () => {
       return game(`G${index}`, { longitude, latitude, status: index === 20 ? 'Final' : index === 19 ? 'Upcoming' : 'Live' })
     })
     globe.show(games)
-    await pinsDrawn(map, cardlessSmallPinLayer, games[20])
+    await pinsDrawn(map, games[20])
     const visible = () => globe.shownScoreCards().map(({ gameId }) => gameId)
     expect(visible()).toHaveLength(20)
     expect(visible()).toContain('G19')
@@ -927,7 +920,7 @@ describe('score cards', () => {
     const [a, b] = [game('A'), game('B')]
     globe.show([a, b])
 
-    await vi.waitFor(() => expect(drawnAt(map, 'venue-clusters', a)).not.toEqual([]), { timeout: 10_000 })
+    await vi.waitFor(() => expect(drawnAt(map, 'venueCluster', a)).not.toEqual([]), { timeout: 10_000 })
     expect(trailsDrawn(map).map(({ dot }) => dot)).toEqual([false, false])
   })
 })
@@ -1363,7 +1356,7 @@ describe('animations', () => {
   it('plays over a game’s small pin, when it has no room for its card', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ home: '0' })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, pinned())
 
     globe.show([besideCard, pinned({ home: '7' })], changed('ScoreChanged', pinned()))
 
@@ -1403,7 +1396,7 @@ describe('animations', () => {
   it('does not animate a change the globe did not show, while the game was hidden', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ home: '0' })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, pinned())
     const watching = watchPulses()
 
     // Hidden by the viewer's settings as its score changes, then shown again. Straight after, so the
@@ -1411,7 +1404,7 @@ describe('animations', () => {
     const changes = changed('ScoreChanged', pinned())
     globe.show([besideCard], changes)
     globe.show([besideCard, pinned({ home: '7' })], changes)
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, pinned())
     await pause(500)
     watching.stop()
 
@@ -1421,7 +1414,7 @@ describe('animations', () => {
   it('does not animate games shown without changes, as a snapshot brings them', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ status: 'Upcoming', home: null, away: null })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, pinned())
     const watching = watchPulses()
 
     globe.show([besideCard, pinned({ status: 'Final', home: '7' })])
@@ -1434,7 +1427,7 @@ describe('animations', () => {
   it('plays a change once, however often the games are shown again (a redraw for the viewer’s settings)', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ home: '0' })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, pinned())
     const watching = watchPulses()
 
     const changes = changed('ScoreChanged', pinned())
@@ -1490,32 +1483,31 @@ describe('glow', () => {
 describe('hot indicator', () => {
   const hot = (id: string, at: GameAt) => ({ ...game(id, at), hot: true })
 
-  it('animates a used hot indicator image in place, and stops and resumes with reduce motion', async () => {
+  it('animates a small pin’s halo while it shows, and stops and resumes with reduce motion', async () => {
     await commands.reduceMotion(false)
     try {
       // A small pin's hot indicator: a score card's is drawn by the page. A strip of globe with room for one
       // card: A beside it is left its small pin.
       const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 }, { width: 400, height: 40 })
-      // Around a Live small pin's core and ring (see smallPinLayers).
-      const { core } = theme.pin.live
-      const id = hotIndicatorImage(theme, theme.pin.hotIndicator, core.radius + core.ring)
-      globe.show([game('CARD'), hot('A', { longitude: 3 })])
-      await vi.waitFor(() => expect(map.hasImage(id)).toBe(true), { timeout: 10_000 })
-      const pixels = () => Array.from(map.getImage(id).data.data)
-      const first = pixels()
-      await vi.waitFor(() => expect(pixels()).not.toEqual(first))
-      const image = map.getImage(id).userImage
+      const a = hot('A', { longitude: 3 })
+      globe.show([game('CARD'), a])
+      await pinsDrawn(map, a)
+      const turn = () => gatheringLayerOf(map)!.hotIndicatorTurn()
+      await vi.waitFor(() => expect(turn()).not.toBeNull(), { timeout: 10_000 })
+      // The map draws its next frame of its own accord, a step further round.
+      const first = turn()
+      await vi.waitFor(() => expect(turn()).not.toEqual(first))
 
       await commands.reduceMotion(true)
-      // Let the media-change repaint settle before checking that the pixels stay still.
-      await new Promise((resolve) => setTimeout(resolve, 160))
-      const still = pixels()
-      await new Promise((resolve) => setTimeout(resolve, 200))
-      expect(pixels()).toEqual(still)
+      // Standing still at the start, the map draws no more frames for it.
+      await vi.waitFor(() => expect(turn()).toBe(0))
+      let frames = 0
+      map.on('render', () => frames++)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect([turn(), frames]).toEqual([0, 0])
 
       await commands.reduceMotion(false)
-      await vi.waitFor(() => expect(pixels()).not.toEqual(still))
-      expect(map.getImage(id).userImage).toBe(image)
+      await vi.waitFor(() => expect(turn()).not.toBe(0))
     } finally {
       await commands.reduceMotion(false)
     }
@@ -1543,37 +1535,14 @@ describe('hot indicator', () => {
       hot: true,
     }))
     globe.show(games)
-    const { x, y } = await cardClusterDrawn(map)
+    await cardClusterDrawn(map)
+    const hotCluster = () => gatheringsDrawn(map).some((drawn) => drawn.kind === 'cardCluster' && drawn.hotIndicator)
 
-    await vi.waitFor(
-      () =>
-        expect(
-          map.queryRenderedFeatures(
-            [
-              [x - 30, y - 30],
-              [x + 30, y + 30],
-            ],
-            { layers: ['card-cluster-hot-indicator'] },
-          ),
-        ).not.toEqual([]),
-      { timeout: 10_000 },
-    )
+    await vi.waitFor(() => expect([hotCluster(), gatheringLayerOf(map)!.hotIndicatorTurn() !== null]).toEqual([true, true]), { timeout: 10_000 })
 
     // Switched off, the cluster's indicator goes with its games'.
     globe.setHotIndicators(false)
-    await vi.waitFor(
-      () =>
-        expect(
-          map.queryRenderedFeatures(
-            [
-              [x - 30, y - 30],
-              [x + 30, y + 30],
-            ],
-            { layers: ['card-cluster-hot-indicator'] },
-          ),
-        ).toEqual([]),
-      { timeout: 10_000 },
-    )
+    await vi.waitFor(() => expect([hotCluster(), gatheringLayerOf(map)!.hotIndicatorTurn()]).toEqual([false, null]), { timeout: 10_000 })
   })
 })
 
@@ -1589,13 +1558,13 @@ describe('the card layout', () => {
     await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
   })
 
-  it('redraws a small pin for a change of status, which it shows, but not for a change of score or clock alone', async () => {
+  it('redraws a small pin for a change of status without giving the map the layout again, which only its place changes', async () => {
     // A strip of globe with room for one card: the game beside it is left its small pin.
     const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 }, { width: 400, height: 40 })
     const b = game('B', { longitude: 3, clock: '15:00' })
     globe.show([game('A'), b])
     await cardShown('A')
-    await pinsDrawn(map, cardlessSmallPinLayer, b)
+    await pinsDrawn(map, b)
     await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
     const setData = vi.spyOn(map.getSource<GeoJSONSource>(cardLayoutSource)!, 'setData')
 
@@ -1604,7 +1573,9 @@ describe('the card layout', () => {
     expect(setData).not.toHaveBeenCalled()
 
     globe.show([game('A'), game('B', { longitude: 3, status: 'Final', home: '7' })])
-    await vi.waitFor(() => expect(drawnAt(map, cardlessSmallPinLayer, b).map((pin) => pin.properties.status)).toEqual(['Final']), { timeout: 10_000 })
+    await vi.waitFor(() => expect(drawnAt(map, 'smallPin', b).map((pin) => pin.status)).toEqual(['Final']), { timeout: 10_000 })
+    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
+    expect(setData).not.toHaveBeenCalled()
   })
 
   it('rings the selected game’s small pin when it has no room for its score card', async () => {
@@ -1613,11 +1584,11 @@ describe('the card layout', () => {
     const b = game('B', { longitude: 3 })
     globe.show([game('A'), b])
     await cardShown('A')
-    await pinsDrawn(map, cardlessSmallPinLayer, b)
+    await pinsDrawn(map, b)
 
     globe.select('B')
 
-    await vi.waitFor(() => expect(drawnAt(map, cardlessSelectedPinLayer, b).map((f) => f.properties.gameId)).toEqual(['B']))
+    await vi.waitFor(() => expect(drawnAt(map, 'smallPin', b).map(({ gameId, selected }) => [gameId, selected])).toEqual([['B', true]]))
   })
 })
 

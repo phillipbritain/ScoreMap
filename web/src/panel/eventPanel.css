@@ -131,11 +131,18 @@
   text-overflow: ellipsis;
 }
 
-.event-panel__score-heading {
+.event-panel__buttons {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: calc(2 * var(--spacing));
-  min-width: 0;
+}
+
+.event-panel__buttons .event-panel__close {
+  position: static;
 }
 
 .event-panel__share {
@@ -168,7 +175,7 @@
 
 .event-panel__share-note:not(:empty) {
   position: absolute;
-  left: 0;
+  right: 0;
   top: 100%;
   z-index: 1;
   padding: var(--spacing) calc(2 * var(--spacing));
@@ -565,14 +572,15 @@
     min-width: 0;
   }
 
-  /* Keep the score heading out of the close button's corner. */
-  .event-panel__score-heading {
-    padding-right: 30px;
-  }
-
+  /* Leave room for the buttons in the score block's top corner. */
   .event-panel__league {
     margin-bottom: 0;
-    padding-right: 0;
+    padding-right: calc(30px + var(--spacing));
+  }
+
+  .event-panel:has(.event-panel__share) .event-panel__league {
+    padding-right: calc(30px + 9 * var(--spacing));
+    min-height: calc(6 * var(--spacing));
   }
 
   .event-panel__details {

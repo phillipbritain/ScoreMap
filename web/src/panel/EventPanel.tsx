@@ -109,11 +109,8 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
       <div className="event-panel__body">
         <div className="event-panel__main">
           <div className="event-panel__score">
-            <div className="event-panel__score-heading">
-              {!inTour && <ShareEventButton key={game.id} game={game} demo={demo} />}
-              <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
-                {game.league}
-              </div>
+            <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
+              {game.league}
             </div>
             {contest.kind === 'sides' && sidesTopFirst(game.sport, contest).map((team, i, teams) => (
                 <TeamRow key={i} team={team} scores={teams.map(teamScore)} scoredAt={scorer && contest[scorer.side] === team ? scorer.at : null} />
@@ -154,9 +151,12 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
             onDetailsOpenChange(details)
           }} />
 
-        <button type="button" className="event-panel__close" onClick={(event) => onClose({ restoreFocus: event.detail === 0 })} aria-label="Close event panel">
-          ×
-        </button>
+        <div className="event-panel__buttons">
+          {!inTour && <ShareEventButton key={game.id} game={game} demo={demo} />}
+          <button type="button" className="event-panel__close" onClick={(event) => onClose({ restoreFocus: event.detail === 0 })} aria-label="Close event panel">
+            ×
+          </button>
+        </div>
       </div>
       </EscapeLayerParentContext.Provider>
     </aside>

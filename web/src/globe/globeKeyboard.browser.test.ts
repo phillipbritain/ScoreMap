@@ -243,3 +243,33 @@ it('does not stop Orbit on Escape when no layer is open', async () => {
   expect(onOrbitChange).toHaveBeenLastCalledWith(true)
   globe.stopOrbit()
 })
+
+it('writes nothing to the markers on a frame where none of them changed', async () => {
+  // Ten games at one spot: a card cluster alongside score cards, as in the card cluster test above.
+  const { globe, container } = openGlobe({ longitude: 0, latitude: 0, zoom: 5 }, { width: 220, height: 110 })
+  globe.show(Array.from({ length: 10 }, (_, i) => game(`G${i}`, { longitude: i * 0.02, latitude: 0 })))
+  const cluster = await vi.waitFor(() => {
+    expect(globe.stage()).toBe('ready')
+    expect(globe.settled()).toBe(true)
+    const found = container.querySelector<HTMLButtonElement>('[data-marker-kind="cardCluster"]')
+    expect(found).not.toBeNull()
+    return found!
+  }, { timeout: 10_000 })
+  cluster.focus()
+
+  const writes: string[] = []
+  const observer = new MutationObserver((records) => {
+    for (const record of records) writes.push(`${record.attributeName} on ${(record.target as Element).className}`)
+  })
+  observer.observe(container, { subtree: true, attributeFilter: ['tabindex'] })
+  observer.observe(container.querySelector('.globe-markers')!, { subtree: true, attributeFilter: ['aria-label', 'style'] })
+  const cards = (globe as unknown as { cards: { sync(): void } }).cards
+  cards.sync()
+  cards.sync()
+  await Promise.resolve()
+  observer.disconnect()
+
+  expect(writes).toEqual([])
+  expect(document.activeElement).toBe(cluster)
+  expect([...container.querySelectorAll('[tabindex="0"]')]).toEqual([cluster])
+})

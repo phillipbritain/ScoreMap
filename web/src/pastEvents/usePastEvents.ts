@@ -66,8 +66,8 @@ export interface PastEvents {
  * (`?past=2026-11-28`), so a reload or a shared link opens it; a plain link opens the running game board. Days are the
  * viewer's own, on the board's clock (a scenario's or a demo's, where one runs).
  */
-export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null, boardClock: BoardClock | null, settings: ViewerSettings): PastEvents {
-  const [day, setDay] = useState(dayFromLink)
+export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null, boardClock: BoardClock | null, settings: ViewerSettings, restoreLinkedDay = true): PastEvents {
+  const [day, setDay] = useState(() => restoreLinkedDay ? dayFromLink() : null)
   const [finding, setFinding] = useState(false)
   const [realNow, setRealNow] = useState(Date.now)
   useEffect(() => {

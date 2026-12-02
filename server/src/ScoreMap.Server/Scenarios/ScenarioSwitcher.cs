@@ -180,6 +180,20 @@ public sealed class ScenarioSwitcher : IGameFeedProvider
         return scenario ? games.Select(game => game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl }).ToList() : games;
     }
 
+    public async Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken)
+    {
+        Task<ProviderGame?> fetch;
+        bool scenario;
+        lock (_sourceGate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            fetch = _running.Feed.FindEventAsync(leagueKey, id, parentId, cancellationToken);
+            scenario = !RunningRealGames;
+        }
+        var game = await fetch;
+        return scenario && game is not null ? game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl } : game;
+    }
+
     public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)
     {
         lock (_sourceGate)

@@ -19,6 +19,9 @@ public sealed record ProviderGame(
     ProviderVenue? Venue,
     ProviderPeriodPhase Phase = ProviderPeriodPhase.Playing)
 {
+    /// <summary>The provider event containing this competition, for a tennis match.</summary>
+    public string? ParentEventId { get; init; }
+
     /// <summary>
     /// What's special about the game, as the provider puts it: a playoff round ("NLDS - Game 2"), a game
     /// abroad ("NFL London Games"), a two-legged tie's outcome, a makeup date.

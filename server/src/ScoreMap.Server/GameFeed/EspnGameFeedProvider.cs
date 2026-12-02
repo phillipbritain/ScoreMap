@@ -70,6 +70,48 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             .ToList();
     }
 
+    public async Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken)
+    {
+        if (!IsEventNumber(id) || (parentId is not null && !parentId.Split('-').All(IsEventNumber)))
+            return null;
+        var league = SplitKey(leagueKey).League;
+        if (await FindEventStartAsync(league, id, parentId, cancellationToken) is not { } start)
+            return null;
+
+        var day = EasternTime(start).Date;
+        foreach (var candidate in new[] { day, day.AddDays(-1), day.AddDays(1) })
+        {
+            var games = await PastDayAsync(leagueKey, candidate, cancellationToken);
+            if (games.FirstOrDefault(game => game.Id == id && game.ParentEventId == parentId) is { } found)
+                return found;
+        }
+        return null;
+    }
+
+    private async Task<DateTimeOffset?> FindEventStartAsync(string league, string id, string? parentId, CancellationToken cancellationToken)
+    {
+        // The cricket league is available on the site API, but that same key is unknown to the core API.
+        var cricket = league.StartsWith("cricket/", StringComparison.Ordinal);
+        var slash = league.IndexOf('/');
+        var path = cricket
+            ? $"{league}/summary?event={id}"
+            : $"{CoreApi}{league[..slash]}/leagues/{league[(slash + 1)..]}/events/{parentId ?? id}";
+        if (parentId is not null)
+            path += $"/competitions/{id}";
+
+        using var response = await http.GetAsync(path, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+        response.EnsureSuccessStatusCode();
+        return cricket
+            ? (await response.Content.ReadFromJsonAsync<Summary>(cancellationToken))?.Header?.Competitions?.FirstOrDefault()?.Date
+            : (await response.Content.ReadFromJsonAsync<DatedEvent>(cancellationToken))?.Date;
+    }
+
+    private static bool IsEventNumber(string value) => value.All(char.IsAsciiDigit) && int.TryParse(value, out _);
+
+    private sealed record DatedEvent(DateTimeOffset? Date);
+
     private async Task<IReadOnlyList<ProviderGame>> PastDayAsync(string leagueKey, DateTime day, CancellationToken cancellationToken)
     {
         var key = (leagueKey, day);
@@ -358,6 +400,7 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
                 new ProviderVenue(name, NullIfBlank(match.Venue?.FullName), null, null, Court: NullIfBlank(match.Venue?.Court)))
             {
                 Note = string.Join(" · ", new[] { name, ShortRound(round) }.OfType<string>()) is { Length: > 0 } note ? note : null,
+                ParentEventId = tournament.Id,
                 Sets = sets,
                 EarlyEnding = ToEarlyEnding(match.Status?.Type, home!, away!),
             };

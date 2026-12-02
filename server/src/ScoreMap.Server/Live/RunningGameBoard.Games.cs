@@ -47,6 +47,17 @@ public sealed partial class RunningGameBoard
         public Task<IReadOnlySet<string>> FetchTopEventsAsync(CancellationToken cancellationToken) =>
             feed.FetchTopEventsAsync(cancellationToken);
 
+        public Task<ProviderGame?> FindEventAsync(League league, string id, string? parentId, CancellationToken cancellationToken) =>
+            feed.FindEventAsync(league.Key, id, parentId, cancellationToken);
+
+        public Game ToLinkedGame(League league, ProviderGame game, VenueLocation location)
+        {
+            if (game.Status == ProviderStatus.Final)
+                return ToPastGame(league, game, location);
+            var linked = ToGame(game, ToStatus(game.Status) ?? GameStatus.Upcoming, null, league, location);
+            return linked with { StreamLinks = streams.LinksFor(linked) };
+        }
+
         public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken) =>
             feed.FetchGameDetailsAsync(league, id, cancellationToken);
 
@@ -222,6 +233,7 @@ public sealed partial class RunningGameBoard
                 ToVenue(game.Venue, location) with { Photo = photos.PhotoFor(league.Key, game.Venue) },
                 StreamLinks: [])
             {
+                EventLinkId = EventLinkId.For(league, game),
                 Note = game.Note,
                 Situation = status == GameStatus.Live && game.Situation is { } s
                     ? new GameSituation(s.LastPlay, s.DownAndDistance, s.Possession, s.Balls, s.Strikes, s.Outs, s.OnFirst, s.OnSecond, s.OnThird)

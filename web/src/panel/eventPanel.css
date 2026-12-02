@@ -131,6 +131,77 @@
   text-overflow: ellipsis;
 }
 
+.event-panel__buttons {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+}
+
+.event-panel__buttons .event-panel__close {
+  position: static;
+}
+
+.event-panel__share {
+  position: relative;
+  flex: none;
+}
+
+.event-panel__action {
+  display: grid;
+  place-items: center;
+  width: calc(6 * var(--spacing));
+  height: calc(6 * var(--spacing));
+  padding: var(--spacing);
+  border: 0;
+  border-radius: var(--shape-border-radius);
+  background: transparent;
+  color: var(--palette-text-secondary);
+  cursor: pointer;
+}
+
+.event-panel__action:hover {
+  background: var(--palette-action-hover);
+  color: var(--palette-text-primary);
+}
+
+.event-panel__action-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.event-panel__share-note:not(:empty) {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 1;
+  padding: var(--spacing) calc(2 * var(--spacing));
+  background: var(--palette-background-paper);
+  color: var(--palette-text-primary);
+  white-space: nowrap;
+  font-size: var(--typography-footnote-font-size);
+}
+
+.event-panel__share-manual {
+  display: grid;
+  gap: var(--spacing);
+  box-sizing: border-box;
+  width: min(260px, calc(100vw - 60px));
+}
+
+.event-panel__share-manual input {
+  min-width: 0;
+  color: inherit;
+  background: var(--palette-background-default);
+  border: var(--shape-border-width-thin) solid var(--palette-divider);
+  border-radius: var(--shape-border-radius);
+  padding: var(--spacing);
+  font: inherit;
+}
+
 .event-panel__label {
   margin-bottom: calc(0.5 * var(--spacing));
   font-size: var(--typography-footnote-font-size);
@@ -518,10 +589,15 @@
     min-width: 0;
   }
 
-  /* The league, at the panel's top, keeps clear of the close button in its corner. */
+  /* Leave room for the buttons in the score block's top corner. */
   .event-panel__league {
     margin-bottom: 0;
     padding-right: calc(30px + var(--spacing));
+  }
+
+  .event-panel:has(.event-panel__share) .event-panel__league {
+    padding-right: calc(30px + 9 * var(--spacing));
+    min-height: calc(6 * var(--spacing));
   }
 
   .event-panel__details {

@@ -23,6 +23,9 @@ public interface IGameFeedProvider
     Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
         string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    /// <summary>Finds a single event, including one outside the current scoreboard.</summary>
+    Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken);
+
     /// <summary>Fetches the details of a selected event. Null signals a temporary feed failure.</summary>
     Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken) =>
         Task.FromResult<GameDetails?>(GameDetails.Empty);

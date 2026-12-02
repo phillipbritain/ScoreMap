@@ -1,7 +1,7 @@
-import type { Feature, Point } from 'geojson'
+import type { Feature, FeatureCollection, Point } from 'geojson'
 import { describe, expect, it } from 'vitest'
 import type { CardLayout, Gathering, Showing } from './cardLayout'
-import { cardLayoutDrawing, type CardOnGlobe } from './cardLayoutLayers'
+import { CardLayoutSubmitter, cardLayoutDrawing, maxDrift, type CardOnGlobe } from './cardLayoutLayers'
 import { mixColors } from '../theme/palette'
 import { themeWith } from '../theme/testTheme'
 
@@ -181,5 +181,86 @@ describe('cardLayoutDrawing', () => {
     it('gives all its games, those with no room first, for pulses over it', () => {
       expect(crowd().cardClusters).toEqual([{ gameIds: ['p', 'q', 'r', 's'], lngLat: [50, -50] }])
     })
+  })
+})
+
+describe('CardLayoutSubmitter', () => {
+  // A stand-in for the map's camera, with the globe turned `turned` px to the right: places on the
+  // globe to screen pixels, and back.
+  let turned = 0
+  const project = ([lng, lat]: [number, number]) => ({ x: lng * 10 + turned, y: -lat * 10 })
+  const turnedUnproject = (x: number, y: number): [number, number] => [(x - turned) / 10, -y / 10]
+  const source = () => {
+    const given: FeatureCollection[] = []
+    return { given, setData: (data: FeatureCollection) => given.push(data) }
+  }
+  // a's card nudged `dx` px to the side, its footprint with it; a and b's venue cluster at (100, 200) on screen.
+  const nudged = (dx: number, cards = [a, b, c, d]) => {
+    const inCluster: Showing = { as: 'inCardCluster', cardCluster: ['c', 'd'] }
+    const layout = laidOut({ a: { ...sitting, offset: { dx, dy: -6 } }, b: moved, c: inCluster, d: inCluster }, [
+      { kind: 'venueCluster', trails: ['a', 'b'], noRoom: [], at: { x: 100, y: 200 } },
+      { kind: 'cardCluster', trails: [], noRoom: ['c', 'd'], at: { venueOf: 'c' } },
+    ])
+    return cardLayoutDrawing(cards, layout, turnedUnproject, themeWith())
+  }
+  const submitter = () => {
+    turned = 0
+    return new CardLayoutSubmitter(project)
+  }
+
+  it('gives a source its first drawing, and a new source (a new style’s) the same drawing again', () => {
+    const submitting = submitter()
+    const [first, second] = [source(), source()]
+    expect(submitting.submit(nudged(0), first, false)).toBe(true)
+    expect(submitting.submit(nudged(0), first, false)).toBe(false)
+    expect(submitting.submit(nudged(0), second, false)).toBe(true)
+    expect(second.given).toEqual([nudged(0).source])
+  })
+
+  it('gives a drawing again once a point worked out on screen has drifted, frame by frame, past the threshold since the last given', () => {
+    const submitting = submitter()
+    const map = source()
+    submitting.submit(nudged(0), map, false)
+    // Each frame the globe turns 0.3 px, under the threshold, and the venue cluster stays at (100, 200) on screen.
+    turned = 0.3
+    expect(submitting.submit(nudged(0), map, false)).toBe(false)
+    turned = 0.6
+    expect(submitting.submit(nudged(0), map, false)).toBe(true)
+    turned = 0.9
+    expect(submitting.submit(nudged(0), map, false)).toBe(false)
+    expect(map.given).toHaveLength(2)
+  })
+
+  it('gives a drawing again once a footprint has drifted, frame by frame, past the threshold since the last given', () => {
+    const submitting = submitter()
+    const map = source()
+    submitting.submit(nudged(0), map, false)
+    expect(submitting.submit(nudged(maxDrift.still.footprint * 0.6), map, false)).toBe(false)
+    expect(submitting.submit(nudged(maxDrift.still.footprint * 1.2), map, false)).toBe(true)
+  })
+
+  it('lets a point or footprint drift further while the camera moves than while it is still', () => {
+    const points = submitter()
+    const map = source()
+    points.submit(nudged(0), map, true)
+    turned = (maxDrift.still.point + maxDrift.moving.point) / 2
+    expect(points.submit(nudged(0), map, true)).toBe(false)
+    expect(points.submit(nudged(0), map, false)).toBe(true)
+
+    const footprints = submitter()
+    const other = source()
+    const between = (maxDrift.still.footprint + maxDrift.moving.footprint) / 2
+    footprints.submit(nudged(0), other, true)
+    expect(footprints.submit(nudged(between), other, true)).toBe(false)
+    expect(footprints.submit(nudged(between), other, false)).toBe(true)
+  })
+
+  it('gives a drawing again when anything fixed changes, however little it drifted', () => {
+    const submitting = submitter()
+    const map = source()
+    submitting.submit(nudged(0), map, true)
+    expect(submitting.submit(nudged(0, [{ ...a, lngLat: [10, -20.4] }, b, c, d]), map, true)).toBe(true)
+    expect(submitting.submit(nudged(0, [a, b, { ...c, status: 'Live' }, d]), map, true)).toBe(true)
+    expect(submitting.submit(nudged(0, [a, b, { ...c, status: 'Live' }, d]), map, true)).toBe(false)
   })
 })

@@ -10,7 +10,7 @@ import { spotlightElapsed, type Scorer } from '../games/scorers'
 import { statusKey, type Theme } from '../theme/tokens'
 import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
 import type { CardLayout, Showing, VenueSizes } from './cardLayout'
-import { cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
+import { CardLayoutSubmitter, cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
 import type { GlobeKeyboard } from './globeKeyboard'
 import type { PinAnimation } from './pinAnimation'
 import { PlacedCard, animationClass } from './placedCard'
@@ -26,12 +26,6 @@ import type { TrailLayer, TrailOnGlobe } from './trailLayer'
 import { cardDotAt } from './cardDot'
 import { selectedStacking, stacking } from './statusLook'
 import { scoreCardScene, type CardLaidOut, type CardsOnPage, type ScoreCardScene } from './scoreCardScene'
-
-// How far, in pixels, what's given to the map of a layout may come off where the layout puts it on
-// screen before it's given again (see drawLayout): a point worked out on screen as the globe turns,
-// or a footprint as its card moves. Still, less doesn't show; while the camera moves, a little more
-// doesn't either (a footprint is a rough stand-in for its card anyway), and it's given less often.
-const maxDrift = { still: { point: 0.5, footprint: 0.5 }, moving: { point: 1.5, footprint: 4 } }
 
 /**
  * A score card on the page now that a viewer can see, for pointing at it (Click a score card). Its
@@ -86,11 +80,8 @@ export class ScoreCardMarkers {
   /** The small pins as last drawn, for keyboard navigation (see cardLayoutDrawing). */
   private smallPinsDrawn: DrawnSmallPin[] = []
   private readonly keyboard?: GlobeKeyboard
-  /**
-   * The layout last given to the map (see drawLayout), so it's given again only when it changes: its
-   * features with the points worked out on screen left blank, and where on the globe those points were put.
-   */
-  private layoutDrawn: { shape: string; lngLats: [number, number][]; footprints: number[][] } = { shape: '', lngLats: [], footprints: [] }
+  /** Gives the map each layout's drawing when it has changed enough to show (see CardLayoutSubmitter). */
+  private readonly submitter: CardLayoutSubmitter
   /**
    * The map's size on screen, until it's resized: reading it from the page each frame would have the
    * browser work out the cards' styles, just moved, there and then.
@@ -128,6 +119,7 @@ export class ScoreCardMarkers {
     this.onSelect = onSelect
     this.scoreCardPins = scoreCardPins
     this.keyboard = keyboard
+    this.submitter = new CardLayoutSubmitter((lngLat) => map.project(lngLat))
     this.scene = scoreCardScene({
       page: this.page,
       settling,
@@ -329,27 +321,17 @@ export class ScoreCardMarkers {
 
   /**
    * Gives the trail layer the moved cards' trails, and the map the venue clusters, card clusters and
-   * footprints of a layout (see cardLayoutLayers), when they've changed. The trail layer draws the
-   * trails each frame where the cards are then. The rest are places on the globe, so as it turns they
-   * move on screen with it: they're given again only when the layout changes, or the globe turning
-   * has carried a point worked out on screen (a venue cluster's, between its venues) or a footprint
-   * off where it should be. Giving them again sends them to MapLibre's worker to be made into tiles,
-   * too slow for every frame of a pan. Gives back the moved cards' trails, or null if the map has no
-   * source for the layout yet.
+   * footprints of a layout (see cardLayoutLayers), when they've changed enough to show (see
+   * CardLayoutSubmitter). The trail layer draws the trails each frame where the cards are then. Gives
+   * back the moved cards' trails, or null if the map has no source for the layout yet.
    */
   private drawLayout(laidOut: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null {
     const cards = laidOut.map((card): CardOnGlobe => {
       const game = this.games.get(card.gameId)!
       return { ...card, color: this.colorOf(game), hotIndicator: this.hotIndicatorOf(game) }
     })
-    // Each point worked out on screen, by the place on the globe it was turned into.
-    const onScreen = new Map<[number, number], [number, number]>()
-    const unproject = (x: number, y: number) => {
-      const lngLat = this.map.unproject([x, y]).toArray()
-      onScreen.set(lngLat, [x, y])
-      return lngLat
-    }
-    const { source: features, trails, cardClusters, smallPins } = cardLayoutDrawing(cards, layout, unproject, this.theme)
+    const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme)
+    const { trails, cardClusters, smallPins } = drawing
     this.cardClustersDrawn = cardClusters
     this.smallPinsDrawn = smallPins
     const source = this.map.getSource<GeoJSONSource>(cardLayoutSource)
@@ -361,28 +343,7 @@ export class ScoreCardMarkers {
       const start = starts.get(gameId)
       placed?.showTrailDot(start && placed.offset ? cardDotAt(start, placed.offset, placed) : null)
     }
-    // The features with those points and the footprints' offsets left out, which are compared by how far they've come.
-    const footprints: number[][] = []
-    const shape = JSON.stringify(features, (key, value: unknown) => {
-      if (Array.isArray(value) && onScreen.has(value as [number, number])) return null
-      if (key !== 'offset') return value
-      footprints.push(value as number[])
-      return null
-    })
-    const drawn = this.layoutDrawn
-    const max = moving ? maxDrift.moving : maxDrift.still
-    const points = [...onScreen.values()]
-    const held =
-      shape === drawn.shape &&
-      points.every(([x, y], i) => {
-        const at = this.map.project(drawn.lngLats[i])
-        return Math.hypot(at.x - x, at.y - y) <= max.point
-      }) &&
-      footprints.every(([dx, dy], i) => Math.hypot(dx - drawn.footprints[i][0], dy - drawn.footprints[i][1]) <= max.footprint)
-    if (!held) {
-      void source.setData(features)
-      this.layoutDrawn = { shape, lngLats: [...onScreen.keys()], footprints }
-    }
+    this.submitter.submit(drawing, source, moving)
     return trails
   }
 

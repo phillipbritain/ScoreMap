@@ -1,4 +1,5 @@
 import type { Game, GameStatus } from './game'
+import type { FindEvent, OpenEventStorage, SavedOpenEvent } from './openingEventLifecycle'
 
 /**
  * The open event panel, kept in the tab's session storage so a refresh opens it again: not in the
@@ -38,7 +39,7 @@ function saveOpenEvent(event: OpenEvent | null) {
 }
 
 /** The event panel open when the tab was last refreshed or left, if any, with its tab and its status then. */
-export function openingEvent() {
+export function openingEvent(): SavedOpenEvent {
   const saved = savedOpenEvent()
   return { id: saved?.id ?? null, reload: saved !== undefined, tab: saved?.tab, status: saved?.status }
 }
@@ -64,4 +65,16 @@ export async function fetchLinkedEvent(id: string, demo: boolean, signal: AbortS
   if (response.status === 404) return null
   if (!response.ok) throw new Error('Event lookup failed')
   return response.json()
+}
+
+/** The browser's own: the open event panel kept in the tab's session storage. */
+export const sessionOpenEvents: OpenEventStorage = {
+  load: openingEvent,
+  remember: rememberOpenEvent,
+  rememberTab: (id, tab) => rememberEventPanel(id, { tab }),
+}
+
+/** Looks events up by their event link on the server: the running game board's, or a demo's. */
+export function serverEventLinks(demo: boolean): FindEvent {
+  return (id, signal) => fetchLinkedEvent(id, demo, signal)
 }

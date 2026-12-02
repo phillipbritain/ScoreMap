@@ -233,7 +233,15 @@
   border-radius: inherit;
 }
 
+/* The rainbow is a layer 2.2 times the card each way, lying across it as a background that size would,
+   and drifts by moving the layer rather than its background, so the browser slides it without
+   repainting the card. Its travel, 1.2 card widths, is given as a share of its own width. */
 .score-card__hot-indicator::before {
+  --hot-indicator-travel: calc(-120% / 2.2);
+  inset: -60% auto auto 0;
+  width: 220%;
+  height: 220%;
+  border-radius: 0;
   background: linear-gradient(
     125deg,
     color-mix(in srgb, var(--score-card-hot-indicator-spectrum-pink) var(--hot-indicator-tint), transparent) 0%,
@@ -247,8 +255,7 @@
     color-mix(in srgb, var(--score-card-hot-indicator-spectrum-blue) var(--hot-indicator-tint), transparent) 88%,
     color-mix(in srgb, var(--score-card-hot-indicator-spectrum-violet) var(--hot-indicator-tint), transparent) 100%
   );
-  background-size: 220% 220%;
-  background-position: 20% 50%;
+  transform: translateX(calc(0.2 * var(--hot-indicator-travel)));
   animation: score-card-hot-indicator-drift 7s ease-in-out infinite;
 }
 
@@ -265,11 +272,11 @@
 @keyframes score-card-hot-indicator-drift {
   0%,
   100% {
-    background-position: 0% 50%;
+    transform: translateX(0);
   }
 
   50% {
-    background-position: 100% 50%;
+    transform: translateX(var(--hot-indicator-travel));
   }
 }
 

@@ -394,20 +394,32 @@
 }
 
 .event-panel__clock-dot {
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--palette-error-main);
+}
+
+/* Its pulse, a ring growing 7px out from it as it fades. The ring is drawn full size and grown into
+   by scaling, so the browser animates it without repainting; over the dot it's the dot's own color. */
+.event-panel__clock-dot::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: var(--palette-error-main);
+  opacity: 0;
   animation: event-panel-clock-dot 1.6s ease-out infinite;
 }
 
 @keyframes event-panel-clock-dot {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--palette-error-main) 70%, transparent); }
-  70%, 100% { box-shadow: 0 0 0 7px transparent; }
+  0% { transform: scale(calc(1 / 3)); opacity: 0.7; }
+  70%, 100% { transform: scale(1); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .event-panel__clock-dot {
+  .event-panel__clock-dot::after {
     animation: none;
   }
 }

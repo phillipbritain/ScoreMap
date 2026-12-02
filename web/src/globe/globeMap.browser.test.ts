@@ -17,6 +17,7 @@ import { GlobeMap, type LoadingStage } from './globeMap'
 import { hotIndicatorImage } from './hotIndicator'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
+import type { PlaceNames } from './placeNames'
 import { fullBuildingHeightZoom } from './streetZoom'
 import { fieldOfView, fittedZoomSettings, zoomAtEquator, zoomSettings } from './zoomLevels'
 
@@ -62,6 +63,20 @@ vi.mock('./cardLayout', async (importOriginal) => {
           }
         },
       }
+    },
+  }
+})
+
+/** When set, the city list the globe asks for arrives only once this does (see loadCityList). */
+const cities = vi.hoisted(() => ({ held: null as Promise<void> | null }))
+vi.mock('./cityLabels', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./cityLabels')>()
+  return {
+    ...original,
+    loadCityList: async () => {
+      const list = await original.loadCityList()
+      await cities.held
+      return list
     },
   }
 })
@@ -973,6 +988,22 @@ describe('loading stage', () => {
     await vi.waitFor(() => expect(onStage).toHaveBeenCalledWith('ready'), { timeout: 10_000 })
     expect(settledAtReady).toBe(true)
     expect(container.querySelectorAll('.score-card')).toHaveLength(crowd.length)
+  })
+
+  it('is not ready until the city list has arrived, as score cards are laid out around the names', async () => {
+    let arrive!: () => void
+    cities.held = new Promise((resolve) => (arrive = resolve))
+    onTestFinished(() => void (cities.held = null))
+    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
+    globe.show([game('A')])
+    await cardShown('A')
+    await new Promise((resolve) => map.once('idle', resolve))
+    await pause(300)
+    expect(globe.stage()).toBe('drawing')
+
+    arrive()
+    await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
+    expect((globe as unknown as { names: PlaceNames }).names.hasCities()).toBe(true)
   })
 
   it('tells its owner each time its stage moves on, without being asked', async () => {

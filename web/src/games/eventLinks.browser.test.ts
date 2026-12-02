@@ -53,21 +53,18 @@ const originalUrl = location.href
 const originalState = history.state
 let host: HTMLElement
 let root: Root
-let navigation: 'navigate' | 'reload'
 let dayGames: Game[] | undefined
 let found: Game | { status: 'Disrupted' } | null
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  navigation = 'navigate'
+  sessionStorage.clear()
   found = null
   dayGames = undefined
   board.games = []
   centered.mockClear()
   store.save({ ...firstVisitSettings, hiddenLeagues: ['NFL'], view: 'split' })
   store.saveTourProgress('finished')
-  store.saveDetailsOpen(false)
-  vi.spyOn(performance, 'getEntriesByType').mockImplementation(() => [{ type: navigation }] as unknown as PerformanceEntryList)
   vi.stubGlobal('fetch', vi.fn(async (input: string) => {
     if (input.startsWith('/api/event-link?')) return found ? Response.json(found) : new Response(null, { status: 404 })
     if (input.startsWith('/api/past-events?')) return Response.json(dayGames ?? (found?.status === 'Final' ? [found] : []))
@@ -84,6 +81,7 @@ afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
   history.replaceState(originalState, '', originalUrl)
+  sessionStorage.clear()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -92,78 +90,86 @@ async function show() {
   await act(async () => root.render(createElement(App)))
 }
 
+/** Unmounts the page and shows it again, as a refresh does: session storage stays. */
+async function refresh() {
+  await act(async () => root.unmount())
+  root = createRoot(host)
+  await show()
+}
+
+/** What's kept for a refresh: the open event, as its event link id, with its tab and status. */
+function keep(event: { id: string; tab?: string; status: Game['status'] }) {
+  sessionStorage.setItem('scoremap.openEvent', JSON.stringify(event))
+}
+
+const kept = () => JSON.parse(sessionStorage.getItem('scoremap.openEvent') ?? 'null')
 const address = () => new URL(location.href).searchParams
 const panel = () => host.querySelector('.event-panel:not(.event-panel--leaving)')
 const openTab = () => panel()?.querySelector('[aria-selected="true"]')?.textContent
 
-it('centers a filtered event in split view, keeps its tab on reload, and clears its address on close', async () => {
+it('keeps the open event and its tab through a refresh, out of the address, and forgets it on close', async () => {
+  store.save({ ...firstVisitSettings, view: 'split' })
   board.games = [match]
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
   await show()
-
+  await act(async () => host.querySelector<HTMLElement>(`.list-card__main[data-game-id="${match.id}"]`)?.click())
   expect(panel()?.textContent).toContain('Kansas City Chiefs')
-  expect(centered).toHaveBeenLastCalledWith(match.id, [match.id])
-  expect(store.load().hiddenLeagues).toEqual(['NFL'])
+  expect(kept()).toMatchObject({ id: match.eventLinkId, status: 'Live' })
+  expect(address().has('event')).toBe(false)
   await act(async () => [...panel()?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []]
     .find((tab) => tab.textContent === 'Watch')?.click())
-  expect(openTab()).toBe('Watch')
 
-  await act(async () => root.unmount())
-  navigation = 'reload'
-  root = createRoot(host)
-  await show()
+  await refresh()
+  expect(panel()?.textContent).toContain('Kansas City Chiefs')
   expect(openTab()).toBe('Watch')
+  expect(centered).toHaveBeenLastCalledWith(match.id, [])
 
   await act(async () => panel()?.querySelector<HTMLButtonElement>('.event-panel__close')?.click())
-  expect(address().has('event')).toBe(false)
   expect(panel()).toBeNull()
+  expect(kept()).toBeNull()
 })
 
-it('opens a Final event outside the board on its local day and keeps that day on reload', async () => {
-  found = { ...match, status: 'Final' }
-  history.replaceState(null, '', `?past=2026-02-01&event=${match.eventLinkId}`)
-  await show()
-
-  const day = dayIn(Date.parse(match.startTime))
-  await vi.waitFor(() => {
-    expect(address().get('past')).toBe(day)
-    expect(panel()?.textContent).toContain('Kansas City Chiefs')
-  })
-
-  await act(async () => root.unmount())
-  navigation = 'reload'
-  dayGames = []
-  root = createRoot(host)
-  await show()
-  await vi.waitFor(() => {
-    expect(address().get('past')).toBe(day)
-    expect(panel()?.textContent).toContain('Kansas City Chiefs')
-  })
-})
-
-it('returns to the running game board on reload when an open event turned Final and left it', async () => {
+it("brings back an event its league's setting hides, and leaves the setting alone", async () => {
   board.games = [match]
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
+  keep({ id: match.eventLinkId!, status: 'Live' })
   await show()
-  expect(panel()).not.toBeNull()
+  expect(panel()?.textContent).toContain('Kansas City Chiefs')
+  expect(store.load().hiddenLeagues).toEqual(['NFL'])
+})
 
-  await act(async () => root.unmount())
-  board.games = []
+it('brings back a Final event outside the board on its Past events day', async () => {
   found = { ...match, status: 'Final' }
-  navigation = 'reload'
-  root = createRoot(host)
+  dayGames = []
+  const day = dayIn(Date.parse(match.startTime))
+  history.replaceState(null, '', `?past=${day}`)
+  keep({ id: match.eventLinkId!, status: 'Final' })
   await show()
+  await vi.waitFor(() => {
+    expect(address().get('past')).toBe(day)
+    expect(panel()?.textContent).toContain('Kansas City Chiefs')
+  })
+})
 
+it('returns to the running game board when the open event turned Final and left it', async () => {
+  found = { ...match, status: 'Final' }
+  keep({ id: match.eventLinkId!, status: 'Live' })
+  await show()
   expect(panel()).toBeNull()
   expect(address().has('past')).toBe(false)
-  await vi.waitFor(() => expect(address().has('event')).toBe(false))
-  expect(host.textContent).not.toContain("We couldn't find that event")
+  await vi.waitFor(() => expect(kept()).toBeNull())
 })
 
-it('holds a requested event until the welcome tour is skipped', async () => {
+it('keeps an event that was already Final in the running game board view', async () => {
+  found = { ...match, status: 'Final' }
+  keep({ id: match.eventLinkId!, status: 'Final' })
+  await show()
+  await vi.waitFor(() => expect(panel()?.textContent).toContain('Kansas City Chiefs'))
+  expect(address().has('past')).toBe(false)
+})
+
+it('holds the open event until the welcome tour is skipped', async () => {
   store.saveTourProgress('welcome')
   board.games = [match]
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
+  keep({ id: match.eventLinkId!, status: 'Live' })
   await show()
   expect(panel()).toBeNull()
   expect(centered).not.toHaveBeenCalled()
@@ -173,87 +179,10 @@ it('holds a requested event until the welcome tour is skipped', async () => {
   expect(centered).toHaveBeenCalledTimes(1)
 })
 
-it.each([
-  [null, "We couldn't find that event"],
-  [{ status: 'Disrupted' } as const, 'This event was postponed or canceled'],
-])('shows a dismissible message for an unavailable event', async (response, message) => {
-  found = response
+it('opens no event from the address', async () => {
+  board.games = [match]
   history.replaceState(null, '', `?event=${match.eventLinkId}`)
   await show()
-  await vi.waitFor(() => expect(host.textContent).toContain(message))
   expect(panel()).toBeNull()
   expect(centered).not.toHaveBeenCalled()
-  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Dismiss message"]')?.click())
-  expect(host.textContent).not.toContain(message)
-})
-
-it('keeps an event that was already Final in the running game board view on reload', async () => {
-  found = { ...match, status: 'Final' }
-  board.games = [found]
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
-  await show()
-  expect(panel()).not.toBeNull()
-
-  await act(async () => root.unmount())
-  board.games = []
-  navigation = 'reload'
-  root = createRoot(host)
-  await show()
-
-  await vi.waitFor(() => expect(panel()?.textContent).toContain('Kansas City Chiefs'))
-  expect(address().has('past')).toBe(false)
-  expect(address().get('event')).toBe(match.eventLinkId)
-})
-
-it.each([true, false])('shares only the event address (native sharing: %s)', async (native) => {
-  const share = vi.fn().mockResolvedValue(undefined)
-  const writeText = vi.fn().mockResolvedValue(undefined)
-  vi.stubGlobal('navigator', { language: navigator.language, share: native ? share : undefined, clipboard: { writeText } })
-  found = { ...match, status: 'Final' }
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
-  await show()
-  await vi.waitFor(() => expect(address().has('past')).toBe(true))
-
-  await act(async () => panel()?.querySelector<HTMLButtonElement>('[aria-label="Share"]')?.click())
-
-  const url = new URL(originalUrl)
-  url.search = `?event=${match.eventLinkId}`
-  url.hash = ''
-  if (native) {
-    expect(share).toHaveBeenCalledWith({ title: 'Buffalo Bills v Kansas City Chiefs on ScoreMap', url: url.href })
-    expect(writeText).not.toHaveBeenCalled()
-  } else {
-    expect(writeText).toHaveBeenCalledWith(url.href)
-    expect(panel()?.textContent).toContain('Link copied')
-  }
-})
-
-it('keeps the Share hit target clear of Close in the narrow event panel', async () => {
-  board.games = [match]
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
-  await show()
-  const openPanel = panel()!
-  const share = openPanel.querySelector('[aria-label="Share"]')!.getBoundingClientRect()
-  const close = openPanel.querySelector('.event-panel__close')!.getBoundingClientRect()
-  expect(share.right).toBeLessThan(close.left)
-})
-
-it.each([true, false])('keeps the link copyable when clipboard access is denied (fallback copies: %s)', async (copied) => {
-  const writeText = vi.fn().mockRejectedValue(new DOMException('Clipboard access denied', 'NotAllowedError'))
-  vi.stubGlobal('navigator', { language: navigator.language, clipboard: { writeText } })
-  const copy = vi.spyOn(document, 'execCommand').mockImplementation(() => copied)
-  board.games = [match]
-  history.replaceState(null, '', `?event=${match.eventLinkId}`)
-  await show()
-
-  await act(async () => panel()?.querySelector<HTMLButtonElement>('[aria-label="Share"]')?.click())
-
-  expect(copy).toHaveBeenCalledWith('copy')
-  if (copied) {
-    expect(panel()?.textContent).toContain('Link copied')
-  } else {
-    const link = panel()?.querySelector<HTMLInputElement>('input[aria-label="Event link"]')
-    expect(link?.value).toContain(`?event=${match.eventLinkId}`)
-    expect(link?.selectionEnd).toBe(link?.value.length)
-  }
 })

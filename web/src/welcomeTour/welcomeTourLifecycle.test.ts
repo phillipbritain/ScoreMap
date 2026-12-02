@@ -7,7 +7,7 @@ import type { TourProgress } from './welcomeTour'
 import { readWelcomeTour, startWelcomeTour, welcomeTourAfter } from './welcomeTourLifecycle'
 
 const now = Date.parse('2026-11-16T20:00:00Z')
-const noSnapshot = { games: null, justHappened: noneJustHappened, detailsOpen: true }
+const noSnapshot = { games: null, justHappened: noneJustHappened }
 const read = (tour: ReturnType<typeof startWelcomeTour>, revealed = true) => readWelcomeTour(tour, noSnapshot, revealed)
 const welcome = () => startWelcomeTour('welcome', now, 'wide')
 const openFeatured = () => {
@@ -48,11 +48,10 @@ describe('welcome tour lifecycle', () => {
     const tour = welcomeTourAfter(controls, { kind: 'next' })
     expect(read(tour).step).toBe('scoreCard')
     expect(read(welcomeTourAfter(tour, { kind: 'gameOpened', gameId: 'tour-nfl-nyg' })).openGameId).toBeNull()
-    const { openGameId, games, gameToTry, step, tabsLocked, detailsOpen } = read(openFeatured())
+    const { openGameId, games, gameToTry, step, tabsLocked } = read(openFeatured())
     expect(openGameId).toBe(gameToTry)
     expect(step).toBe('eventPanel')
     expect(tabsLocked).toBe(true)
-    expect(detailsOpen).toBe(false)
     const featured = games!.find(({ id }) => id === openGameId)!
     expect(featured.clock).not.toBeNull()
     expect(featured.situation?.downAndDistance).not.toBeNull()
@@ -61,14 +60,10 @@ describe('welcome tour lifecycle', () => {
     expect(read(welcomeTourAfter(openFeatured(), { kind: 'next' }))).toMatchObject({ step: 'panelTabs', tabsLocked: false })
   })
 
-  it('keeps Event details open when a tab opens and advances to All set on Next', () => {
-    const opened = openFeatured()
-    const atTabs = welcomeTourAfter(opened, { kind: 'next' })
-    const expanded = welcomeTourAfter(atTabs, { kind: 'detailsChanged', open: true })
-    expect(read(expanded)).toMatchObject({ step: 'panelTabs', detailsOpen: true, tabsLocked: false })
-    const allSet = welcomeTourAfter(expanded, { kind: 'next' })
-    expect(read(allSet)).toMatchObject({ step: 'allSet', detailsOpen: true, tabsLocked: false })
-    expect(read(welcomeTourAfter(allSet, { kind: 'detailsChanged', open: false })).detailsOpen).toBe(false)
+  it('advances from Event details to All set on Next, its tabs unlocked', () => {
+    const atTabs = welcomeTourAfter(openFeatured(), { kind: 'next' })
+    expect(read(atTabs)).toMatchObject({ step: 'panelTabs', tabsLocked: false })
+    expect(read(welcomeTourAfter(atTabs, { kind: 'next' }))).toMatchObject({ step: 'allSet', tabsLocked: false })
   })
 
   it('plays Ravens v Steelers on each tick while the viewer tries Event details', () => {
@@ -76,7 +71,6 @@ describe('welcome tour lifecycle', () => {
     const featured = () => read(tour).games!.find(({ id }) => id === read(tour).gameToTry)!
     tour = welcomeTourAfter(tour, { kind: 'play', now: 2_000 })
     expect(featured()).toMatchObject({ tourPlay: { count: 1 } })
-    tour = welcomeTourAfter(tour, { kind: 'detailsChanged', open: true })
     tour = welcomeTourAfter(tour, { kind: 'play', now: 4_000 })
     expect(featured()).toMatchObject({ tourPlay: { count: 2 } })
   })
@@ -105,16 +99,15 @@ describe('welcome tour lifecycle', () => {
     expect(new Set(before.games!.map(() => play().id)).size).toBe(6)
   })
 
-  it.each(['wide', 'phone', 'short'] as const)('restarts with fresh scores, collapsed details and the %s camera target', (screen) => {
+  it.each(['wide', 'phone', 'short'] as const)('restarts with fresh scores and the %s camera target', (screen) => {
     const opened = openFeatured()
     const original = read(opened).games!
-    const expanded = welcomeTourAfter(opened, { kind: 'detailsChanged', open: true })
-    const played = welcomeTourAfter(expanded, { kind: 'play', now: 2_000 })
+    const played = welcomeTourAfter(opened, { kind: 'play', now: 2_000 })
     const later = now + 60_000
     const again = welcomeTourAfter(played, { kind: 'again', now: later, screen })
     const restarted = read(again)
     expect(restarted).toMatchObject({
-      step: 'welcome', games: [], openGameId: null, detailsOpen: false, tabsLocked: false, railHidden: true,
+      step: 'welcome', games: [], openGameId: null, tabsLocked: false, railHidden: true,
     })
     expect(restarted.justHappened).toBe(noneJustHappened)
 
@@ -154,7 +147,7 @@ describe('welcome tour lifecycle', () => {
     if (step === 'scoreCard') expect(read(tour).games).toHaveLength(6)
   })
 
-  it.each(['done', 'closed'] as const)('hands back the latest running games, changes and details state on %s', (kind) => {
+  it.each(['done', 'closed'] as const)('hands back the latest running games and changes on %s', (kind) => {
     let tour = openFeatured()
     for (let step = 0; step < 2; step++) tour = welcomeTourAfter(tour, { kind: 'next' })
     expect(read(tour).step).toBe('allSet')
@@ -162,11 +155,10 @@ describe('welcome tour lifecycle', () => {
     const running = {
       games: [runningGame],
       justHappened: recordJustHappened(noneJustHappened, undefined, { kind: 'Added', game: runningGame }, 3_000),
-      detailsOpen: true,
     }
     expect(readWelcomeTour(tour, running, true).games).not.toBe(running.games)
     const finished = readWelcomeTour(welcomeTourAfter(tour, { kind }), running, true)
-    expect(finished).toMatchObject({ step: null, camera: null, openGameId: null, detailsOpen: true, tabsLocked: false })
+    expect(finished).toMatchObject({ step: null, camera: null, openGameId: null, tabsLocked: false })
     expect(finished.games).toBe(running.games)
     expect(finished.justHappened).toBe(running.justHappened)
   })

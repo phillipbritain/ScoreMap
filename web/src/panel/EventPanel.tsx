@@ -11,7 +11,6 @@ import { boutChip, chipSizers } from './panelLines'
 import { GameDetailsPanel } from './GameDetailsPanel'
 import { useGameDetails, type PastDay } from './useGameDetails'
 import { panelClock } from './panelClock'
-import { ShareEventButton } from './ShareEventButton'
 
 /** How long a closed panel takes to go, in milliseconds: its way out is the CSS's (`.event-panel--leaving`). */
 export const panelLeaveDuration = 160
@@ -29,10 +28,6 @@ interface EventPanelProps {
   textOnColor: string
   /** Whether to show the venue's photo (the viewer's "Venue photos" switch); off, the faint glow shows in its place. */
   venuePhotos: boolean
-  /** Whether the last panel's details were left open, so this one opens them the same way (saved, see settingsStore). */
-  detailsOpen: boolean
-  /** The viewer opened the details (a tab) or minimized them. */
-  onDetailsOpenChange: (open: boolean) => void
   /** Whether the game is a demo's, whose details come from the demo board. */
   demo?: boolean
   /** The day of Past events the game is one of, whose details are looked up among that day's rather than the board's. */
@@ -58,7 +53,7 @@ interface EventPanelProps {
  * The selected game's score and venue above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, detailsOpen, onDetailsOpenChange, demo = false, pastDay, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange, linkedOutsideBoard = false }: EventPanelProps) {
+export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, demo = false, pastDay, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange, linkedOutsideBoard = false }: EventPanelProps) {
   const panelElement = useRef<HTMLElement | null>(null)
   const [fallbackOpener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const setPanelRef = useCallback((node: HTMLElement | null) => {
@@ -72,13 +67,9 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
     opener: () => (opener ? opener() : fallbackOpener),
     container: () => panelElement.current,
   })
-  // Its details open as the last panel's were left.
-  const [shown, setShown] = useState({ gameId: game.id, details: detailsOpen })
   const [watchGame, setWatchGame] = useState<string | null>(null)
   const onVideosVisibility = useCallback((visible: boolean) => setWatchGame(visible ? game.id : null), [game.id])
-  if (shown.gameId !== game.id) setShown({ gameId: game.id, details: detailsOpen })
-  const showingDetails = !leaving && shown.gameId === game.id && shown.details
-  const { data: details, failed } = useGameDetails(game, showingDetails, demo, watchGame === game.id, pastDay, linkedOutsideBoard)
+  const { data: details, failed } = useGameDetails(game, !leaving, demo, watchGame === game.id, pastDay, linkedOutsideBoard)
   const { venue } = game
   const place = venuePlace(venue)
   // A tennis match's venue is its tournament, which its note already names, so it shows the court and city on one line.
@@ -143,16 +134,11 @@ export function EventPanel({ game, scorer, color, textOnColor, venuePhotos, deta
         </div>
 
         <GameBand game={game} />
-        <GameDetailsPanel key={game.id} game={game} details={details} failed={failed} open={detailsOpen} locked={tabsLocked}
+        <GameDetailsPanel key={game.id} game={game} details={details} failed={failed} locked={tabsLocked}
           initialTab={initialTab} onTabChange={onTabChange}
-          onVideosVisibility={onVideosVisibility}
-          onToggle={(details) => {
-            setShown((current) => ({ ...current, details }))
-            onDetailsOpenChange(details)
-          }} />
+          onVideosVisibility={onVideosVisibility} />
 
         <div className="event-panel__buttons">
-          {!inTour && <ShareEventButton key={game.id} game={game} demo={demo} />}
           <button type="button" className="event-panel__close" onClick={(event) => onClose({ restoreFocus: event.detail === 0 })} aria-label="Close event panel">
             ×
           </button>

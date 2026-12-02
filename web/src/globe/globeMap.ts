@@ -1,8 +1,9 @@
 import {
   Map as MapLibreMap,
   setWorkerUrl,
-  type MapLayerMouseEvent,
+  type MapGeoJSONFeature,
   type MapMouseEvent,
+  type PointLike,
   type StyleSpecification,
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -45,6 +46,8 @@ import { applyLayerChanges, layerChanges, type LayerChange } from './restyle'
 import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
+import { clusterZoom } from './clusterZoom'
+import { mouseReach, nearestWithin, touchReach } from './markerReach'
 import { fullBuildingHeightZoom, pitchAtZoom } from './streetZoom'
 import { constrainDoubleClickZoom, zoomGestureDistance } from './zoomGestures'
 import { zoomSettings as appZoomSettings, type ZoomSettings } from './zoomLevels'
@@ -137,6 +140,8 @@ export class GlobeMap {
    * only those whose venues are placed (see placedGames), so a game coming into place appears at its venue.
    */
   private shown = new Map<string, PlacedGame>()
+  /** Which events may have a score card: only these in split view, any (null) in globe view (see setCardEvents). */
+  private cardEvents: readonly string[] | null = null
   /** The number of the latest change from the server the globe has played (see show), so none plays twice. */
   private changesPlayed = 0
   /** The globe's pin source, added once the style loads (see addPins). */
@@ -223,10 +228,7 @@ export class GlobeMap {
         onZoomIn: () => this.zoomIn(),
         onZoomOut: () => this.zoomOut(),
         onStopOrbit: this.stopOrbit,
-        onReveal: (gameIds) => {
-          this.stopOrbit()
-          this.cards.reveal(gameIds)
-        },
+        onReveal: (gameIds) => this.openMarker(gameIds),
       })
       this.cards = new ScoreCardMarkers(
         map,
@@ -273,12 +275,8 @@ export class GlobeMap {
       map.on('idle', this.wentIdle)
       this.stopConstrainingDoubleClickZoom = constrainDoubleClickZoom(map)
       map.on('contextmenu', this.rightClick)
-      map.on('click', cardClusterLayer, this.clickCardCluster)
-      map.on('click', cardlessSmallPinLayer, this.clickSmallPin)
-      for (const layer of [cardClusterLayer, cardlessSmallPinLayer]) {
-        map.on('mouseenter', layer, this.pointAt)
-        map.on('mouseleave', layer, this.stopPointing)
-      }
+      map.on('click', this.clickMarker)
+      map.on('mousemove', this.pointAtMarker)
 
       // Remember where the viewer leaves the globe.
       map.on('moveend', this.saveCamera)
@@ -389,6 +387,7 @@ export class GlobeMap {
    * any (null, in globe view), pinned events first (see ScoreCardScene.setCardEvents).
    */
   setCardEvents(gameIds: readonly string[] | null): void {
+    this.cardEvents = gameIds
     this.unsettle()
     this.cards.setCardEvents(gameIds)
   }
@@ -614,23 +613,72 @@ export class GlobeMap {
     this.map.triggerRepaint()
   }
 
-  private readonly clickSmallPin = (event: MapLayerMouseEvent) => {
-    const gameId: unknown = event.features?.[0]?.properties?.gameId
+  /**
+   * The small pin or card cluster nearest the point, if any is within reach of it (see markerReach), so
+   * it needn't be hit exactly, a finger least of all.
+   */
+  private markerNear(point: PointLike & { x: number; y: number }, reach: number): MapGeoJSONFeature | undefined {
+    const layers = [cardClusterLayer, cardlessSmallPinLayer].filter((layer) => this.map.getLayer(layer))
+    if (layers.length === 0) return undefined
+    const box: [PointLike, PointLike] = [[point.x - reach, point.y - reach], [point.x + reach, point.y + reach]]
+    const markers = this.map.queryRenderedFeatures(box, { layers }).flatMap((feature) => {
+      if (feature.geometry.type !== 'Point') return []
+      const { x, y } = this.map.project(feature.geometry.coordinates as [number, number])
+      return [{ x, y, feature }]
+    })
+    return nearestWithin(point, markers, reach)?.feature
+  }
+
+  /** A click or tap on the globe itself (not a score card over it) near a small pin or card cluster. */
+  private readonly clickMarker = ({ originalEvent, point }: MapMouseEvent) => {
+    if (originalEvent.target !== this.map.getCanvas()) return
+    const touch = originalEvent instanceof PointerEvent && originalEvent.pointerType === 'touch'
+    const marker = this.markerNear(point, touch ? touchReach : mouseReach)
+    if (marker?.layer.id === cardlessSmallPinLayer) this.clickSmallPin(marker)
+    else if (marker?.layer.id === cardClusterLayer) this.clickCardCluster(marker)
+  }
+
+  private clickSmallPin(pin: MapGeoJSONFeature): void {
+    const gameId: unknown = pin.properties.gameId
     if (typeof gameId !== 'string') return
-    this.cards.reveal([gameId])
+    this.openMarker([gameId])
   }
 
-  private readonly pointAt = () => {
-    this.map.getCanvas().style.cursor = 'pointer'
-  }
-
-  private readonly stopPointing = () => (this.map.getCanvas().style.cursor = '')
-
-  private readonly clickCardCluster = (event: MapLayerMouseEvent) => {
-    const firstGameId: unknown = event.features?.[0]?.properties?.firstGameId
+  private clickCardCluster(cluster: MapGeoJSONFeature): void {
+    const firstGameId: unknown = cluster.properties.firstGameId
     const showing = typeof firstGameId === 'string' ? this.cards.shows(firstGameId) : undefined
     if (showing?.as !== 'inCardCluster') return
-    this.cards.reveal(showing.cardCluster)
+    this.openMarker(showing.cardCluster)
+  }
+
+  /** The pointer cursor wherever a click would pick a small pin or card cluster. */
+  private readonly pointAtMarker = ({ originalEvent, point }: MapMouseEvent) => {
+    const near = originalEvent.target === this.map.getCanvas() && this.markerNear(point, mouseReach) !== undefined
+    this.map.getCanvas().style.cursor = near ? 'pointer' : ''
+  }
+
+  /**
+   * A small pin or card cluster clicked, or picked from the keyboard. In globe view it brings their
+   * score cards in where they fit (see ScoreCardScene.reveal). In split view, where only pinned events
+   * have cards, a small pin opens its event panel, and a card cluster zooms in, centered on it, until it
+   * splits apart (see clusterZoom).
+   */
+  private openMarker(gameIds: readonly string[]): void {
+    this.stopOrbit()
+    if (this.cardEvents === null) this.cards.reveal(gameIds)
+    else if (gameIds.length === 1) this.onSelect(gameIds[0])
+    else this.zoomIntoCluster(gameIds)
+  }
+
+  private zoomIntoCluster(gameIds: readonly string[]): void {
+    const venues = gameIds.flatMap((gameId) => {
+      const venue = this.shown.get(gameId)?.venue
+      return venue ? [this.map.project([venue.longitude, venue.latitude])] : []
+    })
+    if (venues.length === 0) return
+    const { middle, zoom } = clusterZoom(venues, this.map.getZoom(), this.map.getMaxZoom())
+    const { lng, lat } = this.map.unproject([middle.x, middle.y])
+    this.flyTo({ longitude: lng, latitude: lat, zoom }, { duration: venueFlightDuration })
   }
 
   /**

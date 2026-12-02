@@ -38,7 +38,7 @@ async function showVideos(videos: GameVideo[]) {
   const game = { ...tourGames(Date.now())[0], id: '401001234', league: 'NFL', streamLinks: [], espnUrl: null }
   const render = (next: GameVideo[]) => act(() => mounted.render(
     createElement(GameDetailsPanel, { game, details: { ...details, videos: next } satisfies GameDetails,
-      failed: false, open: true, onToggle: () => {} }),
+      failed: false }),
   ))
   await render(videos)
   const tab = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Watch')!

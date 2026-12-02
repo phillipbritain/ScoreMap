@@ -111,7 +111,6 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
   function Harness() {
     const [settings, setSettings] = useState(firstVisitSettings)
     const { selectedGame, panel, selectGame, closeGame, opener } = useGameSelection([game])
-    const [detailsOpen, setDetailsOpen] = useState(false)
     return createElement('div', null,
       createElement(Tooltips),
       createElement('div', { className: 'globe-standin', tabIndex: -1, 'data-testid': 'globe' }),
@@ -127,8 +126,6 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
         color: '#d4ac63',
         textOnColor: '#000e28',
         venuePhotos: false,
-        detailsOpen,
-        onDetailsOpenChange: setDetailsOpen,
         opener,
         onClose: closeGame,
       }),
@@ -157,12 +154,7 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
   await act(() => userEvent.click(scoreCard))
   expect(host!.querySelector('.event-panel')).not.toBeNull()
 
-  // 2. Open Event details (Score tab).
-  const scoreTab = [...host!.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent === 'Score')!
-  await act(() => userEvent.click(scoreTab))
-  expect(host!.querySelector('.game-details')?.getAttribute('data-expanded')).toBe('true')
-
-  // 3. Open Leagues popover on top of EventPanel + Event details.
+  // 2. Open Leagues popover on top of EventPanel.
   await act(() => userEvent.click(leaguesButton))
   expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Leagues')
 
@@ -170,23 +162,16 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
   const displayButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="display"]')!
   displayButton.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
 
-  // First Escape closes Leagues (most recently opened) and focuses Leagues button, without closing details/panel.
+  // First Escape closes Leagues (most recently opened) and focuses Leagues button, without closing the panel.
   await act(() => userEvent.keyboard('{Escape}'))
   expect(document.getElementById('rail-popover')).toBeNull()
   expect(document.querySelector('[role="tooltip"]')).toBeNull()
   expect(document.activeElement).toBe(leaguesButton)
-  expect(host!.querySelector('.game-details')?.getAttribute('data-expanded')).toBe('true')
-
-  // Focus the bare globe (outside every layer), then Escape collapses open event details and returns focus to the active tab.
-  globeStandin.focus()
-  expect(document.activeElement).toBe(globeStandin)
-  await act(() => userEvent.keyboard('{Escape}'))
-  expect(host!.querySelector('.game-details')?.getAttribute('data-expanded')).toBe('false')
-  expect(document.activeElement).toBe(scoreTab)
   expect(host!.querySelector('.event-panel')).not.toBeNull()
 
-  // Focus the bare globe again, then Escape closes EventPanel and returns focus to its opener score card.
+  // Focus the bare globe (outside every layer), then Escape closes EventPanel and returns focus to its opener score card.
   globeStandin.focus()
+  expect(document.activeElement).toBe(globeStandin)
   await act(() => userEvent.keyboard('{Escape}'))
   await vi.waitFor(() => expect(host!.querySelector('.event-panel')).toBeNull())
   expect(document.activeElement).toBe(scoreCard)
@@ -270,14 +255,14 @@ it('closes a rail popover on the first Escape, and keeps the Feedback draft', as
 
 it('treats the welcome tour and its event panel as one Escape layer, closing layers opened on top first', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(sampleDetails)))
-  const running = { games: null, justHappened: noneJustHappened, detailsOpen: false }
+  const running = { games: null, justHappened: noneJustHappened }
   const start = startWelcomeTour('scoreCard', Date.now(), 'wide')
   const { gameToTry } = readWelcomeTour(start, running, true)
   const onEventPanelStep = welcomeTourAfter(start, { kind: 'gameOpened', gameId: gameToTry })
 
   function TourHarness() {
     const [state, send] = useReducer(welcomeTourAfter, onEventPanelStep)
-    const { step, games, openGameId, detailsOpen, tabsLocked } = readWelcomeTour(state, running, true)
+    const { step, games, openGameId, tabsLocked } = readWelcomeTour(state, running, true)
     const touring = step !== null
     const game = games?.find(({ id }) => id === openGameId)
     return createElement('div', null,
@@ -286,10 +271,8 @@ it('treats the welcome tour and its event panel as one Escape layer, closing lay
         color: '#d4ac63',
         textOnColor: '#000e28',
         venuePhotos: false,
-        detailsOpen,
         tabsLocked,
         inTour: touring,
-        onDetailsOpenChange: (open) => send({ kind: 'detailsChanged', open }),
         onClose: () => send({ kind: 'gameClosed' }),
       }),
       createElement(Rail, {
@@ -352,8 +335,6 @@ it('traps Tab inside Feedback and the video player dialogs', async () => {
         color: '#d4ac63',
         textOnColor: '#000e28',
         venuePhotos: false,
-        detailsOpen: true,
-        onDetailsOpenChange: () => {},
         onClose: () => {},
       }),
       createElement(Rail, {

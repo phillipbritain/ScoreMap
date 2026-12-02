@@ -1,62 +1,61 @@
-import { demoQuery } from '../demo/demo'
 import type { Game, GameStatus } from './game'
 
-const eventQuery = 'event'
-const entryKey = 'scoreMapEvent'
+/**
+ * The open event panel, kept in the tab's session storage so a refresh opens it again: not in the
+ * address, and gone with the tab.
+ */
+const openEventKey = 'scoremap.openEvent'
 
-interface EventHistoryEntry {
+interface OpenEvent {
   id: string
   tab?: string
   status: GameStatus
-  detailsOpen: boolean
 }
 
 export type LinkedEvent = Game | { status: 'Disrupted' }
 
+/** The id an event is known by across the running game board and Past events (see the server's event links). */
 export function eventLinkId(game: Game): string {
   return game.eventLinkId ?? game.id
 }
 
-/** A reload can recover the tab from this history entry. A new visit starts on the first tab. */
+function savedOpenEvent(): OpenEvent | undefined {
+  try {
+    const saved = sessionStorage.getItem(openEventKey)
+    return saved ? (JSON.parse(saved) as OpenEvent) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function saveOpenEvent(event: OpenEvent | null) {
+  try {
+    if (event) sessionStorage.setItem(openEventKey, JSON.stringify(event))
+    else sessionStorage.removeItem(openEventKey)
+  } catch {
+    // A refresh will just open no event panel.
+  }
+}
+
+/** The event panel open when the tab was last refreshed or left, if any, with its tab and its status then. */
 export function openingEvent() {
-  const url = new URL(window.location.href)
-  const id = url.searchParams.get(eventQuery)
-  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-  const reload = navigation?.type === 'reload'
-  const saved = window.history.state?.[entryKey] as EventHistoryEntry | undefined
-  const entry = reload && saved?.id === id ? saved : undefined
-  return { id, reload, tab: entry?.tab, status: entry?.status, detailsOpen: entry?.detailsOpen }
+  const saved = savedOpenEvent()
+  return { id: saved?.id ?? null, reload: saved !== undefined, tab: saved?.tab, status: saved?.status }
 }
 
-export function replaceEventInAddress(id: string | null, entry?: Omit<EventHistoryEntry, 'id' | 'tab'>, reset = false) {
-  const url = new URL(window.location.href)
-  const state = { ...window.history.state }
-  if (!reset && url.searchParams.get(eventQuery) === id && (id === null || state[entryKey]?.id === id)) return
-  if (id === null) {
-    url.searchParams.delete(eventQuery)
-    delete state[entryKey]
-  } else {
-    url.searchParams.set(eventQuery, id)
-    state[entryKey] = { ...entry, id }
-  }
-  window.history.replaceState(state, '', url)
+/**
+ * Keeps which event panel is open, or none, for a refresh, with the event's status as it opened. The
+ * same event again keeps what was saved with it, its tab too.
+ */
+export function rememberOpenEvent(id: string | null, status?: GameStatus) {
+  if (id === null || status === undefined) return saveOpenEvent(null)
+  if (savedOpenEvent()?.id !== id) saveOpenEvent({ id, status })
 }
 
-export function rememberEventPanel(id: string, change: Pick<EventHistoryEntry, 'tab'> | Pick<EventHistoryEntry, 'detailsOpen'>) {
-  const saved = window.history.state?.[entryKey] as EventHistoryEntry | undefined
-  if (saved?.id === id) {
-    window.history.replaceState({ ...window.history.state, [entryKey]: { ...saved, ...change } }, '')
-  }
-}
-
-/** The event on its own, with the demo flag when its board is the demo's. */
-export function sharedEventAddress(href: string, id: string, demo: boolean): string {
-  const url = new URL(href)
-  url.search = ''
-  url.hash = ''
-  if (demo) url.searchParams.set(demoQuery, '')
-  url.searchParams.set(eventQuery, id)
-  return url.href
+/** Keeps the open event panel's tab, for a refresh. */
+export function rememberEventPanel(id: string, { tab }: { tab: string }) {
+  const saved = savedOpenEvent()
+  if (saved?.id === id) saveOpenEvent({ ...saved, tab })
 }
 
 export async function fetchLinkedEvent(id: string, demo: boolean, signal: AbortSignal): Promise<LinkedEvent | null> {
@@ -65,10 +64,4 @@ export async function fetchLinkedEvent(id: string, demo: boolean, signal: AbortS
   if (response.status === 404) return null
   if (!response.ok) throw new Error('Event lookup failed')
   return response.json()
-}
-
-export function eventShareTitle(game: Game): string {
-  const { contest } = game
-  const name = contest.kind === 'sides' ? `${contest.away.fullName} v ${contest.home.fullName}` : game.note || game.league
-  return `${name} on ScoreMap`
 }

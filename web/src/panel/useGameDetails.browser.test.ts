@@ -41,12 +41,8 @@ it('refreshes a Final event as long as its Watch tab is open', async () => {
   const tick = () => act(() => vi.advanceTimersByTimeAsync(20_000))
 
   await act(() => mounted.render(createElement(EventPanel, {
-    game, color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, detailsOpen: false,
-    onDetailsOpenChange: () => {}, onClose: () => {},
+    game, color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, onClose: () => {},
   })))
-  await tick()
-  expect(fetchDetails).not.toHaveBeenCalled()
-  await open('Score')
   await tick()
   expect(fetchDetails).toHaveBeenCalledTimes(1)
   await open('Watch')
@@ -56,12 +52,8 @@ it('refreshes a Final event as long as its Watch tab is open', async () => {
   await tick()
   expect(fetchDetails).toHaveBeenCalledTimes(4)
 
-  await open('Watch')
-  expect(fetchDetails).toHaveBeenCalledTimes(5)
-  const minimize = container.querySelector<HTMLButtonElement>('[aria-label="Minimize event details"]')!
-  await act(() => minimize.click())
   await tick()
-  expect(fetchDetails).toHaveBeenCalledTimes(5)
+  expect(fetchDetails).toHaveBeenCalledTimes(4)
 })
 
 it('refreshes tour Event details when the period, note, or numeric score changes', async () => {

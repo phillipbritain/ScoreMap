@@ -1,9 +1,11 @@
 /* The loading screen, over the globe until ScoreMap is ready (see loading/LoadingScreen.tsx): the
-   theme's dim color, solid, hiding the globe as it draws, and a flying rocket in the middle. It takes
-   the globe's pointer and touch input, so the camera can't move while loading; the rail and the bottom
-   stack come after it on the page, out of sight until the reveal (see .globe-area--hidden). */
+   theme's dim color, solid, hiding the globe as it draws, and a flying rocket in the middle. It covers
+   the whole screen, the events list too in split view, so the rocket flies in the screen's middle
+   whichever view it is. It takes the globe's pointer and touch input, so the camera can't move while
+   loading; the rail and the bottom stack come after it on the page, out of sight until the reveal (see
+   .globe-area--hidden). */
 .loading-screen {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 1;
   display: flex;
@@ -14,8 +16,10 @@
 }
 
 /* As the cut-off note uses it: the globe dimmed, as opaque as the theme's dim, so it still shows
-   through, and it takes its pointer and touch input through it, so it can still be moved. */
+   through, and it takes its pointer and touch input through it, so it can still be moved. Over the
+   globe alone, not the events list beside it in split view. */
 .loading-screen--movable {
+  position: absolute;
   background: color-mix(
     in srgb,
     var(--palette-background-default) calc(0.6 * 100%),

@@ -296,19 +296,19 @@ it('leaves Escape to a layer opened on top of the tour first, then closes the to
 
 it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab opens with %s and advances with Next', async (activation) => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })))
-  const running = { games: null, justHappened: noneJustHappened, detailsOpen: false }
+  const running = { games: null, justHappened: noneJustHappened }
   const tour = startWelcomeTour('scoreCard', Date.now(), 'wide')
   const { gameToTry } = readWelcomeTour(tour, running, true)
   const opened = welcomeTourAfter(tour, { kind: 'gameOpened', gameId: gameToTry })
   const atTabs = welcomeTourAfter(opened, { kind: 'next' })
   function TourWithEventPanel() {
     const [state, send] = useReducer(welcomeTourAfter, atTabs)
-    const { step, games, openGameId, detailsOpen, tabsLocked } = readWelcomeTour(state, running, true)
+    const { step, games, openGameId, tabsLocked } = readWelcomeTour(state, running, true)
     const game = games?.find(({ id }) => id === openGameId)
     return createElement('div', null,
       game && createElement(EventPanel, {
-        game, color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, detailsOpen, tabsLocked,
-        onDetailsOpenChange: (open) => send({ kind: 'detailsChanged', open }), onClose: () => send({ kind: 'gameClosed' }),
+        game, color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, tabsLocked,
+        onClose: () => send({ kind: 'gameClosed' }),
       }),
       step && createElement(WelcomeTourScreen, {
         progress: step, onEvent: send, leagueList: { status: 'ready', leagues, retry: () => {} },

@@ -56,7 +56,10 @@
   animation: fade-in 0.4s ease-out both;
 }
 
+/* Taking only sideways drags, for the sport chips: an up-or-down drag on it moves nothing, rather than
+   the whole page on an iPhone. */
 .events-list__head {
+  touch-action: pan-x;
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--spacing));
@@ -177,6 +180,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Its scrolling stops at its ends, never carrying on to the page. */
+  overscroll-behavior: contain;
   padding: var(--spacing) calc(3 * var(--spacing)) calc(4 * var(--spacing));
 }
 
@@ -558,27 +563,28 @@
   display: none;
 }
 
-/* Expand globe / Show list, at the globe's bottom right: a pill of the rail's glass, words only. On a
-   phone it gives way to an event panel across the globe's foot. */
+/* Expand globe / Show list, at the globe's bottom right: a round button of the rail's glass with an
+   icon. On a phone, Show list gives way to an event panel across the globe's foot; Expand globe stays, as
+   in split view the panel lies below the globe, over the list. */
 .view-toggle {
   position: absolute;
   right: calc(3 * var(--spacing));
   bottom: calc(3 * var(--spacing));
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(8.5 * var(--spacing));
   height: calc(8.5 * var(--spacing));
-  padding: 0 calc(3.5 * var(--spacing));
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   color: var(--palette-text-primary);
-  font-family: var(--typography-font-family);
-  font-size: var(--typography-button-font-size);
-  font-weight: var(--typography-button-font-weight);
-  white-space: nowrap;
   cursor: pointer;
 }
 
 @media (max-width: 640px) {
-  .globe-area:has(> .event-panel-host) > .view-toggle {
+  .app:not(.app--split) > .globe-area:has(> .event-panel-host) > .view-toggle {
     display: none;
   }
 }

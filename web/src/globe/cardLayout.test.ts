@@ -740,6 +740,21 @@ describe('cardLayout', () => {
       expect(kinds(layout)).toEqual([{ kind: 'cardCluster', trails: [], noRoom: ['p', 'q'], at: { venueOf: 'p' } }])
     })
 
+    it('keeps the pins of games with no room apart, gathering only those that would overlap, when only overlapping pins gather', () => {
+      // A small pin reaching 6 px each way, a card cluster 15.
+      const onlyOverlapping = { ...noRoomAnywhere, gatherOnlyOverlapping: true, venueSizes: { ...venueSizes, smallPin: 6 } }
+      // 35 px apart: one count with cardClusterRadius, but two pins don't overlap.
+      const apart = laidOut([at('p', 500, 400), at('q', 535, 400)], onlyOverlapping)
+      expect(apart.shows('p')).toEqual({ as: 'smallPin' })
+      expect(apart.shows('q')).toEqual({ as: 'smallPin' })
+      expect(laidOut([at('p', 500, 400), at('q', 535, 400)], noRoomAnywhere).cardClusters()).toEqual([['p', 'q']])
+      // 14 px apart: two card clusters' reach would overlap, two pins' don't.
+      expect(laidOut([at('p', 500, 400), at('q', 514, 400)], onlyOverlapping).shows('q')).toEqual({ as: 'smallPin' })
+      // 10 px apart, they do.
+      const near = laidOut([at('p', 500, 400), at('q', 510, 400)], onlyOverlapping)
+      expect(kinds(near)).toEqual([{ kind: 'cardCluster', trails: [], noRoom: ['p', 'q'], at: { x: 505, y: 400 } }])
+    })
+
     it('gathers card clusters that would overlap into one, in the middle of their venues', () => {
       // 45 px apart: too far for one count (see cardClusterRadius), but two card clusters 25 px wide overlap.
       const layout = laidOut([at('p', 500, 400), at('u', 545, 400)], { ...noRoomAnywhere, venueSizes: { ...venueSizes, cardCluster: 25 } })

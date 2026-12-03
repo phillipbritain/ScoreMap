@@ -63,6 +63,9 @@ function precompress(): Plugin {
 export default defineConfig({
   plugins: [react(), precompress()],
   server: {
+    // Vite answers only host names it knows; this adds a machine's Tailscale name (MagicDNS), so
+    // another device on the tailnet can open the app by name (scripts/run-addresses.sh).
+    allowedHosts: ['.ts.net'],
     proxy: {
       '/hubs': { target: server, ws: true },
       '/api': { target: server },

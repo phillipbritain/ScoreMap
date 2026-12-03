@@ -96,6 +96,8 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
       <EscapeLayerParentContext.Provider value={inTour ? undefined : layerId}>
       {/* Everything in the panel, clipped to its corners, the close button in its top right corner. */}
       <div className="event-panel__body">
+        {/* Where it's a bottom sheet, a grabber says it can be swiped down. */}
+        <div className="event-panel__grabber" aria-hidden="true" />
         <div className="event-panel__main">
           <div className="event-panel__score">
             <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>

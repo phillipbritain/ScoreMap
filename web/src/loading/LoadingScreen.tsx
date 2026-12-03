@@ -107,12 +107,11 @@ export function Dimmed({ ref, message, leaving = false, movable = false, label }
 const msPerWord = 35
 
 /**
- * The message under the rocket, its words drifting up into place one after another, glowing; a closing
- * ellipsis is three dots lit in turn. Keyed by the message, so a new one drifts in afresh.
+ * The message under the rocket, its words drifting up into place one after another, glowing. Keyed by the
+ * message, so a new one drifts in afresh.
  */
 function Message({ text }: { text: string }) {
-  const trailing = text.endsWith('…')
-  const words = (trailing ? text.slice(0, -1) : text).split(' ')
+  const words = text.split(' ')
   return (
     <p className="loading-screen__message">
       {words.map((word, at) => (
@@ -120,13 +119,6 @@ function Message({ text }: { text: string }) {
           {at < words.length - 1 ? `${word} ` : word}
         </span>
       ))}
-      {trailing && (
-        <span className="loading-screen__dots" style={{ animationDelay: `${words.length * msPerWord}ms` }} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      )}
     </p>
   )
 }

@@ -1,7 +1,7 @@
 /* The Scenario popover (see TopRail, local runs only): the scenario pill, the media keys and the clock,
    one under another on the popover's glass, with a line at each join. The pill's list opens below it,
    pushing the keys and clock down. */
-.rail__popover--scenario {
+.rail__popover.rail__popover--scenario {
   /* The controls as wide as they were at the bottom left, 52 spacing units, inside the padding. On a
      phone too, rather than the other popovers' sheet. */
   width: calc((52 + 2 * 1.5) * var(--spacing));

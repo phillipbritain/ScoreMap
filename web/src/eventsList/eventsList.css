@@ -473,8 +473,10 @@
   margin-left: 0;
 }
 
+/* Pinned: the highlight fills it to its edge, under its border, rather than repeating its far side in it. */
 .list-card__pin[aria-pressed='true'] {
   border-color: transparent;
+  background-origin: border-box;
 }
 
 .list-card__pin-icon {
@@ -583,8 +585,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(8.5 * var(--spacing));
-  height: calc(8.5 * var(--spacing));
+  width: var(--rail-size-button);
+  height: var(--rail-size-button);
   padding: 0;
   border: 0;
   border-radius: 50%;

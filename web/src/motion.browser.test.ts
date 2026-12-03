@@ -49,13 +49,6 @@ const phoneSheetPanel = (leaving = false) =>
   element('rail__popover rail__popover--phone', leaving ? 'phone-sheet__panel phone-sheet__panel--leaving' : 'phone-sheet__panel')
 const messageWord = () => element('loading-screen', 'loading-screen__message', 'loading-screen__word')
 
-/** A closing ellipsis's three dots, in its box, inside a loading screen's message. */
-function messageDots(): HTMLElement {
-  const dots = element('loading-screen', 'loading-screen__message', 'loading-screen__dots')
-  dots.append(document.createElement('span'), document.createElement('span'), document.createElement('span'))
-  return dots
-}
-
 describe('with reduce motion off', () => {
   it('animates a hot game’s indicator, its holo glass', () => {
     const indicator = hotIndicator()
@@ -90,14 +83,6 @@ describe('with reduce motion off', () => {
     const transforms = keyframesOf(messageWord()).map((keyframe) => keyframe.transform)
 
     expect(new Set(transforms.filter((transform) => transform !== undefined)).size).toBeGreaterThan(1)
-  })
-
-  it('lights the dots of the message’s ellipsis one after another, for as long as it shows', () => {
-    const dots = [...messageDots().children] as HTMLElement[]
-    const timings = dots.map((dot) => dot.getAnimations()[0].effect!.getComputedTiming())
-
-    expect(timings.every((timing) => timing.iterations === Infinity)).toBe(true)
-    expect(new Set(timings.map((timing) => timing.delay)).size).toBe(3)
   })
 
   it('fades the loading screen out as it leaves', () => {
@@ -154,11 +139,8 @@ describe('with reduce motion on', () => {
     expect(getComputedStyle(still).display).not.toBe('none')
   })
 
-  it('shows the loading screen’s message at once, its ellipsis’s dots steady', () => {
-    const dots = messageDots()
-
+  it('shows the loading screen’s message at once', () => {
     expect(messageWord().getAnimations()).toEqual([])
-    expect(dots.getAnimations({ subtree: true })).toEqual([])
   })
 
   it('takes the loading screen away at once as it leaves, without fading', () => {

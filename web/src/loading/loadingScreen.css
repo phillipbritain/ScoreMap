@@ -158,32 +158,6 @@
   animation: loading-screen-drift-in 0.3s ease-out both;
 }
 
-/* A closing ellipsis: three glowing dots lit one after another, drifting in after the last word. */
-.loading-screen__dots {
-  display: inline-flex;
-  gap: var(--spacing);
-  margin-left: var(--spacing);
-  vertical-align: middle;
-  animation: loading-screen-drift-in 0.3s ease-out both;
-}
-
-.loading-screen__dots span {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--palette-secondary-main);
-  box-shadow: 0 0 calc(14px / 2) var(--palette-secondary-main);
-  animation: loading-screen-dot 1.2s ease-in-out infinite;
-}
-
-.loading-screen__dots span:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.loading-screen__dots span:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
 /* An initialization failure takes the rocket's place until the viewer retries. */
 .loading-screen__error {
   max-width: 32em;
@@ -248,18 +222,6 @@
   }
 }
 
-@keyframes loading-screen-dot {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-4px);
-  }
-}
-
 /* The rocket standing still: it fades in and out in place, for reduce motion. */
 @keyframes loading-screen-rocket-still {
   50% {
@@ -268,7 +230,7 @@
 }
 
 /* With reduce motion the rocket fades in place, its flame steady and the stars standing still, the message
-   is there at once, its dots steady, and the loading screen goes at once, everything it hid there at
+   is there at once, and the loading screen goes at once, everything it hid there at
    once too. */
 @media (prefers-reduced-motion: reduce) {
   .loading-screen__rocket-ship {
@@ -277,9 +239,7 @@
 
   .loading-screen__rocket-flame,
   .loading-screen__rocket-stars span,
-  .loading-screen__word,
-  .loading-screen__dots,
-  .loading-screen__dots span {
+  .loading-screen__word {
     animation: none;
   }
 

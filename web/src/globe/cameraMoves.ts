@@ -6,8 +6,8 @@ import { centerLatitude, zoomAt, zoomAtEquator } from './zoomLevels'
 
 /**
  * Whether selecting a game leaves the camera where it is, turns the globe to center the game clear of
- * its panel at the zoom it has (a pick from the events list), or centers it there zoomed in to where its
- * score card has room.
+ * its panel at the zoom it has, zooming in only as far as its pin shows apart from any card cluster (a
+ * pick from the events list), or centers it there zoomed in to where its score card has room.
  */
 export type SelectionIntent = 'still' | 'pan' | 'center'
 
@@ -106,25 +106,35 @@ export class CameraMoves {
     }
   }
 
-  /** Turns the globe to center the game clear of its panel, at the zoom it has. */
+  /**
+   * Turns the globe to center the game clear of its panel at the zoom it has, then zooms in a step at a
+   * time only while the game is in a card cluster, so its pin (or card) shows apart.
+   */
   private pan(game: PlacedGame, panel: ScreenBox | null): void {
-    this.cancel()
-    this.map.easeTo({ ...this.target(game, panel), duration: 600 }, { cameraMoves: this })
+    this.ease({ ...this.target(game, panel), zoom: this.map.getZoom(), duration: 600 }, () => {
+      if (this.inCardCluster(game.id)) this.center(game, panel, this.inCardCluster, this.atEquator() + 1)
+    })
   }
 
-  private center(game: PlacedGame, panel: ScreenBox | null, atEquator = this.atEquator()): void {
+  /**
+   * Centers the game clear of its panel, the globe the same size, then zooms in a step at a time while
+   * it's still hidden (by default, until its score card has room).
+   */
+  private center(game: PlacedGame, panel: ScreenBox | null, hidden = this.hasNoRoom, atEquator = this.atEquator()): void {
     const { center, offset } = this.target(game, panel)
     const view = { height: this.map.getContainer().clientHeight, fov: this.map.getVerticalFieldOfView() }
     const zoom = Math.min(this.map.getMaxZoom(), zoomAt(centerLatitude(center.lat, offset[1], atEquator, view), atEquator))
     this.ease({ center, offset, zoom, duration: 600 }, () => {
-      if (this.hasNoRoom(game.id)) this.center(game, panel, atEquator + 1)
+      if (hidden(game.id)) this.center(game, panel, hidden, atEquator + 1)
     })
   }
 
-  private hasNoRoom(gameId: string): boolean {
+  private readonly hasNoRoom = (gameId: string): boolean => {
     const showing = this.options.cards.shows(gameId)
     return showing.as === 'inCardCluster' || showing.as === 'smallPin'
   }
+
+  private readonly inCardCluster = (gameId: string): boolean => this.options.cards.shows(gameId).as === 'inCardCluster'
 
   private atEquator(): number {
     return zoomAtEquator({ zoom: this.map.getZoom(), latitude: this.map.getCenter().lat })

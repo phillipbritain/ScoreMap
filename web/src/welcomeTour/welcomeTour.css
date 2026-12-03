@@ -351,10 +351,16 @@
   align-items: flex-start;
 }
 
-/* While Your controls lights the rail, its groups are solid, as its popovers are, rather than glass, so
-   they read clearly over a score card behind them. */
+/* While Your controls lights the rail, its groups, and a phone's Menu list, are solid rather than
+   glass, so they read clearly over a score card behind them. */
 .globe-area:has(> .welcome-tour--controls) > .rail .rail__group {
   background: var(--palette-background-paper);
+}
+
+.globe-area:has(> .welcome-tour--controls) > .rail .rail__popover-glass {
+  background: var(--palette-background-paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* On a phone (the app's phone layout): each step's panel across the screen left of the rail, in its

@@ -81,7 +81,7 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
         </div>
         <div className="events-list__sports" role="group" aria-label="Sport">
           <button type="button" className="events-list__sport" aria-pressed={filters.sport === null} onClick={() => onFiltersChange({ ...filters, sport: null })}>
-            All sports
+            All Sports
           </button>
           {screen.sports.map((sport) => (
             <button

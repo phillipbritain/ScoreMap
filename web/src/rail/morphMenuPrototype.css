@@ -1,0 +1,141 @@
+/* PROTOTYPE, throwaway: see morphMenuPrototype.tsx. */
+.morph-proto__glass,
+.rail__popover.morph-proto__glass {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) 10%, transparent) 0%, transparent 40%),
+    color-mix(in srgb, var(--score-card-fill) 62%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--palette-text-primary) 22%, transparent);
+  border-radius: 18px;
+}
+
+.rail__popover[data-morph-proto] {
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+
+.morph-proto__bar {
+  position: fixed;
+  top: 50%;
+  left: 8px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  translate: 0 -50%;
+  border-radius: 999px;
+  background: #fde047;
+  color: #111;
+  font: 600 12px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+}
+
+.morph-proto__bar button {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #111;
+  color: #fde047;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* B: the button's look gone while its panel lies over it. */
+[data-morph-under] {
+  background: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+
+[data-morph-under] > .rail__button {
+  visibility: hidden;
+}
+
+/* B: iOS-style glass menus, as wide as their content. The glass is a layer of its own under the content
+   (.morph-proto__glass-layer), so it can grow out of the button by scaling, on the GPU, while the content
+   stays put and unscaled, fading in once the glass has nearly reached it. */
+.rail__popover[data-morph-proto='B'] {
+  isolation: isolate;
+  width: max-content;
+  min-width: 200px;
+  padding: 6px;
+  border: none;
+  border-radius: 26px;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+[data-morph-proto='B'] > .morph-proto__glass-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 26px;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.02) 40%, transparent 100%),
+    rgb(28 31 38 / 0.55);
+  backdrop-filter: blur(26px) saturate(1.8);
+  -webkit-backdrop-filter: blur(26px) saturate(1.8);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.2),
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 18px 50px rgb(0 0 0 / 0.45);
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* B's phone Menu is only as wide as its entries, so the Scenario button stays beside it, rather than
+   hidden as it is under today's full-width sheet; but for under a sub-panel, which takes that width. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .globe-area:has(> .rail .rail__popover[data-morph-proto='B'] > .phone-menu) > .top-rail {
+    display: block;
+  }
+}
+
+/* A phone's sub-panels (Leagues, Display Settings, Feedback) keep the sheet's width, and its clipping,
+   as they slide in over the list. */
+.rail__popover--phone[data-morph-proto='B']:has(> .phone-sheet__panel, > .phone-sheet__backdrop) {
+  width: calc(100vw - 6 * var(--spacing));
+  max-width: calc(100vw - 6 * var(--spacing));
+  overflow: hidden;
+}
+
+[data-morph-proto='B'] .more > li + li {
+  border-top: none;
+}
+
+/* Rows as iOS has them: larger, rounded, and on More the icon after the label. A phone's rows keep their
+   icon first, as their chevron ends them. */
+[data-morph-proto='B'] .more__item,
+[data-morph-proto='B'] .phone-menu__item {
+  gap: calc(3 * var(--spacing));
+  padding: 11px 14px;
+  border-radius: 18px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+[data-morph-proto='B'] .more__item {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: calc(6 * var(--spacing));
+}
+
+[data-morph-proto='B'] .more__item:hover,
+[data-morph-proto='B'] .phone-menu__item:hover:enabled {
+  background: rgb(255 255 255 / 0.1);
+}
+
+[data-morph-proto='B'] .phone-menu {
+  padding: 0;
+}
+
+[data-morph-proto='B'] .phone-menu__divider {
+  margin: 6px 14px;
+  border-top-color: rgb(255 255 255 / 0.12);
+}

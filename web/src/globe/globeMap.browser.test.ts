@@ -14,6 +14,7 @@ import { cardJump } from './cardJump'
 import { cardMoveDuration } from './cardMoves'
 import { cardClusterLayer, cardLayoutSource, cardlessSelectedPinLayer, cardlessSmallPinLayer } from './cardLayoutLayers'
 import { GlobeMap, type LoadingStage } from './globeMap'
+import { zoomStep } from './zoomGestures'
 import { hotIndicatorImage } from './hotIndicator'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
@@ -662,6 +663,24 @@ describe('camera movement lifetime', () => {
     expect(offBy(venueOnPage(map, a).y, (page.top + panel.top) / 2)).toBeLessThan(2)
   })
 
+  it('zooms in on a list pick in a card cluster until its pin shows apart', async () => {
+    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
+    // Split view: no score cards, so only pins that would overlap gather.
+    globe.setCardEvents([])
+    globe.show([game('A'), game('B', { longitude: 0.3 })])
+    await cardClusterDrawn(map)
+
+    globe.pickGame('A', null)
+    globe.select('A', null)
+
+    await vi.waitFor(async () => {
+      expect(map.isMoving()).toBe(false)
+      expect(await laidOut(map, 'cardCluster')).toEqual([])
+    }, { timeout: 15_000 })
+    expect(map.getZoom()).toBeGreaterThan(2.5)
+    expect(map.getCenter().lng).toBeCloseTo(0)
+  })
+
   it('retires the earlier move when another game is picked during an ease', async () => {
     // A little off the crowded games, so centering them moves the camera.
     const { globe, map } = openGlobe({ longitude: -10, latitude: 0, zoom: 2 }, smallGlobe)
@@ -772,7 +791,17 @@ describe('zoom gestures', () => {
 
     await userEvent.dblClick(map.getCanvas(), { position: { x: 400, y: 300 } })
 
-    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom + 1))
+    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom + zoomStep))
+  })
+
+  it('zooms in and out a whole zoom step from the rail', async () => {
+    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom })
+    await new Promise((resolve) => map.once('load', resolve))
+
+    globe.zoomIn()
+    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom + zoomStep))
+    globe.zoomOut()
+    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom))
   })
 
   it('ignores a double-click that spans more than 12 pixels', async () => {
@@ -806,21 +835,21 @@ describe('zoom gestures', () => {
     expect(map.getZoom()).toBe(countryZoom)
 
     tap(430)
-    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom + 1))
+    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom + zoomStep))
   })
 
   it('zooms out on two nearby right-clicks and ignores a single right-click', async () => {
-    const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom })
+    const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + zoomStep })
     await new Promise((resolve) => map.once('load', resolve))
     const canvas = map.getCanvas()
     const position = { x: 400, y: 300 }
 
     await userEvent.click(canvas, { button: 'right', position })
     expect(map.isZooming()).toBe(false)
-    expect(map.getZoom()).toBe(countryZoom)
+    expect(map.getZoom()).toBe(countryZoom + zoomStep)
     await userEvent.dblClick(canvas, { button: 'right', position: { x: 500, y: 300 } })
 
-    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom - 1))
+    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom))
   })
 })
 

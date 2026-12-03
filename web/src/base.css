@@ -239,17 +239,34 @@ body {
   /* How brightly the glass catches the light: most when clear. */
   --glass-shine: calc(1 - var(--frost));
   --glass-fill: color-mix(in srgb, var(--glass-tint) calc(var(--frost) * 100%), transparent);
-  /* Its edges, lit from the top left, and the shadow it casts on the globe. */
-  --glass-rim:
-    inset 1px 1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(18% + 50% * var(--glass-shine)), transparent),
-    inset -1px -1px 0 0 color-mix(in srgb, var(--palette-text-primary) calc(6% + 22% * var(--glass-shine)), transparent),
-    0 6px 22px 0 color-mix(in srgb, var(--palette-background-default) 35%, transparent);
+  /* The shadow it casts on the globe. */
+  --glass-shadow: 0 6px 22px 0 color-mix(in srgb, var(--palette-background-default) 35%, transparent);
   /* A sheen across it from the top left, and fainter from the bottom right, over its tint. */
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) calc(10% * var(--glass-shine)), transparent) 0%, transparent 35%),
     linear-gradient(315deg, color-mix(in srgb, var(--palette-text-primary) calc(8% * var(--glass-shine)), transparent) 0%, transparent 30%),
     var(--glass-fill);
-  box-shadow: var(--glass-rim);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Its rim, lit from the top left: a 1px border just inside its edge (and inside its border, if it has
+   one), light along the top and left and dim along the bottom and right, rounded as that edge is, so their
+   corners line up (see .score-card::before). Offset inset shadows curved tighter at the corners, leaving a
+   gap there inside a card's colored border. */
+.score-card::before,
+.consent-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 1px solid;
+  border-color:
+    color-mix(in srgb, var(--palette-text-primary) calc(18% + 50% * var(--glass-shine)), transparent)
+    color-mix(in srgb, var(--palette-text-primary) calc(6% + 22% * var(--glass-shine)), transparent)
+    color-mix(in srgb, var(--palette-text-primary) calc(6% + 22% * var(--glass-shine)), transparent)
+    color-mix(in srgb, var(--palette-text-primary) calc(18% + 50% * var(--glass-shine)), transparent);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 /* The close button: a bare ×, no fill, flush in the panel's top right corner under its top edge, over

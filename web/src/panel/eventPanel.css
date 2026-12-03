@@ -49,6 +49,23 @@
   pointer-events: none;
 }
 
+/* The grabber: a short pill at the middle of a bottom sheet's top, over the score block, saying the panel
+   can be swiped down (see useSwipeToClose). Only where it's a bottom sheet (see the phone's rules and "A
+   short screen"). */
+.event-panel__grabber {
+  display: none;
+  position: absolute;
+  top: calc(1.5 * var(--spacing));
+  left: 50%;
+  z-index: 4;
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--palette-text-primary) 45%, transparent);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
 /* The strip: the score block, then the details over the photo. It keeps its height, but for a field's,
    whose leaderboard gives way, scrolling, down to the strip's least height, when the tabs need the room
    (see .game-details). */
@@ -782,6 +799,10 @@
     user-select: none;
   }
 
+  .event-panel__grabber {
+    display: block;
+  }
+
   /* As tall as the events list in split view (the list's 1.15fr of the 2.15fr the page's grid shares
      out, see .app--split), in either view: its box is the whole screen in both (see App). The open tab's
      pane takes the room the header and the tabs leave. */
@@ -896,6 +917,10 @@
     /* No cut corner, as on a phone held upright: it would show the globe at the screen's corner. */
     .event-panel__body {
       border-bottom-left-radius: 0;
+    }
+
+    .event-panel__grabber {
+      display: block;
     }
 
     /* Its edge line along its top and right, the edges facing the globe, meeting in its one round corner. */

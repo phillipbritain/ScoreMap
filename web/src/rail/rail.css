@@ -192,9 +192,11 @@
   border-bottom-right-radius: var(--menu-corner);
 }
 
-/* The phone's Menu button is a circle. */
+/* The phone's Menu button and the top rail's Scenario button are circles. */
 .rail .rail__group--menu,
-.rail .rail__group--menu > .rail__button {
+.rail .rail__group--menu > .rail__button,
+.rail__group.top-rail__group,
+.top-rail__group .rail__button {
   border-radius: 50%;
 }
 

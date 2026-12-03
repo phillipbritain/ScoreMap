@@ -583,8 +583,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(8.5 * var(--spacing));
-  height: calc(8.5 * var(--spacing));
+  width: var(--rail-size-button);
+  height: var(--rail-size-button);
   padding: 0;
   border: 0;
   border-radius: 50%;

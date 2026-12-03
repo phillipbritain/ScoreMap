@@ -60,7 +60,8 @@ function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: stri
   const canvas = document.createElement('canvas')
   canvas.width = side
   canvas.height = side
-  const context = canvas.getContext('2d')
+  // Read back (getImageData) on every frame of the animation.
+  const context = canvas.getContext('2d', { willReadFrequently: true })
   if (!context) return null
 
   const colors = spectrum.map((color) => rgbOf(context, color))

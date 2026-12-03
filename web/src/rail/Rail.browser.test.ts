@@ -6,7 +6,9 @@ import type { Camera } from '../globe/camera'
 import { zoomSettings } from '../globe/zoomLevels'
 import { firstVisitSettings, type League, type ViewerSettings } from '../settings/viewerSettings'
 import { touchPointer } from '../welcomeTour/welcomeTour'
+import { glassMenuLeaveDuration } from './glassMenu'
 import { Rail } from './Rail'
+import { popoverLeaveDuration } from './railControls'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let root: Root | undefined
@@ -79,6 +81,31 @@ const popoverItem = (name: string) =>
     (candidate) => !candidate.closest('[inert]') && (candidate.textContent?.includes(name) || candidate.getAttribute('aria-label')?.startsWith(name)),
   )!
 const usable = (element: Element) => !element.closest('[inert]')
+
+it('opens More as a glass menu over its button, the button gone under it, and keeps it as it closes until its glass is back in the button', async () => {
+  await mountRail({ camera: { longitude: 0, latitude: 0, zoom: 5 } })
+  const group = button('More').closest('.rail__group')!
+  const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
+
+  await act(() => button('More').click())
+  const menu = document.getElementById('rail-popover')!
+  expect(menu.classList.contains('rail__popover--glass')).toBe(true)
+  expect(menu.querySelector(':scope > .rail__popover-glass')).not.toBeNull()
+  expect(group.classList.contains('rail__group--under')).toBe(true)
+
+  await act(() => button('More').click())
+  // Its button comes back as its glass shrinks into it, so the menu stays past a solid popover's way out.
+  expect(group.classList.contains('rail__group--under')).toBe(false)
+  await wait(popoverLeaveDuration + 30)
+  expect(document.querySelector('.rail__popover--leaving')).not.toBeNull()
+  await wait(glassMenuLeaveDuration - popoverLeaveDuration)
+  expect(document.querySelector('.rail__popover')).toBeNull()
+
+  // A panel (Leagues) isn't a glass menu, nor does its button go under it.
+  await act(() => button('Leagues').click())
+  expect(document.getElementById('rail-popover')!.classList.contains('rail__popover--glass')).toBe(false)
+  expect(button('Leagues').closest('.rail__group')!.classList.contains('rail__group--under')).toBe(false)
+})
 
 it("keeps More, its popover and the Feedback panel usable during the welcome tour, and nothing else on the rail", async () => {
   const { onTourAgain } = await mountRail(true)

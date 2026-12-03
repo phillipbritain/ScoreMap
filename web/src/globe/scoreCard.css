@@ -59,13 +59,13 @@
   line-height: 1.2;
   text-transform: uppercase;
   /* A hovered card's bolder border, then the status's glow around the card, and a fainter one inside it
-     that clears with the glass, then the glass's rim. */
+     that clears with the glass, then the glass's shadow. */
   box-shadow:
     0 0 0 var(--card-hover-ring) var(--card-color),
     0 0 var(--status-card-glow-radius) color-mix(in srgb, var(--card-color) calc(var(--status-card-glow-opacity) * 100%), transparent),
     inset 0 0 calc(var(--status-card-glow-radius) * 1.25)
       color-mix(in srgb, var(--card-color) calc(var(--status-card-glow-opacity) * var(--frost) * 100% / 3), transparent),
-    var(--glass-rim);
+    var(--glass-shadow);
   cursor: pointer;
   position: relative;
   transition:
@@ -74,6 +74,11 @@
     opacity 200ms ease-out;
   /* Animations grow the card from its bottom middle, nearest its venue as it usually sits. */
   transform-origin: 50% 100%;
+}
+
+/* The glass's rim (see base.css), inside the card's border. */
+.score-card::before {
+  border-radius: calc(7px - var(--shape-border-width-thin));
 }
 
 /* Only where there's a pointer to hover with: on a touch screen, a tap selects, which gives the

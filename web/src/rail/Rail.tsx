@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Feedback } from '../feedback/Feedback'
 import type { FeedbackContext } from '../feedback/feedbackForm'
 import type { Camera } from '../globe/camera'
@@ -12,6 +12,7 @@ import { leaguesFilterGames, type League, type ViewerSettings } from '../setting
 import type { TelemetryConsent } from '../telemetry/telemetryConsent'
 import { touchPointer } from '../welcomeTour/welcomeTour'
 import { DisplaySettings } from './DisplaySettings'
+import { glassMenuLeaveDuration } from './glassMenu'
 import { Leagues } from './Leagues'
 import { More } from './More'
 import { PhoneMenu } from './PhoneMenu'
@@ -30,6 +31,7 @@ import {
   type RailPopover,
 } from './railControls'
 import { BackIcon, RailIcon } from './railIcons'
+import { useGlassMenu } from './useGlassMenu'
 import { usePhoneRail } from './usePhoneRail'
 
 interface RailProps {
@@ -115,12 +117,20 @@ export function Rail({
   const open = popoverForLayout(rawOpen, phone)
   // The Feedback panel's note, kept while it's closed, so Cancel or a click away keeps it for next time.
   const [feedbackDraft, setFeedbackDraft] = useState('')
-  // A popover closed stays a moment as it goes (see .rail__popover--leaving), out of reach.
-  const { shown, leaving, key: popoverKey } = useLeaving(open, popoverLeaveDuration)
+  // A popover closed stays a moment as it goes (see .rail__popover--leaving), out of reach: a glass menu
+  // until its glass is back in its button.
+  const leaveDuration = useCallback(
+    (going: RailPopover) => (isGlassMenu(going, phone) ? glassMenuLeaveDuration : popoverLeaveDuration),
+    [phone],
+  )
+  const { shown, leaving, key: popoverKey } = useLeaving(open, leaveDuration)
+  const glass = shown !== null && isGlassMenu(shown, phone)
   // On a phone, the drilled-in sub-panel slides in over the Menu list and out to the right on Back.
   const phoneSubPanel: PhoneSubPanel | null = phone && isPhoneSubPanel(shown) ? shown : null
   const { shown: shownSub, leaving: subLeaving, key: subKey } = useLeaving(phoneSubPanel, phoneSlideDuration)
   const popover = useRef<HTMLDivElement>(null)
+  // The popover shown, leaving too, for its glass's morph.
+  const shownPopover = useRef<HTMLDivElement>(null)
   const rail = useRef<HTMLDivElement>(null)
   // More's popover (desktop/tablet) sits level with its button, its few choices beside it, rather
   // than with the rail's top.
@@ -135,6 +145,15 @@ export function Rail({
     const lowest = areaBox.bottom - (railTop - areaBox.top) - popover.current.offsetHeight - railTop
     setBesideTop(Math.max(0, Math.min(button.getBoundingClientRect().top - railTop, lowest)))
   }, [shown, beside])
+  useGlassMenu({
+    menu: shownPopover,
+    rail,
+    button: phone ? 'menu' : 'more',
+    active: glass,
+    leaving,
+    openedAs: popoverKey,
+    placedAt: besideTop,
+  })
   const closePopover = () => {
     setDrillingIn(false)
     setRawOpen(null)
@@ -303,7 +322,7 @@ export function Rail({
         {/* Scrolls on a screen too short for the buttons (see .rail__buttons-inner). */}
         <div className="rail__buttons-inner">
           {phone ? (
-            <div className="rail__group rail__group--menu">
+            <div className={`rail__group rail__group--menu${shown && !leaving ? ' rail__group--under' : ''}`}>
               <RailButton
                 label="Menu"
                 popover="menu"
@@ -343,7 +362,7 @@ export function Rail({
               <div className="rail__group" inert={touring}>
                 <RailButton label="Display Settings" popover="display" open={open} onClick={() => popoverEvent({ press: 'display' })} />
               </div>
-              <div className="rail__group rail__group--more">
+              <div className={`rail__group rail__group--more${shown === 'more' && !leaving ? ' rail__group--under' : ''}`}>
                 <RailButton
                   label="More"
                   popover="more"
@@ -360,9 +379,12 @@ export function Rail({
       {shown && (
         <div
           key={popoverKey}
-          ref={leaving ? undefined : popover}
+          ref={(element) => {
+            shownPopover.current = element
+            popover.current = leaving ? null : element
+          }}
           id={leaving ? undefined : 'rail-popover'}
-          className={popoverClassName(shown, leaving, phone)}
+          className={popoverClassName(shown, leaving, phone, shownSub !== null)}
           style={beside ? { top: besideTop } : undefined}
           role="dialog"
           aria-modal={shown === 'feedback' || undefined}
@@ -383,6 +405,7 @@ export function Rail({
             closePopover()
           }}
         >
+          {glass && <div className="rail__popover-glass" aria-hidden="true" />}
           {phone ? (
             <>
               {phoneSubPanel === null ? (
@@ -450,15 +473,26 @@ export function Rail({
   )
 }
 
-/** A popover's classes: its own look's, if it has one, and while it's going, its way out's. */
-function popoverClassName(popover: RailPopover, leaving: boolean, phone: boolean): string {
-  if (phone) return `rail__popover rail__popover--phone${leaving ? ' rail__popover--leaving' : ''}`
-  const own = popover in popoverClasses ? ` rail__popover--${popoverClasses[popover]}` : ''
-  return `rail__popover${own}${leaving ? ' rail__popover--leaving' : ''}`
+/**
+ * Whether a popover is a glass menu, growing out of its button and shrinking back into it (see
+ * useGlassMenu): More on desktop and tablets, and on a phone the Menu sheet, whichever view is in it.
+ */
+function isGlassMenu(popover: RailPopover, phone: boolean): boolean {
+  return phone || popover === 'more'
 }
 
-/** The popovers with a look of their own, by their class's modifier. */
-const popoverClasses: Partial<Record<RailPopover, string>> = { more: 'more' }
+/**
+ * A popover's classes: a phone's sheet's, a glass menu's, and while it's going, its way out's. A phone's sheet is as wide as the screen allows while it holds a panel drilled into
+ * (`subPanel`), as narrow as its list otherwise.
+ */
+function popoverClassName(popover: RailPopover, leaving: boolean, phone: boolean, subPanel: boolean): string {
+  const classes = ['rail__popover']
+  if (phone) classes.push('rail__popover--phone')
+  if (isGlassMenu(popover, phone)) classes.push('rail__popover--glass')
+  if (phone && subPanel) classes.push('rail__popover--phone-panel')
+  if (leaving) classes.push('rail__popover--leaving')
+  return classes.join(' ')
+}
 
 /**
  * The popovers that are panels, with a header of their name and a close button, as the event panel and

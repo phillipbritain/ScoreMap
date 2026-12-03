@@ -121,7 +121,7 @@ In split view, every event on the globe, under the same Leagues and settings as 
 _Avoid_: Games list, Events popover, feed, schedule
 
 **List card**:
-An event in the events list: its league, a LIVE chip with its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live event's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has, and opens its event panel.
+An event in the events list: its league, a LIVE chip with its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live event's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has (zooming in only as far as its pin shows apart, if it's in a card cluster), and opens its event panel.
 _Avoid_: Row, tile, event card
 
 **Legend**:
@@ -227,7 +227,7 @@ One of the theme's kinds of text (`body2`, `button`, `caption`…): a weight, a 
 _Avoid_: Variant, text size, font role
 
 **Glass**:
-What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups and the consent banner (ADR-0036) use the same unblurred glass, and on a desktop the event panel's score block is glass too, blurring the globe. Every other surface over the globe (the rest of the event panel, the rail's popovers, the scenario controls, tooltips) is solid (ADR-0023).
+What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups and the consent banner (ADR-0036) use the same unblurred glass, and on a desktop the event panel's score block is glass too, blurring the globe, as are More, the phone Menu and the scenario controls, menus that grow out of their buttons. Every other surface over the globe (the rest of the event panel, the rail's other panels, tooltips) is solid (ADR-0023).
 _Avoid_: Background, see-through fill
 
 **Frost**:

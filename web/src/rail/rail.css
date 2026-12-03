@@ -130,16 +130,18 @@
   border-left: var(--shape-border-width-thin) solid var(--palette-divider);
 }
 
+/* Scenario's glass menu, over its button, from its top left corner. */
 .rail__popover.top-rail__popover {
-  top: calc(100% + 2 * var(--spacing));
+  top: 0;
   right: auto;
   left: 0;
 }
 
 /* On a phone (upright or landscape) the Menu sheet spans the width left of the Menu button from its
-   top down, which the top rail would lie over: hide the top rail while the sheet is open. */
+   top down while it holds a panel drilled into, which the top rail would lie over: hide the top rail
+   then. The Menu list, only as wide as its entries, leaves it be. */
 @media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
-  .globe-area:has(> .rail .rail__popover) > .top-rail {
+  .globe-area:has(> .rail .rail__popover--phone-panel) > .top-rail {
     display: none;
   }
 }
@@ -192,10 +194,18 @@
   border-bottom-right-radius: var(--menu-corner);
 }
 
-/* The phone's Menu button is a circle. */
+/* The phone's Menu button and the top rail's Scenario button are circles. */
 .rail .rail__group--menu,
-.rail .rail__group--menu > .rail__button {
+.rail .rail__group--menu > .rail__button,
+.rail__group.top-rail__group,
+.top-rail__group .rail__button {
   border-radius: 50%;
+}
+
+/* A button's group while its glass menu lies over it (see useGlassMenu): gone, as the menu grew out of
+   it. It fades out as the menu opens and back in as it closes. */
+.rail__group--under {
+  opacity: 0;
 }
 
 /* The lines between buttons, faint on the glass so they don't box the icons in. */
@@ -339,33 +349,91 @@
   padding: 0;
 }
 
+/* A glass menu: More, the phone Menu sheet and the top rail's Scenario (ADR-0023). It lies over its
+   button, its corner on the button's, as wide as its contents, and grows out of the button as it opens
+   and shrinks back into it as it closes (see useGlassMenu), so the CSS's slide and fade don't play; with
+   reduce motion it fades in place. Its glass is a layer of its own under its contents
+   (.rail__popover-glass), so it can grow by scaling, on the GPU, while the contents stay put. */
+.rail__popover.rail__popover--glass {
+  z-index: 3;
+  isolation: isolate;
+  top: 0;
+  right: 0;
+  width: max-content;
+  min-width: 200px;
+  overflow: visible;
+  padding: calc(1.5 * var(--spacing));
+  border: none;
+  border-radius: 26px;
+  background: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail__popover.rail__popover--glass:not(.rail__popover--leaving) {
+    animation: fade-in 160ms ease-out;
+  }
+}
+
+/* Its glass: the globe behind it blurred and its colors deepened, under a dark tint with a sheen from
+   the top, its edge a hairline lit along its top, casting a soft shadow. */
+.rail__popover-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.02) 40%, transparent 100%),
+    rgb(28 31 38 / 0.55);
+  backdrop-filter: blur(26px) saturate(1.8);
+  -webkit-backdrop-filter: blur(26px) saturate(1.8);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.2),
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 18px 50px rgb(0 0 0 / 0.45);
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* A phone's sheet while it holds a panel drilled into (Leagues, Display Settings, Feedback): as wide as
+   the screen allows, clipping the panels as they slide in over the list. */
+.rail__popover.rail__popover--phone-panel {
+  width: calc(100vw - 6 * var(--spacing));
+  max-width: calc(100vw - 6 * var(--spacing));
+  overflow: hidden;
+}
+
 .phone-menu {
   margin: 0;
-  padding: var(--spacing) 0;
+  padding: 0;
   max-height: calc(100dvh - 6 * var(--spacing));
   overflow-y: auto;
   list-style: none;
 }
 
+/* A faint line between the Menu's groups of entries, inset as its rows' text is. */
 .phone-menu__divider {
   height: 0;
-  margin: var(--spacing) 0;
-  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
+  margin: 6px 14px;
+  border-top: var(--shape-border-width-thin) solid rgb(255 255 255 / 0.12);
 }
 
+/* A row of a glass menu, as iOS has them: large, rounded, its icon first, its chevron (if it drills in)
+   at its end. */
 .phone-menu__item {
   display: flex;
   align-items: center;
-  gap: calc(2.5 * var(--spacing));
+  gap: calc(3 * var(--spacing));
   width: 100%;
-  padding: calc(2.5 * var(--spacing)) calc(3.5 * var(--spacing));
+  padding: 11px 14px;
   border: none;
-  border-radius: 0;
+  border-radius: 18px;
   background: none;
   color: var(--palette-text-primary);
   font-family: var(--typography-font-family);
-  font-size: var(--typography-body2-font-size);
-  font-weight: var(--typography-body2-font-weight);
+  font-size: var(--typography-body1-font-size);
+  font-weight: 500;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -382,7 +450,7 @@
 
 @media (hover: hover) {
   .phone-menu__item:hover:enabled {
-    background: var(--palette-action-hover);
+    background: rgb(255 255 255 / 0.1);
   }
 }
 
@@ -506,38 +574,30 @@
   }
 }
 
-/* The More popover (see More): its few choices as a list of rows, level with its button (Rail sets its
-   top), as narrow as they are, on a phone too. The rows fill it edge to edge, so a row's hover fills its
-   whole rectangle, the popover's rounded corners clipping the first and last. */
-.rail__popover--more {
-  width: auto;
-  padding: 0;
-}
-
+/* The More menu (see More): its few choices as a list of rows, a glass menu over its button (Rail sets
+   its top, level with the button). A row as a phone Menu's, but its label first and its icon at its
+   end, as iOS has them. */
 .more {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A line between the rows, straight across. */
-.more > li + li {
-  border-top: var(--shape-border-width-thin) solid var(--palette-divider);
-}
-
 .more__item {
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
-  gap: calc(2.5 * var(--spacing));
+  justify-content: space-between;
+  gap: calc(6 * var(--spacing));
   width: 100%;
-  padding: calc(2.5 * var(--spacing)) calc(4 * var(--spacing));
+  padding: 11px 14px;
   border: none;
-  border-radius: 0;
+  border-radius: 18px;
   background: none;
   color: var(--palette-text-primary);
   font-family: var(--typography-font-family);
-  font-size: var(--typography-body2-font-size);
-  font-weight: var(--typography-body2-font-weight);
+  font-size: var(--typography-body1-font-size);
+  font-weight: 500;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -557,7 +617,7 @@
 
 @media (hover: hover) {
   .more__item:hover {
-    background: var(--palette-action-hover);
+    background: rgb(255 255 255 / 0.1);
   }
 }
 

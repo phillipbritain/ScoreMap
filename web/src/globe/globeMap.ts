@@ -49,7 +49,7 @@ import { trailLayer, type TrailLayer } from './trailLayer'
 import { clusterZoom } from './clusterZoom'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
 import { fullBuildingHeightZoom, pitchAtZoom } from './streetZoom'
-import { constrainDoubleClickZoom, zoomGestureDistance } from './zoomGestures'
+import { constrainDoubleClickZoom, widenZoomSteps, zoomGestureDistance, zoomStep } from './zoomGestures'
 import { zoomSettings as appZoomSettings, type ZoomSettings } from './zoomLevels'
 
 // MapLibre's default worker path doesn't survive Vite's bundling.
@@ -276,6 +276,7 @@ export class GlobeMap {
       map.on('render', this.frameDrawn)
       map.on('idle', this.wentIdle)
       this.stopConstrainingDoubleClickZoom = constrainDoubleClickZoom(map)
+      widenZoomSteps(map)
       map.on('contextmenu', this.rightClick)
       map.on('click', this.clickMarker)
       map.on('mousemove', this.pointAtMarker)
@@ -476,18 +477,18 @@ export class GlobeMap {
     return this.settling.cardsSteady()
   }
 
-  /** Zooms in one step, as MapLibre's own zoom button does (the rail's zoom in). */
+  /** Zooms in one zoom step (the rail's zoom in). */
   zoomIn(): void {
     this.stopOrbit()
     this.moves.cancel()
-    this.map.zoomIn()
+    this.map.zoomTo(this.map.getZoom() + zoomStep)
   }
 
-  /** Zooms out one step, as MapLibre's own zoom button does (the rail's zoom out). */
+  /** Zooms out one zoom step (the rail's zoom out). */
   zoomOut(): void {
     this.stopOrbit()
     this.moves.cancel()
-    this.map.zoomOut()
+    this.map.zoomTo(this.map.getZoom() - zoomStep)
   }
 
   /** Browsers only fire dblclick for the primary button. MapLibre reports secondary clicks as context menus. */
@@ -504,7 +505,7 @@ export class GlobeMap {
     this.moves.cancel()
     // A click in the sky has no map location to hold still.
     const around = this.map.project(lngLat).dist(point) <= 1 ? lngLat : undefined
-    this.map.easeTo({ zoom: this.map.getZoom() - 1, around, duration: 300 })
+    this.map.easeTo({ zoom: this.map.getZoom() - zoomStep, around, duration: 300 })
   }
 
   /**

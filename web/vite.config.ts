@@ -66,9 +66,11 @@ export default defineConfig({
     // Vite answers only host names it knows; this adds a machine's Tailscale name (MagicDNS), so
     // another device on the tailnet can open the app by name (scripts/run-addresses.sh).
     allowedHosts: ['.ts.net'],
+    // changeOrigin: the server's own host name, not the browser's, so its HTTPS certificate
+    // (for localhost) matches when the app is opened by another name, such as a Tailscale one.
     proxy: {
-      '/hubs': { target: server, ws: true },
-      '/api': { target: server },
+      '/hubs': { target: server, ws: true, changeOrigin: true },
+      '/api': { target: server, changeOrigin: true },
     },
   },
   test: {

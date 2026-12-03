@@ -838,6 +838,30 @@ describe('zoom gestures', () => {
     await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom + zoomStep))
   })
 
+  it('zooms out when the viewer double-clicks the globe with Shift held', async () => {
+    const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + zoomStep })
+    await new Promise((resolve) => map.once('load', resolve))
+
+    const canvas = map.getCanvas()
+    const { left, top } = canvas.getBoundingClientRect()
+    for (const type of ['click', 'click', 'dblclick'])
+      canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: left + 400, clientY: top + 300, button: 0, shiftKey: true }))
+
+    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom))
+  })
+
+  it('zooms out when the viewer taps the globe with two fingers', async () => {
+    const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + zoomStep })
+    await new Promise((resolve) => map.once('load', resolve))
+    const canvas = map.getCanvas()
+    const { left, top } = canvas.getBoundingClientRect()
+    const touches = [350, 450].map((x, identifier) => new Touch({ identifier, target: canvas, clientX: left + x, clientY: top + 300 }))
+    canvas.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches, changedTouches: touches }))
+    canvas.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, changedTouches: touches }))
+
+    await vi.waitFor(() => expect(map.getZoom()).toBeCloseTo(countryZoom))
+  })
+
   it('zooms out on two nearby right-clicks and ignores a single right-click', async () => {
     const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + zoomStep })
     await new Promise((resolve) => map.once('load', resolve))

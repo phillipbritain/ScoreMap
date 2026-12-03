@@ -41,7 +41,7 @@ export const fieldOfView = (Math.atan(0.75) * 180) / Math.PI
  * more in a short view, whose camera is nearer (see centerLatitude).
  */
 export function wholeGlobeZoom(across: number, height: number): number {
-  const cameraHeight = (0.5 / Math.tan((fieldOfView * Math.PI) / 360)) * height
+  const cameraHeight = cameraToCenter({ height, fov: fieldOfView })
   const seen = across / 2
   // The globe's radius whose rim, seen from the camera, is `seen` pixels from the middle of the view.
   const radius = (seen * seen + seen * Math.hypot(seen, cameraHeight)) / cameraHeight
@@ -126,15 +126,39 @@ export interface GlobeCamera {
  * place is where the camera's ray through its point meets the globe. On a phone, with the event panel
  * up, the center can be some forty degrees from the game.
  */
-export function centerLatitude(latitude: number, below: number, atEquator: number, { height, fov }: { height: number; fov: number }): number {
-  // The globe's radius in pixels: as big at a zoom measured at the equator wherever it's turned.
-  const radius = (tileSize * 2 ** atEquator) / (2 * Math.PI)
-  const cameraHeight = 0.5 / Math.tan((fov * Math.PI) / 360) * height
+export function centerLatitude(latitude: number, below: number, atEquator: number, view: ViewHeight): number {
+  const radius = globeRadius(atEquator)
+  const cameraHeight = cameraToCenter(view)
   const ray = Math.atan(Math.abs(below) / cameraHeight)
   // The angle at the globe's center between the middle of the view and the place.
   const apart = Math.asin(Math.min(1, ((cameraHeight + radius) * Math.sin(ray)) / radius)) - ray
   const center = latitude + Math.sign(below) * ((apart * 180) / Math.PI)
   return Math.max(-maxLatitude, Math.min(maxLatitude, center))
+}
+
+/** A view `height` pixels tall, with a vertical field of view of `fov` degrees. */
+export interface ViewHeight {
+  height: number
+  fov: number
+}
+
+/**
+ * How far the camera is from the globe's center, in globe radii, for a view of it at this zoom
+ * centered at this latitude. MapLibre's camera sits above the middle of the view, its distance
+ * from it set by the view's height and field of view (its cameraToCenterDistance).
+ */
+export function cameraDistance(camera: GlobeCamera, view: ViewHeight): number {
+  return 1 + cameraToCenter(view) / globeRadius(zoomAtEquator(camera))
+}
+
+/** How far MapLibre's camera is from the middle of the view, in pixels. */
+function cameraToCenter({ height, fov }: ViewHeight): number {
+  return (0.5 / Math.tan((fov * Math.PI) / 360)) * height
+}
+
+/** The globe's radius in pixels: as big at a zoom measured at the equator wherever it's turned. */
+function globeRadius(atEquator: number): number {
+  return (tileSize * 2 ** atEquator) / (2 * Math.PI)
 }
 
 /** The furthest from the equator MapLibre centers the view. */

@@ -2,7 +2,7 @@ import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource, type StyleSpecifi
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { FeatureCollection, Point } from 'geojson'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fadedByHorizon, fadeNearHorizon, globeView, horizonFade } from './horizon'
+import { fadedByHorizon, fadeNearHorizon, globeProjection, globeView, horizonFade } from './horizon'
 
 // MapLibre's default worker path doesn't survive Vite's bundling (see globeMap).
 setWorkerUrl(workerUrl)
@@ -12,7 +12,7 @@ const source = 'pins'
 /** A globe with one source of points, drawn faded near the horizon as the app's pins are. */
 const style: StyleSpecification = {
   version: 8,
-  projection: { type: 'globe' },
+  projection: globeProjection,
   sources: { [source]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'gameId' } },
   layers: [
     { id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } },

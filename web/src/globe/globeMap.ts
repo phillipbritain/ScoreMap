@@ -3,6 +3,7 @@ import {
   setWorkerUrl,
   type MapGeoJSONFeature,
   type MapMouseEvent,
+  type Point,
   type PointLike,
   type StyleSpecification,
 } from 'maplibre-gl'
@@ -22,7 +23,7 @@ import { gameLayers } from './gameLayers'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
 import { GlobeKeyboard } from './globeKeyboard'
 import { globeStyle, satelliteLayer, showStateLines } from './globeStyle'
-import { fadeNearHorizon } from './horizon'
+import { fadeNearHorizon, globeProjection } from './horizon'
 import { traceLayouts } from './layoutTrace'
 import { mapTypeFade } from './mapTypeFade'
 import { globeSettling, type GlobeSettling } from './globeSettling'
@@ -49,7 +50,7 @@ import { trailLayer, type TrailLayer } from './trailLayer'
 import { clusterZoom } from './clusterZoom'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
 import { fullBuildingHeightZoom, pitchAtZoom } from './streetZoom'
-import { constrainDoubleClickZoom, widenZoomSteps, zoomGestureDistance, zoomStep } from './zoomGestures'
+import { widenZoomRates, zoomOnDoubleGestures, zoomStep, type ZoomDirection } from './zoomGestures'
 import { zoomSettings as appZoomSettings, type ZoomSettings } from './zoomLevels'
 
 // MapLibre's default worker path doesn't survive Vite's bundling.
@@ -154,8 +155,7 @@ export class GlobeMap {
   private readonly settling: GlobeSettling
   /** A change of map type under way, the new map fading in over the old (see setMapType). */
   private readonly mapTypeFade = mapTypeFade()
-  private stopConstrainingDoubleClickZoom?: () => void
-  private lastRightClick: { time: number; point: MapMouseEvent['point'] } | undefined
+  private stopDoubleZooms?: () => void
 
   constructor(
     container: HTMLElement,
@@ -181,6 +181,8 @@ export class GlobeMap {
       // North stays up, and zoom sets the tilt on the app's map.
       dragRotate: false,
       touchPitch: false,
+      // The globe's own zoom gestures go a whole zoom step (see zoomOnDoubleGestures).
+      doubleClickZoom: false,
       transformCameraUpdate: 'url' in style ? ({ zoom }) => ({ pitch: pitchAtZoom(zoom) }) : undefined,
     })
     this.map = map
@@ -275,9 +277,8 @@ export class GlobeMap {
       // The settling syncs the cards on each frame and idle they're due, before it hears of it (see GlobeSettling).
       map.on('render', this.frameDrawn)
       map.on('idle', this.wentIdle)
-      this.stopConstrainingDoubleClickZoom = constrainDoubleClickZoom(map)
-      widenZoomSteps(map)
-      map.on('contextmenu', this.rightClick)
+      this.stopDoubleZooms = zoomOnDoubleGestures(map, this.zoomAround)
+      widenZoomRates(map)
       map.on('click', this.clickMarker)
       map.on('mousemove', this.pointAtMarker)
 
@@ -491,21 +492,14 @@ export class GlobeMap {
     this.map.zoomTo(this.map.getZoom() - zoomStep)
   }
 
-  /** Browsers only fire dblclick for the primary button. MapLibre reports secondary clicks as context menus. */
-  private readonly rightClick = ({ originalEvent, point, lngLat }: MapMouseEvent): void => {
-    if (originalEvent.button !== 2 || originalEvent.target !== this.map.getCanvas()) return
-    const time = originalEvent.timeStamp
-    const previous = this.lastRightClick
-    if (!previous || time - previous.time > 500 || previous.point.dist(point) > zoomGestureDistance) {
-      this.lastRightClick = { time, point }
-      return
-    }
-    this.lastRightClick = undefined
+  /** Zooms a zoom step in or out, holding still the place at a point on the screen (a double-click, say). */
+  private readonly zoomAround = (direction: ZoomDirection, point: Point): void => {
     this.stopOrbit()
     this.moves.cancel()
-    // A click in the sky has no map location to hold still.
+    const lngLat = this.map.unproject(point)
+    // A point in the sky has no map location to hold still.
     const around = this.map.project(lngLat).dist(point) <= 1 ? lngLat : undefined
-    this.map.easeTo({ zoom: this.map.getZoom() - zoomStep, around, duration: 300 })
+    this.map.easeTo({ zoom: this.map.getZoom() + direction * zoomStep, around, duration: 300 })
   }
 
   /**
@@ -551,7 +545,7 @@ export class GlobeMap {
     if (this.destroyed) return
     this.destroyed = true
     this.stopCardPinMenu?.()
-    this.stopConstrainingDoubleClickZoom?.()
+    this.stopDoubleZooms?.()
     this.moves?.destroy()
     this.orbit?.destroy()
     this.map.getContainer().removeEventListener('pointerdown', this.stopOrbit, true)
@@ -581,7 +575,7 @@ export class GlobeMap {
    */
   private readonly addGameLayers = () => {
     const map = this.map
-    map.setProjection({ type: 'globe' })
+    map.setProjection(globeProjection)
     map.addSource(cardLayoutSource, cardLayoutSourceSpec)
     addBlankImage(map, cardFootprint.image, cardFootprint.width, cardFootprint.height)
     addBlankImage(map, clusterFootprint.image, clusterFootprint.size, clusterFootprint.size)

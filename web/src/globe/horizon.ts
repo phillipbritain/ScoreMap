@@ -5,35 +5,41 @@ import {
   type LngLatLike,
   type Map as MapLibreMap,
   type MapSourceDataEvent,
+  type ProjectionSpecification,
 } from 'maplibre-gl'
 import { degreesApart, radians, type GlobePoint } from './geo'
+import { cameraDistance } from './zoomLevels'
+
+/** The zooms between which the globe flattens into a flat map as the viewer zooms in. */
+export const flatteningZooms = { from: 11, to: 12 } as const
+
+/**
+ * The map's projection: a globe, flattening into a flat map between flatteningZooms. It's MapLibre's
+ * own 'globe', spelled out so the horizon knows where the globe is round.
+ */
+export const globeProjection: ProjectionSpecification = {
+  type: ['interpolate', ['linear'], ['zoom'], flatteningZooms.from, 'vertical-perspective', flatteningZooms.to, 'mercator'],
+}
 
 /**
  * True when a place is on the far side of the globe from the viewer, behind its horizon. MapLibre
  * hides what it draws there itself; this is for what goes over the map (score cards) or is laid out
- * around what it draws (place names). Use the same horizon plane that MapLibre clips against.
+ * around what it draws (place names). It's the horizon MapLibre clips against, where the lines from
+ * the camera touch the globe, worked out from the map's public camera. A flat map has none.
  */
 export function isBehindGlobe(map: MapLibreMap, lngLat: LngLatLike): boolean {
-  const camera = map._camera.projectedCamera
-  if (camera.projection === 'globe' && camera.globeness === 0) return false
-  const plane = camera.projection === 'globe' ? camera.verticalPerspective.clippingPlane : camera.clippingPlane
-  if (!plane) return false
-
-  const { lng, lat } = LngLat.convert(lngLat)
-  const longitude = lng * radians
-  const latitude = lat * radians
-  const cosLatitude = Math.cos(latitude)
-  // MapLibre's unit sphere has north on the Y axis and longitude zero on the Z axis.
-  const x = Math.sin(longitude) * cosLatitude
-  const y = Math.sin(latitude)
-  const z = Math.cos(longitude) * cosLatitude
-  return plane[0] * x + plane[1] * y + plane[2] * z + plane[3] < 0
+  const projection = map.getProjection()?.type
+  if (projection === undefined || projection === 'mercator' || map.getZoom() >= flatteningZooms.to) return false
+  const { lng: longitude, lat: latitude } = LngLat.convert(lngLat)
+  const { center, cameraDistance } = globeView(map)
+  return cameraDistance * Math.cos(degreesApart(center, { longitude, latitude }) * radians) < 1
 }
 
 /**
  * Where the viewer looks at the globe from: the point at the center of the view, and how far the
- * camera is from the globe's center, in globe radii. The globe is never tilted, so the camera is
- * straight above the center of the view.
+ * camera is from the globe's center, in globe radii. The globe is never tilted (the map tilts only
+ * at street zoom, well past where it has flattened), so the camera is straight above the center of
+ * the view.
  */
 export interface GlobeView {
   center: GlobePoint
@@ -43,11 +49,8 @@ export interface GlobeView {
 /** The map's view of the globe now. */
 export function globeView(map: MapLibreMap): GlobeView {
   const { lng: longitude, lat: latitude } = map.getCenter()
-  const { worldSize, cameraToCenterDistance } = map._camera.projectedCamera
-  // MapLibre's globe radius in pixels (its getGlobeRadiusPixels), and the camera that far and the
-  // center-of-view distance from the globe's center.
-  const radius = worldSize / (2 * Math.PI) / Math.cos(Math.min(Math.abs(latitude), 85) * radians)
-  return { center: { longitude, latitude }, cameraDistance: 1 + cameraToCenterDistance / radius }
+  const view = { height: map.getContainer().clientHeight, fov: map.getVerticalFieldOfView() }
+  return { center: { longitude, latitude }, cameraDistance: cameraDistance({ zoom: map.getZoom(), latitude }, view) }
 }
 
 /**

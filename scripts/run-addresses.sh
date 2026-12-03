@@ -27,6 +27,7 @@ ip=$(lan_ip)
 if [ -n "$ip" ]; then show "Local network:" "http://$ip:$port"; else echo "Local network: no address found"; fi
 if command -v tailscale >/dev/null && tailscale ip -4 >/dev/null 2>&1; then
   name=$(tailscale status --json 2>/dev/null | grep -m1 -oE '"DNSName": *"[^"]+"' | sed -E 's/.*"([^"]+)"$/\1/; s/\.$//')
+  # The machine's name rather than its 100.x address: it doesn't change, and opening it starts
+  # Tailscale on a device where it's off.
   [ -n "$name" ] && show "Tailscale:    " "http://$name:$port"
-  show "Tailscale:    " "http://$(tailscale ip -4 | head -1):$port"
 fi

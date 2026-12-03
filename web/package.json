@@ -21,7 +21,7 @@
     "@microsoft/applicationinsights-web": "^3.4.6",
     "@microsoft/signalr": "^11.0.0",
     "hls.js": "^1.7.4",
-    "maplibre-gl": "~6.20.0",
+    "maplibre-gl": "^6.20.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

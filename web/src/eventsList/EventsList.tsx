@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Game } from '../games/game'
 import { boardTime, type BoardClock } from '../live/boardClock'
 import type { RevealPhase } from '../loading/revealPhase'
 import { statusFilters, type ListFilters, type Screen } from '../settings/screenModel'
 import { useSlidingThumb } from '../motion/useSlidingThumb'
 import { ListCard } from './ListCard'
+import { useScrollRow } from './useScrollRow'
 import './eventsList.css'
 
 interface EventsListProps {
@@ -23,16 +24,13 @@ interface EventsListProps {
   hidden: boolean
   /** How far ScoreMap has got in showing itself (see revealPhase): the list comes in with the globe. */
   reveal: RevealPhase
-  /** The event panel, over the list, in split view. */
-  children?: ReactNode
 }
 
 /**
  * The events list, in split view: sport chips and the All / Live / Upcoming toggle above the events on
- * the globe, Pinned first and then Live, Upcoming and Final, each by league (see screenModel). The
- * event panel opens over it, the list kept where it was beneath.
+ * the globe, Pinned first and then Live, Upcoming and Final, each by league (see screenModel).
  */
-export function EventsList({ screen, filters, onFiltersChange, colorOf, selectedGameId, clock, onSelect, onPin, hidden, reveal, children }: EventsListProps) {
+export function EventsList({ screen, filters, onFiltersChange, colorOf, selectedGameId, clock, onSelect, onPin, hidden, reveal }: EventsListProps) {
   // Looked at again each minute, as Upcoming events' days are told against it.
   const [realNow, setRealNow] = useState(Date.now)
   useEffect(() => {
@@ -51,6 +49,7 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
     if (!moved || document.activeElement !== document.body) return
     list.current?.querySelector<HTMLElement>(`[data-pin-game-id="${CSS.escape(moved)}"]`)?.focus()
   })
+  const sports = useScrollRow()
   // The latest handlers behind ones that stay the same, so a list card renders again only when its own
   // event changes, not each time the page does (ListCard is memoized).
   const handlers = useRef({ onSelect, onPin })
@@ -79,7 +78,7 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
             </button>
           ))}
         </div>
-        <div className="events-list__sports" role="group" aria-label="Sport">
+        <div ref={sports} className="events-list__sports" role="group" aria-label="Sport">
           <button type="button" className="events-list__sport" aria-pressed={filters.sport === null} onClick={() => onFiltersChange({ ...filters, sport: null })}>
             All Sports
           </button>
@@ -132,7 +131,6 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
         ))}
         {empty && <p className="events-list__empty">No events match.</p>}
       </div>
-      {children}
     </section>
   )
 }

@@ -109,6 +109,11 @@ export function BackIcon() {
   return <path d="m15 18-6-6 6-6" />
 }
 
+/** A link that opens another site in a new tab (Feather's "external-link"). */
+export function ExternalLinkIcon() {
+  return <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+}
+
 /** Drill-in indicator on a phone menu row (Feather's "chevron-right"). */
 export function ChevronRightIcon() {
   return <path d="m9 18 6-6-6-6" />

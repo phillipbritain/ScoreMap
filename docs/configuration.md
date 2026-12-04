@@ -14,7 +14,7 @@ While at least one browser is connected, the server polls each league about ever
 
 ## Highlights
 
-The Watch tab lists clips from the event’s ESPN summary, newest first. Eligible clips open in the in-app player, and each row links to the original ESPN page. Set `Highlights__EspnDirect=false` to use ESPN page links only. While a Final event’s Watch tab stays open, it continues checking for new ESPN clips.
+The Watch tab lists clips from the event’s ESPN summary, newest first. Clicking an eligible clip's row plays it in the in-app player; each row's Watch on ESPN link opens the original ESPN page. Set `Highlights__EspnDirect=false` to use ESPN page links only. A scenario's clips play a public sample stream in the in-app player instead (see [scenarios.md](scenarios.md)); a demo's and the welcome tour's have the ESPN page links only. While a Final event’s Watch tab stays open, it continues checking for new ESPN clips.
 
 ## Venues
 

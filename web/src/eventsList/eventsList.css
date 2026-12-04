@@ -2,8 +2,7 @@
    EventsList.tsx). Their colors, sizes and corners come from the theme (components.EventsList, and the
    palette's sports through --sport); motion and layout stay here. */
 
-/* The events list, in split view: its head of filters, then its sections scrolling under it. The event
-   panel opens over it (see .event-panel-host), the list kept where it was beneath. */
+/* The events list, in split view: its head of filters, then its sections scrolling under it. */
 .events-list {
   position: relative;
   display: flex;
@@ -137,12 +136,20 @@
   position: relative;
 }
 
-/* The sport chips, in a row that scrolls sideways when it's too long. */
+/* The sport chips, in a row that scrolls sideways when it's too long, with a thin scrollbar under it
+   to drag (and a mouse wheel turned sideways over it: see useScrollRow). The thumb brightens while the
+   row is pointed at. */
 .events-list__sports {
   display: flex;
   gap: calc(1.5 * var(--spacing));
   overflow-x: auto;
-  scrollbar-width: none;
+  padding-bottom: calc(1.5 * var(--spacing));
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff29 transparent;
+}
+
+.events-list__sports:hover {
+  scrollbar-color: #ffffff59 transparent;
 }
 
 .events-list__sport {

@@ -54,10 +54,10 @@
   --shape-border-width-thick: 3px;
 
   /* Shared with MapLibre & Canvas (read by web/src/theme/tokens.ts) */
-  --globe-surface: #1b232d;
-  --globe-sea: #031022;
-  --globe-coastlines-color: rgba(115, 165, 220, 0.38);
-  --globe-country-borders-color: #688098;
+  --globe-surface: #263449;
+  --globe-sea: #0a1c37;
+  --globe-coastlines-color: rgba(135, 180, 235, 0.42);
+  --globe-country-borders-color: #8099b6;
   --selection-color: #ffffff;
   --selection-width: 2px;
   --score-card-fill: #0d0f13;
@@ -81,7 +81,7 @@
   --events-list-size-width: 400px;
   --events-list-on-start: #2563eb;
   --events-list-on-end: #9333ea;
-  --event-panel-corner: 8px;
+  --event-panel-corner: 14px;
   --event-panel-score-block-top: #090b0e;
   --event-panel-logo-plate-fill: #f8fafc;
   --event-panel-size-close-height: 26px;

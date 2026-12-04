@@ -20,7 +20,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 
 ## How the theme is organized
 
-ScoreMap has one dark look — an Abyssal deep-navy globe in black space with neutral obsidian surfaces and purple-blue accents — defined as static tokens (ADR-0038):
+ScoreMap has one dark look — a Midnight navy globe in near-black space with neutral obsidian surfaces and purple-blue accents — defined as static tokens (ADR-0038):
 
 - **Page and DOM styling (`web/src/theme/tokens.css` and co-located feature stylesheets)**: plain `:root` CSS custom properties for shared design tokens (`--palette-*`, `--typography-*`, `--spacing`, `--shape-*`, and cross-component tokens) plus `html { background: var(--palette-background-default); }`. Linked in `web/index.html` and imported at the top of `web/src/index.css` alongside co-located feature stylesheets (`base.css`, `panel/eventPanel.css`, `globe/scoreCard.css`, `rail/rail.css`, and so on), so the first paint is black with no flash and browser tests receive every token automatically. Single-use component values live directly in their feature stylesheet.
 - **Globe, Canvas and layout (`web/src/theme/tokens.ts`)**: a typed `theme` constant checked by `tsc` at build time, holding what MapLibre, Canvas and layout code read in JS: sport colors (`theme.palette.sports`), globe and street-detail layers (`theme.globe`), place names (`theme.placeNames`), small pins (`theme.pin`), clusters (`theme.cluster`), trails (`theme.trail`), selection (`theme.selection`), hover (`theme.hover`) and score card layout measurements (`theme.scoreCard`).
@@ -50,7 +50,7 @@ Double-click or double-tap the map to zoom in one step. Double-right-click the m
 
 Home on the rail returns the globe to the first-visit view for the viewer's region. It's available on both desktop and touchscreens.
 
-A rail popover that's a panel (Leagues, Display Settings, Feedback) opening slides out a little from the rail as it fades in over 160 ms; closed, it slides back as it fades out over 120 ms, out of reach as it goes. More, the phone Menu and the top rail's Scenario are glass menus instead (see [Glass](#glass)), each lying over its button, its corner on the button's, as wide as its contents, and growing out of the button as iOS's menus do (`web/src/rail/glassMenu.ts`). Opening, its glass grows out of the button's shape on a spring, a little past its size, as a circle at first and then spreading into the menu's shape, while its contents fade in once the glass has nearly reached them and the button fades out under it. Closing, its contents fade first, then its glass shrinks back into the button, a circle for its last stretch, and the button fades back in as the glass fades out over it. This is variant B of the comparison preserved on the throwaway branch `phillipbritain/glass-menu-prototype`, chosen by the user on December 2, 2026. On a phone (640 px wide or narrower, or landscape 500 px tall or shorter), the rail is a single round glass Menu button at the top right of the globe with Feather's "menu" icon: it turns the accent color (`components.Rail.open`) while open and carries no badge or dot (the Leagues filter dot sits on its list entry instead, as does Past events' dot while they show). Opening it shows the Menu list as a glass menu over the button, beside the top rail's Scenario button, which is round too. Picking Leagues, Display Settings or Send feedback drills in, the sheet widening to the screen's width and hiding the top rail, sliding that panel in from the right over the list over 200 ms, and tapping Back slides it back out to the right over 200 ms; with reduce motion the panels swap at once. The event panel opening slides up into place from below the foot of where it lies (the events list in split view, the globe in globe view) over 220 ms, and closed, slides back down off it over 160 ms. It doesn't fade, as the score block's glass would flash as its blur stopped seeing the globe. Picking another event while it's open changes it in place. With reduce motion a popover (a glass menu too) fades in place as it opens, the panel is there at once, and either goes at once.
+A rail popover that's a panel (Leagues, Display Settings, Feedback) opening slides out a little from the rail as it fades in over 160 ms; closed, it slides back as it fades out over 120 ms, out of reach as it goes. More, the phone Menu and the top rail's Scenario are glass menus instead (see [Glass](#glass)), each lying over its button, its corner on the button's, as wide as its contents, and growing out of the button as iOS's menus do (`web/src/rail/glassMenu.ts`). Opening, its glass grows out of the button's shape on a spring, a little past its size, as a circle at first and then spreading into the menu's shape, while its contents fade in once the glass has nearly reached them and the button fades out under it. Closing, its contents fade first, then its glass shrinks back into the button, a circle for its last stretch, and the button fades back in as the glass fades out over it. This is variant B of the comparison preserved on the throwaway branch `phillipbritain/glass-menu-prototype`, chosen by the user on December 2, 2026. On a phone (640 px wide or narrower, or landscape 500 px tall or shorter), the rail is a single round glass Menu button at the top right of the globe with Feather's "menu" icon: it turns the accent color (`components.Rail.open`) while open and carries no badge or dot (the Leagues filter dot sits on its list entry instead, as does Past events' dot while they show). Opening it shows the Menu list as a glass menu over the button, beside the top rail's Scenario button, which is round too. Picking Leagues, Display Settings or Send feedback drills in, the sheet widening to the screen's width and hiding the top rail, sliding that panel in from the right over the list over 200 ms, and tapping Back slides it back out to the right over 200 ms; with reduce motion the panels swap at once. The event panel opening slides up into place from below the globe's foot, in either view, over 220 ms, and closed, slides back down off it over 160 ms. It doesn't fade, as the score block's glass would flash as its blur stopped seeing the globe. Picking another event while it's open changes it in place. With reduce motion a popover (a glass menu too) fades in place as it opens, the panel is there at once, and either goes at once.
 
 On a phone, where the event panel is a bottom sheet, it can be swiped down to close as well as by its close button: a drag down from anywhere on it but its band (which scrolls) moves the panel with the finger, giving only a little upward. Let go past 30% of its height, or flicked down, it slides off the screen over 180 ms and closes; otherwise it springs back over 260 ms, overshooting slightly. A grabber, a short pill at the middle of its top, says so. This is variant B of the comparison preserved on the throwaway branch `phillipbritain/swipe-close-proto`, chosen by the user on November 14, 2026.
 
@@ -74,7 +74,7 @@ The **palette** defines the main colors by role in `tokens.css` (`--palette-*`),
 | `--palette-background-paper` | Solid panel, popover, and control surfaces, and the mix target when dimming pins/trails | `#0f1115` |
 | `--palette-text-primary` | Main text across panels, rail, score cards, and controls | `#f8fafc` |
 | `--palette-text-secondary` | Secondary text: panel labels, venue subtitles, inactive chips, ranked team numbers | `#949ca8` |
-| `--palette-text-link` | Links (feedback form thanks) | `#c4b5fd` |
+| `--palette-text-link` | Links (feedback form thanks, a video's Watch on ESPN) | `#c4b5fd` |
 | `--palette-divider` | Lines between menu parts and panel bands | `#22262e` |
 | `--palette-action-hover` | Control hover background | `#22262e` |
 
@@ -86,21 +86,23 @@ Each part's colors live in `tokens.css` (referencing palette tokens via `var(--p
 
 The globe also renders a soft blue orbital inner atmospheric limb overlay (`.globe-atmosphere`, synced with the outer `.globe-glow` halo) directly over the WebGL canvas and beneath score cards.
 
+The globe's colors, its atmosphere and the sky around it are Midnight, variant B of the comparison preserved on the throwaway branch `prototype/globe-colors`, chosen by the user on December 3, 2026: a step brighter and bluer than the deep navy before it.
+
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |
-| `components.Globe.surface` | The globe's land, dark slate so pins and score cards pop against it | `#1b232d` |
-| `components.Globe.sea` | Deep Abyssal oceans and lakes, plus local water at street zoom | `#031022` |
-| `components.Globe.streetDetail` | Built-up areas, building footprints, main roads and local streets on the plain map | `#2a3642`, `#617488`, `#869bb0`, and `#495b6e` |
-| `components.Globe.coastlines.color` | The edges of the sea (lakes and rivers aren't outlined) | `rgba(115, 165, 220, 0.38)` |
-| `components.Globe.countryBorders.color` | Country borders | `#688098` |
-| `components.Globe.stateLines.color` | State and province lines, the United States' and Canada's only (ADR-0026) | `#384b5e` |
-| `components.Globe.disputedBorders.color` | Disputed borders, dashed | `#556c82` |
-| `components.Globe.halo.inner.color` | The halo close around the globe's edge | `rgba(98, 170, 245, 0.52)` |
-| `components.Globe.halo.outer.color` | The halo's wider, fainter outer glow | `rgba(22, 82, 160, 0.44)` |
-| `components.PlaceNames.<kind>.color` | A kind of place's name: `city` (national capitals included), `state`, `country` | `#cad7e6` for every kind: state names stay quieter than city names by their smaller size and capitals, not a dimmer color, which got lost on the land |
-| `components.PlaceNames.<kind>.outline.color` | The outline around its letters | `#020914` for every kind |
-| `components.Sky.color` | The sky around the globe | `#020306` |
-| `components.Sky.glow` | A subtle glow in the middle of the sky, behind the globe | `#061224` |
+| `components.Globe.surface` | The globe's land, dark slate so pins and score cards pop against it | `#263449` |
+| `components.Globe.sea` | Midnight navy oceans and lakes, plus local water at street zoom | `#0a1c37` |
+| `components.Globe.streetDetail` | Built-up areas, building footprints, main roads and local streets on the plain map | `#33445c`, `#7489a3`, `#9bb0c8`, and `#566b85` |
+| `components.Globe.coastlines.color` | The edges of the sea (lakes and rivers aren't outlined) | `rgba(135, 180, 235, 0.42)` |
+| `components.Globe.countryBorders.color` | Country borders | `#8099b6` |
+| `components.Globe.stateLines.color` | State and province lines, the United States' and Canada's only (ADR-0026) | `#4a5f7a` |
+| `components.Globe.disputedBorders.color` | Disputed borders, dashed | `#6a83a0` |
+| `components.Globe.halo.inner.color` | The halo close around the globe's edge | `rgba(115, 175, 245, 0.5)` |
+| `components.Globe.halo.outer.color` | The halo's wider, fainter outer glow | `rgba(40, 92, 175, 0.42)` |
+| `components.PlaceNames.<kind>.color` | A kind of place's name: `city` (national capitals included), `state`, `country` | `#dbe5f2` for every kind: state names stay quieter than city names by their smaller size and capitals, not a dimmer color, which got lost on the land |
+| `components.PlaceNames.<kind>.outline.color` | The outline around its letters | `#06101f` for every kind |
+| `components.Sky.color` | The sky around the globe | `#03050b` |
+| `components.Sky.glow` | A subtle glow in the middle of the sky, behind the globe | `#0c1d3a` |
 | `components.Sky.stars.white`, `.cool`, `.warm` | The scattering of stars in the sky | `#ffffff`, `#e4effa`, `#f5f7fa` |
 
 ### Events on the globe
@@ -169,7 +171,7 @@ The page behind the globe and the list, the events list and its list cards, the 
 
 How the list is laid out stays in code: side by side with the globe on a screen wider than 640 px, the list a column at the right; stacked on a phone, the globe on top with a little less than half the height; in globe view, the globe alone. A first visit opens in split view; later ones in the view last used. The list's sections (Pinned, Upcoming, Final) keep their titles at the top as their cards scroll under them, each grouped under its league's name; the Live section omits a sticky heading because every live card already carries its own LIVE chip. A list card shows its league, a LIVE chip with its clock (or its start time, with its weekday when it isn't today, or its final line), each side's logo, name and score (no score before it starts), the losing side at 45% once Final, a Live event's situation in one line on a faint tint, and a foot with its venue's city, its TV networks, a Details link and its pin button; a Final card is at 80%. The selected event's card is outlined in `components.Selection.color`.
 
-The event panel opens over the list in split view, laid out by the size of where it lies rather than the screen's: in the list's 400 px column on a wide screen it takes the narrow layout a phone held upright has, its details under the names, so long team names aren't cut short. Closing it leaves the list where it was.
+The event panel opens across the globe's foot in split view as in globe view, the list staying beside it. It's laid out by the size of the globe's area rather than the screen's.
 
 The legend shows in globe view only, at the globe's bottom left, giving way to an event panel across the globe's foot; Expand globe / Show list sits at the globe's bottom right; on a phone, Show list gives way to it, while Expand globe stays, the panel lying below the globe in split view. The rail stays at the top right of the globe in both views.
 
@@ -299,7 +301,7 @@ Each component's corners are a number of corner radii, or `"pill"`, round enough
 | --- | --- | --- |
 | `components.ScoreCard.corner` | A score card's | 1.75 (7px) |
 | `components.EventsList.card.corner` | A list card's | 3.5 (14px) |
-| `components.EventPanel.corner` | The event panel's | 2 (8px) |
+| `components.EventPanel.corner` | The event panel's | 3.5 (14px) |
 | `components.Menu.corner` | A menu's: the rail's groups, buttons and panels, the Feedback panel's text box, a tooltip. A glass menu's corners are 26px instead, its rows' 18px, as iOS's are | 2 (8px) |
 | `components.MenuItem.corner` | An item's in a menu | 1.5 (6px) |
 | `components.Controls.message.corner` | A message's, such as "No events right now." | 2 (8px) |
@@ -353,9 +355,9 @@ Sizes that aren't a type style's, a number of spacing units or of corner radii a
 
 The event panel opens with its score, venue and bottom tab bar. The league sits above the scores. The event clock is over the venue's photo: on desktop at its top left, its time in big type under the period in words ("2nd Quarter", see `web/src/panel/panelClock.ts`) and a red dot while it runs; on a phone, smaller, beside the venue. Long names use an ellipsis with the full text on hover or tap. The close button sits in the panel’s upper-right corner. On a phone, over the venue's photo, the league and the close button are in the main text color, lifted off the photo by a dark shadow.
 
-The **Watch** tab has a single row of compact navy tiles above the scrolling highlights. The first tile shows the TV icon and broadcast networks. Logo-only tiles follow for StreamEast and the event's page on ESPN, in that order. The strip shows only available networks and links and goes away when there are none.
+The **Watch** tab has a single row of compact navy tiles above the highlights, scrolling with them in the tab's pane as any tab's content does. The first tile shows the TV icon and broadcast networks. Logo-only tiles follow for StreamEast and the event's page on ESPN, in that order. The strip shows only available networks and links and goes away when there are none.
 
-On desktop the score block is glass (see [Glass](#glass)), with the venue photo cropped to the area beside its slanted edge. On narrow screens, the photo is behind the score and venue rows, with the same crop while another part of the panel changes height. The photo uses `components.EventPanel.photo.opacity`; a faint glow fills its place when there is no photo. A field’s whole leaderboard is in the score block, a line each, scrolling within its two-line height. A band below the header holds tennis sets or a fight card’s bouts. The panel edge uses `text.primary` at 18%, and when a team scores, its row lights up (see [Where the theme reaches](#where-the-theme-reaches)).
+On desktop the score block is glass (see [Glass](#glass)), with the venue photo cropped to the area beside its slanted edge. On narrow screens, the photo is behind the score and venue rows, with the same crop while another part of the panel changes height. The photo uses `components.EventPanel.photo.opacity`; a faint glow fills its place when there is no photo. Every event's panel is the same size, whatever its sport. A field’s whole leaderboard is in the score block, a line each, scrolling within the two-line height a team game's two rows take. A fight card’s bouts are in a band below the header, of a fixed height (`--event-panel-band-height`) that the open tab gives up, scrolling for the rest. The panel edge uses `text.primary` at 18%, and when a team scores, its row lights up (see [Where the theme reaches](#where-the-theme-reaches)).
 
 Selecting a tab slides its content up above the tab bar over 220 ms. The down chevron collapses it. The tab bar stays at the foot of the panel, a dock of the tabs' names, the open one marked by a purple-blue gradient pill (`--events-list-on-start` to `--events-list-on-end`); the details and sport-specific band can scroll when space is tight. The tabs' contents have no titles. The score by period sits on its own card in the middle of its pane, without logos, the period being played and the leading side's total in the panel's accent color (`palette.secondary.main`); it fits nine innings and the total on a phone, upright or on its side, and anything wider scrolls inside the card. Player stats show each category once, both teams side by side (one over the other on a narrow panel). With reduced motion, opening and collapsing are immediate, and the clock's dot doesn't pulse.
 

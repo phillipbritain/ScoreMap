@@ -237,24 +237,24 @@ export const theme: Theme = {
     surface: cssToken('--globe-surface'),
     sea: cssToken('--globe-sea'),
     streetDetail: {
-      builtUpAreas: '#2a3642',
-      buildingFootprints: '#617488',
-      mainRoads: '#869bb0',
-      localStreets: '#495b6e',
+      builtUpAreas: '#33445c',
+      buildingFootprints: '#7489a3',
+      mainRoads: '#9bb0c8',
+      localStreets: '#566b85',
     },
     coastlines: { color: cssToken('--globe-coastlines-color'), width: { '2': 0.7, '8': 1.2 } },
     countryBorders: { color: cssToken('--globe-country-borders-color'), width: { '2': 0.75, '8': 1.4 } },
-    stateLines: { color: '#384b5e', width: { '3': 0.55, '8': 1.0 } },
-    disputedBorders: { color: '#556c82', width: { '0': 0.8 }, dash: [2, 2] },
+    stateLines: { color: '#4a5f7a', width: { '3': 0.55, '8': 1.0 } },
+    disputedBorders: { color: '#6a83a0', width: { '0': 0.8 }, dash: [2, 2] },
     halo: {
-      inner: { color: 'rgba(98, 170, 245, 0.52)', blur: { share: 0.065, max: 24 }, spread: { share: 0.007, max: 3 } },
-      outer: { color: 'rgba(22, 82, 160, 0.44)', blur: { share: 0.22, max: 84 }, spread: { share: 0.025, max: 12 } },
+      inner: { color: 'rgba(115, 175, 245, 0.5)', blur: { share: 0.065, max: 24 }, spread: { share: 0.007, max: 3 } },
+      outer: { color: 'rgba(40, 92, 175, 0.42)', blur: { share: 0.22, max: 84 }, spread: { share: 0.025, max: 12 } },
     },
   },
   placeNames: {
     city: {
-      color: '#cad7e6',
-      outline: { color: '#020914', width: 2, blur: 0.5 },
+      color: '#dbe5f2',
+      outline: { color: '#06101f', width: 2, blur: 0.5 },
       font: notoSansRegular,
       size: {
         '4': cssPx('--typography-caption-font-size'),
@@ -265,8 +265,8 @@ export const theme: Theme = {
       dot: { radius: 2.25, ring: 0.75 },
     },
     state: {
-      color: '#cad7e6',
-      outline: { color: '#020914', width: 1.5, blur: 0.5 },
+      color: '#dbe5f2',
+      outline: { color: '#06101f', width: 1.5, blur: 0.5 },
       font: notoSansRegular,
       size: {
         '3': cssPx('--typography-footnote-font-size'),
@@ -275,8 +275,8 @@ export const theme: Theme = {
       letterSpacing: 0.18,
     },
     country: {
-      color: '#cad7e6',
-      outline: { color: '#020914', width: 2, blur: 0.5 },
+      color: '#dbe5f2',
+      outline: { color: '#06101f', width: 2, blur: 0.5 },
       font: notoSansBold,
       size: {
         '1': cssPx('--typography-footnote-font-size'),

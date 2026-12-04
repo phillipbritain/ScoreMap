@@ -64,11 +64,11 @@ function Selection({ games }: { games: Game[] }) {
     createElement(EventsList, {
       screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: selectedGame?.id ?? null,
       clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown',
-    },
+    }),
+    // Beside the list, as App puts it over the globe's foot.
     selectedGame && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { ref: panel, game: selectedGame, reference: eventReference(selectedGame, onBoard),
       color: '#d4ac63', textOnColor: '#000e28', venuePhotos: true,
       onClose: closeGame })),
-    ),
   )
 }
 async function show(games: Game[]) {
@@ -98,12 +98,12 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-it('opens an event from its list card with Enter and Space, over the list, and restores focus on close', async () => {
+it('opens an event from its list card with Enter and Space, and restores focus on close', async () => {
   await show([game('A'), game('B')])
   await focusCard('A')
   await userEvent.keyboard('{Enter}')
   expect(document.activeElement).toBe(close())
-  expect(container.querySelector('.events-list .event-panel')).not.toBeNull()
+  expect(container.querySelector('.event-panel')).not.toBeNull()
   await userEvent.keyboard('{Escape}')
   expect(document.activeElement).toBe(choice('A'))
   const updated = game('B')
@@ -130,7 +130,7 @@ it('brings the list back where it was on closing the event panel', async () => {
   const scrolled = scroll.scrollTop
 
   await act(async () => choice('G12').click())
-  expect(container.querySelector('.events-list .event-panel')).not.toBeNull()
+  expect(container.querySelector('.event-panel')).not.toBeNull()
   await act(async () => close().click())
   await vi.waitFor(() => expect(container.querySelector('.event-panel')).toBeNull())
 

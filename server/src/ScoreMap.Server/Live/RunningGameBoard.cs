@@ -71,6 +71,9 @@ public sealed partial class RunningGameBoard : BackgroundService
     public IReadOnlyList<Game> Games => _board.Games;
     public IReadOnlyList<League> Leagues => _board.Leagues;
 
+    /// <summary>Whether the board is a demo's (see <see cref="DemoBoard"/>).</summary>
+    public bool IsDemo => _demo;
+
     /// <summary>Whether the board's events are real ones: not a demo's, nor a scenario's in their place.</summary>
     public bool IsRealGameBoard => !_demo && (_switcher is null || _switcher.Running == ScenarioSwitcher.RealGames);
 

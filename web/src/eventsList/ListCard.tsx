@@ -1,7 +1,7 @@
 import { memo, type CSSProperties } from 'react'
 import type { Game } from '../games/game'
 import { TeamLogoImage } from '../games/TeamLogoImage'
-import { RailIcon } from '../rail/railIcons'
+import { ExternalLinkIcon, RailIcon } from '../rail/railIcons'
 import { listCardRows, situationLine, statusLine } from './listCardLines'
 
 interface ListCardProps {
@@ -87,9 +87,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
         {game.espnUrl && (
           <a className="list-card__details" href={game.espnUrl} target="_blank" rel="noreferrer">
             Details
-            <RailIcon className="list-card__foot-icon">
-              <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-            </RailIcon>
+            <RailIcon className="list-card__foot-icon"><ExternalLinkIcon /></RailIcon>
           </a>
         )}
         <button

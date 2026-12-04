@@ -303,7 +303,7 @@ function GameBand({ game }: { game: Game }) {
   const bouts = contest.kind === 'bouts' ? contest.bouts : []
   if (bouts.length === 0) return null
   return (
-    <div className="event-panel__band event-panel__band--expanded">
+    <div className="event-panel__band">
       <BandCell label="Fight card" wide>
         <ol className="event-panel__bouts">
           {bouts.map((bout) => (

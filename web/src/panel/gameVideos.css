@@ -2,6 +2,10 @@
   position: relative;
 }
 
+.game-videos__play-row:has(> .game-videos__play:enabled):hover {
+  background: var(--palette-action-hover);
+}
+
 .game-videos__play {
   position: absolute;
   z-index: 1;
@@ -25,11 +29,28 @@
   font-size: var(--typography-caption-font-size);
 }
 
+/* Watch on ESPN: the only link to the video on ESPN, in a new tab, as a list card's Details link looks.
+   The rest of a row plays the video in ScoreMap, or does nothing when it can't be played here. */
 .game-videos__publisher-link {
   position: relative;
   z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
   margin-inline-start: auto;
-  color: inherit;
+  color: var(--palette-text-link);
+  font-weight: var(--typography-button-font-weight);
+  text-decoration: none;
+}
+
+.game-videos__publisher-link:hover {
+  text-decoration: underline;
+}
+
+.game-videos__publisher-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .game-videos__thumb {

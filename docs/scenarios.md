@@ -19,7 +19,7 @@ Pick the scenario that brings out what you're checking, and you know what should
 
 Every scenario's games carry made-up links for the event panel's logos, picked by game id so a game keeps them: about a quarter have both an ESPN page and a StreamEast stream, a quarter only ESPN, a quarter only StreamEast and a quarter neither. Each goes to its site's home page. Demos and real games don't get them.
 
-Every event in a scenario, a demo or the welcome tour also has made-up event details, for each tab its sport has (none but a preview video and its networks before it starts): picked by its id, so it shows the same ones each time, growing as it goes on. Its videos open ESPN's home page. A scenario's events carry the same networks on their list cards (TV).
+Every event in a scenario, a demo or the welcome tour also has made-up event details, for each tab its sport has (none but a preview video and its networks before it starts): picked by its id, so it shows the same ones each time, growing as it goes on. Its videos' Watch on ESPN links open ESPN's home page; in a scenario, a video's row plays Mux's public test stream (Big Buck Bunny) in the in-app player, so the player can be tried locally (it needs the internet). A demo's and the welcome tour's videos don't play in the app. A scenario's events carry the same networks on their list cards (TV).
 
 A football event's drives advance play by play on the event clock in scenarios and demos, and on each play of its event in the welcome tour.
 

@@ -2,6 +2,7 @@ import { LngLat, type EaseToOptions, type Map as MapLibreMap, type MapMovementEv
 import type { PlacedGame } from '../games/placedGames'
 import type { ScoreCardMarkers } from './scoreCardMarkers'
 import { clearCenter, type ScreenBox } from './panelClearance'
+import { zoomApart } from './clusterZoom'
 import { centerLatitude, zoomAt, zoomAtEquator } from './zoomLevels'
 
 /**
@@ -107,13 +108,27 @@ export class CameraMoves {
   }
 
   /**
-   * Turns the globe to center the game clear of its panel at the zoom it has, then zooms in a step at a
-   * time only while the game is in a card cluster, so its pin (or card) shows apart.
+   * Turns the globe to center the game clear of its panel and, while the game is in a card cluster, zooms
+   * in with it, in one move, to where its pin shows apart from the cluster's other venues (see zoomApart).
+   * Should it still be in one once there, it zooms in on from there a step at a time.
    */
   private pan(game: PlacedGame, panel: ScreenBox | null): void {
-    this.ease({ ...this.target(game, panel), zoom: this.map.getZoom(), duration: 600 }, () => {
+    const zoom = this.zoomApart(game)
+    // Longer the further it zooms, so a big zoom doesn't rush.
+    const duration = Math.min(1600, 600 + 250 * (zoom - this.map.getZoom()))
+    this.ease({ ...this.target(game, panel), zoom, duration }, () => {
       if (this.inCardCluster(game.id)) this.center(game, panel, this.inCardCluster, this.atEquator() + 1)
     })
+  }
+
+  /** The zoom that shows the game's pin apart from the rest of its card cluster, or the zoom it has when in none. */
+  private zoomApart(game: PlacedGame): number {
+    const zoom = this.map.getZoom()
+    const showing = this.options.cards.shows(game.id)
+    if (showing.as !== 'inCardCluster') return zoom
+    const onScreen = ({ venue }: PlacedGame) => this.map.project([venue.longitude, venue.latitude])
+    const others = showing.cardCluster.filter((id) => id !== game.id).flatMap((id) => this.options.game(id) ?? [])
+    return zoomApart(onScreen(game), others.map(onScreen), zoom, this.map.getMaxZoom())
   }
 
   /**

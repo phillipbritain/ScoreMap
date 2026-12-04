@@ -15,11 +15,16 @@ namespace ScoreMap.Server.Scenarios;
 /// has begun, scoring plays as its scores rise, drives and players' stats in step with how far through
 /// it is. Nothing need add up (a line score needn't sum to the score), but nothing is below zero, and
 /// only football has drives. A game not yet started has only a preview video and its networks. Videos
-/// go to ESPN's home page, as a scenario game's ESPN link does (see <see cref="ScenarioLinks"/>).
+/// go to ESPN's home page, as a scenario game's ESPN link does (see <see cref="ScenarioLinks"/>), and play
+/// a public sample stream in the in-app player, so it can be tried on a local run; demos and the welcome
+/// tour leave that out (see <see cref="GameDetailsEndpoint"/>).
 /// </summary>
 public static class ScenarioGameDetails
 {
     private const string VideoPage = "https://www.espn.com/";
+
+    /// <summary>Mux's public HLS test stream (Big Buck Bunny), which any site may load.</summary>
+    private static readonly VideoPlayback SampleVideo = new("hls", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8");
 
     public static GameDetails For(League league, ProviderGame game, int? tourFootballPlays = null)
     {
@@ -424,7 +429,7 @@ public static class ScenarioGameDetails
         ];
         var count = progress == 0 ? 1 : Math.Min(titles.Count, 2 + (int)(progress * 3));
         return titles.Take(count).Select((title, index) =>
-            new GameVideo(title, $"{VideoPage}#scenario-video-{index + 1}", random.Next(30, 241))).ToList();
+            new GameVideo(title, $"{VideoPage}#scenario-video-{index + 1}", random.Next(30, 241), Playback: SampleVideo)).ToList();
     }
 
     /// <summary>One of three highlights in <paramref name="sport"/>, by <paramref name="which"/>, so two players' differ.</summary>

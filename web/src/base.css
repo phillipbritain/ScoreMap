@@ -102,8 +102,8 @@ body {
     grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr);
   }
 
-  /* A phone's event panel opens from the globe in split view too (see App), its box reaching down over
-     the list to the screen's foot, so it's the size it is in globe view. */
+  /* A phone's event panel, in split view, has its box reach down over the list to the screen's foot, so
+     it's the size it is in globe view. */
   .app--split > .globe-area > .event-panel-host {
     /* The list's 1.15fr to the globe's 1fr, as the grid above has them. */
     bottom: -115%;
@@ -137,10 +137,9 @@ body {
   overflow: visible;
 }
 
-/* The event panel's box: the whole of where it lies (the globe's area in globe view, the events list's in
-   split view), out of the pointer's way but for the panel. The panel is laid out by this box's size, not
-   the screen's, so in the list's narrow column on a wide screen it takes the narrow layout, its details
-   under its names. It clips the panel as it slides in and out past its foot. */
+/* The event panel's box: the globe's area, in either view, out of the pointer's way but for the panel.
+   The panel is laid out by this box's size, not the screen's. It clips the panel as it slides in and out
+   past its foot. */
 .event-panel-host {
   position: absolute;
   inset: 0;
@@ -191,12 +190,12 @@ body {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  background-color: #020306;
+  background-color: #03050b;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='313' height='313'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='19' cy='27' r='.65' opacity='.52'/%3E%3Ccircle cx='67' cy='14' r='.55' opacity='.32'/%3E%3Ccircle cx='122' cy='43' r='.75' opacity='.62'/%3E%3Ccircle cx='178' cy='19' r='.5' opacity='.38'/%3E%3Ccircle cx='241' cy='38' r='.7' opacity='.48'/%3E%3Ccircle cx='294' cy='21' r='.6' opacity='.42'/%3E%3Ccircle cx='42' cy='78' r='.5' opacity='.34'/%3E%3Ccircle cx='98' cy='96' r='.8' opacity='.68'/%3E%3Ccircle cx='154' cy='72' r='.55' opacity='.38'/%3E%3Ccircle cx='209' cy='89' r='.65' opacity='.52'/%3E%3Ccircle cx='268' cy='67' r='.5' opacity='.3'/%3E%3Ccircle cx='14' cy='138' r='.7' opacity='.58'/%3E%3Ccircle cx='73' cy='151' r='.55' opacity='.35'/%3E%3Ccircle cx='131' cy='129' r='.6' opacity='.45'/%3E%3Ccircle cx='189' cy='158' r='.75' opacity='.62'/%3E%3Ccircle cx='252' cy='142' r='.5' opacity='.35'/%3E%3Ccircle cx='301' cy='119' r='.65' opacity='.48'/%3E%3Ccircle cx='36' cy='198' r='.6' opacity='.42'/%3E%3Ccircle cx='91' cy='217' r='.5' opacity='.3'/%3E%3Ccircle cx='147' cy='194' r='.7' opacity='.58'/%3E%3Ccircle cx='216' cy='223' r='.55' opacity='.38'/%3E%3Ccircle cx='274' cy='204' r='.75' opacity='.62'/%3E%3Ccircle cx='22' cy='266' r='.55' opacity='.38'/%3E%3Ccircle cx='84' cy='281' r='.7' opacity='.52'/%3E%3Ccircle cx='139' cy='259' r='.5' opacity='.34'/%3E%3Ccircle cx='197' cy='289' r='.65' opacity='.48'/%3E%3Ccircle cx='249' cy='272' r='.8' opacity='.68'/%3E%3Ccircle cx='296' cy='296' r='.55' opacity='.38'/%3E%3Ccircle cx='58' cy='118' r='.45' opacity='.28'/%3E%3Ccircle cx='171' cy='244' r='.45' opacity='.3'/%3E%3Ccircle cx='229' cy='177' r='.5' opacity='.36'/%3E%3Ccircle cx='112' cy='173' r='.45' opacity='.26'/%3E%3C/g%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='431' height='431'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='31' cy='52' r='.95' opacity='.78'/%3E%3Ccircle cx='143' cy='29' r='.85' opacity='.62'/%3E%3Ccircle cx='264' cy='61' r='1.05' opacity='.85'/%3E%3Ccircle cx='382' cy='41' r='.8' opacity='.58'/%3E%3Ccircle cx='88' cy='134' r='1.0' opacity='.82'/%3E%3Ccircle cx='207' cy='118' r='.75' opacity='.55'/%3E%3Ccircle cx='329' cy='149' r='.95' opacity='.75'/%3E%3Ccircle cx='411' cy='123' r='.85' opacity='.68'/%3E%3Ccircle cx='47' cy='229' r='.8' opacity='.6'/%3E%3Ccircle cx='169' cy='204' r='1.1' opacity='.88'/%3E%3Ccircle cx='286' cy='238' r='.75' opacity='.52'/%3E%3Ccircle cx='367' cy='214' r='.95' opacity='.76'/%3E%3Ccircle cx='24' cy='318' r='1.0' opacity='.8'/%3E%3Ccircle cx='126' cy='342' r='.8' opacity='.6'/%3E%3Ccircle cx='241' cy='311' r='.9' opacity='.72'/%3E%3Ccircle cx='349' cy='336' r='1.05' opacity='.84'/%3E%3Ccircle cx='418' cy='298' r='.75' opacity='.55'/%3E%3Ccircle cx='71' cy='404' r='.9' opacity='.7'/%3E%3Ccircle cx='192' cy='388' r='.85' opacity='.64'/%3E%3Ccircle cx='308' cy='412' r='1.0' opacity='.82'/%3E%3Ccircle cx='396' cy='391' r='.8' opacity='.58'/%3E%3C/g%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='577' height='577'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='64' cy='91' r='1.35' opacity='.95'/%3E%3Ccircle cx='289' cy='47' r='1.2' opacity='.88'/%3E%3Ccircle cx='492' cy='112' r='1.4' opacity='.96'/%3E%3Ccircle cx='178' cy='218' r='1.15' opacity='.82'/%3E%3Ccircle cx='394' cy='256' r='1.3' opacity='.92'/%3E%3Ccircle cx='541' cy='289' r='1.1' opacity='.78'/%3E%3Ccircle cx='83' cy='367' r='1.25' opacity='.9'/%3E%3Ccircle cx='246' cy='419' r='1.4' opacity='.95'/%3E%3Ccircle cx='458' cy='392' r='1.2' opacity='.85'/%3E%3Ccircle cx='134' cy='524' r='1.3' opacity='.92'/%3E%3Ccircle cx='361' cy='548' r='1.15' opacity='.84'/%3E%3Ccircle cx='519' cy='506' r='1.35' opacity='.94'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(62% 62% at 50% 50%, color-mix(in srgb, #061224 60%, transparent) 0%, transparent 70%);
+    radial-gradient(62% 62% at 50% 50%, color-mix(in srgb, #0c1d3a 60%, transparent) 0%, transparent 70%);
   background-size: 313px 313px, 431px 431px, 577px 577px, 100% 100%;
   background-repeat: repeat, repeat, repeat, no-repeat;
 }
@@ -217,14 +216,14 @@ body {
     circle at 50% 50%,
     transparent 0%,
     transparent 60%,
-    rgba(38, 108, 196, 0.13) 76%,
-    rgba(72, 148, 234, 0.26) 88%,
-    rgba(130, 192, 252, 0.45) 95.5%,
-    rgba(190, 224, 255, 0.66) 98.7%,
-    rgba(222, 240, 255, 0.76) 99.5%,
+    rgba(52, 118, 205, 0.13) 76%,
+    rgba(52, 118, 205, 0.26) 88%,
+    rgba(200, 228, 255, 0.45) 95.5%,
+    rgba(200, 228, 255, 0.66) 98.7%,
+    rgba(200, 228, 255, 0.76) 99.5%,
     transparent 100%
   );
-  box-shadow: inset 0 0 5px rgba(170, 214, 255, 0.46);
+  box-shadow: inset 0 0 5px rgba(200, 228, 255, 0.46);
 }
 
 /* Glass: a score card is a pane of glass the globe shows through (ADR-0018). Its frost, 0 to 1, says

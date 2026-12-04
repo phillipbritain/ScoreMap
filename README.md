@@ -42,7 +42,7 @@ aspire stop       # when you're done
 
 `aspire start` also prints the Aspire dashboard's URL, which shows both with their logs. The Vite dev server proxies `/hubs` (SignalR) and `/api` to the server, at the URL Aspire passes it.
 
-A run is also open to other devices on your network, such as a phone: open `http://<this machine's address>:5173` there. The first time, Windows asks whether to let `dcp` (Aspire's proxy) through the firewall: allow it on private networks, with the network itself set to Private. To keep a run to this machine only, start it with `OpenToNetwork=false` in the environment (`$env:OpenToNetwork='false'; aspire start` in PowerShell).
+A run is also open to other devices on your network, such as a phone, and on your tailnet if this machine runs Tailscale: `scripts/run-addresses.sh` prints the addresses to open there. The first time, Windows asks whether to let `dcp` (Aspire's proxy) through the firewall: allow it on private networks, with the network itself set to Private. To keep a run to this machine only, start it with `OpenToNetwork=false` in the environment (`$env:OpenToNetwork='false'; aspire start` in PowerShell).
 
 Run locally, the app shows a scenario (made-up events) rather than real ones: see [docs/scenarios.md](docs/scenarios.md).
 

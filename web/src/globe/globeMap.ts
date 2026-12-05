@@ -1,5 +1,8 @@
 import {
+  LngLat,
+  LngLatBounds,
   Map as MapLibreMap,
+  MercatorCoordinate,
   setWorkerUrl,
   type MapGeoJSONFeature,
   type MapMouseEvent,
@@ -47,7 +50,7 @@ import { applyLayerChanges, layerChanges, type LayerChange } from './restyle'
 import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
-import { clusterZoom } from './clusterZoom'
+import { splitZoom } from './clusterZoom'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
 import { fullBuildingHeightZoom, pitchAtZoom } from './streetZoom'
 import { widenZoomRates, zoomOnDoubleGestures, zoomStep, type ZoomDirection } from './zoomGestures'
@@ -655,8 +658,8 @@ export class GlobeMap {
   /**
    * A small pin or card cluster clicked, or picked from the keyboard. In globe view it brings their
    * score cards in where they fit (see ScoreCardScene.reveal). In split view, where only pinned events
-   * have cards, a small pin opens its event panel, and a card cluster zooms in, centered on it, until it
-   * splits apart (see clusterZoom).
+   * have cards, a small pin opens its event panel, and a card cluster zooms in on its venues until it
+   * splits in two, all of them still in view (see zoomIntoCluster).
    */
   private openMarker(gameIds: readonly string[]): void {
     this.stopOrbit()
@@ -665,15 +668,38 @@ export class GlobeMap {
     else this.zoomIntoCluster(gameIds)
   }
 
+  /**
+   * Zooms in on a card cluster's venues until it splits (see splitZoom), with them all in view: fitted,
+   * centered, inside a margin of the globe's size, at the tilt the camera takes at that zoom (see
+   * pitchAtZoom), as MapLibre fits them. A cluster all at one venue zooms in on it all the way.
+   */
   private zoomIntoCluster(gameIds: readonly string[]): void {
     const venues = gameIds.flatMap((gameId) => {
       const venue = this.shown.get(gameId)?.venue
-      return venue ? [this.map.project([venue.longitude, venue.latitude])] : []
+      return venue ? [new LngLat(venue.longitude, venue.latitude)] : []
     })
     if (venues.length === 0) return
-    const { middle, zoom } = clusterZoom(venues, this.map.getZoom(), this.map.getMaxZoom())
-    const { lng, lat } = this.map.unproject([middle.x, middle.y])
-    this.flyTo({ longitude: lng, latitude: lat, zoom }, { duration: venueFlightDuration })
+    const onMap = venues.map((venue) => {
+      const { x, y } = MercatorCoordinate.fromLngLat(venue)
+      return { x: x * 512, y: y * 512 }
+    })
+    const zoom = splitZoom(onMap, this.map.getZoom(), this.map.getMaxZoom())
+    if (zoom === null) {
+      this.flyTo({ longitude: venues[0].lng, latitude: venues[0].lat, zoom: this.map.getMaxZoom() }, { duration: venueFlightDuration })
+      return
+    }
+    const bounds = venues.reduce((all, venue) => all.extend(venue), new LngLatBounds(venues[0], venues[0]))
+    const { clientWidth: width, clientHeight: height } = this.map.getContainer()
+    const padding = { top: 0.15 * height, bottom: 0.15 * height, left: 0.15 * width, right: 0.15 * width }
+    const fit = (atZoom: number) =>
+      this.map.cameraForBounds(bounds, { padding, pitch: pitchAtZoom(atZoom), bearing: this.map.getBearing(), maxZoom: atZoom })
+    // Tilting less, a little further out, can fit more: fit again at the tilt of where the first fit lands.
+    let camera = fit(zoom)
+    if (camera?.zoom !== undefined && camera.zoom < zoom) camera = fit(camera.zoom) ?? camera
+    if (camera?.zoom === undefined || !camera.center) return
+    this.stopOrbit()
+    this.moves.cancel()
+    this.map.flyTo({ center: camera.center, zoom: camera.zoom, pitch: pitchAtZoom(camera.zoom), bearing: this.map.getBearing(), duration: venueFlightDuration })
   }
 
   /**

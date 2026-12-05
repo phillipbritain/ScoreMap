@@ -3,6 +3,9 @@
 .event-panel {
   /* How far it sits above the screen's foot: none on a phone (see below). */
   --event-panel-bottom: calc(3 * var(--spacing));
+  /* How tall the band is, where there's one (a fight card's): the open tab's pane gives up as much (see
+     .game-details-pane), so every event's panel is the same size whatever its sport. */
+  --event-panel-band-height: 0px;
   position: absolute;
   left: 50%;
   bottom: var(--event-panel-bottom);
@@ -517,10 +520,16 @@
   font-size: var(--typography-caption-font-size);
 }
 
-/* A field's leaderboard, a fight card or tennis sets below the strip, on the panel's own surface (no
-   photo), as tall as they are. Wide cells give scorelines and leaderboards more room. */
+/* A fight card's bouts below the strip, on the panel's own surface (no photo), a fixed height
+   (--event-panel-band-height) that the open tab's pane gives up, scrolling for the rest. Wide cells give
+   them more room. */
+.event-panel:has(.event-panel__band) {
+  --event-panel-band-height: 72px;
+}
+
 .event-panel__band {
   display: flex;
+  height: var(--event-panel-band-height);
   gap: calc(4 * var(--spacing));
   box-sizing: border-box;
   /* The part of the panel that gives way, scrolling, when the panel would reach the rail. */
@@ -549,11 +558,11 @@
   min-height: 0;
 }
 
-/* A field's whole leaderboard in the score block, a line each, as tall as --lines of them, scrolling to
-   the last; sideways, the score block scrolls it with the rest (see .event-panel__score). On a phone it's
-   as tall as three lines where they fit (see the narrow screens' rules). */
+/* A field's whole leaderboard in the score block, a line each, as tall as two of them, as a team game's
+   two rows are, so its panel is the same size as any other; it scrolls to the rest. Sideways, the score
+   block scrolls it with the rest (see .event-panel__score). */
 .event-panel__field-lines {
-  --lines: 5;
+  --lines: 2;
   --line-height: calc(28px + 2 * 4px);
   display: grid;
   gap: var(--event-panel-score-gap);
@@ -585,12 +594,6 @@
   white-space: nowrap;
 }
 
-.event-panel__band.event-panel__band--expanded {
-  height: auto;
-  max-height: calc(4 * var(--spacing) + 8lh);
-  overflow-y: auto;
-}
-
 .event-panel__strong {
   font-weight: var(--typography-button-font-weight);
 }
@@ -604,6 +607,10 @@
   .event-panel__main {
     flex-direction: column;
     min-height: 0;
+  }
+
+  .event-panel:has(.event-panel__band) {
+    --event-panel-band-height: 68px;
   }
 
   .event-panel__band {
@@ -621,21 +628,6 @@
     --event-panel-score-gap: var(--spacing);
     padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing)) var(--spacing);
     clip-path: none;
-  }
-
-  /* A field's leaderboard three lines tall, its top three, where the panel has room for them below the
-     rail (--rail-bottom) and above the tabs at their least (see .game-details); on a screen too short for
-     that, shorter, as far as two lines, as a team game's two rows are. --rest is the rest of the panel
-     at its least: the score block's padding and header, the venue's row, the tabs and the gap above the
-     panel. It holds that height, as a team game's rows do. */
-  .event-panel__field-lines {
-    --lines: 3;
-    --rest: 232px;
-    max-height: clamp(
-      calc(2 * var(--line-height) + var(--event-panel-score-gap)),
-      calc(100dvh - var(--rail-bottom, 0px) - var(--rest)),
-      calc(var(--lines) * var(--line-height) + (var(--lines) - 1) * var(--event-panel-score-gap))
-    );
   }
 
   /* The block is the panel's whole width here, so it doesn't scroll sideways: names are cut short as far
@@ -697,9 +689,9 @@
     isolation: isolate;
   }
 
-  /* Two teams' rows: close together, as room is short on a phone, their fades reaching just above and
-     below them. A field's lines are closer still. */
-  .event-panel__score:not(:has(> .event-panel__field-lines)) {
+  /* Two teams' rows, or a field's lines as far apart, so its score block is as tall: close together, as
+     room is short on a phone, their fades reaching just above and below them. */
+  .event-panel__score {
     --event-panel-score-gap: calc(1.5 * var(--spacing));
     --event-panel-row-fade-y: calc(0.75 * var(--spacing));
   }

@@ -1,8 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type Hls from 'hls.js'
 import { siteEscapeStack } from '../keyboard/escapeStack'
 import { trapTab } from '../keyboard/focusTrap'
-import { RailIcon } from '../rail/railIcons'
+import { ExternalLinkIcon, RailIcon } from '../rail/railIcons'
 import type { GameVideo, VideoPlayback } from './gameDetails'
 import './gameVideos.css'
 
@@ -17,15 +17,23 @@ export function GameVideos({ videos }: { videos: GameVideo[] }) {
     {newestFirst.map((video) => <li key={video.url}>
       {video.playback
         ? <PlayableVideo video={video} playback={video.playback} />
-        : <a className="game-details-video game-details-video-reveal" href={video.url} target="_blank" rel="noopener noreferrer">
+        : <div className="game-details-video game-details-video-reveal">
           <VideoThumbnail key={video.thumbnailUrl} url={video.thumbnailUrl} />
           <strong>{video.title}</strong>
           <span className="game-videos__row-meta"><Duration seconds={video.duration} />
-            <span className="game-videos__publisher-link">Watch on ESPN</span>
+            <PublisherLink url={video.url} />
           </span>
-        </a>}
+        </div>}
     </li>)}
   </ul>
+}
+
+/** Watch on ESPN: the one part of a video's row that goes to ESPN, in a new tab. */
+function PublisherLink({ url, ref }: { url: string; ref?: Ref<HTMLAnchorElement> }) {
+  return <a ref={ref} className="game-videos__publisher-link" href={url} target="_blank" rel="noopener noreferrer">
+    Watch on ESPN
+    <RailIcon className="game-videos__publisher-icon"><ExternalLinkIcon /></RailIcon>
+  </a>
 }
 
 function VideoThumbnail({ url }: { url?: string | null }) {
@@ -122,7 +130,7 @@ function PlayableVideo({ video, playback }: { video: GameVideo; playback: VideoP
         aria-haspopup="dialog" onClick={open} disabled={unavailable} />
       <div className="game-videos__row-meta">
         {unavailable ? <span role="status">Video unavailable.</span> : <Duration seconds={video.duration} />}
-        <a ref={publisherLink} className="game-videos__publisher-link" href={video.url} target="_blank" rel="noopener noreferrer">Watch on ESPN</a>
+        <PublisherLink ref={publisherLink} url={video.url} />
       </div>
     </div>
     <dialog ref={dialog} className="game-videos__viewer" aria-label={video.title}

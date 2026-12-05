@@ -104,7 +104,8 @@
 
 .game-details-pane {
   box-sizing: border-box;
-  height: clamp(144px, 24dvh, 222px);
+  /* Less a fight card's band (see --event-panel-band-height), so the panel is the same size for every sport. */
+  height: calc(clamp(144px, 24dvh, 222px) - var(--event-panel-band-height, 0px));
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -395,10 +396,6 @@
   font-weight: var(--typography-subtitle1-font-weight);
 }
 
-.game-details-video:hover {
-  background: var(--palette-action-hover);
-}
-
 /* A video: a play button on a tile in the game's color, then its title and length. */
 .game-details-video {
   display: grid;
@@ -465,18 +462,11 @@
   to { opacity: 1; }
 }
 
-/* The watch strip stays above the independently scrolling highlights. */
+/* The watch strip, then the highlights, scrolling together in the pane as any tab's content does. */
 .game-details-pane[data-tab='Watch'] {
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--spacing));
-  overflow: hidden;
-}
-
-.game-details-highlights {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 
 .game-details-highlights > .game-details-muted {
@@ -501,7 +491,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--spacing) calc(2 * var(--spacing));
-  border-radius: var(--event-panel-corner);
+  border-radius: calc(2 * var(--shape-border-radius));
   background: color-mix(in srgb, var(--palette-text-primary) calc(0.06 * 100%), transparent);
   box-shadow: inset 0 0 0 var(--shape-border-width-thin) color-mix(in srgb, var(--palette-text-primary) calc(0.1 * 100%), transparent);
   color: var(--palette-text-primary);
@@ -566,7 +556,7 @@
   .game-details {
     --game-details-tab-bar-height: 42px;
     box-sizing: border-box;
-    height: calc(var(--game-details-tab-bar-height) + clamp(145px, 27dvh, 238px));
+    height: calc(var(--game-details-tab-bar-height) + clamp(145px, 27dvh, 238px) - var(--event-panel-band-height, 0px));
     /* No taller than its row, which gives way in a short panel (see .event-panel__body): the pane shrinks
        and scrolls, the tabs below it whole. */
     max-height: 100%;
@@ -582,7 +572,7 @@
   }
 
   .game-details-pane {
-    height: clamp(145px, 27dvh, 238px);
+    height: calc(clamp(145px, 27dvh, 238px) - var(--event-panel-band-height, 0px));
     padding-inline: calc(2 * var(--spacing));
   }
 

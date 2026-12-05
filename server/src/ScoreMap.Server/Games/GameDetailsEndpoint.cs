@@ -33,9 +33,10 @@ public static class GameDetailsEndpoint
             var (lookup, details) = await board.FetchDetailsAsync(configured, id, past, eventLink, cancellationToken);
             if (lookup == DetailsLookup.NotOnBoard) return Results.NotFound();
             if (details is null) return Results.StatusCode(StatusCodes.Status502BadGateway);
-            // ESPN's direct video links are only for real events.
-            if (espnDirect && board.IsRealGameBoard) return Results.Ok(details);
-            return Results.Ok(details with { Videos = details.Videos.Select(video => video with { Playback = null }).ToArray() });
+            // Videos play in the app for real events (ESPN's direct links) and a scenario's (a sample stream,
+            // see ScenarioGameDetails), but not a demo's.
+            if (espnDirect && !board.IsDemo) return Results.Ok(details);
+            return Results.Ok(WithoutPlayback(details));
         });
 
         // The welcome tour's games are made up in the browser, so it sends the facts the details need.
@@ -54,10 +55,13 @@ public static class GameDetailsEndpoint
             var configured = leagues.Value.FirstOrDefault(item => item.Name == game?.League);
             if (game is null || configured is null || !game.Id.StartsWith(TourGamePrefix, StringComparison.Ordinal))
                 return Results.NotFound();
-            return Results.Ok(ScenarioGameDetails.For(configured, game.ToProviderGame(configured), game.FootballPlays));
+            return Results.Ok(WithoutPlayback(ScenarioGameDetails.For(configured, game.ToProviderGame(configured), game.FootballPlays)));
         });
         return app;
     }
+
+    private static GameDetails WithoutPlayback(GameDetails details) =>
+        details with { Videos = details.Videos.Select(video => video with { Playback = null }).ToArray() };
 
     /// <summary>How the welcome tour's games' ids begin; nothing else is made up details for.</summary>
     public const string TourGamePrefix = "tour-";

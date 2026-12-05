@@ -69,7 +69,7 @@ The line from a score card to its event's venue, starting at a small dot in its 
 _Avoid_: Pin (for the venue dot), pointer, leader line
 
 **Cluster**:
-Events shown as one marker because there's no room to show them apart: a card cluster, with a count, or a venue cluster. It splits apart as you zoom in. Clicking a card cluster brings its score cards into the current view where they fit; in split view, where only pinned events have cards, it zooms in on the cluster until it splits apart.
+Events shown as one marker because there's no room to show them apart: a card cluster, with a count, or a venue cluster. It splits apart as you zoom in. Clicking a card cluster brings its score cards into the current view where they fit; in split view, where only pinned events have cards, it zooms in on the cluster only until it splits in two, all its venues still in view; clicking a card cluster that's left does the same again. Events at the same venue never split, so a cluster of only those zooms in on it all the way.
 _Avoid_: Crowd, bubble, group, stack, pile
 
 **Card cluster**:
@@ -93,7 +93,7 @@ How the globe comes to rest after a change from outside the score cards: the eve
 _Avoid_: Ready (for any later settling), loaded
 
 **Event panel**:
-The view of one event, opened by selecting its pin, score card or list card. It shows the score, clock and venue: over the events list in split view (on a wide screen in the list's narrow column, its details under its names), across the bottom of the globe in globe view. Closing it brings the list back where it was. The event details always show above the tab bar, opening on the first tab; they can't be minimized. Watch shows broadcast networks, stream and ESPN links, and highlights. Refreshing the page keeps the open event and its tab, kept in the browser tab rather than the address, until the tab closes. A field’s leaderboard scrolls in the score block; a band lists tennis sets or a fight card’s bouts when available.
+The view of one event, opened by selecting its pin, score card or list card. It shows the score, clock and venue, across the bottom of the globe in either view. The event details always show above the tab bar, opening on the first tab; they can't be minimized. Watch shows broadcast networks, stream and ESPN links, and highlights. Refreshing the page keeps the open event and its tab, kept in the browser tab rather than the address, until the tab closes. It's the same size for every sport: a field’s leaderboard scrolls in the score block, two lines tall, and a band lists a fight card’s bouts, taking its room from the open tab.
 _Avoid_: Game panel, popup, detail page, modal
 
 **Event link**:

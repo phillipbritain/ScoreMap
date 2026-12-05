@@ -663,12 +663,14 @@ describe('camera movement lifetime', () => {
     expect(offBy(venueOnPage(map, a).y, (page.top + panel.top) / 2)).toBeLessThan(2)
   })
 
-  it('zooms in on a list pick in a card cluster until its pin shows apart', async () => {
+  it('zooms in on a list pick in a card cluster, in one move, until its pin shows apart', async () => {
     const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
     // Split view: no score cards, so only pins that would overlap gather.
     globe.setCardEvents([])
     globe.show([game('A'), game('B', { longitude: 0.3 })])
     await cardClusterDrawn(map)
+    let moves = 0
+    map.on('movestart', () => moves++)
 
     globe.pickGame('A', null)
     globe.select('A', null)
@@ -679,6 +681,7 @@ describe('camera movement lifetime', () => {
     }, { timeout: 15_000 })
     expect(map.getZoom()).toBeGreaterThan(2.5)
     expect(map.getCenter().lng).toBeCloseTo(0)
+    expect(moves).toBe(1)
   })
 
   it('retires the earlier move when another game is picked during an ease', async () => {

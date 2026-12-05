@@ -295,7 +295,7 @@ function StatTable({ name, columns, players }: { name: string; columns: string[]
   )
 }
 
-/** Broadcast networks and ways to watch above the scrolling ESPN highlights. */
+/** Broadcast networks and ways to watch, then the ESPN highlights, scrolling together in the pane. */
 function Watch({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
   const networks = details?.broadcasts ?? []
   const links = streamLinks(game.streamLinks)

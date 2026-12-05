@@ -95,6 +95,18 @@ public class ScenarioGameDetailsTests
     }
 
     [Fact]
+    public async Task A_scenario_game_s_videos_play_a_sample_stream_in_the_app()
+    {
+        var details = await DetailsAsync(OneGame("NFL",
+            """{ "name": "Kansas City Chiefs", "abbreviation": "KC", "score": 21 }""",
+            """{ "name": "Buffalo Bills", "abbreviation": "BUF", "score": 10 }""",
+            """ "startsIn": "-1h40m", "status": "live", "clock": "8:12", "period": 3 """), "NFL");
+
+        Assert.NotEmpty(details.Videos);
+        Assert.All(details.Videos, video => Assert.Equal("hls", video.Playback?.Kind));
+    }
+
+    [Fact]
     public async Task A_scenario_advances_the_same_drive_as_its_football_clock_ticks()
     {
         await using var server = new ScoreMapServer { Scenario = "details" };
@@ -402,6 +414,7 @@ public class ScenarioGameDetailsTests
         Assert.NotEmpty(details.Drives);
         Assert.Equal(["DAL", "NYG"], details.Stats.Select(team => team.Team).Order());
         HasVideosAndBroadcasts(details);
+        Assert.All(details.Videos, video => Assert.Null(video.Playback));
         var again = await http.PostAsJsonAsync("/api/tour-game-details", TourGame("tour-nfl-nyg", "NFL"), cancellationToken);
         Assert.Equal(await response.Content.ReadAsStringAsync(cancellationToken), await again.Content.ReadAsStringAsync(cancellationToken));
     }

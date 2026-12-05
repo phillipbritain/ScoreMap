@@ -12,7 +12,7 @@ namespace ScoreMap.Server.Tests;
 
 /// <summary>
 /// GET /api/game-details: what a details lookup (see Live/DetailsLookupTests) comes back as, on the real
-/// game board or a demo's, and ESPN's direct video links kept only for real events.
+/// game board or a demo's, and ESPN's direct video links kept only for real events, never a demo's.
 /// </summary>
 public class GameDetailsEndpointTests
 {

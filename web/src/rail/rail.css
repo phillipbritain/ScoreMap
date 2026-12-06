@@ -1019,15 +1019,6 @@
   cursor: pointer;
 }
 
-.display-hint {
-  margin: calc(-2.5 * var(--spacing)) 0 calc(4 * var(--spacing));
-  color: var(--palette-text-secondary);
-  font-family: var(--typography-font-family);
-  font-size: var(--typography-caption-font-size);
-  font-weight: var(--typography-caption-font-weight);
-  line-height: 1.4;
-}
-
 /* A switch, its knob at the right when on: Display Settings' "Display venue photo on Event Panel". */
 .switch {
   position: relative;

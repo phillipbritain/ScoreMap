@@ -233,8 +233,7 @@ body {
    panel, the rail and its popovers, the no-pins message, the demo label, the Feedback button and panel,
    welcome tour panels and tooltips) is solid, its surface color with nothing behind it blurred
    (ADR-0023). */
-.score-card,
-.consent-banner {
+.score-card {
   /* How brightly the glass catches the light: most when clear. */
   --glass-shine: calc(1 - var(--frost));
   --glass-fill: color-mix(in srgb, var(--glass-tint) calc(var(--frost) * 100%), transparent);
@@ -252,8 +251,7 @@ body {
    one), light along the top and left and dim along the bottom and right, rounded as that edge is, so their
    corners line up (see .score-card::before). Offset inset shadows curved tighter at the corners, leaving a
    gap there inside a card's colored border. */
-.score-card::before,
-.consent-banner::before {
+.score-card::before {
   content: '';
   position: absolute;
   inset: 0;

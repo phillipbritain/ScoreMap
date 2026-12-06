@@ -105,7 +105,7 @@ The column of buttons down the right of the globe, at its top right in both view
 _Avoid_: Settings menu, quick settings, toolbar, hamburger
 
 **Display Settings**:
-The rail's settings for how ScoreMap shows things: Only show live events, whether the event panel shows venue photos, whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, card placement priority, and analytics cookies under Privacy. ScoreMap picks the colors (see Event color), so there's nothing to pick there.
+The rail's settings for how ScoreMap shows things: Only show live events, whether the event panel shows venue photos, whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, and card placement priority. ScoreMap picks the colors (see Event color), so there's nothing to pick there.
 _Avoid_: Settings, preferences
 
 **Split view**:
@@ -174,10 +174,6 @@ _Avoid_: Bug report (it may be anything), comment, support request
 A person using ScoreMap in a browser.
 _Avoid_: User, visitor (in code, docs and UI copy)
 
-**Consent banner**:
-The small glass strip shown along the foot of the globe once ScoreMap is ready (outside the welcome tour and when no event panel is open) until the viewer chooses **Accept** or **Decline** for analytics cookies (ADR-0036). Page views and city/country counts run cookieless either way; only **Accept** enables cookies for unique and returning-viewer counts. The choice is remembered on the device and can be changed in Display Settings.
-_Avoid_: Cookie popup, cookie modal, privacy dialog
-
 **City label**:
 A city's name on the globe, right of a small dot where the city is, from the city list included with the app. It never moves from that spot. A Big city's or an event's city's label is always drawn, unless a more populous city's label is in its spot. See `docs/city-labels.md`.
 _Avoid_: Place name (which also covers states and countries), city name tag
@@ -227,7 +223,7 @@ One of the theme's kinds of text (`body2`, `button`, `caption`…): a weight, a 
 _Avoid_: Variant, text size, font role
 
 **Glass**:
-What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups and the consent banner (ADR-0036) use the same unblurred glass, and on a desktop the event panel's score block is glass too, blurring the globe, as are More, the phone Menu and the scenario controls, menus that grow out of their buttons. Every other surface over the globe (the rest of the event panel, the rail's other panels, tooltips) is solid (ADR-0023).
+What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups use the same unblurred glass, and on a desktop the event panel's score block is glass too, blurring the globe, as are More, the phone Menu and the scenario controls, menus that grow out of their buttons. Every other surface over the globe (the rest of the event panel, the rail's other panels, tooltips) is solid (ADR-0023).
 _Avoid_: Background, see-through fill
 
 **Frost**:

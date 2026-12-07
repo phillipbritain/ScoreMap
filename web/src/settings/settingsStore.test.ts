@@ -184,7 +184,7 @@ describe('settingsStore', () => {
       cardCount: 'default',
       cardPositionPriority: 'venue',
       hotEventIndicator: true,
-      view: 'split',
+      view: 'globe',
     })
   })
 
@@ -205,11 +205,22 @@ describe('settingsStore', () => {
     expect(settingsStore(() => storage).load().view).toBe(view)
   })
 
-  it.each([['map'], [null], [3]])('opens in split view when the saved view is %j', (view) => {
-    const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ view }))
+  it('opens in globe view on a first visit', () => {
+    expect(settingsStore(() => memoryStorage()).load().view).toBe('globe')
+  })
 
-    expect(settingsStore(() => storage).load().view).toBe('split')
+  it.each([['map'], ['3']])('opens in globe view when the saved view is %j', (view) => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.view', view)
+
+    expect(settingsStore(() => storage).load().view).toBe('globe')
+  })
+
+  it('opens in globe view once for a viewer whose split view was saved with their settings, keeping the rest', () => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.settings', JSON.stringify({ hiddenLeagues: ['NBA'], view: 'split' }))
+
+    expect(settingsStore(() => storage).load()).toEqual({ ...firstVisitSettings, hiddenLeagues: ['NBA'], view: 'globe' })
   })
 
   it('keeps each saved conference choice it understands and drops the rest', () => {
@@ -264,7 +275,7 @@ describe('settingsStore', () => {
         cardCount: 'default',
         cardPositionPriority: 'venue',
         hotEventIndicator: true,
-        view: 'split',
+        view: 'globe',
       })
     },
   )
@@ -421,57 +432,5 @@ describe('unsavedSettingsStore', () => {
     expect(store.loadTourProgress()).toBe('finished')
     expect(unsavedSettingsStore().loadTourProgress()).toBe('finished')
     expect(saved.loadTourProgress()).toBe('finished')
-  })
-
-  it('keeps telemetry cookieless in a demo without changing the viewer\'s saved consent choice', () => {
-    const storage = memoryStorage()
-    const saved = settingsStore(() => storage)
-    saved.saveTelemetryConsent('accepted')
-    const store = unsavedSettingsStore()
-
-    store.saveTelemetryConsent('declined')
-
-    expect(store.loadTelemetryConsent()).toBe('declined')
-    expect(saved.loadTelemetryConsent()).toBe('accepted')
-  })
-})
-
-describe('settingsStore: telemetry consent', () => {
-  it('starts undecided on a first visit', () => {
-    expect(settingsStore(() => memoryStorage()).loadTelemetryConsent()).toBeNull()
-  })
-
-  it.each(['accepted', 'declined'] as const)('remembers %s after a page reload', (consent) => {
-    const storage = memoryStorage()
-
-    settingsStore(() => storage).saveTelemetryConsent(consent)
-
-    expect(settingsStore(() => storage).loadTelemetryConsent()).toBe(consent)
-  })
-
-  it('keeps telemetry consent apart from viewer settings', () => {
-    const storage = memoryStorage()
-    const store = settingsStore(() => storage)
-    store.save({ ...firstVisitSettings, topEventsOnly: true })
-
-    store.saveTelemetryConsent('accepted')
-
-    expect(store.load()).toEqual({ ...firstVisitSettings, topEventsOnly: true })
-  })
-
-  it.each(['yes', 'true', '{not json'])('treats an unreadable saved consent (%s) as undecided', (saved) => {
-    const storage = memoryStorage()
-    storage.setItem('scoremap.telemetryConsent', saved)
-
-    expect(settingsStore(() => storage).loadTelemetryConsent()).toBeNull()
-  })
-
-  it('still works when the browser blocks storage', () => {
-    const store = settingsStore(() => {
-      throw new DOMException('The operation is insecure.', 'SecurityError')
-    })
-
-    expect(() => store.saveTelemetryConsent('accepted')).not.toThrow()
-    expect(store.loadTelemetryConsent()).toBeNull()
   })
 })

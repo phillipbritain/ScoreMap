@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0039
+---
+
 # Viewer telemetry through App Insights, cookieless until consent
 
 ScoreMap sends both server and browser telemetry to a single workspace-based Azure Application Insights resource backed by the existing `scoremap-logs` Log Analytics workspace (#515). This is ScoreMap's first viewer data and its first consent UI.

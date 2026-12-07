@@ -190,11 +190,13 @@ public enum EarlyEndingReason
 /// it's null in every other sport, and in cricket before the team bats. <see cref="Rank"/> is its place
 /// in its league's poll (college sports), and <see cref="Record"/> its season so far as its sport writes
 /// it: wins and losses ("5-2"), in soccer wins, draws and losses ("2-2-3"). <see cref="ConferenceId"/> is the
-/// ESPN group id of its conference, in the college leagues that give one.
+/// ESPN group id of its conference, in the college leagues that give one. <see cref="Location"/> and
+/// <see cref="Nickname"/> are the two parts of its full name, its place and its team name ("Houston",
+/// "Texans"), where the provider gives them.
 /// </summary>
 public sealed record ProviderTeam(string Abbreviation, string FullName, string? LogoUrl, int? Score,
     ProviderCity? HomeCity = null, ProviderInnings? Innings = null, int? Rank = null, string? Record = null,
-    string? ConferenceId = null);
+    string? ConferenceId = null, string? Location = null, string? Nickname = null);
 
 /// <summary>
 /// A cricket team's innings beyond its runs. <see cref="Wickets"/> is null when the side is all out, as
@@ -221,8 +223,10 @@ public sealed record Coordinates(double Latitude, double Longitude);
 
 /// <summary>
 /// Where play stands right now, in the terms of the game's sport, each part null when it doesn't apply:
-/// the last play described; in football the down and distance ("3rd & 7 at DEN 34") and the team with
-/// the ball (its abbreviation); in baseball the count, the outs and which bases have runners on.
+/// the last play described; in football the down and distance ("3rd & 7 at DEN 34"); the side in
+/// possession (its abbreviation): football's team with the ball, cricket's batting side, tennis's server
+/// (baseball's batting side comes from the half inning, see <see cref="ProviderPeriodPhase"/>); in
+/// baseball the count, the outs and which bases have runners on.
 /// </summary>
 public sealed record ProviderSituation(
     string? LastPlay,

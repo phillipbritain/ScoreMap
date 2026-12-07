@@ -22,6 +22,9 @@ internal sealed class FootballScenario(League league) : SportScenario(league)
         _ => $"{Player(random)} {random.Next(1, 60)} Yd pass from {Player(random)} ({Player(random)} Kick)",
     };
 
+    /// <summary>The ends of the 1st and 3rd quarters: play carries on with the same team; halftime starts over with a kickoff.</summary>
+    internal override bool KeepsPossessionThroughBreak(ProviderGame game) => game.Period is 1 or 3;
+
     internal override ProviderSituation? Situation(ProviderGame game)
     {
         var random = SituationRandom(game);

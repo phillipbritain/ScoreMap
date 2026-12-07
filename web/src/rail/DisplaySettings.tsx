@@ -1,14 +1,10 @@
 import { useId, type ReactNode } from 'react'
 import { cardCounts, cardCountNames, type CardPositionPriority, type ViewerSettings } from '../settings/viewerSettings'
-import type { TelemetryConsent } from '../telemetry/telemetryConsent'
 import { MapTypes } from './MapTypes'
 
 interface DisplaySettingsProps {
   settings: ViewerSettings
   onChange: (settings: ViewerSettings) => void
-  /** The viewer's cookie choice for telemetry (ADR-0036), changeable here at any time. */
-  telemetryConsent?: TelemetryConsent | null
-  onTelemetryConsentChange?: (consent: TelemetryConsent) => void
 }
 
 const positionOptions: ReadonlyArray<{ value: CardPositionPriority; label: string }> = [
@@ -21,20 +17,13 @@ const positionOptions: ReadonlyArray<{ value: CardPositionPriority; label: strin
  * (ADR-0029), and a "Display venue photo on Event Panel" switch for the event panel's photo, a "Hot event indicator" switch for the
  * indicator on hot games' score cards, pins and clusters, then, under "Map type", the
  * plain map and satellite imagery to pick between (see MapTypes), then, under "Card count", Fewer, Default and More side by side,
- * the one picked lit (see CardCount), followed by the score card position priority, and the analytics
- * cookies switch. ScoreMap picks every event's color, by its sport (see gameColor, ADR-0037).
+ * the one picked lit (see CardCount), followed by the score card position priority. ScoreMap picks every event's color, by its sport (see gameColor, ADR-0037).
  */
-export function DisplaySettings({
-  settings,
-  onChange,
-  telemetryConsent = null,
-  onTelemetryConsentChange,
-}: DisplaySettingsProps) {
+export function DisplaySettings({ settings, onChange }: DisplaySettingsProps) {
   const photos = settings.venuePhotos
   const mapTypeHeading = useId()
   const countHeading = useId()
   const priorityHeading = useId()
-  const privacyHeading = useId()
   return (
     <>
       <Switch on={settings.onlyLiveEvents} onChange={(on) => onChange({ ...settings, onlyLiveEvents: on })}>
@@ -82,22 +71,6 @@ export function DisplaySettings({
           </button>
         ))}
       </div>
-      {onTelemetryConsentChange && (
-        <>
-          <h3 id={privacyHeading} className="display-section">
-            Privacy
-          </h3>
-          <div role="group" aria-labelledby={privacyHeading}>
-            <Switch
-              on={telemetryConsent === 'accepted'}
-              onChange={(on) => onTelemetryConsentChange(on ? 'accepted' : 'declined')}
-            >
-              Analytics cookies
-            </Switch>
-            <p className="display-hint">Counts returning viewers. Page views work without cookies.</p>
-          </div>
-        </>
-      )}
     </>
   )
 }

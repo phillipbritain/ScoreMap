@@ -247,6 +247,34 @@ public sealed class ScenarioReaderTests : IDisposable
         Assert.Contains("go down", error.Message);
     }
 
+    [Fact]
+    public void A_written_team_takes_its_location_and_nickname_from_the_team_list_by_name_else_abbreviation()
+    {
+        File.WriteAllText(Path.Combine(_folder, "sample.json"),
+            $$"""{ "games": [ {{Game(away: """{ "name": "Bills", "abbreviation": "BUF" }""")}} ] }""");
+        var teams = new ScenarioTeamList(new Dictionary<string, IReadOnlyList<ScenarioTeam>>
+        {
+            ["NFL"] =
+            [
+                new("Kansas City Chiefs", "KC", null, Location: "Kansas City", Nickname: "Chiefs"),
+                new("Buffalo Bills", "BUF", null, Location: "Buffalo", Nickname: "Bills"),
+            ],
+        });
+
+        var game = Assert.Single(ScenarioReader.Read(_folder, "sample", Leagues, Venues, teams).Games).ToProviderGame(DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(("Kansas City", "Chiefs"), (game.Sides().Home.Location, game.Sides().Home.Nickname));
+        Assert.Equal(("Buffalo", "Bills"), (game.Sides().Away.Location, game.Sides().Away.Nickname));
+    }
+
+    [Fact]
+    public void A_written_team_without_a_team_list_has_no_location_or_nickname()
+    {
+        var game = Assert.Single(Read(Game()).Games).ToProviderGame(DateTimeOffset.UnixEpoch);
+
+        Assert.Equal((null, null), (game.Sides().Home.Location, game.Sides().Home.Nickname));
+    }
+
     private Scenario Read(params string[] games)
     {
         File.WriteAllText(Path.Combine(_folder, "sample.json"), $$"""{ "games": [ {{string.Join(", ", games)}} ] }""");

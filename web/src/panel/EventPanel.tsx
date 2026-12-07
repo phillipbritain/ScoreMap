@@ -1,3 +1,4 @@
+import { possessionOf } from '../games/possession'
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { boutLine, shownBout } from '../games/bouts'
 import { entrantImage, positionText, type Game, type GameBout, type GameBoutSide, type GameEntrant, type GameField, type GameTeam } from '../games/game'
@@ -104,7 +105,7 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
               {game.league}
             </div>
             {contest.kind === 'sides' && sidesTopFirst(game.sport, contest).map((team, i, teams) => (
-                <TeamRow key={i} team={team} scores={teams.map(teamScore)} scoredAt={scorer && contest[scorer.side] === team ? scorer.at : null} />
+                <TeamRow key={i} team={team} scores={teams.map(teamScore)} scoredAt={scorer && contest[scorer.side] === team ? scorer.at : null} possession={team.abbreviation === possessionOf(game)} />
               ))}
             {contest.kind === 'field' && <FieldRows field={contest} name={game.note} />}
             {contest.kind === 'bouts' && <BoutRows bout={shownBout(contest)} />}
@@ -178,7 +179,7 @@ function MapsLink({ query, children }: { query: string; children: ReactNode }) {
  * A team: its logo, its poll ranking if it has one, its name, its record and its score. Lit up for a
  * moment when it scores (scoredAt, the clock's time), as its score card's row is.
  */
-function TeamRow({ team, scores, scoredAt }: { team: GameTeam; scores: string[]; scoredAt: number | null }) {
+function TeamRow({ team, scores, scoredAt, possession }: { team: GameTeam; scores: string[]; scoredAt: number | null; possession: boolean }) {
   const name = team.rank !== null ? `#${team.rank} ${team.fullName}` : team.fullName
   const row = useRef<HTMLDivElement>(null)
   // Set on the element rather than rendered, so each score starts the glow afresh and a panel opened
@@ -197,9 +198,12 @@ function TeamRow({ team, scores, scoredAt }: { team: GameTeam; scores: string[];
   return (
     <div ref={row} className="event-panel__team">
       <TeamLogoImage team={team} markClassName="event-panel__logo event-panel__logo--mark" />
-      <span className="event-panel__team-name" data-tooltip={team.record ? `${name} (${team.record})` : name} data-tooltip-when-clipped>
-        {team.rank !== null && <span className="event-panel__rank">#{team.rank} </span>}
-        {team.fullName}
+      <span className="event-panel__team-name" data-tooltip={team.record ? `${name} (${team.record})` : name} data-tooltip-when-clipped=".event-panel__team-text">
+        <span className="event-panel__team-text">
+          {team.rank !== null && <span className="event-panel__rank">#{team.rank} </span>}
+          {team.fullName}
+        </span>
+        {possession && <span className="possession-dot" aria-hidden="true" />}
       </span>
       {team.record && <span className="event-panel__record">{team.record}</span>}
       <ScoreChip score={teamScore(team)} scores={scores} />

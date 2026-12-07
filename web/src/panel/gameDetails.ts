@@ -27,6 +27,18 @@ export interface GameDrive {
   duration: string | null
   start: string | null
   end: string | null
+  /** Its plays, first to last. */
+  playByPlay: GameDrivePlay[]
+}
+
+/** One play of a drive: what happened, when ("Q1 12:58"), the down and distance before it (none for a kickoff), the yards it gained, and whether it scored or turned the ball over. */
+export interface GameDrivePlay {
+  text: string
+  when: string | null
+  down: string | null
+  yards: number | null
+  scored: boolean
+  turnover: boolean
 }
 
 export interface GameStatTeam {

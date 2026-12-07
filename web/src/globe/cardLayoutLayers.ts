@@ -1,6 +1,7 @@
 import type { CircleLayerSpecification, GeoJSONSourceSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import type { Feature, FeatureCollection } from 'geojson'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
+import { onCardOutline } from './cardDot'
 import type { CardLayout, ScreenCard } from './cardLayout'
 import { accentColor } from '../settings/gameColor'
 import { clusterColor, mixedColors, sharedColorProperty, sharedColorKey } from './clusterColor'
@@ -136,7 +137,13 @@ export function cardLayoutDrawing(
     for (const card of withTrails) {
       const showing = layout.shows(card.gameId)
       if (showing.as !== 'card') continue
-      const start = { dx: showing.trail.x1 - card.venueX, dy: showing.trail.y1 - card.venueY }
+      // Laid out from the card's box, drawn from its outline, so a trail leaving at a rounded corner touches it.
+      const { offset } = showing
+      const from = onCardOutline(
+        { x: showing.trail.x1 - card.venueX, y: showing.trail.y1 - card.venueY },
+        { x: offset.dx, y: offset.dy - card.height / 2, width: card.width, height: card.height },
+      )
+      const start = { dx: from.x, dy: from.y }
       trails.push({
         gameId: card.gameId,
         color: dimmedColor(theme, card.color, card.status),

@@ -6,19 +6,13 @@ import {
   type AppInsightsFactory,
   type AppInsightsInitConfig,
   type AppInsightsLike,
-  type TelemetryEnvelope,
 } from './browserTelemetry'
 
 interface FakeSdk {
   config: AppInsightsInitConfig
   loaded: boolean
   pageViews: number
-  cookiesEnabled: boolean
-  purgedCookies: string[]
-  userUpdates: Array<string | undefined>
   exceptions: Error[]
-  initializers: Array<(item: TelemetryEnvelope) => boolean | void>
-  emit: (item: TelemetryEnvelope) => void
   sdk: AppInsightsLike
 }
 
@@ -29,14 +23,7 @@ function makeFakeSdkFactory() {
       config,
       loaded: false,
       pageViews: 0,
-      cookiesEnabled: config.cookieCfg?.enabled ?? !config.disableCookiesUsage,
-      purgedCookies: [],
-      userUpdates: [],
       exceptions: [],
-      initializers: [],
-      emit(item) {
-        for (const init of this.initializers) init(item)
-      },
       sdk: null as unknown as AppInsightsLike,
     }
     record.sdk = {
@@ -45,20 +32,6 @@ function makeFakeSdkFactory() {
       },
       trackPageView: () => {
         record.pageViews += 1
-      },
-      addTelemetryInitializer: (initializer) => {
-        record.initializers.push(initializer)
-      },
-      getCookieMgr: () => ({
-        setEnabled: (enabled: boolean) => {
-          record.cookiesEnabled = enabled
-        },
-        purge: (name: string) => {
-          record.purgedCookies.push(name)
-        },
-      }),
-      updateUserCookie: () => {
-        record.userUpdates.push('updated')
       },
       trackException: (error) => {
         record.exceptions.push(error)
@@ -90,96 +63,36 @@ describe('browserTelemetry', () => {
     const { load, created } = makeFakeSdkFactory()
     const telemetry = createBrowserTelemetry(load)
 
-    await telemetry.start(null, null)
-    await telemetry.start('   ', 'accepted')
+    await telemetry.start(null)
+    await telemetry.start('   ')
 
     expect(load).not.toHaveBeenCalled()
     expect(created).toHaveLength(0)
   })
 
-  it('starts cookieless and records a page view before the viewer answers', async () => {
+  it('loads the SDK and records a page view, leaving out fetch and AJAX calls', async () => {
     const { load, created } = makeFakeSdkFactory()
     const telemetry = createBrowserTelemetry(load)
 
-    await telemetry.start(fakeConnectionString, null)
+    await telemetry.start(fakeConnectionString)
 
     expect(created).toHaveLength(1)
     const instance = created[0]!
     expect(instance.loaded).toBe(true)
     expect(instance.pageViews).toBe(1)
     expect(instance.config.connectionString).toBe(fakeConnectionString)
-    expect(instance.config.disableCookiesUsage).toBe(true)
-    expect(instance.config.cookieCfg?.enabled).toBe(false)
-    expect(instance.config.isStorageUseDisabled).toBe(true)
     expect(instance.config.autoTrackPageVisitTime).toBe(true)
     expect(instance.config.enableUnhandledPromiseRejectionTracking).toBe(true)
     expect(instance.config.disableFetchTracking).toBe(true)
     expect(instance.config.disableAjaxTracking).toBe(true)
   })
 
-  it('strips persistent user IDs while cookieless so only accepted viewers count as unique or returning', async () => {
-    const { load, created } = makeFakeSdkFactory()
-    const telemetry = createBrowserTelemetry(load)
-    await telemetry.start(fakeConnectionString, null)
-    const instance = created[0]!
-
-    const cookielessItem: TelemetryEnvelope = { tags: { 'ai.user.id': 'ephemeral-1', 'ai.session.id': 'sess-1' } }
-    instance.emit(cookielessItem)
-    expect(cookielessItem.tags?.['ai.user.id']).toBeUndefined()
-    expect(cookielessItem.tags?.['ai.session.id']).toBe('sess-1')
-
-    telemetry.setConsent('accepted')
-    const acceptedItem: TelemetryEnvelope = { tags: { 'ai.user.id': 'cookie-user-1', 'ai.session.id': 'sess-1' } }
-    instance.emit(acceptedItem)
-    expect(acceptedItem.tags?.['ai.user.id']).toBe('cookie-user-1')
-  })
-
-  it('starts with cookies enabled when the viewer already accepted on this device', async () => {
-    const { load, created } = makeFakeSdkFactory()
-    const telemetry = createBrowserTelemetry(load)
-
-    await telemetry.start(fakeConnectionString, 'accepted')
-
-    const instance = created[0]!
-    expect(instance.config.disableCookiesUsage).toBe(false)
-    expect(instance.config.cookieCfg?.enabled).toBe(true)
-    expect(instance.config.isStorageUseDisabled).toBe(false)
-    expect(instance.cookiesEnabled).toBe(true)
-  })
-
-  it('enables cookies and writes the user cookie on Accept, and disables and purges cookies on Decline', async () => {
-    const { load, created } = makeFakeSdkFactory()
-    const telemetry = createBrowserTelemetry(load)
-    await telemetry.start(fakeConnectionString, null)
-    const instance = created[0]!
-
-    telemetry.setConsent('accepted')
-    expect(instance.cookiesEnabled).toBe(true)
-    expect(instance.userUpdates).toHaveLength(1)
-
-    telemetry.setConsent('declined')
-    expect(instance.cookiesEnabled).toBe(false)
-    expect(instance.purgedCookies).toEqual(['ai_user', 'ai_session'])
-  })
-
-  it('applies a consent change made before start finishes', async () => {
-    const { load, created } = makeFakeSdkFactory()
-    const telemetry = createBrowserTelemetry(load)
-
-    telemetry.setConsent('accepted')
-    await telemetry.start(fakeConnectionString, null)
-
-    const instance = created[0]!
-    expect(instance.config.disableCookiesUsage).toBe(false)
-    expect(instance.config.cookieCfg?.enabled).toBe(true)
-  })
-
   it('ignores repeated start calls so StrictMode does not double-count page views', async () => {
     const { load, created } = makeFakeSdkFactory()
     const telemetry = createBrowserTelemetry(load)
 
-    await telemetry.start(fakeConnectionString, null)
-    await telemetry.start(fakeConnectionString, null)
+    await telemetry.start(fakeConnectionString)
+    await telemetry.start(fakeConnectionString)
 
     expect(created).toHaveLength(1)
     expect(created[0]!.pageViews).toBe(1)
@@ -189,23 +102,11 @@ describe('browserTelemetry', () => {
     const { load, created } = makeFakeSdkFactory()
     const telemetry = createBrowserTelemetry(load)
 
-    await Promise.all([telemetry.start(fakeConnectionString, null), telemetry.start(fakeConnectionString, null)])
+    await Promise.all([telemetry.start(fakeConnectionString), telemetry.start(fakeConnectionString)])
 
     expect(load).toHaveBeenCalledTimes(1)
     expect(created).toHaveLength(1)
     expect(created[0]!.pageViews).toBe(1)
-  })
-
-  it('applies a consent change made while the SDK is downloading', async () => {
-    const { load, created } = makeFakeSdkFactory()
-    const telemetry = createBrowserTelemetry(load)
-
-    const starting = telemetry.start(fakeConnectionString, null)
-    telemetry.setConsent('accepted')
-    await starting
-
-    expect(created[0]!.config.disableCookiesUsage).toBe(false)
-    expect(created[0]!.config.cookieCfg.enabled).toBe(true)
   })
 
   it('stays off, without throwing, when the SDK fails to download', async () => {
@@ -215,8 +116,7 @@ describe('browserTelemetry', () => {
       listenForEarlyErrors(page),
     )
 
-    await expect(telemetry.start(fakeConnectionString, null)).resolves.toBeUndefined()
-    expect(() => telemetry.setConsent('declined')).not.toThrow()
+    await expect(telemetry.start(fakeConnectionString)).resolves.toBeUndefined()
   })
 
   it('reports the errors thrown before the SDK loaded, then leaves later ones to the SDK', async () => {
@@ -229,7 +129,7 @@ describe('browserTelemetry', () => {
     page.dispatchEvent(errorEvent(thrown))
     page.dispatchEvent(rejectionEvent(rejected))
     page.dispatchEvent(rejectionEvent('not an error'))
-    await telemetry.start(fakeConnectionString, null)
+    await telemetry.start(fakeConnectionString)
     page.dispatchEvent(errorEvent(new Error('after load')))
 
     const reported = created[0]!.exceptions

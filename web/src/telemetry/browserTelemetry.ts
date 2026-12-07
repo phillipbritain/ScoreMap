@@ -1,26 +1,12 @@
-import type { ApplicationInsights, IConfiguration, ITelemetryItem } from '@microsoft/applicationinsights-web'
-import { useEffect, useRef } from 'react'
-import type { TelemetryConsent } from './telemetryConsent'
+import type { ApplicationInsights, IConfiguration } from '@microsoft/applicationinsights-web'
+import { useEffect } from 'react'
 
 const telemetryConfigPath = '/api/telemetry'
-const appInsightsCookies = ['ai_user', 'ai_session'] as const
 // Errors held while the SDK loads; a page throwing in a loop shouldn't fill memory.
 const maxEarlyErrors = 20
 
-export interface TelemetryEnvelope {
-  tags?: Record<string, unknown>
-}
-
-export interface CookieManagerLike {
-  setEnabled(value: boolean): void
-  purge(name: string): void
-}
-
 export interface AppInsightsInitConfig {
   connectionString: string
-  disableCookiesUsage: boolean
-  cookieCfg: { enabled: boolean }
-  isStorageUseDisabled: boolean
   autoTrackPageVisitTime: boolean
   enableUnhandledPromiseRejectionTracking: boolean
   disableFetchTracking: boolean
@@ -30,9 +16,6 @@ export interface AppInsightsInitConfig {
 export interface AppInsightsLike {
   loadAppInsights(): void
   trackPageView(): void
-  addTelemetryInitializer(initializer: (item: TelemetryEnvelope) => boolean | void): void
-  getCookieMgr(): CookieManagerLike
-  updateUserCookie(): void
   trackException(error: Error): void
 }
 
@@ -48,8 +31,7 @@ export interface EarlyErrors {
 }
 
 export interface BrowserTelemetry {
-  start(connectionString: string | null, initialConsent: TelemetryConsent | null): Promise<void>
-  setConsent(consent: TelemetryConsent): void
+  start(connectionString: string | null): Promise<void>
 }
 
 /**
@@ -95,42 +77,23 @@ function wrapAppInsightsSdk(sdk: ApplicationInsights): AppInsightsLike {
     loadAppInsights: () => sdk.loadAppInsights(),
     trackPageView: () => sdk.trackPageView(),
     trackException: (error) => sdk.trackException({ exception: error }),
-    addTelemetryInitializer: (initializer) => {
-      sdk.addTelemetryInitializer((item: ITelemetryItem) => initializer(item))
-    },
-    getCookieMgr: () => {
-      const manager = sdk.getCookieMgr()
-      return {
-        setEnabled: (value) => manager.setEnabled(value),
-        purge: (name) => manager.purge(name),
-      }
-    },
-    updateUserCookie: () => {
-      sdk.context.user.update(sdk.context.user.id)
-    },
   }
 }
 
 /**
- * Manages browser Application Insights telemetry with cookieless-until-consent behavior (ADR-0036):
- * - Starts cookieless before a viewer answers or when declined, recording page views (with
- *   ingestion-time city/country), sessions and browser errors without persistent user IDs.
- * - Enables cookies only after Accept, giving unique and returning-viewer counts.
- * - Disables and purges App Insights cookies if consent is revoked in Display Settings.
- * The SDK loads only once a connection string arrives; errors heard by `earlyErrors` before then
- * are reported once it has, and dropped when telemetry is off.
+ * Manages browser Application Insights telemetry (ADR-0039): page views (with ingestion-time
+ * city/country), sessions and browser errors, with the SDK's own cookies (`ai_user`, `ai_session`)
+ * counting unique and returning viewers. The SDK loads only once a connection string arrives;
+ * errors heard by `earlyErrors` before then are reported once it has, and dropped when telemetry is off.
  */
 export function createBrowserTelemetry(
   loadSdk: () => Promise<AppInsightsFactory> = loadAppInsightsSdk,
   earlyErrors: EarlyErrors | null = null,
 ): BrowserTelemetry {
-  let sdk: AppInsightsLike | null = null
   let started = false
-  let consentOverride: TelemetryConsent | null = null
-  let cookiesAllowed = false
 
   return {
-    async start(connectionString, initialConsent) {
+    async start(connectionString) {
       if (started) return
       const trimmed = connectionString?.trim()
       if (!trimmed) {
@@ -148,15 +111,8 @@ export function createBrowserTelemetry(
         return
       }
 
-      const effectiveConsent = consentOverride ?? initialConsent
-      cookiesAllowed = effectiveConsent === 'accepted'
-
       const instance = createSdk({
         connectionString: trimmed,
-        disableCookiesUsage: !cookiesAllowed,
-        cookieCfg: { enabled: cookiesAllowed },
-        // Keep session state out of localStorage while cookieless so no tracking identifier persists.
-        isStorageUseDisabled: !cookiesAllowed,
         autoTrackPageVisitTime: true,
         enableUnhandledPromiseRejectionTracking: true,
         // Map tiles and SignalR traffic are high-volume; keep browser telemetry to page views, sessions and errors.
@@ -167,36 +123,8 @@ export function createBrowserTelemetry(
       // From here the SDK hears errors itself, so stop holding them before it starts.
       const heldErrors = earlyErrors?.drain() ?? []
       instance.loadAppInsights()
-      instance.addTelemetryInitializer((item) => {
-        // Without consent, drop the ephemeral user id so App Insights' unique/returning-viewer counts
-        // reflect only viewers who accepted cookies.
-        if (!cookiesAllowed && item.tags && 'ai.user.id' in item.tags) {
-          delete item.tags['ai.user.id']
-        }
-      })
       instance.trackPageView()
       for (const error of heldErrors) instance.trackException(error)
-      sdk = instance
-    },
-
-    setConsent(consent) {
-      const nextAllowed = consent === 'accepted'
-      consentOverride = consent
-      if (!sdk) {
-        cookiesAllowed = nextAllowed
-        return
-      }
-      if (nextAllowed && cookiesAllowed) return
-      cookiesAllowed = nextAllowed
-
-      const cookies = sdk.getCookieMgr()
-      if (cookiesAllowed) {
-        cookies.setEnabled(true)
-        sdk.updateUserCookie()
-      } else {
-        cookies.setEnabled(false)
-        for (const name of appInsightsCookies) cookies.purge(name)
-      }
     },
   }
 }
@@ -221,29 +149,13 @@ const sharedTelemetry = createBrowserTelemetry(
   typeof window === 'undefined' ? null : listenForEarlyErrors(window),
 )
 
-/**
- * Starts browser telemetry once the server supplies a connection string, and keeps cookie usage
- * aligned with the viewer's consent choice.
- */
-export function useBrowserTelemetry(consent: TelemetryConsent | null) {
-  const initialConsent = useRef(consent)
-  const mounted = useRef(false)
-
+/** Starts browser telemetry once the server supplies a connection string. */
+export function useBrowserTelemetry() {
   useEffect(() => {
     const abort = new AbortController()
     void fetchTelemetryConfig(fetch, abort.signal).then((connectionString) => {
-      if (!abort.signal.aborted) {
-        void sharedTelemetry.start(connectionString, initialConsent.current)
-      }
+      if (!abort.signal.aborted) void sharedTelemetry.start(connectionString)
     })
     return () => abort.abort()
   }, [])
-
-  useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true
-      return
-    }
-    if (consent !== null) sharedTelemetry.setConsent(consent)
-  }, [consent])
 }

@@ -119,7 +119,7 @@ public sealed class ScenarioGameMaker(
     }
 
     private static ProviderTeam Team(ScenarioTeam team) =>
-        new(team.Abbreviation, team.Name, team.LogoUrl, null, ConferenceId: team.ConferenceId);
+        new(team.Abbreviation, team.Name, team.LogoUrl, null, ConferenceId: team.ConferenceId, Location: team.Location, Nickname: team.Nickname);
 }
 
 /// <summary>A team in a game showing, by its league's key and its name, which the game maker won't put in another game.</summary>

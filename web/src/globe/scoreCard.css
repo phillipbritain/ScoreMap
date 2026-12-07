@@ -293,21 +293,41 @@
   padding: 0 var(--spacing);
 }
 
-/* On its plate, so a logo near the card's fill can still be seen. Faded with the rest of the card,
-   plate and all, by its status's fade. */
+/* In a sport with possession, a place for its mark right after the abbreviation, kept on both rows
+   whoever has it, so the card keeps its size as possession changes. The abbreviation takes only the
+   room it needs (shrinking first when there's too little), and the score the rest, aligned right. */
+.score-card__team--possession-slot {
+  grid-template-columns: calc(12px + 2 * 1px) minmax(0, max-content) auto minmax(max-content, 1fr);
+}
+
+/* The side in possession (football's team with the ball, the batting side, tennis's server): a small
+   dot in its game's color, glowing faintly, just after its abbreviation. */
+.score-card__possession {
+  width: calc(0.75 * var(--spacing));
+  height: calc(0.75 * var(--spacing));
+  margin-left: calc(-0.25 * var(--spacing));
+  border-radius: 50%;
+  /* Centered on the abbreviation's capitals, which sit a little below the middle of its line. */
+  translate: 0 0.05em;
+}
+
+.score-card__team--possession > .score-card__possession {
+  background: var(--card-color);
+  box-shadow: 0 0 3px var(--card-color);
+}
+
+/* Straight on the card, with no plate. Faded with the rest of the card by its status's fade. */
 .score-card__logo {
   box-sizing: content-box;
   width: 12px;
   height: 12px;
   padding: 1px;
   border-radius: 2px;
-  background: color-mix(in srgb, #f8fafc calc(var(--frost) * 100%), transparent);
   object-fit: contain;
   opacity: calc(1 - var(--status-card-fade));
 }
 
-/* A team with no logo, or one that won't load, shows its initial in the card's fill on the plate,
-   solid whatever the glass's frost, as a logo is. */
+/* A team with no logo, or one that won't load, shows its initial in the card's fill on a plate. */
 .score-card__logo--mark {
   display: grid;
   place-items: center;

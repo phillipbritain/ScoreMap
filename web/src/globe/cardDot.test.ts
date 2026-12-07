@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardDotAt } from './cardDot'
+import { cardCornerRadius, cardDotAt, onCardOutline } from './cardDot'
 import { layOutCards, type ScreenCard } from './cardLayout'
 
 // A card 80 by 40, its trail's start given from its venue, the card sitting `offset` from its venue (its bottom middle).
@@ -57,5 +57,32 @@ describe('cardDotAt', () => {
       sides.add(side)
     }
     expect(sides.size).toBeGreaterThan(1)
+  })
+})
+
+describe('onCardOutline', () => {
+  // A card 80 by 40, centered at (100, 100): its box from (60, 80) to (140, 120).
+  const card = { x: 100, y: 100, width: 80, height: 40 }
+
+  it('leaves a point along a straight side where it is', () => {
+    expect(onCardOutline({ x: 100, y: 120 }, card)).toEqual({ x: 100, y: 120 })
+    expect(onCardOutline({ x: 60, y: 95 }, card)).toEqual({ x: 60, y: 95 })
+  })
+
+  it("moves a trail leaving at the box's corner onto the rounded corner, so it touches the border", () => {
+    const inset = cardCornerRadius * (1 - Math.SQRT1_2)
+    const topLeft = onCardOutline({ x: 60, y: 80 }, card)
+    expect(topLeft.x).toBeCloseTo(60 + inset)
+    expect(topLeft.y).toBeCloseTo(80 + inset)
+    const bottomRight = onCardOutline({ x: 140, y: 120 }, card)
+    expect(bottomRight.x).toBeCloseTo(140 - inset)
+    expect(bottomRight.y).toBeCloseTo(120 - inset)
+  })
+
+  it('puts a point on a side within the rounding onto the curve', () => {
+    // On the top edge, 2 px from the left corner: the curve there is below the box's edge.
+    const { x, y } = onCardOutline({ x: 62, y: 80 }, card)
+    expect(Math.hypot(x - 67, y - 87)).toBeCloseTo(cardCornerRadius)
+    expect(y).toBeGreaterThan(80)
   })
 })

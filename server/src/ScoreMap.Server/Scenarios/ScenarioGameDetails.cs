@@ -324,7 +324,7 @@ public static class ScenarioGameDetails
         }).ToList());
     }
 
-    private static List<string> Roster(League league, string team, int count)
+    internal static List<string> Roster(League league, string team, int count)
     {
         var random = Seeded(league.Key, $"{team} roster");
         var names = new List<string>();

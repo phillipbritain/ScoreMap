@@ -39,7 +39,7 @@
 
 /* The reveal: they fade in as the loading screen fades away, over the same 0.4 s, and the welcome
    tour with them, so the globe, its cards and names, the controls and the tour come in as one. */
-.globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label, .consent-banner) {
+.globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label) {
   animation: fade-in 0.4s ease-out both;
 }
 
@@ -248,7 +248,7 @@
     opacity: 0;
   }
 
-  .globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label, .consent-banner) {
+  .globe-area--revealing > :is(.rail, .top-rail, .bottom-stack, .welcome-tour, .demo-label) {
     animation: none;
   }
 }

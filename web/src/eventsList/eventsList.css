@@ -1,4 +1,4 @@
-/* The events list, its list cards, the legend and the globe's Expand globe / Show list button (see
+/* The events list, its list cards and the globe's Expand globe / Show list button (see
    EventsList.tsx). Their colors, sizes and corners come from the theme (components.EventsList, and the
    palette's sports through --sport); motion and layout stay here. */
 
@@ -182,7 +182,7 @@
   );
 }
 
-/* A sport's color: a dot glowing in it, on its chip and in the legend. */
+/* A sport's color: a dot glowing in it, on its chip. */
 .sport-dot {
   flex: none;
   width: calc(2 * var(--spacing));
@@ -367,9 +367,18 @@
 }
 
 .list-card__name {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
   font-size: var(--typography-body1-font-size);
   font-weight: var(--typography-subtitle2-font-weight);
+  --possession-dot-color: var(--sport);
+}
+
+.list-card__name-text {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -536,49 +545,6 @@
   .events-list__status-thumb {
     transition: none;
   }
-}
-
-/* The legend, in globe view: the sports on the globe, at its bottom left, giving way to an event panel
-   across the globe's foot. */
-.legend {
-  position: absolute;
-  left: calc(3 * var(--spacing));
-  bottom: calc(3 * var(--spacing));
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing) calc(2.5 * var(--spacing));
-  max-width: min(520px, calc(100% - 220px));
-  margin: 0;
-  padding: calc(1.5 * var(--spacing)) calc(2.5 * var(--spacing));
-  list-style: none;
-  border: var(--shape-border-width-thin) solid #ffffff1f;
-  border-radius: calc(3 * var(--spacing));
-  background: color-mix(in srgb, #090a0d 80%, transparent);
-  color: #949ca8;
-  font-size: var(--typography-footnote-font-size);
-  font-weight: var(--typography-subtitle2-font-weight);
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: calc(1.25 * var(--spacing));
-}
-
-@media (max-width: 640px) {
-  .legend {
-    flex-wrap: nowrap;
-    max-width: calc(100% - 150px);
-    overflow-x: auto;
-    scrollbar-width: none;
-    font-size: var(--typography-small-font-size);
-    white-space: nowrap;
-  }
-}
-
-.globe-area:has(> .event-panel-host) > .legend {
-  display: none;
 }
 
 /* Expand globe / Show list, at the globe's bottom right: a round button of the rail's glass with an

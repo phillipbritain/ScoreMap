@@ -30,7 +30,10 @@ public sealed record GamePeriodScore(string Label, string? Home, string? Away)
     };
 }
 public sealed record GameScoringPlay(string Team, string Text, string? When, int? HomeScore, int? AwayScore);
-public sealed record GameDrive(string Team, string? Outcome, bool Scored, int? Plays, int? Yards, string? Duration, string? Start, string? End)
+/// <summary>A football drive: its team, how it ended (none while under way), its plays' count, yards and time,
+/// where it started and ended, and its plays, first to last (<see cref="PlayByPlay"/>).</summary>
+public sealed record GameDrive(string Team, string? Outcome, bool Scored, int? Plays, int? Yards, string? Duration, string? Start, string? End,
+    IReadOnlyList<GameDrivePlay> PlayByPlay)
 {
     /// <summary>A yard line, measured from the away team's goal line, as a drive's start or end gives it ("BUF 25", "50").</summary>
     internal static string YardLabel(int yard, string away, string home) => yard switch
@@ -40,6 +43,11 @@ public sealed record GameDrive(string Team, string? Outcome, bool Scored, int? P
         _ => FormattableString.Invariant($"{home} {100 - yard}"),
     };
 }
+/// <summary>
+/// One play of a drive: what happened, as ESPN writes it; when ("Q1 12:58"); the down and distance before it
+/// ("2nd & 8 at HOU 21"; none for a kickoff); the yards it gained; and whether it scored or turned the ball over.
+/// </summary>
+public sealed record GameDrivePlay(string Text, string? When, string? Down, int? Yards, bool Scored, bool Turnover);
 public sealed record GameStatTeam(string Team, IReadOnlyList<GameStatSection> Sections);
 public sealed record GameStatSection(string Name, IReadOnlyList<string> Columns, IReadOnlyList<GameStatPlayer> Players);
 public sealed record GameStatPlayer(string Name, IReadOnlyList<string> Values);

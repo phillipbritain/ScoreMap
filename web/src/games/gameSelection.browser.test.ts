@@ -98,6 +98,19 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
+it('marks the side in possession of a Live event on its list card and in its event panel', async () => {
+  const live: Game = { ...game('A'), situation: { lastPlay: null, downAndDistance: '1st & 10 at KC 25', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false } }
+  await show([live])
+  const marked = (rows: string, name: string) => [...container.querySelectorAll(rows)].filter((row) => row.querySelector('.possession-dot')).map((row) => row.querySelector(name)!.textContent)
+
+  expect(marked('.list-card__row', '.list-card__name-text')).toEqual(['Kansas City Chiefs'])
+  await open('A')
+  expect(marked('.event-panel__team', '.event-panel__team-text')).toEqual(['Kansas City Chiefs'])
+
+  await show([{ ...live, status: 'Final' }])
+  expect(container.querySelectorAll('.possession-dot')).toHaveLength(0)
+})
+
 it('opens an event from its list card with Enter and Space, and restores focus on close', async () => {
   await show([game('A'), game('B')])
   await focusCard('A')
@@ -319,7 +332,13 @@ const details: GameDetails = {
   homeTotal: '7',
   awayTotal: '0',
   scoring: [{ team: 'KC', text: 'Seven-yard touchdown run', when: 'Q1 9:00', homeScore: 7, awayScore: 0 }],
-  drives: [{ team: 'KC', outcome: 'Touchdown', scored: true, plays: 8, yards: 75, duration: '4:30', start: 'KC 25', end: 'BUF 0' }],
+  drives: [{
+    team: 'KC', outcome: 'Touchdown', scored: true, plays: 8, yards: 75, duration: '4:30', start: 'KC 25', end: 'BUF 0',
+    playByPlay: [
+      { text: 'P.Mahomes pass short left to T.Kelce to KC 40 for 15 yards.', when: 'Q1 13:30', down: '1st & 10 at KC 25', yards: 15, scored: false, turnover: false },
+      { text: 'I.Pacheco up the middle for 7 yards, TOUCHDOWN.', when: 'Q1 9:00', down: '1st & Goal at BUF 7', yards: 7, scored: true, turnover: false },
+    ],
+  }],
   stats: [{ team: 'KC', sections: [{ name: 'Passing', columns: ['YDS'], players: [{ name: 'Patrick Mahomes', values: ['40'] }] }] }],
   videos: [{ title: 'Game highlights', url: 'https://www.espn.com/video/clip?id=1', duration: 45 }],
   broadcasts: ['ESPN2'],
@@ -332,6 +351,59 @@ const pane = () => container.querySelector('[role="tabpanel"]')!
 async function clickTab(label: string) {
   await act(async () => tab(label).click())
 }
+
+it("shows one football team's player stats at a time, picked in the team selector, the away team's first", async () => {
+  const bothTeams: GameDetails = {
+    ...details,
+    stats: [
+      { team: 'KC', sections: [{ name: 'Passing', columns: ['YDS'], players: [{ name: 'Patrick Mahomes', values: ['40'] }] }] },
+      { team: 'BUF', sections: [{ name: 'Passing', columns: ['YDS'], players: [{ name: 'Josh Allen', values: ['55'] }] }] },
+    ],
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(bothTeams)))
+  const named = game('A')
+  if (named.contest.kind === 'sides') named.contest.away = { ...named.contest.away, location: 'Buffalo', nickname: 'Bills' }
+  await show([named])
+  await open('A')
+  await clickTab('Stats')
+
+  const teams = () => [...pane().querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Team"] button')]
+  // By nickname where the team has one, else its full name; each category headed with its location, else its full name.
+  expect(teams().map((button) => [button.querySelector('span:last-child')!.textContent, button.getAttribute('aria-pressed')])).toEqual([['Bills', 'true'], ['Kansas City Chiefs', 'false']])
+  const headings = () => [...pane().querySelectorAll('h3')].map((heading) => heading.textContent)
+  expect(headings()).toEqual(['BBuffalo Passing'])
+  expect(pane().textContent).toContain('Josh Allen')
+  expect(pane().textContent).not.toContain('Patrick Mahomes')
+
+  await act(async () => teams()[1].click())
+  expect(teams().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+  expect(pane().textContent).toContain('Patrick Mahomes')
+  expect(pane().textContent).not.toContain('Josh Allen')
+  expect(headings()).toEqual(['KKansas City Chiefs Passing'])
+})
+
+it("opens a football drive to list its plays, each with its time and down, and shuts it again", async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(details)))
+  await show([game('A')])
+  await open('A')
+  await clickTab('Drives')
+
+  const drive = pane().querySelector<HTMLButtonElement>('button[aria-expanded]')!
+  const plays = () => [...pane().querySelectorAll('.game-details-drive-plays > li')].map((play) => play.textContent)
+  expect(drive.getAttribute('aria-expanded')).toBe('false')
+  expect(plays()).toEqual([])
+
+  await act(async () => drive.click())
+  expect(drive.getAttribute('aria-expanded')).toBe('true')
+  expect(plays()).toEqual([
+    'Q1 13:30 · 1st & 10 at KC 25P.Mahomes pass short left to T.Kelce to KC 40 for 15 yards.',
+    'Q1 9:00 · 1st & Goal at BUF 7I.Pacheco up the middle for 7 yards, TOUCHDOWN.',
+  ])
+
+  await act(async () => drive.click())
+  expect(drive.getAttribute('aria-expanded')).toBe('false')
+  expect(plays()).toEqual([])
+})
 
 it('opens with its details showing on the first tab, loaded once for every tab', async () => {
   const fetchDetails = vi.fn(async () => Response.json(details))

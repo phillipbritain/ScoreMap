@@ -30,7 +30,7 @@ export interface ViewerSettings {
   cardPositionPriority: CardPositionPriority
   /** Whether hot games show their indicator (a holographic rainbow sheen), on their score cards, small pins and clusters: on unless the viewer switched them off in Display Settings. */
   hotEventIndicator: boolean
-  /** Split view or globe view (see View): split view on a first visit, then the one the viewer last used. */
+  /** Split view or globe view (see View): globe view on a first visit, then the one the viewer last used. */
   view: View
 }
 
@@ -79,7 +79,7 @@ export function isMapType(value: unknown): value is MapType {
   return mapTypes.includes(value as MapType)
 }
 
-/** Every league on with all its conferences, Top Events and Only show live events off, the plain map, venue photos on, Default card count, the hot games indicator on and split view. */
+/** Every league on with all its conferences, Top Events and Only show live events off, the plain map, venue photos on, Default card count, the hot games indicator on and globe view. */
 export const firstVisitSettings: ViewerSettings = {
   hiddenLeagues: [],
   topEventsOnly: false,
@@ -90,7 +90,7 @@ export const firstVisitSettings: ViewerSettings = {
   cardCount: 'default',
   cardPositionPriority: 'venue',
   hotEventIndicator: true,
-  view: 'split',
+  view: 'globe',
 }
 
 /** Each map type's name, as Display Settings lists it. */

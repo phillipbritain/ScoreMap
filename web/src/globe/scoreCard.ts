@@ -1,6 +1,7 @@
 import { shownBout } from '../games/bouts'
 import { entrantImage, type Game, type GameBoutSide, type GameEntrant, type GameStatus, type GameTeam } from '../games/game'
 import { progressLine, type Viewer } from '../games/progressLine'
+import { possessionOf } from '../games/possession'
 import { sidesTopFirst } from '../games/sides'
 import { logoMark } from '../games/teamLogo'
 
@@ -17,7 +18,15 @@ export interface ScoreCardRow {
   mark?: string
   /** Blank until the game has a score; for a bout's side, "W" once they've won it. */
   score: string
+  /**
+   * Whether the side is in possession of a Live game (see GameSituation), marked between its abbreviation
+   * and score; absent in a sport without possession, whose rows keep no room for the mark.
+   */
+  possession?: boolean
 }
+
+/** The sports whose sides can be in possession (see GLOSSARY.md, "Possession"): their rows keep room for its mark. */
+const possessionSports: ReadonlySet<string> = new Set(['Football', 'Baseball', 'Cricket', 'Tennis'])
 
 /**
  * What a zoomed-in pin shows: both sides' logos, abbreviations and scores, top first (see sidesTopFirst),
@@ -55,10 +64,13 @@ export function scoreCard(game: Game, viewer: Viewer = {}): ScoreCard {
 /** How many of a field its score card shows, top first. */
 const fieldRows = 3
 
-function cardRows({ sport, contest, note }: Game): ScoreCardRow[] {
+function cardRows(game: Game): ScoreCardRow[] {
+  const { sport, contest, note } = game
   if (contest.kind === 'sides') {
-    const [top, bottom] = sidesTopFirst(sport, contest)
-    return [cardTeam(top), cardTeam(bottom)]
+    const sides = sidesTopFirst(sport, contest)
+    if (!possessionSports.has(sport)) return sides.map(cardTeam)
+    const possession = possessionOf(game)
+    return sides.map((side) => ({ ...cardTeam(side), possession: !!possession && side.abbreviation === possession }))
   }
   if (contest.kind === 'bouts') {
     const { first, second } = shownBout(contest)

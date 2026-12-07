@@ -74,6 +74,34 @@ public class ScenarioGameDetailsTests
     }
 
     [Fact]
+    public async Task A_football_drive_lists_its_plays_adding_up_to_it_in_its_teams_players_and_in_order()
+    {
+        var details = await DetailsAsync(OneGame("NFL",
+            """{ "name": "Kansas City Chiefs", "abbreviation": "KC", "score": 21 }""",
+            """{ "name": "Buffalo Bills", "abbreviation": "BUF", "score": 10 }""",
+            """ "startsIn": "-3h", "status": "live", "clock": "2:00", "period": 4 """), "NFL");
+
+        Assert.NotEmpty(details.Drives);
+        foreach (var drive in details.Drives)
+        {
+            Assert.Equal(drive.Plays, drive.PlayByPlay.Count);
+            Assert.Equal(drive.Yards, drive.PlayByPlay.Sum(play => play.Yards));
+            Assert.All(drive.PlayByPlay, play => Assert.Matches(@"^Q[1-4] \d{1,2}:\d\d$", play.When!));
+            Assert.All(drive.PlayByPlay, play => Assert.Matches(@"^(1st|2nd|3rd|4th) & (\d+|Goal) at ", play.Down!));
+            var last = drive.PlayByPlay[^1];
+            Assert.Equal(drive.Outcome is "Touchdown" or "Field Goal", last.Scored);
+            Assert.Equal(drive.Outcome == "Interception", last.Turnover);
+            if (drive.Outcome == "Touchdown")
+                Assert.EndsWith("TOUCHDOWN.", last.Text);
+        }
+        var stats = details.Stats.Single(team => team.Team == details.Drives[0].Team);
+        var quarterback = stats.Sections.Single(section => section.Name == "Passing").Players[0].Name;
+        var shortName = $"{quarterback[0]}.{quarterback[(quarterback.IndexOf(' ') + 1)..]}";
+        Assert.Contains(details.Drives.Where(drive => drive.Team == details.Drives[0].Team).SelectMany(drive => drive.PlayByPlay),
+            play => play.Text.StartsWith(shortName, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_football_game_under_way_has_its_quarters_so_far_scoring_drives_stats_videos_and_networks()
     {
         var details = await DetailsAsync(OneGame("NFL",

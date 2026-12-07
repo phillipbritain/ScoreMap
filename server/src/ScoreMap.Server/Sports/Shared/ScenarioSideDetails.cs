@@ -76,6 +76,15 @@ internal abstract partial class SportScenario
 
     internal virtual ProviderSituation? Situation(ProviderGame game) => null;
 
+    /// <summary>
+    /// The side in possession (its abbreviation) of a sport whose situation says nothing else, as ESPN's
+    /// feed gives it outside the situation (see <see cref="ProviderSituation"/>); null where it has none.
+    /// </summary>
+    internal virtual string? Possession(ProviderGame game) => null;
+
+    /// <summary>Whether the side in possession keeps the ball through this break, so its situation keeps that alone.</summary>
+    internal virtual bool KeepsPossessionThroughBreak(ProviderGame game) => false;
+
     protected static Random SituationRandom(ProviderGame game)
     {
         var clockMinute = (game.DisplayClock ?? "").Split(':')[0];

@@ -9,7 +9,6 @@ import { focusFirst, moveByArrows } from '../menus/arrowKeys'
 import { useClickAway } from '../menus/clickAway'
 import { useLeaving } from '../motion/useLeaving'
 import { leaguesFilterGames, type League, type ViewerSettings } from '../settings/viewerSettings'
-import type { TelemetryConsent } from '../telemetry/telemetryConsent'
 import { touchPointer } from '../welcomeTour/welcomeTour'
 import { DisplaySettings } from './DisplaySettings'
 import { glassMenuLeaveDuration } from './glassMenu'
@@ -68,9 +67,6 @@ interface RailProps {
   onTourAgain: () => void
   /** Installs ScoreMap as an app by the browser's own dialog, from More or the phone Menu, or nothing where the browser hasn't offered (see offersInstall). */
   onInstall?: () => void
-  /** The viewer's cookie choice for telemetry (ADR-0036), changeable in Display Settings. */
-  telemetryConsent?: TelemetryConsent | null
-  onTelemetryConsentChange?: (consent: TelemetryConsent) => void
 }
 
 /**
@@ -98,8 +94,6 @@ export function Rail({
   feedbackContext,
   onTourAgain,
   onInstall,
-  telemetryConsent,
-  onTelemetryConsentChange,
 }: RailProps) {
   const phone = usePhoneRail()
   // A touchscreen pinches to zoom, so the camera group only needs Home.
@@ -219,8 +213,6 @@ export function Rail({
       <DisplaySettings
         settings={settings}
         onChange={onChange}
-        telemetryConsent={telemetryConsent}
-        onTelemetryConsentChange={onTelemetryConsentChange}
       />
     )
     return <Feedback context={feedbackContext} draft={feedbackDraft} onDraftChange={setFeedbackDraft} onClose={closePopover} />

@@ -233,8 +233,7 @@ body {
    panel, the rail and its popovers, the no-pins message, the demo label, the Feedback button and panel,
    welcome tour panels and tooltips) is solid, its surface color with nothing behind it blurred
    (ADR-0023). */
-.score-card,
-.consent-banner {
+.score-card {
   /* How brightly the glass catches the light: most when clear. */
   --glass-shine: calc(1 - var(--frost));
   --glass-fill: color-mix(in srgb, var(--glass-tint) calc(var(--frost) * 100%), transparent);
@@ -252,8 +251,7 @@ body {
    one), light along the top and left and dim along the bottom and right, rounded as that edge is, so their
    corners line up (see .score-card::before). Offset inset shadows curved tighter at the corners, leaving a
    gap there inside a card's colored border. */
-.score-card::before,
-.consent-banner::before {
+.score-card::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -324,3 +322,17 @@ body {
   color: var(--palette-text-primary);
 }
 
+
+/* The side in possession (see GLOSSARY.md, "Possession") on a list card or the event panel: a small dot
+   just after its name in the event's color (--possession-dot-color), glowing faintly. The score card's
+   own is in scoreCard.css. */
+.possession-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  /* Centered on the name's lowercase letters, which sit below the middle of its line. */
+  translate: 0 0.1em;
+  background: var(--possession-dot-color);
+  box-shadow: 0 0 4px var(--possession-dot-color);
+}

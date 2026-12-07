@@ -35,4 +35,13 @@ internal sealed class TennisScenario(League league) : SportScenario(league)
     internal override ProviderTeam WithRecord(ProviderTeam team) => team;
     protected override string NoteText(Random random) => Pick(random, "R1", "R2", "R3", "R16", "QF", "SF", "Final");
     internal override bool HasPlayDetails => false;
+
+    /// <summary>The server, who changes every game: the match's first server is picked by its id.</summary>
+    internal override string? Possession(ProviderGame game)
+    {
+        var sides = game.Sides();
+        var gamesPlayed = game.Sets.Sum(set => set.Home + set.Away);
+        var homeServedFirst = Seeded(game.Id, "serve").Next(2) == 0;
+        return gamesPlayed % 2 == 0 == homeServedFirst ? sides.Home.Abbreviation : sides.Away.Abbreviation;
+    }
 }

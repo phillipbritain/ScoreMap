@@ -39,13 +39,27 @@ public class EspnGameFeedProviderTests
         Assert.Equal(Nfl, london.LeagueKey);
         Assert.Equal(new DateTimeOffset(2026, 10, 4, 13, 30, 0, TimeSpan.Zero), london.StartTime);
         Assert.Equal(new ProviderTeam("WSH", "Washington Commanders",
-            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png", 13), london.Sides().Home);
+            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png", 13, Location: "Washington", Nickname: "Commanders"), london.Sides().Home);
         Assert.Equal(new ProviderTeam("IND", "Indianapolis Colts",
-            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/ind.png", 30), london.Sides().Away);
+            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/ind.png", 30, Location: "Indianapolis", Nickname: "Colts"), london.Sides().Away);
         Assert.Equal(ProviderStatus.Final, london.Status);
         Assert.Equal("0:00", london.DisplayClock);
         Assert.Equal(4, london.Period);
         Assert.Equal(new ProviderVenue("Tottenham Hotspur Stadium", "London", null, "England", "5534"), london.Venue);
+    }
+
+    [Fact]
+    public async Task A_team_shows_its_logo_for_dark_backgrounds_where_ESPN_gives_one()
+    {
+        var body = Fixture("nfl.json").Replace(
+            "\"logo\": \"https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png\"",
+            "\"logo\": \"https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png\", \"logoDark\": \"https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/wsh.png\"");
+        var (provider, _) = ProviderAnswering(body, "{}");
+
+        var london = Assert.Single(await provider.FetchScoreboardAsync(Nfl, CancellationToken.None), g => g.Id == "401872965");
+
+        Assert.Equal("https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/wsh.png", london.Sides().Home.LogoUrl);
+        Assert.Equal("https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/ind.png", london.Sides().Away.LogoUrl);
     }
 
     [Fact]
@@ -126,6 +140,29 @@ public class EspnGameFeedProviderTests
     }
 
     [Fact]
+    public async Task Live_cricket_game_has_its_batting_side_in_possession()
+    {
+        var games = await FetchFixtureAsync("cricket-live.json", "cricket/8656");
+
+        // Knights (home) are chasing in the second innings.
+        var game = Assert.Single(games, g => g.Id == "1551869");
+        Assert.Equal(new ProviderSituation(null, Possession: "KNGHT"), game.Situation);
+    }
+
+    [Fact]
+    public async Task Cricket_innings_break_has_no_batting_side()
+    {
+        var body = Fixture("cricket-live.json").Replace("\"description\":\"Live\"", "\"description\":\"Innings break\"");
+        var provider = ProviderOver(StubHttpHandler.Returning(body));
+
+        var games = await provider.FetchScoreboardAsync("cricket/8656", CancellationToken.None);
+
+        var game = Assert.Single(games, g => g.Id == "1551869");
+        Assert.Equal(ProviderPeriodPhase.Break, game.Phase);
+        Assert.Null(game.Situation);
+    }
+
+    [Fact]
     public async Task Cricket_side_all_out_has_its_runs_without_wickets()
     {
         var games = await FetchFixtureAsync("cricket-ipl-2026.json", "cricket/8048");
@@ -194,7 +231,7 @@ public class EspnGameFeedProviderTests
         var game = Assert.Single(await FetchFixtureAsync("college-basketball-team-without-logo.json", "basketball/mens-college-basketball?groups=50"));
 
         Assert.Equal(("LCHR", "Louisiana Christian Wildcats", null), (game.Sides().Away.Abbreviation, game.Sides().Away.FullName, game.Sides().Away.LogoUrl));
-        Assert.Equal("https://a.espncdn.com/i/teamlogos/ncaa/500/2582.png", game.Sides().Home.LogoUrl);
+        Assert.Equal("https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2582.png", game.Sides().Home.LogoUrl);
     }
 
     [Fact]
@@ -669,6 +706,16 @@ public class EspnGameFeedProviderTests
         // The third set is still being played, so it has no winner yet.
         Assert.Equal([new ProviderSet(2, 6, HomeWon: false), new ProviderSet(6, 2, HomeWon: true), new ProviderSet(1, 3)], match.Sets);
         Assert.Null(match.EarlyEnding);
+    }
+
+    [Fact]
+    public async Task A_live_tennis_match_has_its_server_in_possession()
+    {
+        var games = await FetchFixtureAsync("tennis-wta.json", Wta);
+
+        var match = Assert.Single(games, g => g.Id == "185777");
+        Assert.Equal(new ProviderSituation(null, Possession: "A. Tubello"), match.Situation);
+        Assert.All(games.Where(g => g.Status != ProviderStatus.InProgress), g => Assert.Null(g.Situation));
     }
 
     [Fact]

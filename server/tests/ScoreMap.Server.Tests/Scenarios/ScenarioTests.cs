@@ -41,9 +41,10 @@ public class ScenarioTests
         Assert.Equal("chiefs-bills", game.Id);
         Assert.Equal("NFL", game.League);
         Assert.Equal(GameStatus.Live, game.Status);
-        // Records are made up for scenario games (see ScenarioDetailsTests).
-        Assert.Equal(new GameTeam("KC", "Kansas City Chiefs", "https://a.espncdn.com/i/teamlogos/nfl/500/kc.png", "14"), game.Sides().Home with { Record = null });
-        Assert.Equal(new GameTeam("BUF", "Buffalo Bills", null, "10"), game.Sides().Away with { Record = null });
+        // Records are made up for scenario games (see ScenarioDetailsTests); locations and nicknames come from the team list.
+        Assert.Equal(new GameTeam("KC", "Kansas City Chiefs", "https://a.espncdn.com/i/teamlogos/nfl/500/kc.png", "14", Location: "Kansas City", Nickname: "Chiefs"),
+            game.Sides().Home with { Record = null });
+        Assert.Equal(new GameTeam("BUF", "Buffalo Bills", null, "10", Location: "Buffalo", Nickname: "Bills"), game.Sides().Away with { Record = null });
         Assert.Equal("Arrowhead Stadium", game.Venue.Name);
         Assert.Equal("Kansas City", game.Venue.City);
         Assert.Equal(2, game.Period);

@@ -1,5 +1,4 @@
 import type { Camera } from '../globe/camera'
-import { isTelemetryConsent, type TelemetryConsent } from '../telemetry/telemetryConsent'
 import { isTourProgress, progressAfterReload, type TourProgress } from '../welcomeTour/welcomeTour'
 import { firstVisitSettings, isCardCount, isCardPositionPriority, isMapType, isView, type ViewerSettings } from './viewerSettings'
 
@@ -18,9 +17,6 @@ export interface SettingsStore {
    */
   loadTourProgress(): TourProgress
   saveTourProgress(progress: TourProgress): void
-  /** The viewer's cookie choice for telemetry (ADR-0036), or null until they answer. */
-  loadTelemetryConsent(): TelemetryConsent | null
-  saveTelemetryConsent(consent: TelemetryConsent): void
   /** The viewer's pinned events, by id in pin order (see PinnedEvents): none on a first visit. */
   loadPinnedEvents(): readonly string[]
   savePinnedEvents(gameIds: readonly string[]): void
@@ -31,8 +27,9 @@ const key = 'scoremap.settings'
 const cameraKey = 'scoremap.camera'
 // Kept apart from the settings, so settings saved before the tour existed can be told from a first visit.
 const tourKey = 'scoremap.welcomeTour'
-// Kept apart from the settings: it's the device's cookie consent choice, not what the globe shows.
-const telemetryConsentKey = 'scoremap.telemetryConsent'
+// Kept apart from the settings, which held it too while split view was the first-visit view, saved there
+// whether the viewer chose it or not: those are left unread, so every viewer opens in globe view once.
+const viewKey = 'scoremap.view'
 // Kept apart from the settings: it changes with the events on the globe, not with what the viewer chose to see.
 const pinnedEventsKey = 'scoremap.pinnedEvents'
 
@@ -46,14 +43,17 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
     load() {
       try {
         const saved = storage().getItem(key)
-        return saved === null ? firstVisitSettings : fromSaved(JSON.parse(saved))
+        const settings = saved === null ? firstVisitSettings : fromSaved(JSON.parse(saved))
+        const view = storage().getItem(viewKey)
+        return { ...settings, view: isView(view) ? view : firstVisitSettings.view }
       } catch {
         return firstVisitSettings
       }
     },
-    save(settings) {
+    save({ view, ...settings }) {
       try {
         storage().setItem(key, JSON.stringify(settings))
+        storage().setItem(viewKey, view)
       } catch {
         // Settings just won't be remembered in this browser.
       }
@@ -92,21 +92,6 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
         // The tour will just show again from Welcome next time.
       }
     },
-    loadTelemetryConsent() {
-      try {
-        const saved = storage().getItem(telemetryConsentKey)
-        return isTelemetryConsent(saved) ? saved : null
-      } catch {
-        return null
-      }
-    },
-    saveTelemetryConsent(consent) {
-      try {
-        storage().setItem(telemetryConsentKey, consent)
-      } catch {
-        // The consent banner will simply ask again next visit.
-      }
-    },
     loadPinnedEvents() {
       try {
         const saved = storage().getItem(pinnedEventsKey)
@@ -138,8 +123,6 @@ export function unsavedSettingsStore(): SettingsStore {
     saveCamera() {},
     loadTourProgress: () => 'finished',
     saveTourProgress() {},
-    loadTelemetryConsent: () => 'declined',
-    saveTelemetryConsent() {},
     loadPinnedEvents: () => [],
     savePinnedEvents() {},
   }
@@ -173,11 +156,12 @@ function cameraFromSaved(saved: unknown): Camera | null {
  * damaged ones) keep what is still valid and take first-visit defaults for the rest. Settings the
  * app no longer has, such as the old "Card style" or the rail's old "Live games only" (liveOnly, not
  * Display Settings' "Only show live events"), "Show Disrupted games" switch, and the sport and league
- * colors viewers once picked (sportColors, leagueColors: ScoreMap picks the colors now, ADR-0037), are ignored.
+ * colors viewers once picked (sportColors, leagueColors: ScoreMap picks the colors now, ADR-0037), are ignored, as
+ * is the view saved with them before it was kept apart (see viewKey).
  */
 function fromSaved(saved: unknown): ViewerSettings {
   const fields = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {}
-  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, venuePhotos, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator, view } = fields
+  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, venuePhotos, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator } = fields
   return {
     hiddenLeagues: Array.isArray(hiddenLeagues)
       ? hiddenLeagues.filter((league): league is string => typeof league === 'string')
@@ -190,7 +174,7 @@ function fromSaved(saved: unknown): ViewerSettings {
     cardCount: isCardCount(cardCount) ? cardCount : firstVisitSettings.cardCount,
     cardPositionPriority: isCardPositionPriority(cardPositionPriority) ? cardPositionPriority : firstVisitSettings.cardPositionPriority,
     hotEventIndicator: typeof hotEventIndicator === 'boolean' ? hotEventIndicator : firstVisitSettings.hotEventIndicator,
-    view: isView(view) ? view : firstVisitSettings.view,
+    view: firstVisitSettings.view,
   }
 }
 

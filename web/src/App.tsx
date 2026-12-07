@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { EventsList } from './eventsList/EventsList'
-import { Legend } from './eventsList/Legend'
 import { ViewToggle } from './eventsList/ViewToggle'
 import { gameColor } from './settings/gameColor'
 import { noListFilters, screenModel, type ListFilters } from './settings/screenModel'
@@ -44,8 +43,6 @@ import { ScenarioPill } from './scenarios/ScenarioPill'
 import { SpeedKeys } from './scenarios/SpeedKeys'
 import { useScenarioControls } from './scenarios/useScenarioControls'
 import { useBrowserTelemetry } from './telemetry/browserTelemetry'
-import { ConsentBanner } from './telemetry/ConsentBanner'
-import type { TelemetryConsent } from './telemetry/telemetryConsent'
 import { Tooltips } from './tooltip/Tooltips'
 import { theme } from './theme/tokens'
 import { WelcomeTourScreen } from './welcomeTour/WelcomeTourScreen'
@@ -101,17 +98,7 @@ export default function App({ demo = false }: AppProps) {
   // The event panel open before a refresh, brought back with its tab (see openingEventLifecycle).
   const findEvent = useMemo(() => serverEventLinks(demo), [demo])
   const opening = useOpeningEvent(sessionOpenEvents, findEvent)
-  // Telemetry cookie consent (ADR-0036): cookieless until Accept, remembered on this device and
-  // changeable in Display Settings.
-  const [telemetryConsent, setTelemetryConsent] = useState<TelemetryConsent | null>(store.loadTelemetryConsent)
-  const chooseTelemetryConsent = useCallback(
-    (consent: TelemetryConsent) => {
-      setTelemetryConsent(consent)
-      store.saveTelemetryConsent(consent)
-    },
-    [store],
-  )
-  useBrowserTelemetry(telemetryConsent)
+  useBrowserTelemetry()
   // How far the globe zooms out depends on the window's size, so it fits a phone as it fits a laptop.
   const fittedZoom = useFittedZoom(zoomSettings)
   // The satellite map zooms further in; switching back to the plain map zooms out to its limit (see GlobeMap.setZoomLimits).
@@ -173,7 +160,7 @@ export default function App({ demo = false }: AppProps) {
   const [cameraNow, setCameraNow] = useState<Camera>(camera)
   // Globe view during the welcome tour, whose steps point at score cards on the globe.
   const view = touring ? 'globe' : viewerSettings.view
-  // What the globe, the events list and the legend show, so they always agree (see screenModel).
+  // What the globe and the events list show, so they always agree (see screenModel).
   const screen = useMemo(() => screenModel({ games: visible, pinned, view, filters: listFilters }), [visible, pinned, view, listFilters])
   const cardEventsKey = screen.cardEvents.onlyThese ? screen.cardEvents.games.join('\u0001') : null
   // The same array while the same events, so the globe isn't told again for nothing.
@@ -321,18 +308,11 @@ export default function App({ demo = false }: AppProps) {
         {past.showing && revealed && !touring && (
           <PastEventsBar day={past.day} today={past.today} onPick={(day) => changePastEvents(() => past.pick(day))} onBackToLive={() => changePastEvents(past.close)} demo={demo} />
         )}
-        {/* Shown once ready and not touring or viewing an event panel, until the viewer answers (ADR-0036). */}
-        {revealed && !touring && !panelGame && telemetryConsent === null && (
-          <ConsentBanner onChoose={chooseTelemetryConsent} />
-        )}
         {/* Over the bottom of the globe. Before the rail, so an open popover lies over it on a phone. */}
         {eventPanel}
-        {/* The globe's own: the legend in globe view, and the button between the views. */}
+        {/* The globe's own button between the views. */}
         {revealed && !touring && (
-          <>
-            <Legend sports={screen.legend} colorOf={colorOf} />
-            <ViewToggle view={view} onChange={(next) => setViewerSettings((settings) => ({ ...settings, view: next }))} />
-          </>
+          <ViewToggle view={view} onChange={(next) => setViewerSettings((settings) => ({ ...settings, view: next }))} />
         )}
         <Rail
           leagues={leagues}
@@ -376,8 +356,6 @@ export default function App({ demo = false }: AppProps) {
             globe.current?.flyTo(target)
           }}
           onInstall={install}
-          telemetryConsent={telemetryConsent}
-          onTelemetryConsentChange={chooseTelemetryConsent}
         />
         {/* The local-run tools, at the top left. Not while the tour shows, which keeps to the live site. */}
         <TopRail

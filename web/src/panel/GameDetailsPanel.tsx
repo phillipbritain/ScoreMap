@@ -4,7 +4,7 @@ import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { useSlidingThumb } from '../motion/useSlidingThumb'
 import { RailIcon } from '../rail/railIcons'
-import type { GameDetails, GameDrive, GameScoringPlay, GameStatTeam } from './gameDetails'
+import type { GameDetails, GameDrive, GameDrivePlay, GameScoringPlay, GameStatTeam } from './gameDetails'
 import { GameVideos } from './GameVideos'
 import { streamLinks } from './streamLinks'
 import './gameDetailsPanel.css'
@@ -233,15 +233,59 @@ function Scoring({ game, details, failed }: { game: Game; details: GameDetails |
   )
 }
 
+/** The game's drives, each opened by a click to list its plays underneath, as many open at once as the viewer likes. */
 function Drives({ game, drives }: { game: Game; drives: GameDrive[] }) {
+  // By the drive's number, which stays as the drive under way is added to and new drives come after it.
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set())
+  const id = useId()
+  const toggle = (index: number) => setOpen((was) => {
+    const now = new Set(was)
+    if (!now.delete(index)) now.add(index)
+    return now
+  })
   return (
     <ol className="game-details-list game-details-drive-list">
-      {drives.map(({ team, outcome, scored, plays, yards, duration, start, end }, index) => (
-        <li key={index}>
-          <span className="game-details-drive-head"><TeamLabel game={game} abbreviation={team} /><span className="game-details-muted">· Drive {index + 1}</span></span>
-          <span className="game-details-outcome" data-scored={scored}>{outcome ?? 'In progress'}</span>
-          <span>{[plays === null ? null : `${plays} plays`, yards === null ? null : `${yards} yards`, duration].filter(Boolean).join(' · ')}</span>
-          <span className="game-details-muted">{[start, end].filter(Boolean).join(' → ')}</span>
+      {drives.map(({ team, outcome, scored, plays, yards, duration, start, end, playByPlay }, index) => {
+        const summary = (
+          <>
+            <span className="game-details-drive-head">
+              <TeamLabel game={game} abbreviation={team} /><span className="game-details-muted">· Drive {index + 1}</span>
+              {playByPlay.length > 0 && <span className="game-details-drive-chevron" aria-hidden="true" />}
+            </span>
+            <span className="game-details-outcome" data-scored={scored}>{outcome ?? 'In progress'}</span>
+            <span>{[plays === null ? null : `${plays} plays`, yards === null ? null : `${yards} yards`, duration].filter(Boolean).join(' · ')}</span>
+            <span className="game-details-muted">{[start, end].filter(Boolean).join(' → ')}</span>
+          </>
+        )
+        const isOpen = open.has(index) && playByPlay.length > 0
+        return (
+          <li key={index}>
+            {playByPlay.length > 0
+              ? (
+                  <button type="button" className="game-details-drive-summary" aria-expanded={isOpen} aria-controls={`${id}-${index}`} onClick={() => toggle(index)}>
+                    {summary}
+                  </button>
+                )
+              : <div className="game-details-drive-summary">{summary}</div>}
+            {isOpen && <DrivePlays id={`${id}-${index}`} plays={playByPlay} />}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/** A drive's plays, first to last: each one's time and down and distance over what happened, a score in the game's color. */
+function DrivePlays({ id, plays }: { id: string; plays: GameDrivePlay[] }) {
+  return (
+    <ol id={id} className="game-details-drive-plays">
+      {plays.map(({ text, when, down, scored, turnover }, index) => (
+        <li key={index} data-scored={scored}>
+          <span className="game-details-muted">
+            {[when, down].filter(Boolean).join(' · ')}
+            {turnover && <span className="game-details-outcome"> · Turnover</span>}
+          </span>
+          <span>{text}</span>
         </li>
       ))}
     </ol>
@@ -250,11 +294,13 @@ function Drives({ game, drives }: { game: Game; drives: GameDrive[] }) {
 
 /**
  * Each category of player stats once, its teams side by side under their names (one over the other on a
- * narrow panel), in the order the game's sides show.
+ * narrow panel), in the order the game's sides show. In football, one team's at a time, picked in the
+ * team selector above them (see TeamStats).
  */
 function PlayerStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
   const order = game.contest.kind === 'sides' ? sidesTopFirst(game.sport, game.contest).map((team) => team.abbreviation) : []
   const sorted = [...teams].sort((a, b) => order.indexOf(a.team) - order.indexOf(b.team))
+  if (game.sport === 'Football' && sorted.length > 1) return <TeamStats game={game} teams={sorted} />
   const categories = [...new Set(sorted.flatMap((team) => team.sections.map((section) => section.name)))]
   return (
     <div className="game-details-stats">
@@ -274,6 +320,42 @@ function PlayerStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
               )
             })}
           </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * One team's player stats, by category, under a team selector with a half for each team by its nickname
+ * ("Texans"), the first team's showing first; each category headed with the team's logo and location
+ * ("Houston Passing"). Without those, the team's full name stands in.
+ */
+function TeamStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
+  const [picked, setPicked] = useState(teams[0].team)
+  const shown = teams.find(({ team }) => team === picked) ?? teams[0]
+  const name = (team: string) => teamOf(game, team)?.fullName ?? team
+  const shownTeam = teamOf(game, shown.team)
+  return (
+    <div className="game-details-stats">
+      <div className="game-details-team-selector" role="group" aria-label="Team">
+        {teams.map(({ team }) => {
+          const known = teamOf(game, team)
+          return (
+            <button key={team} type="button" aria-pressed={team === shown.team} onClick={() => setPicked(team)}>
+              {known && <TeamLogoImage team={known} className="game-details-logo" markClassName="game-details-logo game-details-logo--mark" />}
+              <span>{known?.nickname ?? name(team)}</span>
+            </button>
+          )
+        })}
+      </div>
+      {shown.sections.map(({ name: category, columns, players }) => (
+        <section key={category} className="game-details-stats-category">
+          <h3 className="game-details-stats-heading">
+            {shownTeam && <TeamLogoImage team={shownTeam} className="game-details-logo" markClassName="game-details-logo game-details-logo--mark" />}
+            {shownTeam?.location ?? name(shown.team)} {category}
+          </h3>
+          <StatTable name={`${category}, ${name(shown.team)}`} columns={columns} players={players} />
         </section>
       ))}
     </div>

@@ -105,7 +105,8 @@ function made(spec: GameSpec, now: number): TourGame {
   }
 }
 
-const logo = (league: string, team: string) => `https://a.espncdn.com/i/teamlogos/${league}/500/${team}.png`
+// The logo for dark backgrounds, as a real game in these leagues shows.
+const logo = (league: string, team: string) => `https://a.espncdn.com/i/teamlogos/${league}/500-dark/${team}.png`
 const soccerLogo = (id: number) => `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`
 const eastern = 'America/New_York'
 

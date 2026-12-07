@@ -20,7 +20,7 @@ public class GameDetailTests
         Game("1", leagueKey, DateTimeOffset.MinValue, ProviderStatus.InProgress, 1, 0, "4:12", 3);
 
     [Fact]
-    public async Task Teams_carry_their_rank_and_record_and_the_game_its_note()
+    public async Task Teams_carry_their_rank_record_location_and_nickname_and_the_game_its_note()
     {
         var game = Live(Nfl) with
         {
@@ -30,12 +30,13 @@ public class GameDetailTests
         {
             Contest = new ProviderSides(
                 game.Sides().Home with { Rank = 17, Record = "5-2" },
-                game.Sides().Away with { Record = "6-0" }),
+                game.Sides().Away with { Record = "6-0", Location = "Houston", Nickname = "Texans" }),
         };
 
         var sent = await SnapshotOfAsync(game);
 
         Assert.Equal((17, "5-2"), (sent.Sides().Home.Rank, sent.Sides().Home.Record));
+        Assert.Equal(("Houston", "Texans"), (sent.Sides().Away.Location, sent.Sides().Away.Nickname));
         Assert.Equal((null, "6-0"), (sent.Sides().Away.Rank, sent.Sides().Away.Record));
         Assert.Equal("AFC Wild Card Playoffs", sent.Note);
     }
@@ -65,6 +66,25 @@ public class GameDetailTests
 
         Assert.Equal(new GameSituation("Mahomes pass short right to Kelce for 8 yards", "2nd & 2 at BUF 34", "KC",
             null, null, null, false, false, false), sent.Situation);
+    }
+
+    [Theory]
+    [InlineData(ProviderPeriodPhase.InningTop, "AWAY")]
+    [InlineData(ProviderPeriodPhase.InningBottom, "HOME")]
+    [InlineData(ProviderPeriodPhase.InningMiddle, null)]
+    public async Task Baseball_side_in_possession_is_the_batting_side_by_the_half_inning(ProviderPeriodPhase phase, string? batting)
+    {
+        var game = Live("baseball/mlb");
+        game = game with
+        {
+            Phase = phase,
+            Contest = new ProviderSides(game.Sides().Home with { Abbreviation = "HOME" }, game.Sides().Away with { Abbreviation = "AWAY" }),
+            Situation = new ProviderSituation("Snell pitches to Chourio", Balls: 1, Strikes: 2, Outs: 1),
+        };
+
+        var sent = await SnapshotOfAsync(game);
+
+        Assert.Equal(batting, sent.Situation?.Possession);
     }
 
     [Fact]

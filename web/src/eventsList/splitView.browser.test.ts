@@ -89,11 +89,15 @@ const list = () => host!.querySelector<HTMLElement>('.events-list')!
 const visible = (element: HTMLElement) => element.checkVisibility({ visibilityProperty: true })
 const pinnedIds = () => [...host!.querySelectorAll('.events-list__section--pinned .list-card__main')].map((card) => card.getAttribute('data-game-id'))
 
-it('opens in split view, expands to globe view and goes back to the list where it was', async () => {
+it('opens in globe view, shows the list and goes back to it where it was after expanding the globe', async () => {
   const games = Array.from({ length: 20 }, (_, i) => game(`G${i}`))
   await open(memoryStorage(), games)
+  expect(toggle().getAttribute('aria-label')).toBe('Show list')
+  expect(visible(list())).toBe(false)
+
+  await act(async () => toggle().click())
   expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
-  expect(visible(list())).toBe(true)
+  await expect.poll(() => visible(list())).toBe(true)
   const scroll = host!.querySelector<HTMLElement>('.events-list__scroll')!
   scroll.scrollTop = 300
   const scrolled = scroll.scrollTop
@@ -112,17 +116,18 @@ it('opens in split view, expands to globe view and goes back to the list where i
 it('keeps the view last used and the pinned events across a reload, dropping a pin whose event has left', async () => {
   const storage = memoryStorage()
   await open(storage, [game('A'), game('B'), game('C')])
+  await act(async () => toggle().click())
   await act(async () => host!.querySelector<HTMLButtonElement>('[data-pin-game-id="C"]')!.click())
   await act(async () => host!.querySelector<HTMLButtonElement>('[data-pin-game-id="A"]')!.click())
   expect(pinnedIds()).toEqual(['C', 'A'])
-  await act(async () => toggle().click())
 
   await reload(storage, [game('A'), game('B'), game('C')])
-  expect(toggle().getAttribute('aria-label')).toBe('Show list')
-  await act(async () => toggle().click())
+  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
   expect(pinnedIds()).toEqual(['C', 'A'])
+  await act(async () => toggle().click())
 
   await reload(storage, [game('A'), game('B')])
-  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
+  expect(toggle().getAttribute('aria-label')).toBe('Show list')
+  await act(async () => toggle().click())
   expect(pinnedIds()).toEqual(['A'])
 })

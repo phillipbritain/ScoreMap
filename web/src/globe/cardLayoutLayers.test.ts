@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import { describe, expect, it } from 'vitest'
 import type { CardLayout, Gathering, Showing } from './cardLayout'
+import { cardCornerRadius } from './cardDot'
 import { CardLayoutSubmitter, cardLayoutDrawing, maxDrift, type CardOnGlobe } from './cardLayoutLayers'
 import { mixColors } from '../theme/palette'
 import { themeWith } from '../theme/testTheme'
@@ -21,7 +22,7 @@ const card = (gameId: string, venueX: number, venueY: number, lngLat: [number, n
 })
 
 const sitting: Showing = { as: 'card', offset: { dx: 0, dy: -6 }, moved: false, trail: { x1: 100, y1: 194, x2: 100, y2: 200 } }
-const moved: Showing = { as: 'card', offset: { dx: 120, dy: -6 }, moved: true, trail: { x1: 170, y1: 200, x2: 100, y2: 200 } }
+const moved: Showing = { as: 'card', offset: { dx: 120, dy: -6 }, moved: true, trail: { x1: 170, y1: 164, x2: 100, y2: 200 } }
 
 // Each in a color of its own: a's is #aaaaaa.
 const a = card('a', 100, 200, [10, -20.5])
@@ -56,8 +57,17 @@ describe('cardLayoutDrawing', () => {
       { gameId: 'a', color: '#aaaaaa', venue: [10, -20.5], start: { dx: 0, dy: -6 }, end: [10, -20.5], dot: true },
     ])
     expect(drawing([b], laidOut({ b: moved }, [dot('b')])).trails).toEqual([
-      { gameId: 'b', color: '#bbbbbb', venue: [10, -20.5], start: { dx: 70, dy: 0 }, end: [10, -20.5], dot: true },
+      { gameId: 'b', color: '#bbbbbb', venue: [10, -20.5], start: { dx: 70, dy: -36 }, end: [10, -20.5], dot: true },
     ])
+  })
+
+  it("starts a trail leaving at its card's corner on the rounded corner, so it touches the card's border", () => {
+    // Its card's bottom left corner, from its box: the card's box is 100 by 60, from (70, -66) to (170, -6) from its venue.
+    const atCorner: Showing = { ...moved, trail: { x1: 170, y1: 194, x2: 100, y2: 200 } }
+    const [{ start }] = drawing([b], laidOut({ b: atCorner }, [dot('b')])).trails
+    const inset = cardCornerRadius * (1 - Math.SQRT1_2)
+    expect(start.dx).toBeCloseTo(70 + inset)
+    expect(start.dy).toBeCloseTo(-6 - inset)
   })
 
   it('draws no trail for a game in a card cluster', () => {

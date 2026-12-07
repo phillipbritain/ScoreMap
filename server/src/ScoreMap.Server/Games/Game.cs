@@ -140,10 +140,12 @@ public sealed record GameSet(int Home, int Away, int? HomeTiebreak, int? AwayTie
 /// in its league's poll (college sports), and <see cref="Record"/> its season so far ("5-2"; in soccer
 /// wins, draws and losses, "2-2-3"); each null where the feed gives none. <see cref="Conference"/> is the
 /// name of its conference among its league's configured ones ("SEC"); null in a league without them, or
-/// for a team in none of them.
+/// for a team in none of them. <see cref="Location"/> and <see cref="Nickname"/> are the two parts of its
+/// full name, its place and its team name ("Houston", "Texans"); null where the feed doesn't give them
+/// (tennis players, a team written into a scenario that the team list lacks).
 /// </summary>
 public sealed record GameTeam(string Abbreviation, string FullName, string? LogoUrl, string? Score,
-    int? Rank = null, string? Record = null, string? Conference = null);
+    int? Rank = null, string? Record = null, string? Conference = null, string? Location = null, string? Nickname = null);
 
 /// <summary>
 /// Where a game is played. <see cref="Region"/> is its state, province or the like, spelled out in full
@@ -177,8 +179,9 @@ public sealed record PhotoCredit(string Author, string License, string? LicenseU
 
 /// <summary>
 /// Where play stands in a Live game, each part null (or false) where it doesn't apply: the last play
-/// described; in football the down and distance ("3rd & 7 at DEN 34") and the team with the ball; in
-/// baseball the count, the outs and which bases have runners on.
+/// described; in football the down and distance ("3rd & 7 at DEN 34"); the side in possession (its
+/// abbreviation): football's team with the ball, baseball's and cricket's batting side, tennis's server;
+/// in baseball the count, the outs and which bases have runners on.
 /// </summary>
 public sealed record GameSituation(
     string? LastPlay,

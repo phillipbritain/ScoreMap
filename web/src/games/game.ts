@@ -14,6 +14,12 @@ export interface GameTeam {
   record: string | null
   /** Its conference ("SEC") among its league's (see League); null in a league without them, or for a team in none of them. */
   conference: string | null
+  /**
+   * The two parts of its full name, its place and its team name ("Houston", "Texans"): null where the feed
+   * gives none (tennis players, a team written into a scenario that the team list lacks), and absent on games the browser makes up (the welcome tour).
+   */
+  location?: string | null
+  nickname?: string | null
 }
 
 export interface GameVenue {
@@ -64,8 +70,9 @@ export interface StreamLink {
 
 /**
  * Where play stands in a Live game, each part null (or false) where it doesn't apply: the last play
- * described; in football the down and distance ("3rd & 7 at DEN 34") and the team with the ball (its
- * abbreviation); in baseball the count, the outs and which bases have runners on.
+ * described; in football the down and distance ("3rd & 7 at DEN 34"); the side in possession (its
+ * abbreviation): football's team with the ball, baseball's and cricket's batting side, tennis's server;
+ * in baseball the count, the outs and which bases have runners on.
  */
 export interface GameSituation {
   lastPlay: string | null

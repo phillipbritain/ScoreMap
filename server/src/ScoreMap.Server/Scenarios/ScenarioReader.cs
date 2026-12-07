@@ -123,7 +123,7 @@ public static partial class ScenarioReader
             Sport.Mma => ReadBouts(entry, id, status),
             Sport.Football or Sport.Basketball or Sport.Baseball or Sport.Hockey
                 or Sport.Soccer or Sport.Cricket or Sport.Rugby or Sport.Tennis =>
-                    new ProviderSides(ReadTeam(entry.Home, "home"), ReadTeam(entry.Away, "away")),
+                    new ProviderSides(ReadTeam(entry.Home, "home", league, lists.Teams), ReadTeam(entry.Away, "away", league, lists.Teams)),
             _ => throw new InvalidDataException($"has unsupported sport {league.Sport}"),
         };
         var venue = ReadVenue(entry.Venue, venues, league, contest);
@@ -269,7 +269,8 @@ public static partial class ScenarioReader
             $"has unknown phase \"{phase}\"; use one of {string.Join(", ", Enum.GetNames<ProviderPeriodPhase>())}");
     }
 
-    private static ProviderTeam ReadTeam(TeamEntry? team, string side)
+    /// <summary>A team as written, with its location and nickname from the team list where it has the team, as ESPN gives them.</summary>
+    private static ProviderTeam ReadTeam(TeamEntry? team, string side, League league, ScenarioTeamList? teams)
     {
         if (team is null)
             throw new InvalidDataException($"has no {side} team");
@@ -278,7 +279,9 @@ public static partial class ScenarioReader
         var innings = team.Innings is { } written
             ? new ProviderInnings(written.Wickets, written.Overs, written.OverLimit, written.Target)
             : null;
-        return new ProviderTeam(team.Abbreviation, team.Name, team.Logo, team.Score, Innings: innings);
+        var listed = teams?.Find(league, team.Name, team.Abbreviation);
+        return new ProviderTeam(team.Abbreviation, team.Name, team.Logo, team.Score, Innings: innings,
+            Location: listed?.Location, Nickname: listed?.Nickname);
     }
 
     /// <summary>Where play stands, as written: in baseball the outs and which bases have runners on.</summary>

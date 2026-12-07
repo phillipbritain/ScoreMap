@@ -22,6 +22,23 @@ public class EspnGameDetailsTests
     }
 
     [Fact]
+    public async Task Each_drive_carries_its_plays_first_to_last()
+    {
+        var nfl = new League { Key = "football/nfl", Name = "NFL", Sport = Sport.Football };
+        var provider = Provider(StubHttpHandler.Returning(Fixture("nfl-drive-plays.json")));
+        var details = await provider.FetchGameDetailsAsync(nfl, "401873107", TestContext.Current.CancellationToken);
+
+        Assert.Equal([("HOU", 8), ("PIT", 7), ("HOU", 13)], details!.Drives.Select(drive => (drive.Team, drive.PlayByPlay.Count)));
+        Assert.Equal(new GameDrivePlay("(Shotgun) D.Montgomery up the middle to HST 21 for 2 yards (P.Wilson; A.Highsmith).",
+            "Q1 13:38", "1st & 10 at HOU 19", 2, false, false), details.Drives[0].PlayByPlay[0]);
+        // A kickoff has no down and distance; the touchdown ends the drive under way.
+        var underWay = details.Drives[^1].PlayByPlay;
+        Assert.Equal(("Q3 15:00", null), (underWay[0].When, underWay[0].Down));
+        Assert.Equal(("Q3 8:46", "1st & Goal at PIT 2", 2, true), (underWay[^1].When, underWay[^1].Down, underWay[^1].Yards, underWay[^1].Scored));
+        Assert.Equal("C.Stroud pass short right to M.Klein for 2 yards, TOUCHDOWN.", underWay[^1].Text);
+    }
+
+    [Fact]
     public async Task Game_details_endpoint_looks_up_only_games_on_the_board()
     {
         const string scoreboard = """
@@ -69,7 +86,9 @@ public class EspnGameDetailsTests
         Assert.Equal(new GamePeriodScore("Q2", "7", "14"), details.PeriodScores[1]);
         Assert.Equal(new GameScoringPlay("UL", "Brock Chappell 5 Yd pass from Lunch Winfield (Tony Sterner Kick)",
             "Q2 8:33", 0, 7), details.Scoring[0]);
-        Assert.Equal(new GameDrive("UL", "Punt", false, 3, 4, "1:28", "UL 25", "UL 29"), Assert.Single(details.Drives));
+        var drive = Assert.Single(details.Drives);
+        Assert.Empty(drive.PlayByPlay);
+        Assert.Equal(new GameDrive("UL", "Punt", false, 3, 4, "1:28", "UL 25", "UL 29", drive.PlayByPlay), drive);
         var passing = Assert.Single(details.Stats.Single(team => team.Team == "UL").Sections);
         Assert.Equal("C/ATT", passing.Columns[0]);
         Assert.Equal("Lunch Winfield", Assert.Single(passing.Players).Name);

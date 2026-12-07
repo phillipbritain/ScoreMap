@@ -331,6 +331,8 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  /* Centered on the name's lowercase letters, which sit below the middle of its line. */
+  translate: 0 0.1em;
   background: var(--possession-dot-color);
   box-shadow: 0 0 4px var(--possession-dot-color);
 }

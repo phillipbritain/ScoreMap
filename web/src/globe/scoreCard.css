@@ -286,7 +286,6 @@
 }
 
 .score-card__team {
-  position: relative;
   display: grid;
   grid-template-columns: calc(12px + 2 * 1px) minmax(0, 1fr) auto;
   align-items: center;
@@ -294,20 +293,23 @@
   padding: 0 var(--spacing);
 }
 
+/* In a sport with possession, a place for its mark between the abbreviation and the score, kept on
+   both rows whoever has it, so the card keeps its size as possession changes. */
+.score-card__team--possession-slot {
+  grid-template-columns: calc(12px + 2 * 1px) minmax(0, 1fr) auto auto;
+}
+
 /* The side in possession (football's team with the ball, the batting side, tennis's server): a small
-   triangle in its game's color, in the row's padding before its logo and pointing at it, so marking it
-   never changes the card's size. */
-.score-card__team--possession::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: calc(0.875 * var(--spacing));
+   triangle in its game's color, glowing faintly, pointing back at its abbreviation. */
+.score-card__possession {
+  width: var(--spacing);
   height: calc(1.75 * var(--spacing));
+}
+
+.score-card__team--possession > .score-card__possession {
   background: var(--card-color);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
   filter: drop-shadow(0 0 2px var(--card-color));
-  transform: translateY(-50%);
 }
 
 /* On its plate, so a logo near the card's fill can still be seen. Faded with the rest of the card,

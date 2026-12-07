@@ -130,15 +130,19 @@ describe('drawing a score card', () => {
     expect(element.querySelector('.score-card__logo--mark')).toBe(mark)
   })
 
-  it('marks the side in possession, moving the mark as possession changes, keeping every node', () => {
+  it('marks the side in possession between its abbreviation and score, moving the mark as possession changes, keeping every node', () => {
     const possessed = () => [...element.querySelectorAll('.score-card__team')].map((row) => row.classList.contains('score-card__team--possession'))
-    draw({ ...live, rows: [{ ...buffalo, possession: true }, kansasCity] })
+    draw({ ...live, rows: [{ ...buffalo, possession: true }, { ...kansasCity, possession: false }] })
     expect(possessed()).toEqual([true, false])
-    const { added, removed } = draw({ ...live, rows: [buffalo, { ...kansasCity, possession: true }] })
+    expect([...element.querySelectorAll('.score-card__team')[1].children].map((child) => child.className)).toEqual(['score-card__logo', 'score-card__abbreviation', 'score-card__possession', 'score-card__score'])
+    const { added, removed } = draw({ ...live, rows: [{ ...buffalo, possession: false }, { ...kansasCity, possession: true }] })
     expect([added, removed]).toEqual([[], []])
     expect(possessed()).toEqual([false, true])
+  })
+
+  it('keeps no room for a possession mark in a sport without possession', () => {
     draw(live)
-    expect(possessed()).toEqual([false, false])
+    expect(element.querySelectorAll('.score-card__possession')).toHaveLength(0)
   })
 
   it('redraws a label whose rank changes, keeping the rest of its row', () => {

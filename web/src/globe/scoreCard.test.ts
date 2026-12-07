@@ -38,7 +38,10 @@ describe('scoreCard', () => {
     expect(scoreCard(arrowhead)).toEqual({
       gameId: '401',
       status: 'Live',
-      rows: [{ label: 'BUF', logoUrl: 'https://a.espncdn.com/buf.png', mark: 'B', score: '17' }, { label: 'KC', logoUrl: 'https://a.espncdn.com/kc.png', mark: 'K', score: '21' }],
+      rows: [
+        { label: 'BUF', logoUrl: 'https://a.espncdn.com/buf.png', mark: 'B', score: '17', possession: false },
+        { label: 'KC', logoUrl: 'https://a.espncdn.com/kc.png', mark: 'K', score: '21', possession: false },
+      ],
       clockLine: '4:12',
       hotIndicator: false,
     })
@@ -60,9 +63,13 @@ describe('scoreCard', () => {
   it('marks the side in possession of a Live game, and none once it is over', () => {
     const situation = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false }
 
-    expect(scoreCard({ ...arrowhead, situation }).rows.map((row) => row.possession)).toEqual([undefined, true])
-    expect(scoreCard({ ...arrowhead, status: 'Final', situation }).rows.map((row) => row.possession)).toEqual([undefined, undefined])
-    expect(scoreCard({ ...arrowhead, situation: { ...situation, possession: null } }).rows.map((row) => row.possession)).toEqual([undefined, undefined])
+    expect(scoreCard({ ...arrowhead, situation }).rows.map((row) => row.possession)).toEqual([false, true])
+    expect(scoreCard({ ...arrowhead, status: 'Final', situation }).rows.map((row) => row.possession)).toEqual([false, false])
+    expect(scoreCard({ ...arrowhead, situation: { ...situation, possession: null } }).rows.map((row) => row.possession)).toEqual([false, false])
+  })
+
+  it('keeps no room for a possession mark in a sport without possession', () => {
+    expect(scoreCard({ ...arrowhead, sport: 'Hockey' }).rows.map((row) => row.possession)).toEqual([undefined, undefined])
   })
 
   it('shows a tennis match with the home side on top', () => {

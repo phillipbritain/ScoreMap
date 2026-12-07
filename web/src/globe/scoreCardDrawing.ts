@@ -26,6 +26,8 @@ interface DrawnRow {
   /** The logo shown (see shownLogo) and the mark it falls back to, as drawn. */
   logo: { url: string | null; mark: string | undefined; element: HTMLElement }
   label: { text: string; rank: string | undefined; element: HTMLElement }
+  /** The possession mark's place, in a sport with possession (see ScoreCardRow.possession). */
+  possession: HTMLElement | null
   score: HTMLElement
   /** The scorer the row is lit for (see spotlight), while it's lit. */
   scorer: Scorer | undefined
@@ -185,22 +187,40 @@ function noLogo(mark: string | undefined): HTMLElement {
 function team(card: ScoreCardRow): DrawnRow {
   const element = document.createElement('div')
   element.className = 'score-card__team'
-  element.classList.toggle('score-card__team--possession', card.possession === true)
   const row: DrawnRow = {
     element,
     logo: { url: null, mark: undefined, element }, // drawn just below (see drawLogo)
     label: { text: card.label, rank: card.rank, element: label(card) },
+    possession: null,
     score: span('score-card__score', card.score),
     scorer: undefined,
   }
   element.append(drawLogo(row, card), row.label.element, row.score)
+  drawPossession(row, card)
   return row
 }
 
-function updateTeam(row: DrawnRow, card: ScoreCardRow): void {
-  if (row.element.classList.contains('score-card__team--possession') !== (card.possession === true)) {
-    row.element.classList.toggle('score-card__team--possession', card.possession === true)
+/** Makes room for the possession mark in a sport with possession, before the score, and lights it for the side in possession. */
+function drawPossession(row: DrawnRow, card: ScoreCardRow): void {
+  if (card.possession === undefined) {
+    row.possession?.remove()
+    row.possession = null
+    row.element.classList.remove('score-card__team--possession-slot')
+    return
   }
+  if (!row.possession) {
+    row.possession = span('score-card__possession', '')
+    row.possession.setAttribute('aria-hidden', 'true')
+    row.score.before(row.possession)
+    row.element.classList.add('score-card__team--possession-slot')
+  }
+  if (row.element.classList.contains('score-card__team--possession') !== card.possession) {
+    row.element.classList.toggle('score-card__team--possession', card.possession)
+  }
+}
+
+function updateTeam(row: DrawnRow, card: ScoreCardRow): void {
+  drawPossession(row, card)
   if (row.logo.url !== shownLogo(card.logoUrl) || row.logo.mark !== card.mark) {
     const before = row.logo.element
     before.replaceWith(drawLogo(row, card))

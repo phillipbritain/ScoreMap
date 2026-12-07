@@ -17,9 +17,15 @@ export interface ScoreCardRow {
   mark?: string
   /** Blank until the game has a score; for a bout's side, "W" once they've won it. */
   score: string
-  /** Set on the side in possession of a Live game (see GameSituation): marked on its row. */
-  possession?: true
+  /**
+   * Whether the side is in possession of a Live game (see GameSituation), marked between its abbreviation
+   * and score; absent in a sport without possession, whose rows keep no room for the mark.
+   */
+  possession?: boolean
 }
+
+/** The sports whose sides can be in possession (see GLOSSARY.md, "Possession"): their rows keep room for its mark. */
+const possessionSports: ReadonlySet<string> = new Set(['Football', 'Baseball', 'Cricket', 'Tennis'])
 
 /**
  * What a zoomed-in pin shows: both sides' logos, abbreviations and scores, top first (see sidesTopFirst),
@@ -59,11 +65,10 @@ const fieldRows = 3
 
 function cardRows({ sport, contest, note, status, situation }: Game): ScoreCardRow[] {
   if (contest.kind === 'sides') {
+    const sides = sidesTopFirst(sport, contest)
+    if (!possessionSports.has(sport)) return sides.map(cardTeam)
     const possession = status === 'Live' ? situation?.possession : null
-    return sidesTopFirst(sport, contest).map((side) => {
-      const row = cardTeam(side)
-      return possession && side.abbreviation === possession ? { ...row, possession: true as const } : row
-    })
+    return sides.map((side) => ({ ...cardTeam(side), possession: !!possession && side.abbreviation === possession }))
   }
   if (contest.kind === 'bouts') {
     const { first, second } = shownBout(contest)

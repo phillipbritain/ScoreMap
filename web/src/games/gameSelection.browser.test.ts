@@ -333,6 +333,30 @@ async function clickTab(label: string) {
   await act(async () => tab(label).click())
 }
 
+it("shows one football team's player stats at a time, picked in the team selector, the away team's first", async () => {
+  const bothTeams: GameDetails = {
+    ...details,
+    stats: [
+      { team: 'KC', sections: [{ name: 'Passing', columns: ['YDS'], players: [{ name: 'Patrick Mahomes', values: ['40'] }] }] },
+      { team: 'BUF', sections: [{ name: 'Passing', columns: ['YDS'], players: [{ name: 'Josh Allen', values: ['55'] }] }] },
+    ],
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(bothTeams)))
+  await show([game('A')])
+  await open('A')
+  await clickTab('Stats')
+
+  const teams = () => [...pane().querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Team"] button')]
+  expect(teams().map((button) => [button.querySelector('span:last-child')!.textContent, button.getAttribute('aria-pressed')])).toEqual([['Buffalo Bills', 'true'], ['Kansas City Chiefs', 'false']])
+  expect(pane().textContent).toContain('Josh Allen')
+  expect(pane().textContent).not.toContain('Patrick Mahomes')
+
+  await act(async () => teams()[1].click())
+  expect(teams().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+  expect(pane().textContent).toContain('Patrick Mahomes')
+  expect(pane().textContent).not.toContain('Josh Allen')
+})
+
 it('opens with its details showing on the first tab, loaded once for every tab', async () => {
   const fetchDetails = vi.fn(async () => Response.json(details))
   vi.stubGlobal('fetch', fetchDetails)

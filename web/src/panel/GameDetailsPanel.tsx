@@ -250,11 +250,13 @@ function Drives({ game, drives }: { game: Game; drives: GameDrive[] }) {
 
 /**
  * Each category of player stats once, its teams side by side under their names (one over the other on a
- * narrow panel), in the order the game's sides show.
+ * narrow panel), in the order the game's sides show. In football, one team's at a time, picked in the
+ * team selector above them (see TeamStats).
  */
 function PlayerStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
   const order = game.contest.kind === 'sides' ? sidesTopFirst(game.sport, game.contest).map((team) => team.abbreviation) : []
   const sorted = [...teams].sort((a, b) => order.indexOf(a.team) - order.indexOf(b.team))
+  if (game.sport === 'Football' && sorted.length > 1) return <TeamStats game={game} teams={sorted} />
   const categories = [...new Set(sorted.flatMap((team) => team.sections.map((section) => section.name)))]
   return (
     <div className="game-details-stats">
@@ -274,6 +276,34 @@ function PlayerStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
               )
             })}
           </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** One team's player stats, by category, under a team selector with a half for each team, the first team's showing first. */
+function TeamStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
+  const [picked, setPicked] = useState(teams[0].team)
+  const shown = teams.find(({ team }) => team === picked) ?? teams[0]
+  const name = (team: string) => teamOf(game, team)?.fullName ?? team
+  return (
+    <div className="game-details-stats">
+      <div className="game-details-team-selector" role="group" aria-label="Team">
+        {teams.map(({ team }) => {
+          const known = teamOf(game, team)
+          return (
+            <button key={team} type="button" aria-pressed={team === shown.team} onClick={() => setPicked(team)}>
+              {known && <TeamLogoImage team={known} className="game-details-logo" markClassName="game-details-logo game-details-logo--mark" />}
+              <span>{name(team)}</span>
+            </button>
+          )
+        })}
+      </div>
+      {shown.sections.map(({ name: category, columns, players }) => (
+        <section key={category} className="game-details-stats-category">
+          <h3 className="game-details-section-title">{category}</h3>
+          <StatTable name={`${category}, ${name(shown.team)}`} columns={columns} players={players} />
         </section>
       ))}
     </div>

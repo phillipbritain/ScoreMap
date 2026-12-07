@@ -1,6 +1,7 @@
 // Makes the checked-in scenario team list (ADR-0009): asks ESPN's teams endpoint for each league in
 // server/src/ScoreMap.Server/appsettings.json and writes their teams to scenario-teams.json beside it,
-// each with its name, abbreviation and logo as ESPN gives them. Run it when a league's teams change
+// each with its name, abbreviation, logo, location and nickname as ESPN gives them (the nickname its full
+// name where ESPN gives none, as its scoreboard does for the Six Nations). Run it when a league's teams change
 // (a new season's Champions League clubs, an expansion team) or a league is configured, then check
 // the file in:
 //
@@ -78,6 +79,8 @@ foreach (var (name, key) in leagues)
                 {
                     ["displayName"] = (string?)team["displayName"],
                     ["abbreviation"] = (string?)team["abbreviation"],
+                    ["location"] = (string?)team["location"],
+                    ["name"] = (string?)team["name"],
                     ["logos"] = new JsonArray(new JsonObject { ["href"] = (string?)team["logo"] }),
                 })]
             : [.. response["sports"]![0]!["leagues"]![0]!["teams"]!.AsArray()
@@ -134,6 +137,8 @@ foreach (var (name, key) in leagues)
                 ["name"] = (string)team["displayName"]!,
                 ["abbreviation"] = (string?)team["abbreviation"],
                 ["logoUrl"] = (string?)team["logos"]?[0]?["href"],
+                ["location"] = (string?)team["location"],
+                ["nickname"] = (string?)team["name"] ?? (string)team["displayName"]!,
             })
         .OrderBy(team => (string)team["name"]!, StringComparer.Ordinal)
         .ToArray<JsonNode?>());

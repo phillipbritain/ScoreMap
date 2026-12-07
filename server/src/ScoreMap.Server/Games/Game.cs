@@ -142,7 +142,7 @@ public sealed record GameSet(int Home, int Away, int? HomeTiebreak, int? AwayTie
 /// name of its conference among its league's configured ones ("SEC"); null in a league without them, or
 /// for a team in none of them. <see cref="Location"/> and <see cref="Nickname"/> are the two parts of its
 /// full name, its place and its team name ("Houston", "Texans"); null where the feed doesn't give them
-/// (a scenario's teams, tennis players).
+/// (tennis players, a team written into a scenario that the team list lacks).
 /// </summary>
 public sealed record GameTeam(string Abbreviation, string FullName, string? LogoUrl, string? Score,
     int? Rank = null, string? Record = null, string? Conference = null, string? Location = null, string? Nickname = null);

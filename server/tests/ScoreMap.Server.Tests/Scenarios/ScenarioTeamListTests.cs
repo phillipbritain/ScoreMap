@@ -47,6 +47,16 @@ public class ScenarioTeamListTests
     }
 
     [Fact]
+    public void Every_team_has_its_nickname_and_its_location_as_ESPN_gives_them_none_for_the_Six_Nations()
+    {
+        Assert.All(Teams, league => Assert.All(league.Value, team =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(team.Nickname), team.Name);
+            Assert.Equal(league.Key == "Six Nations", team.Location is null);
+        }));
+    }
+
+    [Fact]
     public void Every_team_in_a_league_with_conferences_is_in_one_of_them_so_scenarios_can_be_narrowed_to_one()
     {
         var conferenceIds = JsonDocument

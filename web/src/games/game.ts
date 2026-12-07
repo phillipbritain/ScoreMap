@@ -16,7 +16,7 @@ export interface GameTeam {
   conference: string | null
   /**
    * The two parts of its full name, its place and its team name ("Houston", "Texans"): null where the feed
-   * gives none (a scenario's teams, tennis players), and absent on games the browser makes up (the welcome tour).
+   * gives none (tennis players, a team written into a scenario that the team list lacks), and absent on games the browser makes up (the welcome tour).
    */
   location?: string | null
   nickname?: string | null

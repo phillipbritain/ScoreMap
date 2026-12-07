@@ -189,7 +189,7 @@ function TeamRow({ team, scores, scoredAt, possession }: { team: GameTeam; score
   return (
     <div ref={row} className="event-panel__team">
       <TeamLogoImage team={team} markClassName="event-panel__logo event-panel__logo--mark" />
-      <span className="event-panel__team-name" data-tooltip={team.record ? `${name} (${team.record})` : name} data-tooltip-when-clipped=".event-panel__team-text">
+      <span className="event-panel__team-name" data-tooltip={name} data-tooltip-when-clipped=".event-panel__team-text">
         <span className="event-panel__team-text">
           {team.rank !== null && <span className="event-panel__rank">#{team.rank} </span>}
           {team.fullName}

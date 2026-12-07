@@ -54,11 +54,6 @@ export function DisplaySettingsIcon() {
   return <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
 }
 
-/** Past events: a calendar with a clock hand turned back (Lucide's "calendar-clock", simplified). */
-export function PastEventsIcon() {
-  return <path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M16 2v4M8 2v4M3 10h18M17 14v3l2 1M23 17a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
-}
-
 export function ScenarioIcon() {
   return (
     <>

@@ -8,7 +8,6 @@ import {
   isDay,
   linkedPastDay,
   noPastEventsMessage,
-  openingDay,
   shownPastEvents,
   withBoardFinals,
 } from './pastEvents'
@@ -113,29 +112,6 @@ describe('shownPastEvents', () => {
     const games = [game('nfl', '2026-11-30T13:00:00Z'), game('nba', '2026-11-30T13:00:00Z', 'Final', 'NBA')]
 
     expect(shownPastEvents(games, settings).map((g) => g.id)).toEqual(['nfl'])
-  })
-})
-
-describe('openingDay', () => {
-  const eventsOn = (days: Record<string, number | null>) => async (day: string) => {
-    const count = day in days ? days[day] : 0
-    return count === null ? null : Array.from({ length: count }, (_, i) => game(`${day}-${i}`, `${day}T13:00:00Z`))
-  }
-
-  it('opens on today when it has an event', async () => {
-    expect(await openingDay('2026-11-30', eventsOn({ '2026-11-30': 1 }))).toBe('2026-11-30')
-  })
-
-  it('opens on the latest day with one, as yesterday just after midnight', async () => {
-    expect(await openingDay('2026-11-30', eventsOn({ '2026-11-29': 3, '2026-11-28': 2 }))).toBe('2026-11-29')
-  })
-
-  it('opens on today when none of the days looked at have any', async () => {
-    expect(await openingDay('2026-11-30', eventsOn({ '2026-11-01': 3 }))).toBe('2026-11-30')
-  })
-
-  it("stops at a day whose events couldn't be fetched", async () => {
-    expect(await openingDay('2026-11-30', eventsOn({ '2026-11-29': null, '2026-11-28': 2 }))).toBe('2026-11-29')
   })
 })
 

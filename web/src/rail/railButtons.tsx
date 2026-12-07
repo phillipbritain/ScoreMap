@@ -8,7 +8,6 @@ import {
   MenuIcon,
   MoreIcon,
   OrbitIcon,
-  PastEventsIcon,
   ScenarioIcon,
   WelcomeTourIcon,
   ZoomInIcon,
@@ -24,7 +23,6 @@ export const railButtons = [
   { name: 'Zoom out', icon: <ZoomOutIcon /> },
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Leagues', icon: <LeaguesIcon /> },
-  { name: 'Past events', icon: <PastEventsIcon /> },
   { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
   { name: 'More', icon: <MoreIcon /> },
 ] as const
@@ -64,7 +62,6 @@ export function railIcon(name: RailButtonName): ReactNode {
 const phoneMenuItems = [
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Leagues', icon: <LeaguesIcon /> },
-  { name: 'Past events', icon: <PastEventsIcon /> },
   { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
   { name: 'Orbit', icon: <OrbitIcon /> },
   { name: 'Send feedback', icon: <FeedbackIcon /> },

@@ -389,7 +389,6 @@ it('opens the phone Menu list for Your controls, keeps it open on panel clicks, 
         camera: { longitude: 0, latitude: 0, zoom: 5 }, zoomSettings,
         onZoomIn: () => {}, onZoomOut: () => {}, onHome: () => {},
         touring: true, tourControls: step === 'controls',
-        gamesReady: true,
         feedbackContext: () => { throw new Error('not sent') }, onTourAgain: () => {},
       }),
       createElement(WelcomeTourScreen, {

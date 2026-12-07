@@ -5,7 +5,7 @@ A globe showing sports events happening around the world, with live scores, so f
 ## Language
 
 **Sport**:
-A discipline such as football, basketball, soccer or cricket. Sports group leagues in Leagues on the rail, and each has a sport chip in the events list, showing its color. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
+A discipline such as football, basketball, soccer or cricket. Sports group leagues in Leagues on the rail, and each is in the events list's sport filter, showing its color. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
 _Avoid_: American football, football (for soccer), rugby union (say rugby)
 
 **League**:
@@ -101,7 +101,7 @@ The name an event is known by on the running game board and in Past events alike
 _Avoid_: Event id, deep link
 
 **Rail**:
-The column of buttons down the right of the globe, at its top right in both views, on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), Leagues (which leagues show), Past events (switching the globe to Past events and back to live, lit while they show), Display Settings and More. On a phone, held either way, the rail is a single round Menu button that opens a list of Home, Leagues, Past events, Display Settings and More's own entries; picking Leagues, Display Settings or Send feedback opens it in place of the list, with Back to return. Events are found in the events list, not on the rail.
+The column of buttons down the right of the globe, at its top right in both views, on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), Leagues (which leagues show), Display Settings and More. On a phone, held either way, the rail is a single round Menu button that opens a list of Home, Leagues, Display Settings and More's own entries; picking Leagues, Display Settings or Send feedback opens it in place of the list, with Back to return. Events are found in the events list, not on the rail.
 _Avoid_: Settings menu, quick settings, toolbar, hamburger
 
 **Display Settings**:
@@ -117,11 +117,11 @@ The globe alone, across the whole screen, with score cards as the card count and
 _Avoid_: Map view, full screen, expanded view
 
 **Events list**:
-In split view, every event on the globe, under the same Leagues and settings as the globe, as list cards: Pinned first, then Live, Upcoming and Final, each grouped by league. Sport chips narrow it to one sport, and All / Live / Upcoming to one status.
+In split view, every event on the globe, under the same Leagues and settings as the globe, as list cards: Pinned first, then Live, Upcoming and Final (headed Recently finished on the running game board), each section's title collapsing it for the visit. Its head has the When chip (see Past events), a search and a sport filter. The search narrows it to the events whose teams, entrants, league, sport, venue or note have every word searched for, for the visit; the sport filter to one sport, remembered on the device until the viewer picks another, and every sport while that one has no events on the globe.
 _Avoid_: Games list, Events popover, feed, schedule
 
 **List card**:
-An event in the events list: its league, a LIVE chip with its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live event's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has (zooming in only as far as its pin shows apart, if it's in a card cluster), and opens its event panel.
+An event in the events list: its league, its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live event's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has (zooming in only as far as its pin shows apart, if it's in a card cluster), and opens its event panel.
 _Avoid_: Row, tile, event card
 
 **Orbit**:
@@ -255,8 +255,8 @@ An event that has finished, with its final score. On the running game board it k
 _Avoid_: Finished, completed, over, ended
 
 **Past events**:
-The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. Past events open on the latest day with a Final event, so just after midnight that's yesterday. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
-Live is an event status too, so "live" for the running game board appears only as "back to live"; anywhere else it's the running game board.
+The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. The viewer picks them from the When chip, which names what shows ("● Live" or the day): over the globe's top in globe view, and at the head of the events list in split view. Its menu has Live now, today and the six days before it, and any earlier day from a calendar. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
+Live is an event status too, so "live" for the running game board appears only on the When chip ("Live", "Live now"); anywhere else it's the running game board.
 _Avoid_: Results, history, archive, finished events
 
 ### Local runs

@@ -1,31 +1,22 @@
 import type { Game, GameStatus } from '../games/game'
+import { matchesSearch } from './eventSearch'
 import type { View } from './viewerSettings'
 
-/** The events list's All / Live / Upcoming toggle: every event, or only those of one status. */
-export const statusFilters = ['All', 'Live', 'Upcoming'] as const
-
-export type StatusFilter = (typeof statusFilters)[number]
-
-/** What the viewer has narrowed the events list to: one sport (null for every sport), and the status toggle. */
+/** What the viewer has narrowed the events list to: one sport (null for every sport), and a search ('' for none). */
 export interface ListFilters {
   sport: string | null
-  status: StatusFilter
+  search: string
 }
 
-export const noListFilters: ListFilters = { sport: null, status: 'All' }
+export const noListFilters: ListFilters = { sport: null, search: '' }
 
 /** A part of the events list: pinned events, in pin order, or the events of one status. */
 export type SectionName = 'Pinned' | GameStatus
 
-/** A section's events with their league's name over them; a pinned event's league is on its card alone (league null). */
-export interface LeagueGroup {
-  league: string | null
-  games: readonly Game[]
-}
-
+/** A section's events: pinned ones in pin order, the rest by league, the leagues in name order and each league's soonest first. */
 export interface ListSection {
   name: SectionName
-  groups: readonly LeagueGroup[]
+  games: readonly Game[]
 }
 
 /** What the screen shows: what the globe and the events list each read, so they always agree. */
@@ -37,8 +28,13 @@ export interface Screen {
    * every event, the pinned ones first, as the card count and the card layout allow.
    */
   cardEvents: { games: readonly string[]; onlyThese: boolean }
-  /** The sports with events on the globe, for the list's sport chips, in name order. */
+  /** The sports with events on the globe, for the list's sport filter, in name order. */
   sports: readonly string[]
+  /**
+   * The sport the list is narrowed to: the filters' sport while it has events on the globe, else null,
+   * every sport (a sport remembered from an earlier visit, or one whose last event has gone).
+   */
+  sport: string | null
   /** The pinned events still on the globe, in pin order: the rest are dropped (see PinnedEvents.retain). */
   pinnedOnGlobe: readonly string[]
 }
@@ -62,16 +58,16 @@ export function screenModel({ games, pinned, view, filters }: ScreenInput): Scre
   const byId = new Map(games.map((game) => [game.id, game]))
   const pinnedOnGlobe = pinned.filter((gameId) => byId.has(gameId))
   const isPinned = new Set(pinnedOnGlobe)
-  const shown = (game: Game) => (filters.sport === null || game.sport === filters.sport) && (filters.status === 'All' || game.status === filters.status)
-  const pinnedShown = pinnedOnGlobe.map((gameId) => byId.get(gameId)!).filter(shown)
+  const sports = [...new Set(games.map((game) => game.sport))].sort()
+  const sport = filters.sport !== null && sports.includes(filters.sport) ? filters.sport : null
+  const shown = (game: Game) => (sport === null || game.sport === sport) && matchesSearch(game, filters.search)
   const sections = [
-    { name: 'Pinned', groups: [{ league: null, games: pinnedShown }] } satisfies ListSection,
+    { name: 'Pinned', games: pinnedOnGlobe.map((gameId) => byId.get(gameId)!).filter(shown) } satisfies ListSection,
     ...statusOrder.map((status): ListSection => ({
       name: status,
-      groups: byLeague(games.filter((game) => game.status === status && !isPinned.has(game.id) && shown(game))),
+      games: games.filter((game) => game.status === status && !isPinned.has(game.id) && shown(game)).sort(byLeague),
     })),
-  ].filter((section: ListSection) => section.groups.some((group) => group.games.length > 0))
-  const sports = [...new Set(games.map((game) => game.sport))].sort()
+  ].filter((section: ListSection) => section.games.length > 0)
   return {
     sections,
     cardEvents:
@@ -79,15 +75,11 @@ export function screenModel({ games, pinned, view, filters }: ScreenInput): Scre
         ? { games: pinnedOnGlobe, onlyThese: true }
         : { games: [...pinnedOnGlobe, ...games.filter((game) => !isPinned.has(game.id)).map((game) => game.id)], onlyThese: false },
     sports,
+    sport,
     pinnedOnGlobe,
   }
 }
 
-/** Events grouped by league, the leagues in name order, each league's soonest start first. */
-function byLeague(games: readonly Game[]): LeagueGroup[] {
-  const groups = new Map<string, Game[]>()
-  for (const game of [...games].sort(byStart)) groups.set(game.league, [...(groups.get(game.league) ?? []), game])
-  return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([league, inLeague]) => ({ league, games: inLeague }))
-}
-
-const byStart = (a: Game, b: Game) => Date.parse(a.startTime) - Date.parse(b.startTime) || a.id.localeCompare(b.id)
+/** By league, the leagues in name order, each league's soonest start first. */
+const byLeague = (a: Game, b: Game) =>
+  a.league.localeCompare(b.league) || Date.parse(a.startTime) - Date.parse(b.startTime) || a.id.localeCompare(b.id)

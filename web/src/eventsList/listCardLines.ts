@@ -71,7 +71,7 @@ export function situationLine(game: Pick<Game, 'status' | 'situation'>): string 
 }
 
 /**
- * Where an event stands, as its list card's top line has it beside the LIVE chip: a Live event's clock,
+ * Where an event stands, as its list card's top line has it beside its league: a Live event's clock,
  * an Upcoming event's start time in the viewer's time (with its weekday when it isn't today, `now`'s
  * day), or a Final event's final line ("Final", "Final/OT").
  */

@@ -57,10 +57,6 @@ interface RailProps {
    * light and explain each entry, then closes it when the viewer moves on.
    */
   tourControls?: boolean
-  /** Whether the games are in yet, so Past events can be used (not under the loading screen). */
-  gamesReady: boolean
-  /** Past events: whether the globe shows them, and going to them or back to live (see usePastEvents). */
-  pastEvents?: { showing: boolean; toggle: () => void }
   /** What the viewer is looking at, sent with their feedback (see Feedback). */
   feedbackContext: () => FeedbackContext
   /** Starts the welcome tour afresh, from More or the phone Menu. */
@@ -71,10 +67,9 @@ interface RailProps {
 
 /**
  * The rail: on desktop and tablets, a column of icon buttons at the top right of the globe, in four
- * groups: zoom in, zoom out and Home (only Home on a touchscreen); Leagues and Past events, which
- * switches the globe to Past events and back; Display Settings; and More. On a phone (640px wide or
- * narrower, or landscape 500px tall or shorter), a single Menu button that opens a list of Home,
- * Leagues, Past events, Display Settings and More's own entries in a sheet, drilling into panels from
+ * groups: zoom in, zoom out and Home (only Home on a touchscreen); Leagues; Display Settings; and More.
+ * On a phone (640px wide or narrower, or landscape 500px tall or shorter), a single Menu button that
+ * opens a list of Home, Leagues, Display Settings and More's own entries in a sheet, drilling into panels from
  * the right with Back to return. The events list, beside or below the globe, is where events are found.
  */
 export function Rail({
@@ -89,8 +84,6 @@ export function Rail({
   orbit,
   touring = false,
   tourControls = false,
-  gamesReady,
-  pastEvents,
   feedbackContext,
   onTourAgain,
   onInstall,
@@ -223,20 +216,11 @@ export function Rail({
       touring={touring}
       canHome={Boolean(camera)}
       leaguesFiltered={leaguesFiltered}
-      gamesReady={gamesReady}
       orbit={orbit ? {
         active: orbit.active,
         toggle: (fromKeyboard) => {
           closePopover()
           orbit.toggle()
-          if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="menu"]')?.focus()
-        },
-      } : undefined}
-      pastEvents={pastEvents ? {
-        showing: pastEvents.showing,
-        toggle: (fromKeyboard) => {
-          closePopover()
-          pastEvents.toggle()
           if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="menu"]')?.focus()
         },
       } : undefined}
@@ -342,14 +326,6 @@ export function Rail({
                   note={leaguesFiltered ? 'events filtered' : undefined}
                   onClick={() => popoverEvent({ press: 'leagues' })}
                 />
-                {pastEvents && (
-                  <RailButton
-                    label="Past events"
-                    pressed={pastEvents.showing}
-                    disabled={!gamesReady}
-                    onClick={pastEvents.toggle}
-                  />
-                )}
               </div>
               <div className="rail__group" inert={touring}>
                 <RailButton label="Display Settings" popover="display" open={open} onClick={() => popoverEvent({ press: 'display' })} />
@@ -512,7 +488,6 @@ export function RailButton({
   disabled,
   popover,
   open,
-  pressed,
   badge,
   note,
   tooltipSide = 'left',
@@ -522,8 +497,6 @@ export function RailButton({
   disabled?: boolean
   popover?: string
   open?: string | null
-  /** For a button that switches something on and off (Past events): whether it's on, lit as an open popover's button is. */
-  pressed?: boolean
   badge?: number
   /** Why its corner shows a dot, as words for its name and tooltip; no dot without one. */
   note?: string
@@ -542,7 +515,6 @@ export function RailButton({
       disabled={disabled}
       aria-haspopup={popover ? 'dialog' : undefined}
       aria-expanded={popover ? open === popover : undefined}
-      aria-pressed={pressed}
       aria-controls={popover && open === popover ? `${tooltipSide === 'left' ? 'rail' : 'top-rail'}-popover` : undefined}
       data-popover-button={popover}
       // Where keyboard focus goes back to from a game (see focusGameNavigation).

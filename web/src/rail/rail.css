@@ -157,10 +157,12 @@
 /* The rail's and the top rail's groups of buttons are glass, as a score card is (see .score-card): its
    fill as solid as its frost, a sheen from the top left and lit edges, with the globe behind left
    sharp. Unlike a card, they cast no shadow. Their popovers stay solid (ADR-0023). So are a badge (see
-   .rail__badge) and the globe's Expand globe / Show list button (see .view-toggle). */
+   .rail__badge), the globe's Expand globe / Show list button (see .view-toggle) and the When chip over
+   the globe (see .when-chip__button--glass). */
 .rail__group,
 .rail__badge,
-.view-toggle {
+.view-toggle,
+.when-chip__button--glass {
   --frost: var(--score-card-frost);
   --glass-shine: calc(1 - var(--frost));
   --glass-fill: color-mix(in srgb, var(--score-card-fill) calc(var(--frost) * 100%), transparent);
@@ -170,7 +172,8 @@
 }
 
 .rail__group,
-.view-toggle {
+.view-toggle,
+.when-chip__button--glass {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--palette-text-primary) calc(10% * var(--glass-shine)), transparent) 0%, transparent 35%),
     linear-gradient(315deg, color-mix(in srgb, var(--palette-text-primary) calc(8% * var(--glass-shine)), transparent) 0%, transparent 30%),
@@ -238,8 +241,8 @@
   cursor: default;
 }
 
-/* A popover's button, while its popover is open, in the theme's open color (gold); Past events' too, while they show. */
-.rail__button:is([aria-expanded='true'], [aria-pressed='true']) {
+/* A popover's button, while its popover is open, in the theme's open color (gold). */
+.rail__button[aria-expanded='true'] {
   color: var(--palette-secondary-main);
 }
 

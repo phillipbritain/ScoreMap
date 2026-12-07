@@ -249,6 +249,24 @@ describe('settingsStore', () => {
     expect(settingsStore(() => storage).loadPinnedEvents()).toEqual(['b', 'a'])
   })
 
+  it("remembers the list's sport after a reload, every sport on a first visit", () => {
+    const storage = memoryStorage()
+    expect(settingsStore(() => storage).loadListSport()).toBeNull()
+
+    settingsStore(() => storage).saveListSport('Hockey')
+    expect(settingsStore(() => storage).loadListSport()).toBe('Hockey')
+
+    settingsStore(() => storage).saveListSport(null)
+    expect(settingsStore(() => storage).loadListSport()).toBeNull()
+  })
+
+  it.each(['{', '7', '""'])("takes every sport when the list's saved sport is %s", (saved) => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.listSport', saved)
+
+    expect(settingsStore(() => storage).loadListSport()).toBeNull()
+  })
+
   it.each([['{'], ['"a"'], ['[1, "a", "a", null]']])('keeps each saved pinned event it understands when what was saved is %s', (saved) => {
     const storage = memoryStorage()
     storage.setItem('scoremap.pinnedEvents', saved)
@@ -415,8 +433,11 @@ describe('unsavedSettingsStore', () => {
     store.save({ ...firstVisitSettings, topEventsOnly: true })
     store.saveCamera({ longitude: -70, latitude: 40, zoom: 2 })
 
+    store.saveListSport('Hockey')
+
     expect(store.load()).toEqual(firstVisitSettings)
     expect(store.loadCamera()).toBeNull()
+    expect(store.loadListSport()).toBeNull()
     expect(saved.load()).toEqual({ ...firstVisitSettings, topEventsOnly: true })
     expect(saved.loadCamera()).toEqual({ longitude: 10, latitude: 20, zoom: 3 })
   })

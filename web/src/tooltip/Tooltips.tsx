@@ -24,7 +24,8 @@ interface Shown {
  * of the nearest element marked data-tooltip-edge around it, if any (a list it should stay clear of), rather than its own. One marked data-tooltip-when-clipped shows its tooltip only while its
  * text is cut off (see isClipped); on a touch screen, where nothing hovers, a tap on it shows the tooltip
  * then, in place of whatever the tap would do, for a few seconds, and a second tap does what a tap does
- * (a link goes where it goes).
+ * (a link goes where it goes); unless it's also marked data-tooltip-no-tap, text inside a control a tap
+ * should always work, which shows its tooltip only on hover and focus (a list card's names).
  */
 export function Tooltips() {
   const [shown, setShown] = useState<Shown | null>(null)
@@ -106,7 +107,7 @@ export function Tooltips() {
       const again = element !== null && element === tapped
       tapped = null
       const clippedText = element && tooltipText(element)
-      if (!element || again || !clippedText?.contains(event.target as Node) || !isClipped(clippedText)) return
+      if (!element || element.hasAttribute('data-tooltip-no-tap') || again || !clippedText?.contains(event.target as Node) || !isClipped(clippedText)) return
       event.preventDefault()
       event.stopPropagation()
       show(element, 0)

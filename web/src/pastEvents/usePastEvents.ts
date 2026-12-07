@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Game } from '../games/game'
 import { boardTime, type BoardClock } from '../live/boardClock'
-import type { ViewerSettings } from '../settings/viewerSettings'
-import { addDays, addressWithPastDay, dayIn, linkedPastDay, openingDay, shownPastEvents, withBoardFinals } from './pastEvents'
+import { addDays, addressWithPastDay, dayIn, linkedPastDay, withBoardFinals } from './pastEvents'
 
 /**
  * How often, in real time, today's or yesterday's Past events are fetched again while shown (yesterday's late
@@ -42,7 +41,7 @@ async function fetchPastEvents(day: string, demo: boolean, signal?: AbortSignal)
 export interface PastEvents {
   /** Whether the globe shows Past events rather than the running game board. */
   showing: boolean
-  /** The day shown, as "2026-11-28"; null while the day they open on is being found, and on the running game board. */
+  /** The day shown, as "2026-11-28"; null on the running game board. */
   day: string | null
   /** Today on the board's clock, in the viewer's time zone: the latest day that can be picked. */
   today: string
@@ -52,8 +51,6 @@ export interface PastEvents {
   failed: boolean
   /** The viewer's time zone, which the server takes the day in. */
   timeZone: string
-  /** Shows Past events, on the latest day with an event to show (see openingDay). */
-  open: () => void
   /** Shows Past events for `day`. */
   pick: (day: string) => void
   /** Goes back to live: the running game board. */
@@ -66,9 +63,8 @@ export interface PastEvents {
  * (`?past=2026-11-28`), so a reload or a shared link opens it; a plain link opens the running game board. Days are the
  * viewer's own, on the board's clock (a scenario's or a demo's, where one runs).
  */
-export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null, boardClock: BoardClock | null, settings: ViewerSettings, restoreLinkedDay = true): PastEvents {
+export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null, boardClock: BoardClock | null, restoreLinkedDay = true): PastEvents {
   const [day, setDay] = useState(() => restoreLinkedDay ? dayFromLink() : null)
-  const [finding, setFinding] = useState(false)
   const [realNow, setRealNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setRealNow(Date.now()), todayTickMs)
@@ -119,53 +115,9 @@ export function usePastEvents(demo: boolean, boardGames: readonly Game[] | null,
     return keptFinals.length > 0 ? withBoardFinals(current.games, keptFinals, day) : current.games
   }, [day, current, keptFinals])
 
-  // The latest of these for the search for the opening day, which runs on after a render.
-  const latest = useRef({ today, boardGames, settings })
-  useEffect(() => {
-    latest.current = { today, boardGames, settings }
-  })
-  const search = useRef<AbortController | null>(null)
-  const stopSearch = () => {
-    search.current?.abort()
-    search.current = null
-    setFinding(false)
-  }
+  // New each render, as the app's handlers are: nothing holds on to them.
+  const pick = (picked: string) => setDay(picked)
+  const close = () => setDay(null)
 
-  // New each render, as pick and close are: nothing holds on to them.
-  const open = () => {
-    search.current?.abort()
-    const controller = new AbortController()
-    search.current = controller
-    setFinding(true)
-    setDay(null)
-    const { today: from } = latest.current
-    void openingDay(from, async (candidate) => {
-      try {
-        const events = await fetchPastEvents(candidate, demo, controller.signal)
-        const { boardGames: board, settings: picks } = latest.current
-        const all = candidate >= addDays(from, -1) && board ? withBoardFinals(events, board, candidate) : events
-        if (!controller.signal.aborted) setFetched({ day: candidate, games: events, failed: false })
-        return shownPastEvents(all, picks)
-      } catch {
-        return null
-      }
-    }).then((opening) => {
-      if (controller.signal.aborted) return
-      search.current = null
-      setFinding(false)
-      setDay(opening)
-    })
-  }
-
-  const pick = (picked: string) => {
-    stopSearch()
-    setDay(picked)
-  }
-
-  const close = () => {
-    stopSearch()
-    setDay(null)
-  }
-
-  return { showing: day !== null || finding, day, today, games, failed, timeZone: timeZone(), open, pick, close }
+  return { showing: day !== null, day, today, games, failed, timeZone: timeZone(), pick, close }
 }

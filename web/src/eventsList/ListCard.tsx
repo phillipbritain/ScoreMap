@@ -18,7 +18,7 @@ interface ListCardProps {
 }
 
 /**
- * An event in the events list: its league, and a LIVE chip with its clock, its start time or Final;
+ * An event in the events list: its league, and its clock, its start time or Final (its section says Live);
  * each side's logo, name and score (a field's top three, a fight card's bout on now), the losing side
  * faded once Final; a Live event's situation in one line; and a footer with its venue's city, its TV
  * networks, a Details link to ESPN and its pin button. Selecting it opens the event's panel.
@@ -37,18 +37,10 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
     >
       <button type="button" className="list-card__main" data-game-id={game.id} aria-label={names} onClick={() => onSelect(game.id)}>
         <span className="list-card__top">
-          <span className="list-card__league">{game.league}</span>
-          <span className="list-card__status">
-            {live && (
-              <span className="live-chip">
-                <span className="live-chip__dot" aria-hidden="true" />
-                LIVE
-              </span>
-            )}
-            {status && <span className={live ? 'list-card__clock' : undefined}>{status}</span>}
-          </span>
+          <span className="list-card__league" data-tooltip={game.league} data-tooltip-when-clipped data-tooltip-no-tap>{game.league}</span>
+          {status && <span className={live ? 'list-card__status list-card__clock' : 'list-card__status'}>{status}</span>}
         </span>
-        {game.note && <span className="list-card__note">{game.note}</span>}
+        {game.note && <span className="list-card__note" data-tooltip={game.note} data-tooltip-when-clipped data-tooltip-no-tap>{game.note}</span>}
         <span className="list-card__rows">
           {rows.map((row) => (
             <span key={row.key} className={row.lost ? 'list-card__row list-card__row--lost' : 'list-card__row'}>
@@ -60,7 +52,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
                 <span className="list-card__logo list-card__logo--mark" aria-hidden="true" />
               )}
               <span className="list-card__name">
-                <span className="list-card__name-text">
+                <span className="list-card__name-text" data-tooltip={row.name} data-tooltip-when-clipped data-tooltip-no-tap>
                   {row.rank && <span className="list-card__rank">{row.rank}</span>}
                   {row.name}
                 </span>
@@ -70,7 +62,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
             </span>
           ))}
         </span>
-        {situation && <span className="list-card__situation">{situation}</span>}
+        {situation && <span className="list-card__situation" data-tooltip={situation} data-tooltip-when-clipped data-tooltip-no-tap>{situation}</span>}
       </button>
       <footer className="list-card__foot">
         <span className="list-card__place" data-tooltip={game.venue.name ?? undefined}>
@@ -81,7 +73,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
           <span className="list-card__foot-text">{game.venue.city ?? game.venue.name ?? ''}</span>
         </span>
         {game.tv && (
-          <span className="list-card__tv" aria-label={`On ${game.tv}`}>
+          <span className="list-card__tv" aria-label={`On ${game.tv}`} data-tooltip={game.tv} data-tooltip-when-clipped=".list-card__foot-text">
             <RailIcon className="list-card__foot-icon">
               <rect x="2" y="7" width="20" height="15" rx="2" />
               <path d="m17 2-5 5-5-5" />

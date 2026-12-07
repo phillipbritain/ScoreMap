@@ -20,6 +20,9 @@ export interface SettingsStore {
   /** The viewer's pinned events, by id in pin order (see PinnedEvents): none on a first visit. */
   loadPinnedEvents(): readonly string[]
   savePinnedEvents(gameIds: readonly string[]): void
+  /** The sport the events list was last narrowed to, or null for every sport (a first visit too). */
+  loadListSport(): string | null
+  saveListSport(sport: string | null): void
 }
 
 const key = 'scoremap.settings'
@@ -32,6 +35,8 @@ const tourKey = 'scoremap.welcomeTour'
 const viewKey = 'scoremap.view'
 // Kept apart from the settings: it changes with the events on the globe, not with what the viewer chose to see.
 const pinnedEventsKey = 'scoremap.pinnedEvents'
+// Kept apart from the settings: it narrows the list only, not what the globe shows.
+const listSportKey = 'scoremap.listSport'
 
 /**
  * Saves viewer settings in browser storage. Storage is reached through a function because merely
@@ -107,6 +112,22 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
         // Pins will just be gone after a reload.
       }
     },
+    loadListSport() {
+      try {
+        const saved = storage().getItem(listSportKey)
+        const sport: unknown = saved === null ? null : JSON.parse(saved)
+        return typeof sport === 'string' && sport !== '' ? sport : null
+      } catch {
+        return null
+      }
+    },
+    saveListSport(sport) {
+      try {
+        storage().setItem(listSportKey, JSON.stringify(sport))
+      } catch {
+        // The list will just show every sport after a reload.
+      }
+    },
   }
 }
 
@@ -125,6 +146,8 @@ export function unsavedSettingsStore(): SettingsStore {
     saveTourProgress() {},
     loadPinnedEvents: () => [],
     savePinnedEvents() {},
+    loadListSport: () => null,
+    saveListSport() {},
   }
 }
 

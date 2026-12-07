@@ -5,9 +5,6 @@ import type { ViewerSettings } from '../settings/viewerSettings'
 /** The link's query parameter holding the day Past events show, as "2026-11-28" (see linkedPastDay). */
 export const pastQuery = 'past'
 
-/** How many days before today Past events look back for the day they open on (see openingDay). */
-export const openingDayReach = 7
-
 /** The calendar day a time (ms since the epoch) falls on in a time zone (the browser's unless given), as "2026-11-28". */
 export function dayIn(time: number, timeZone?: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(time)
@@ -63,21 +60,6 @@ export function withBoardFinals(fetched: readonly Game[], board: readonly Game[]
  */
 export function shownPastEvents(games: readonly Game[], settings: ViewerSettings): Game[] {
   return pickedLeagueGames(games, settings)
-}
-
-/**
- * The day Past events open on: the latest day with an event to show, from today back as far as
- * `openingDayReach` days before it, else today. `eventsOn` gives a day's events to show, or null when
- * they couldn't be fetched, which stops the search there.
- */
-export async function openingDay(today: string, eventsOn: (day: string) => Promise<readonly Game[] | null>): Promise<string> {
-  for (let back = 0; back <= openingDayReach; back++) {
-    const day = addDays(today, -back)
-    const events = await eventsOn(day)
-    if (events === null) return day
-    if (events.length > 0) return day
-  }
-  return today
 }
 
 /** A day as the viewer reads it, in their language: "Sat, Nov 28". */

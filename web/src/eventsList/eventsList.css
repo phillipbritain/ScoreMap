@@ -64,52 +64,21 @@
   animation: fade-in 0.4s ease-out both;
 }
 
-/* Taking only sideways drags, for the sport chips: an up-or-down drag on it moves nothing, rather than
-   the whole page on an iPhone. */
+/* The list's head: the When chip, then search and the sport filter at its end. An up-or-down drag on it
+   moves nothing, rather than the whole page on an iPhone. */
 .events-list__head {
   touch-action: pan-x;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: calc(2 * var(--spacing));
+  min-width: 0;
   padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing)) calc(2 * var(--spacing));
   border-bottom: var(--shape-border-width-thin) solid #ffffff1f;
 }
 
-/* All / Live / Upcoming: a row of pills in a track, the one picked lit. */
-.events-list__statuses {
-  position: relative;
-  display: flex;
-  align-self: flex-start;
-  padding: calc(0.75 * var(--spacing));
-  border: var(--shape-border-width-thin) solid #ffffff1f;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--palette-text-primary) 6%, transparent);
-}
-
-.events-list__statuses button {
-  display: flex;
-  align-items: center;
-  gap: calc(1.5 * var(--spacing));
-  padding: var(--spacing) calc(3.5 * var(--spacing));
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: #949ca8;
-  font-family: var(--typography-font-family);
-  font-size: var(--typography-button-font-size);
-  font-weight: var(--typography-button-font-weight);
-  cursor: pointer;
-  transition: color 220ms;
-}
-
-.events-list__statuses button[aria-pressed='true'] {
-  color: var(--palette-text-primary);
-}
-
-/* The pressed status's highlight, which slides from one status to the next under the buttons. Before
-   it's placed (see useSlidingThumb), the pressed button has the highlight itself. */
-.events-list__statuses:not([data-thumb]) button[aria-pressed='true'],
-.events-list__status-thumb,
+/* A control that's on: the When chip on a day of Past events (over its glass too), and a pinned event's
+   pin button. */
+.when-chip__button.when-chip__button--past,
 .list-card__pin[aria-pressed='true'] {
   background: linear-gradient(
     125deg,
@@ -121,68 +90,7 @@
   box-shadow: 0 0 14px color-mix(in srgb, #8b5cf6 52%, transparent);
 }
 
-.events-list__status-thumb {
-  position: absolute;
-  top: calc(0.75 * var(--spacing));
-  bottom: calc(0.75 * var(--spacing));
-  left: 0;
-  width: var(--thumb-width);
-  border-radius: 999px;
-  translate: var(--thumb-left) 0;
-  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.events-list__statuses button {
-  position: relative;
-}
-
-/* The sport chips, in a row that scrolls sideways when it's too long, with a thin scrollbar under it
-   to drag (and a mouse wheel turned sideways over it: see useScrollRow). The thumb brightens while the
-   row is pointed at. */
-.events-list__sports {
-  display: flex;
-  gap: calc(1.5 * var(--spacing));
-  overflow-x: auto;
-  padding-bottom: calc(1.5 * var(--spacing));
-  scrollbar-width: thin;
-  scrollbar-color: #ffffff29 transparent;
-}
-
-.events-list__sports:hover {
-  scrollbar-color: #ffffff59 transparent;
-}
-
-.events-list__sport {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: calc(1.5 * var(--spacing));
-  padding: var(--spacing) calc(2.5 * var(--spacing));
-  border: var(--shape-border-width-thin) solid #ffffff1f;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--palette-text-primary) 3%, transparent);
-  color: #949ca8;
-  font-family: var(--typography-font-family);
-  font-size: var(--typography-caption-font-size);
-  font-weight: var(--typography-button-font-weight);
-  cursor: pointer;
-}
-
-.events-list__sport[aria-pressed='true'] {
-  border-color: var(--sport, var(--palette-secondary-main));
-  background: color-mix(in srgb, var(--sport, var(--events-list-on-end)) 18%, transparent);
-  color: var(--palette-text-primary);
-}
-
-.events-list__sport[aria-pressed='true']:not([style*='--sport']) {
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--events-list-on-start) 22%, transparent),
-    color-mix(in srgb, var(--events-list-on-end) 26%, transparent)
-  );
-}
-
-/* A sport's color: a dot glowing in it, on its chip. */
+/* A sport's color: a dot glowing in it, in the sport filter. */
 .sport-dot {
   flex: none;
   width: calc(2 * var(--spacing));
@@ -192,34 +100,207 @@
   box-shadow: 0 0 6px var(--sport);
 }
 
+/* All Sports: every sport's color, round the dot. */
+.sport-dot--all {
+  background: conic-gradient(#ff334b, #f59e0b, #a3e635, #22d3ee, #8b5cf6, #ff334b);
+  box-shadow: none;
+}
+
+/* The round buttons at the end of the list's head: search and the sport filter. */
+.list-head-button {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(10 * var(--spacing));
+  height: calc(10 * var(--spacing));
+  padding: 0;
+  border: var(--shape-border-width-thin) solid #ffffff1f;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--palette-text-primary) 6%, transparent);
+  color: var(--palette-text-primary);
+  cursor: pointer;
+}
+
+/* The search icon pushes itself and the sport filter to the head's end. */
+.events-list__head > .list-head-button {
+  margin-left: auto;
+}
+
+@media (hover: hover) {
+  .list-head-button:hover {
+    background: color-mix(in srgb, var(--palette-text-primary) 12%, transparent);
+  }
+}
+
+/* The sport filter while the list is narrowed to a sport. */
+.list-head-button--on {
+  border-color: color-mix(in srgb, var(--events-list-on-end) 70%, transparent);
+  background: color-mix(in srgb, var(--events-list-on-end) 22%, transparent);
+}
+
+.list-head-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+/* The search box, opened from its icon across the rest of the head, growing from its right. */
+.list-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
+  height: calc(10 * var(--spacing));
+  padding: 0 calc(1.5 * var(--spacing)) 0 calc(3 * var(--spacing));
+  border: var(--shape-border-width-thin) solid #ffffff1f;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--palette-text-primary) 6%, transparent);
+  color: var(--palette-text-primary);
+  cursor: text;
+  animation: list-search-open 180ms ease-out;
+  transform-origin: right center;
+}
+
+@keyframes list-search-open {
+  from {
+    opacity: 0;
+    scale: 0.6 1;
+  }
+}
+
+.list-search:focus-within {
+  border-color: color-mix(in srgb, var(--events-list-on-end) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--events-list-on-end) 25%, transparent);
+}
+
+.list-search__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font-family: var(--typography-font-family);
+  /* 16px or more, so iOS doesn't zoom in on focus. */
+  font-size: 16px;
+}
+
+.list-search__input::placeholder {
+  color: #7d8592;
+}
+
+.list-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.list-search__close {
+  flex: none;
+  width: calc(7 * var(--spacing));
+  height: calc(7 * var(--spacing));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--palette-text-primary) 10%, transparent);
+  color: var(--palette-text-primary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sport-filter {
+  position: relative;
+  flex: none;
+}
+
+/* The picked sport's color, on the filter button's corner. */
+.sport-filter__badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #090a0d;
+  border-radius: 50%;
+  background: var(--sport);
+}
+
 .events-list__scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   /* Its scrolling stops at its ends, never carrying on to the page. */
   overscroll-behavior: contain;
-  padding: var(--spacing) calc(3 * var(--spacing)) calc(4 * var(--spacing));
+  /* None at the top, so the first section's title is where it sticks, and stays put as the list scrolls. */
+  padding: 0 calc(3 * var(--spacing)) calc(4 * var(--spacing));
 }
 
 /* A section's title stays at the top as its events scroll under it. */
 .events-list__section-title {
   position: sticky;
-  top: calc(-1 * var(--spacing));
+  top: 0;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: calc(2 * var(--spacing));
-  margin: 0 calc(-3 * var(--spacing));
-  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing)) calc(1.5 * var(--spacing));
-  background: linear-gradient(180deg, #090a0d 70%, transparent);
+  /* Across the list to its left edge, but short of its right one, where an overlay scrollbar (iOS
+     Safari's, drawn inside the list) runs: it'd go under the title otherwise. */
+  margin: 0 calc(-1 * var(--spacing)) 0 calc(-3 * var(--spacing));
+  padding: calc(2 * var(--spacing)) var(--spacing) calc(2 * var(--spacing)) calc(3 * var(--spacing));
+  background: #090a0d;
   font-size: var(--typography-overline-font-size);
   font-weight: var(--typography-overline-font-weight);
   letter-spacing: var(--typography-overline-letter-spacing);
   text-transform: uppercase;
 }
 
-.events-list__section--live:first-child {
-  padding-top: calc(1.5 * var(--spacing));
+/* The events fade in under a title, below its box, so its padding is the same above and below. */
+.events-list__section-title::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: calc(2 * var(--spacing));
+  background: linear-gradient(180deg, #090a0d, transparent);
+  pointer-events: none;
+}
+
+/* The title is a button collapsing its section, its chevron turned down while it's open. */
+.events-list__section-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.events-list__chevron {
+  display: inline-block;
+  width: 1em;
+  color: #949ca8;
+  font-size: 1.4em;
+  line-height: 1;
+  transition: rotate 180ms ease;
+}
+
+.events-list__section-toggle[aria-expanded='true'] .events-list__chevron {
+  rotate: 90deg;
 }
 
 .events-list__count {
@@ -231,21 +312,20 @@
   letter-spacing: 0;
 }
 
-.events-list__league-title {
-  margin: calc(1.5 * var(--spacing)) 0;
-  color: #949ca8;
-  font-size: var(--typography-footnote-font-size);
-  font-weight: var(--typography-overline-font-weight);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+/* As many cards across as fit, each no narrower than the theme's card size: one in the list's column. */
+/* A section's cards start below its title's fade (see .events-list__section-title::after), not under it. */
+.events-list__section-title + .events-list__cards {
+  margin-top: calc(2 * var(--spacing));
 }
 
-/* As many cards across as fit, each no narrower than the theme's card size: one in the list's column. */
 .events-list__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: calc(2.5 * var(--spacing));
-  margin-bottom: calc(2 * var(--spacing));
+  margin-bottom: calc(2.5 * var(--spacing));
+  /* The cards' glow ends a little out at the sides, where a section title does (see
+     .events-list__section-title), so none shows beside a title, by the scrollbar, as a card scrolls under it. */
+  clip-path: inset(-50px calc(-1 * var(--spacing)));
 }
 
 .events-list__empty {
@@ -433,7 +513,6 @@
 
 .list-card__tv {
   flex: 0 1 auto;
-  max-width: 40%;
 }
 
 .list-card__foot-text {
@@ -504,45 +583,30 @@
   fill: currentColor;
 }
 
-/* A LIVE chip: glowing in the LIVE color, its dot blinking. */
-.live-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(1.25 * var(--spacing));
-  padding: calc(0.5 * var(--spacing)) calc(2 * var(--spacing));
-  border: var(--shape-border-width-thin) solid color-mix(in srgb, #ff334b 70%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, #ff334b 22%, transparent);
-  color: var(--palette-text-primary);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  box-shadow:
-    0 0 10px color-mix(in srgb, #ff334b 60%, transparent),
-    inset 0 0 6px color-mix(in srgb, #ff334b 35%, transparent);
-}
-
-.live-chip__dot {
+/* Live's dot, blinking in the LIVE color: on the When chip and its menu's Live now. */
+.live-dot {
   width: calc(1.5 * var(--spacing));
   height: calc(1.5 * var(--spacing));
   border-radius: 50%;
   background: #ff334b;
   box-shadow: 0 0 6px #ff334b;
-  animation: live-chip-blink 1.6s ease-in-out infinite;
+  animation: live-dot-blink 1.6s ease-in-out infinite;
 }
 
-@keyframes live-chip-blink {
+@keyframes live-dot-blink {
   50% {
     opacity: 0.35;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-chip__dot {
+  .live-dot {
     animation: none;
   }
 
-  .events-list__status-thumb {
+  .list-search,
+  .events-list__chevron {
+    animation: none;
     transition: none;
   }
 }

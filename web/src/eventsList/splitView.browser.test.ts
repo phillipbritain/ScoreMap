@@ -57,7 +57,7 @@ function Screen({ storage, games }: { storage: SettingsStorage; games: Game[] })
     ),
     createElement(EventsList, {
       screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: null, clock: null,
-      onSelect: () => {}, onPin: pins.toggle, hidden: settings.view !== 'split', reveal: 'shown',
+      onSelect: () => {}, onPin: pins.toggle, hidden: settings.view !== 'split', reveal: 'shown', when: null, past: false,
     }),
   )
 }

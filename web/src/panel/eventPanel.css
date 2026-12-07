@@ -18,7 +18,7 @@
      a quarter of the screen; a short screen on its side has it beside the rail instead (see "A short
      screen" at the end). */
   max-height: max(25%, calc(100% - var(--rail-bottom, 0px) - 2 * var(--spacing) - var(--event-panel-bottom)));
-  width: min(900px, calc(100% - 6 * var(--spacing)));
+  width: min(720px, calc(100% - 6 * var(--spacing)));
   border-radius: var(--event-panel-corner);
   color: var(--palette-text-primary);
   font-size: var(--typography-body2-font-size);

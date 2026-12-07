@@ -184,7 +184,7 @@ describe('settingsStore', () => {
       cardCount: 'default',
       cardPositionPriority: 'venue',
       hotEventIndicator: true,
-      view: 'split',
+      view: 'globe',
     })
   })
 
@@ -205,11 +205,22 @@ describe('settingsStore', () => {
     expect(settingsStore(() => storage).load().view).toBe(view)
   })
 
-  it.each([['map'], [null], [3]])('opens in split view when the saved view is %j', (view) => {
-    const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ view }))
+  it('opens in globe view on a first visit', () => {
+    expect(settingsStore(() => memoryStorage()).load().view).toBe('globe')
+  })
 
-    expect(settingsStore(() => storage).load().view).toBe('split')
+  it.each([['map'], ['3']])('opens in globe view when the saved view is %j', (view) => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.view', view)
+
+    expect(settingsStore(() => storage).load().view).toBe('globe')
+  })
+
+  it('opens in globe view once for a viewer whose split view was saved with their settings, keeping the rest', () => {
+    const storage = memoryStorage()
+    storage.setItem('scoremap.settings', JSON.stringify({ hiddenLeagues: ['NBA'], view: 'split' }))
+
+    expect(settingsStore(() => storage).load()).toEqual({ ...firstVisitSettings, hiddenLeagues: ['NBA'], view: 'globe' })
   })
 
   it('keeps each saved conference choice it understands and drops the rest', () => {
@@ -264,7 +275,7 @@ describe('settingsStore', () => {
         cardCount: 'default',
         cardPositionPriority: 'venue',
         hotEventIndicator: true,
-        view: 'split',
+        view: 'globe',
       })
     },
   )

@@ -109,11 +109,11 @@ The rail's settings for how ScoreMap shows things: Only show live events, whethe
 _Avoid_: Settings, preferences
 
 **Split view**:
-The globe and the events list together: side by side on a wide screen, the list a column at the right, and stacked on a phone, the globe on top. The globe shows pins, and score cards only for pinned events. A first visit opens in it; later visits open in the view last used, saved with the viewer's other settings. "Expand globe" on the globe goes to globe view.
+The globe and the events list together: side by side on a wide screen, the list a column at the right, and stacked on a phone, the globe on top. The globe shows pins, and score cards only for pinned events. "Expand globe" on the globe goes to globe view.
 _Avoid_: List view, half view
 
 **Globe view**:
-The globe alone, across the whole screen, with score cards as the card count and card layout allow, pinned events first. "Show list" goes back to split view, the list where it was left. The welcome tour always shows in it.
+The globe alone, across the whole screen, with score cards as the card count and card layout allow, pinned events first. A first visit opens in it; later visits open in the view last used, saved on the device. "Show list" goes to split view, the list where it was left. The welcome tour always shows in it.
 _Avoid_: Map view, full screen, expanded view
 
 **Events list**:

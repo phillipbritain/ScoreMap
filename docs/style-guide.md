@@ -318,7 +318,7 @@ Every team logo, on a score card, a list card and in the event panel, sits strai
 | Setting | What it is | Dark theme |
 | --- | --- | --- |
 | `--score-card-logo-plate-fill`, `--event-panel-logo-plate-fill` | A mark's plate | `#f8fafc`, `#f8fafc` |
-| `--score-card-logo-plate-padding`, `--event-panel-logo-plate-padding` | The space around a logo or mark on each side, which a mark's plate fills | `1px`, `4px` |
+| `--score-card-logo-plate-padding`, `--event-panel-logo-plate-padding` | The space around a logo or mark on each side, which a mark's plate fills | `1px`, `1px` |
 | `--score-card-logo-plate-corner`, `--event-panel-logo-plate-corner` | A mark plate's corners | `2px`, `4px` |
 
 A logo is ESPN's for dark backgrounds where its feed gives one (the US leagues: football, basketball, hockey and baseball); elsewhere it's ESPN's usual one, drawn for a light background, so a dark logo there (a black or navy crest) can be hard to see on the dark cards and panel.

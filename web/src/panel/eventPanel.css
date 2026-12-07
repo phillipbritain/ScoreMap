@@ -98,7 +98,7 @@
   flex-shrink: 0;
   position: relative;
   z-index: 1;
-  padding: calc(3 * var(--spacing)) calc(6 * var(--spacing)) calc(3 * var(--spacing)) calc(4 * var(--spacing));
+  padding: calc(3 * var(--spacing)) calc(5 * var(--spacing)) calc(3 * var(--spacing)) calc(3 * var(--spacing));
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -262,7 +262,7 @@
 .event-panel__team {
   display: flex;
   align-items: center;
-  gap: calc(2 * var(--spacing));
+  gap: calc(1.5 * var(--spacing));
   font-family: var(--typography-font-family);
   font-size: var(--typography-subtitle1-font-size);
   font-weight: var(--typography-subtitle1-font-weight);
@@ -275,7 +275,7 @@
   box-sizing: content-box;
   width: 28px;
   height: 28px;
-  padding: 4px;
+  padding: 1px;
   border-radius: 4px;
   object-fit: contain;
   flex-shrink: 0;
@@ -326,6 +326,7 @@
 
 .event-panel__record {
   flex-shrink: 0;
+  font-size: var(--typography-footnote-font-size);
   font-variant-numeric: tabular-nums;
 }
 

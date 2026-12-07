@@ -22,7 +22,7 @@ The app is still being shaped, so keep the process light:
 
 ## Docs
 
-- **Running the app**, driving or screenshotting it, or picking a scenario: `docs/running-locally.md` (use the run that's there, or start an isolated one of your own), `docs/browser-automation.md` (drive it with `npm run page`) and `docs/scenarios.md` (pick the one that shows what you're checking).
+- **Running the app**, driving or screenshotting it, or picking a scenario: `docs/running-locally.md` (use the run that's there, or start an isolated one of your own; whenever you tell the user about a run, give every address `scripts/run-addresses.sh` prints, not localhost alone), `docs/browser-automation.md` (drive it with `npm run page`) and `docs/scenarios.md` (pick the one that shows what you're checking).
 - **Configuration**: `docs/configuration.md`. ESPN's feed: `docs/espn-data.md`. City labels: `docs/city-labels.md`. Deploying: `docs/deploy.md` and `docs/terraform.md`.
 - **The theme**, or any color, font, size or status look: read the contents at the top of `docs/style-guide.md`, then only the sections you need.
 - **Score cards jumping about** or landing in the wrong place on a running globe: capture and replay the layout (`docs/agents/card-layout-replay.md`).

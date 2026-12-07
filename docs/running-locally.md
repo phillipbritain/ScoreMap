@@ -27,7 +27,8 @@ Often a run is already going. Commands run from PowerShell or bash; where the tw
 
    `jq` comes with macOS 15 and later; `command -v jq` checks for it.
 
-3. Drive it in a browser ([browser automation](browser-automation.md)), starting with `npm run page -- reset $web`.
+3. **Get the addresses to give the user** from `scripts/run-addresses.sh` (from bash or Git Bash; give it an isolated run's web port), not from `$web`, which is localhost only. Whenever you tell someone about a run, one you started or one that's going, give them all it prints: localhost, the local network and the machine's Tailscale name, so they can open it on a phone or another computer. Give the name, not the 100.x address: it doesn't change, and opening it turns Tailscale on on the device.
+4. Drive it in a browser ([browser automation](browser-automation.md)), starting with `npm run page -- reset $web`.
 
 **Logs** are in the run's dashboard (`aspire ps` gives its URL, with its login token), or `aspire logs server` and `aspire logs web` (`-f` to follow).
 
@@ -41,9 +42,7 @@ Often a run is already going. Commands run from PowerShell or bash; where the tw
 
 When no run is going for this clone. Setup and the basic commands (`aspire start`, `aspire wait web`, `aspire describe`, `aspire stop`) are in the README's "Run locally"; run them from the repo root (or the worktree's root), and wait for `web` before using the run.
 
-**An agent starts a run with `scripts/start-run.sh`** (`--isolated` and other `aspire start` arguments pass through), never a bare `aspire start`. Its host may kill everything it started when the session restarts, the run included, even started in a session of its own (T3 Code does, seen repeatedly). On macOS the script has launchd start the run, so it's no longer the agent's; elsewhere it's a plain `aspire start`. It waits for `web`, then prints the run's addresses.
-
-**Report its addresses**: when you start a run for someone, or tell them about one that's going, give them what `scripts/run-addresses.sh` prints (`start-run.sh` runs it; give it an isolated run's web port): localhost, the local network and the machine's Tailscale name, so they can open it on a phone or another computer. Give the name, not the 100.x address: it doesn't change, and opening it turns Tailscale on on the device.
+**An agent starts a run with `scripts/start-run.sh`** (`--isolated` and other `aspire start` arguments pass through), never a bare `aspire start`. Its host may kill everything it started when the session restarts, the run included, even started in a session of its own (T3 Code does, seen repeatedly). On macOS the script has launchd start the run, so it's no longer the agent's; elsewhere it's a plain `aspire start`. It waits for `web`, then prints the run's addresses, to give the user (see [Use the run that's there](#use-the-run-thats-there), step 3).
 
 - **Runs side by side**: any number of clones and worktrees can each have a run at once. A plain `aspire start` puts the app at http://localhost:5173 and the server at http://localhost:5147, so only one run on the machine can be plain; every other is `aspire start --isolated`, on random ports, read as in [Use the run that's there](#use-the-run-thats-there). An agent checking its own change starts an isolated run in its own workspace and stops it with `aspire stop` when done; don't stop a run you didn't start. One clone or worktree has one run: starting it again stops the one going and starts afresh. `scripts/review-run.sh` says which clone holds 5173/5147, at what commit, and flags an orphan run whose folder was removed (it serves 404s and can't be stopped by path).
 - **First time on a machine:** set up as the README says. Trusting the development certificate is a Windows prompt a person must accept, so an agent asks you to run `aspire certs trust` yourself. Untrusted, the server shows Unhealthy and `web` waits for it forever.

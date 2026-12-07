@@ -64,8 +64,9 @@ export interface StreamLink {
 
 /**
  * Where play stands in a Live game, each part null (or false) where it doesn't apply: the last play
- * described; in football the down and distance ("3rd & 7 at DEN 34") and the team with the ball (its
- * abbreviation); in baseball the count, the outs and which bases have runners on.
+ * described; in football the down and distance ("3rd & 7 at DEN 34"); the side in possession (its
+ * abbreviation): football's team with the ball, baseball's and cricket's batting side, tennis's server;
+ * in baseball the count, the outs and which bases have runners on.
  */
 export interface GameSituation {
   lastPlay: string | null

@@ -130,6 +130,17 @@ describe('drawing a score card', () => {
     expect(element.querySelector('.score-card__logo--mark')).toBe(mark)
   })
 
+  it('marks the side in possession, moving the mark as possession changes, keeping every node', () => {
+    const possessed = () => [...element.querySelectorAll('.score-card__team')].map((row) => row.classList.contains('score-card__team--possession'))
+    draw({ ...live, rows: [{ ...buffalo, possession: true }, kansasCity] })
+    expect(possessed()).toEqual([true, false])
+    const { added, removed } = draw({ ...live, rows: [buffalo, { ...kansasCity, possession: true }] })
+    expect([added, removed]).toEqual([[], []])
+    expect(possessed()).toEqual([false, true])
+    draw(live)
+    expect(possessed()).toEqual([false, false])
+  })
+
   it('redraws a label whose rank changes, keeping the rest of its row', () => {
     draw(live)
     const [, kansasCityLogo] = logos()

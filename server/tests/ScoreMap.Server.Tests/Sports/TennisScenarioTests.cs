@@ -310,4 +310,12 @@ public sealed class TennisScenarioTests : IDisposable
         Assert.Equal(match.Sets.Count(set => set.HomeWon == true), match.Sides().Home.Score);
         Assert.Equal(match.Sets.Count(set => set.HomeWon == false), match.Sides().Away.Score);
     }
+
+    [Fact]
+    public async Task A_live_match_has_its_server_in_possession()
+    {
+        var match = await ReceivedAsync(SinnerAlcaraz(play: false));
+
+        Assert.Contains(match.Situation?.Possession, new[] { "J. Sinner", "C. Alcaraz" });
+    }
 }

@@ -126,6 +126,16 @@ public class EspnGameFeedProviderTests
     }
 
     [Fact]
+    public async Task Live_cricket_game_has_its_batting_side_in_possession()
+    {
+        var games = await FetchFixtureAsync("cricket-live.json", "cricket/8656");
+
+        // Knights (home) are chasing in the second innings.
+        var game = Assert.Single(games, g => g.Id == "1551869");
+        Assert.Equal(new ProviderSituation(null, Possession: "KNGHT"), game.Situation);
+    }
+
+    [Fact]
     public async Task Cricket_side_all_out_has_its_runs_without_wickets()
     {
         var games = await FetchFixtureAsync("cricket-ipl-2026.json", "cricket/8048");
@@ -669,6 +679,16 @@ public class EspnGameFeedProviderTests
         // The third set is still being played, so it has no winner yet.
         Assert.Equal([new ProviderSet(2, 6, HomeWon: false), new ProviderSet(6, 2, HomeWon: true), new ProviderSet(1, 3)], match.Sets);
         Assert.Null(match.EarlyEnding);
+    }
+
+    [Fact]
+    public async Task A_live_tennis_match_has_its_server_in_possession()
+    {
+        var games = await FetchFixtureAsync("tennis-wta.json", Wta);
+
+        var match = Assert.Single(games, g => g.Id == "185777");
+        Assert.Equal(new ProviderSituation(null, Possession: "A. Tubello"), match.Situation);
+        Assert.All(games.Where(g => g.Status != ProviderStatus.InProgress), g => Assert.Null(g.Situation));
     }
 
     [Fact]

@@ -187,6 +187,8 @@ In the dark theme Live small pins and card clusters have a luminous glow, Upcomi
 
 A score card fades by color, not by being see-through: its event's color, text and logos are mixed into its fill. A card of clear glass (see [Glass](#glass)) fades the same way, keeping its status look.
 
+A Live event's side in possession (football's team with the ball, baseball's and cricket's batting side, tennis's server) is marked on its score card by a small triangle in the event's color, glowing faintly, in its row's padding before its logo and pointing at it. It takes no room of its own, so the card keeps its size as possession changes.
+
 Each status still has its own color in the palette, though all three share brushed silver (`#cbd5e1`), so a theme that shows status its own way (a light theme, where glows barely show) can change them without a new setting. An event's sport color takes the place of its status's on the globe, while the event panel uses the theme's consistent `palette.secondary` accent and `contrastText`.
 
 A status's color is the palette's; the rest of its look is each component's own, as MUI's components style each color they come in, so a component's settings hold all of how it looks:

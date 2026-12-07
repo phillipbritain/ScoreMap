@@ -235,15 +235,31 @@ public sealed partial class RunningGameBoard
             {
                 EventLinkId = EventLinkId.For(league, game),
                 Note = game.Note,
-                Situation = status == GameStatus.Live && game.Situation is { } s
-                    ? new GameSituation(s.LastPlay, s.DownAndDistance, s.Possession, s.Balls, s.Strikes, s.Outs, s.OnFirst, s.OnSecond, s.OnThird)
-                    : null,
+                Situation = status == GameStatus.Live ? ToSituation(game) : null,
                 KeyEvents = game.KeyEvents.Select(k => new KeyEvent(k.Kind, k.Team, k.Player, k.Clock)).ToList(),
                 TopEvent = _topEvents.Contains(game.Id),
                 Scoreline = Scoreline.For(game, league),
                 EspnUrl = game.EspnUrl,
                 Tv = game.Tv,
             };
+        }
+
+        /// <summary>
+        /// Where play stands, with baseball's side in possession, the batting side, from the half inning: the
+        /// feed gives that as the period's phase, not in the situation. Null when there's nothing to say.
+        /// </summary>
+        private static GameSituation? ToSituation(ProviderGame game)
+        {
+            var s = game.Situation ?? new ProviderSituation(null);
+            var possession = s.Possession ?? (game.Contest, game.Phase) switch
+            {
+                (ProviderSides sides, ProviderPeriodPhase.InningTop) => sides.Away.Abbreviation,
+                (ProviderSides sides, ProviderPeriodPhase.InningBottom) => sides.Home.Abbreviation,
+                _ => null,
+            };
+            return game.Situation is null && possession is null
+                ? null
+                : new GameSituation(s.LastPlay, s.DownAndDistance, possession, s.Balls, s.Strikes, s.Outs, s.OnFirst, s.OnSecond, s.OnThird);
         }
 
         /// <summary>A venue found nowhere (its lookup pending, or finished with nothing) goes out unplaced: no position or time zone.</summary>

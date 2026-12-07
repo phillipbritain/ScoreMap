@@ -286,11 +286,28 @@
 }
 
 .score-card__team {
+  position: relative;
   display: grid;
   grid-template-columns: calc(12px + 2 * 1px) minmax(0, 1fr) auto;
   align-items: center;
   gap: calc(0.75 * var(--spacing));
   padding: 0 var(--spacing);
+}
+
+/* The side in possession (football's team with the ball, the batting side, tennis's server): a small
+   triangle in its game's color, in the row's padding before its logo and pointing at it, so marking it
+   never changes the card's size. */
+.score-card__team--possession::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: calc(0.875 * var(--spacing));
+  height: calc(1.75 * var(--spacing));
+  background: var(--card-color);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: drop-shadow(0 0 2px var(--card-color));
+  transform: translateY(-50%);
 }
 
 /* On its plate, so a logo near the card's fill can still be seen. Faded with the rest of the card,

@@ -67,6 +67,25 @@ public class GameDetailTests
             null, null, null, false, false, false), sent.Situation);
     }
 
+    [Theory]
+    [InlineData(ProviderPeriodPhase.InningTop, "AWAY")]
+    [InlineData(ProviderPeriodPhase.InningBottom, "HOME")]
+    [InlineData(ProviderPeriodPhase.InningMiddle, null)]
+    public async Task Baseball_side_in_possession_is_the_batting_side_by_the_half_inning(ProviderPeriodPhase phase, string? batting)
+    {
+        var game = Live("baseball/mlb");
+        game = game with
+        {
+            Phase = phase,
+            Contest = new ProviderSides(game.Sides().Home with { Abbreviation = "HOME" }, game.Sides().Away with { Abbreviation = "AWAY" }),
+            Situation = new ProviderSituation("Snell pitches to Chourio", Balls: 1, Strikes: 2, Outs: 1),
+        };
+
+        var sent = await SnapshotOfAsync(game);
+
+        Assert.Equal(batting, sent.Situation?.Possession);
+    }
+
     [Fact]
     public async Task Situation_is_not_sent_once_the_game_is_over()
     {

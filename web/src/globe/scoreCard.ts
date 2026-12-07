@@ -17,6 +17,8 @@ export interface ScoreCardRow {
   mark?: string
   /** Blank until the game has a score; for a bout's side, "W" once they've won it. */
   score: string
+  /** Set on the side in possession of a Live game (see GameSituation): marked on its row. */
+  possession?: true
 }
 
 /**
@@ -55,10 +57,13 @@ export function scoreCard(game: Game, viewer: Viewer = {}): ScoreCard {
 /** How many of a field its score card shows, top first. */
 const fieldRows = 3
 
-function cardRows({ sport, contest, note }: Game): ScoreCardRow[] {
+function cardRows({ sport, contest, note, status, situation }: Game): ScoreCardRow[] {
   if (contest.kind === 'sides') {
-    const [top, bottom] = sidesTopFirst(sport, contest)
-    return [cardTeam(top), cardTeam(bottom)]
+    const possession = status === 'Live' ? situation?.possession : null
+    return sidesTopFirst(sport, contest).map((side) => {
+      const row = cardTeam(side)
+      return possession && side.abbreviation === possession ? { ...row, possession: true as const } : row
+    })
   }
   if (contest.kind === 'bouts') {
     const { first, second } = shownBout(contest)

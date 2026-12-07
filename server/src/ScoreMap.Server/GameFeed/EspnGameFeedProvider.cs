@@ -355,7 +355,9 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             status?.Type?.State == "in" ? ToPhase(status.Type) : ProviderPeriodPhase.Playing)
         {
             Note = ToNote(competition.Notes),
-            Situation = status?.Type?.State == "in" ? ToSituation(competition.Situation, teams) : null,
+            Situation = status?.Type?.State == "in"
+                ? WithPossession(ToSituation(competition.Situation, teams), BattingSide(competition.Competitors!))
+                : null,
             KeyEvents = keyEvents,
             LastScore = keyEvents.LastOrDefault(k => k.Kind is not (KeyEventKind.YellowCard or KeyEventKind.RedCard)) is { } score
                 ? new ProviderScoringPlay(score.Team, ScoreText(score, rugby), null, score.Clock)
@@ -403,6 +405,7 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
                 ParentEventId = tournament.Id,
                 Sets = sets,
                 EarlyEnding = ToEarlyEnding(match.Status?.Type, home!, away!),
+                Situation = match.Status?.Type?.State == "in" ? WithPossession(null, Server(home!, away!)) : null,
             };
         }
     }
@@ -947,6 +950,23 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record Scoreboard(List<Event>? Events);
     private sealed record Header(List<HeaderSport>? Sports);
     private sealed record HeaderSport(List<HeaderLeague>? Leagues);
+    /// <summary>
+    /// The situation with the side in possession (see <see cref="ProviderSituation"/>) filled in from elsewhere in the
+    /// feed when its situation doesn't name one; a situation of that alone when there was none.
+    /// </summary>
+    private static ProviderSituation? WithPossession(ProviderSituation? situation, string? possession) =>
+        possession is null || situation?.Possession is not null
+            ? situation
+            : (situation ?? new ProviderSituation(null)) with { Possession = possession };
+
+    /// <summary>Cricket: the side batting now, its innings under way, which ESPN marks on its linescores rather than in a situation.</summary>
+    private static string? BattingSide(List<Competitor> competitors) =>
+        competitors.FirstOrDefault(c => c.Linescores?.Any(l => l.IsCurrent == 1 && l.IsBatting == true) == true)?.Team?.Abbreviation;
+
+    /// <summary>Tennis: the player serving, by their short name (as their side's abbreviation, see <see cref="ToPlayer"/>).</summary>
+    private static string? Server(MatchSide home, MatchSide away) =>
+        new[] { home, away }.FirstOrDefault(side => side.Possession == true) is { } server ? ToPlayer(server, null).Abbreviation : null;
+
     private sealed record HeaderLeague(List<HeaderEvent>? Events);
     private sealed record HeaderEvent(string? Id, string? CompetitionId);
     private sealed record Event(string? Id, DateTimeOffset? Date, List<Competition>? Competitions, Status? Status,
@@ -978,10 +998,13 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record Match(string? Id, DateTimeOffset? Date, Venue? Venue, List<MatchSide>? Competitors, Status? Status,
         Round? Round);
     private sealed record Round(string? DisplayName);
-    private sealed record MatchSide(string? HomeAway, Player? Athlete, List<Linescore>? Linescores, bool? Winner);
+    // Possession: whether they're serving.
+    private sealed record MatchSide(string? HomeAway, Player? Athlete, List<Linescore>? Linescores, bool? Winner, bool? Possession);
     private sealed record Player(string? DisplayName, string? ShortName, Flag? Flag);
     private sealed record Flag(string? Href);
-    private sealed record Linescore(double? Value, int? Tiebreak, bool? Winner, int? Period, List<Linescore>? Linescores);
+    // Cricket: an innings, with whether it's the one under way (1 or 0) and whether this side batted in it.
+    private sealed record Linescore(double? Value, int? Tiebreak, bool? Winner, int? Period, List<Linescore>? Linescores,
+        int? IsCurrent = null, bool? IsBatting = null);
     private sealed record TeamRecord(string? Type, string? Summary);
     private sealed record CuratedRank(int? Current);
     private sealed record Situation(LastPlay? LastPlay, string? DownDistanceText, string? Possession,

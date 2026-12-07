@@ -139,7 +139,11 @@ _Avoid_: Sample events, dummy events, onboarding events, example events
 The content opened by the tabs at the foot of the event panel. It includes period scores in the Score tab, scoring plays in order, football drives, player stats and ESPN highlights where the feed supplies them. A scenario’s, a demo’s and the tour’s events have theirs made up.
 
 **Situation**:
-Where play stands in a Live event right now: in football the down and distance and who has the ball, in baseball the count, outs and runners, and in every sport the feed covers the last play.
+Where play stands in a Live event right now: in football the down and distance, in baseball the count, outs and runners, the side in possession where its sport has one (see Possession), and in every sport the feed covers the last play.
+
+**Possession**:
+The side of a Live event on the attack right now, marked on its score card: in football the team with the ball, in baseball and cricket the batting side, in tennis the server. ESPN's feed gives none for basketball, and the other sports have none.
+_Avoid_: Ball, offense (in code, docs and UI copy)
 _Avoid_: Event state, status (an event's status is Upcoming, Live or Final)
 
 **Key events**:

@@ -173,7 +173,7 @@ public sealed class ScenarioDetailsTests : IDisposable
     });
 
     [Fact]
-    public void Situation_only_while_a_game_is_being_played_and_never_in_soccer_or_cricket()
+    public void Situation_only_while_a_game_is_being_played_never_in_soccer_and_in_cricket_only_its_batting_side()
     {
         var games = Every(Watched(TimeSpan.FromMinutes(2))).ToList();
 
@@ -181,7 +181,14 @@ public sealed class ScenarioDetailsTests : IDisposable
         Assert.All(games.Where(g => g.Game.Situation is not null), g =>
         {
             Assert.Equal((ProviderStatus.InProgress, false), (g.Game.Status, g.Game.Phase == ProviderPeriodPhase.Break));
-            Assert.False(g.League.Sport is Sport.Soccer or Sport.Cricket);
+            Assert.NotEqual(Sport.Soccer, g.League.Sport);
+        });
+        var cricket = games.Where(g => g.League.Sport == Sport.Cricket && g.Game.Situation is not null).ToList();
+        Assert.NotEmpty(cricket);
+        Assert.All(cricket, g =>
+        {
+            var batting = new[] { g.Game.Sides().Home, g.Game.Sides().Away }.Single(team => team.Innings?.Overs is not null);
+            Assert.Equal(new ProviderSituation(null, Possession: batting.Abbreviation), g.Game.Situation);
         });
     }
 

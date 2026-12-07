@@ -57,6 +57,14 @@ describe('scoreCard', () => {
     expect(card.rows[1]).not.toHaveProperty('rank')
   })
 
+  it('marks the side in possession of a Live game, and none once it is over', () => {
+    const situation = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false }
+
+    expect(scoreCard({ ...arrowhead, situation }).rows.map((row) => row.possession)).toEqual([undefined, true])
+    expect(scoreCard({ ...arrowhead, status: 'Final', situation }).rows.map((row) => row.possession)).toEqual([undefined, undefined])
+    expect(scoreCard({ ...arrowhead, situation: { ...situation, possession: null } }).rows.map((row) => row.possession)).toEqual([undefined, undefined])
+  })
+
   it('shows a tennis match with the home side on top', () => {
     const card = scoreCard({ ...arrowhead, sport: 'Tennis' })
 

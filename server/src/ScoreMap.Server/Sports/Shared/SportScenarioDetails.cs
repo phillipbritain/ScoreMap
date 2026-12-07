@@ -32,6 +32,9 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
             Contest = new ProviderSides(sport.WithRecord(sides.Home), sport.WithRecord(sides.Away)),
             Note = sport.Note(game),
         };
+        if (started && game.Status == ProviderStatus.InProgress && game.Phase is not ProviderPeriodPhase.Break
+            && sport.Possession(game) is { } possession)
+            game = game with { Situation = (game.Situation ?? new ProviderSituation(null)) with { Possession = possession } };
         if (!started || !sport.HasPlayDetails)
             return game;
 

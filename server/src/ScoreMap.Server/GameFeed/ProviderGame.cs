@@ -221,8 +221,10 @@ public sealed record Coordinates(double Latitude, double Longitude);
 
 /// <summary>
 /// Where play stands right now, in the terms of the game's sport, each part null when it doesn't apply:
-/// the last play described; in football the down and distance ("3rd & 7 at DEN 34") and the team with
-/// the ball (its abbreviation); in baseball the count, the outs and which bases have runners on.
+/// the last play described; in football the down and distance ("3rd & 7 at DEN 34"); the side in
+/// possession (its abbreviation): football's team with the ball, cricket's batting side, tennis's server
+/// (baseball's batting side comes from the half inning, see <see cref="ProviderPeriodPhase"/>); in
+/// baseball the count, the outs and which bases have runners on.
 /// </summary>
 public sealed record ProviderSituation(
     string? LastPlay,

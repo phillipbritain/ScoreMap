@@ -185,6 +185,7 @@ function noLogo(mark: string | undefined): HTMLElement {
 function team(card: ScoreCardRow): DrawnRow {
   const element = document.createElement('div')
   element.className = 'score-card__team'
+  element.classList.toggle('score-card__team--possession', card.possession === true)
   const row: DrawnRow = {
     element,
     logo: { url: null, mark: undefined, element }, // drawn just below (see drawLogo)
@@ -197,6 +198,9 @@ function team(card: ScoreCardRow): DrawnRow {
 }
 
 function updateTeam(row: DrawnRow, card: ScoreCardRow): void {
+  if (row.element.classList.contains('score-card__team--possession') !== (card.possession === true)) {
+    row.element.classList.toggle('score-card__team--possession', card.possession === true)
+  }
   if (row.logo.url !== shownLogo(card.logoUrl) || row.logo.mark !== card.mark) {
     const before = row.logo.element
     before.replaceWith(drawLogo(row, card))

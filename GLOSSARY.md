@@ -142,7 +142,7 @@ The content opened by the tabs at the foot of the event panel. It includes perio
 Where play stands in a Live event right now: in football the down and distance, in baseball the count, outs and runners, the side in possession where its sport has one (see Possession), and in every sport the feed covers the last play.
 
 **Possession**:
-The side of a Live event on the attack right now, marked on its score card: in football the team with the ball, in baseball and cricket the batting side, in tennis the server. ESPN's feed gives none for basketball, and the other sports have none.
+The side of a Live event on the attack right now, marked on its score card: in football the team with the ball, in baseball and cricket the batting side, in tennis the server. It lasts through a break the ball carries over, as at the end of football's 1st and 3rd quarters; there's none at halftime, between halves of an inning or in cricket's innings break. ESPN's feed gives none for basketball, and the other sports have none.
 _Avoid_: Ball, offense (in code, docs and UI copy)
 _Avoid_: Event state, status (an event's status is Upcoming, Live or Final)
 

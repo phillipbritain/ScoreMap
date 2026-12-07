@@ -356,7 +356,9 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
         {
             Note = ToNote(competition.Notes),
             Situation = status?.Type?.State == "in"
-                ? WithPossession(ToSituation(competition.Situation, teams), BattingSide(competition.Competitors!))
+                ? WithPossession(ToSituation(competition.Situation, teams),
+                    // Nobody bats during cricket's innings break.
+                    ToPhase(status.Type) == ProviderPeriodPhase.Break ? null : BattingSide(competition.Competitors!))
                 : null,
             KeyEvents = keyEvents,
             LastScore = keyEvents.LastOrDefault(k => k.Kind is not (KeyEventKind.YellowCard or KeyEventKind.RedCard)) is { } score

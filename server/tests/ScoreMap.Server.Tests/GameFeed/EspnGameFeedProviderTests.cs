@@ -136,6 +136,19 @@ public class EspnGameFeedProviderTests
     }
 
     [Fact]
+    public async Task Cricket_innings_break_has_no_batting_side()
+    {
+        var body = Fixture("cricket-live.json").Replace("\"description\":\"Live\"", "\"description\":\"Innings break\"");
+        var provider = ProviderOver(StubHttpHandler.Returning(body));
+
+        var games = await provider.FetchScoreboardAsync("cricket/8656", CancellationToken.None);
+
+        var game = Assert.Single(games, g => g.Id == "1551869");
+        Assert.Equal(ProviderPeriodPhase.Break, game.Phase);
+        Assert.Null(game.Situation);
+    }
+
+    [Fact]
     public async Task Cricket_side_all_out_has_its_runs_without_wickets()
     {
         var games = await FetchFixtureAsync("cricket-ipl-2026.json", "cricket/8048");

@@ -293,7 +293,7 @@ public sealed partial class RunningGameBoard
 
         private static GameTeam ToTeam(ProviderTeam team, League league) =>
             new(team.Abbreviation, team.FullName, team.LogoUrl, ScoreText(team), team.Rank, team.Record,
-                league.ConferenceName(team.ConferenceId));
+                league.ConferenceName(team.ConferenceId), team.Location, team.Nickname);
 
         /// <summary>A score to par as golf writes it: "-12", "E" (level) or "+3".</summary>
         private static string? ToParText(int? toPar) => toPar switch

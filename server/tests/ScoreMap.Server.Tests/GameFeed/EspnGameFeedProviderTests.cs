@@ -39,9 +39,9 @@ public class EspnGameFeedProviderTests
         Assert.Equal(Nfl, london.LeagueKey);
         Assert.Equal(new DateTimeOffset(2026, 10, 4, 13, 30, 0, TimeSpan.Zero), london.StartTime);
         Assert.Equal(new ProviderTeam("WSH", "Washington Commanders",
-            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png", 13), london.Sides().Home);
+            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png", 13, Location: "Washington", Nickname: "Commanders"), london.Sides().Home);
         Assert.Equal(new ProviderTeam("IND", "Indianapolis Colts",
-            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/ind.png", 30), london.Sides().Away);
+            "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/ind.png", 30, Location: "Indianapolis", Nickname: "Colts"), london.Sides().Away);
         Assert.Equal(ProviderStatus.Final, london.Status);
         Assert.Equal("0:00", london.DisplayClock);
         Assert.Equal(4, london.Period);

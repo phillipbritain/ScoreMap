@@ -190,11 +190,13 @@ public enum EarlyEndingReason
 /// it's null in every other sport, and in cricket before the team bats. <see cref="Rank"/> is its place
 /// in its league's poll (college sports), and <see cref="Record"/> its season so far as its sport writes
 /// it: wins and losses ("5-2"), in soccer wins, draws and losses ("2-2-3"). <see cref="ConferenceId"/> is the
-/// ESPN group id of its conference, in the college leagues that give one.
+/// ESPN group id of its conference, in the college leagues that give one. <see cref="Location"/> and
+/// <see cref="Nickname"/> are the two parts of its full name, its place and its team name ("Houston",
+/// "Texans"), where the provider gives them.
 /// </summary>
 public sealed record ProviderTeam(string Abbreviation, string FullName, string? LogoUrl, int? Score,
     ProviderCity? HomeCity = null, ProviderInnings? Innings = null, int? Rank = null, string? Record = null,
-    string? ConferenceId = null);
+    string? ConferenceId = null, string? Location = null, string? Nickname = null);
 
 /// <summary>
 /// A cricket team's innings beyond its runs. <see cref="Wickets"/> is null when the side is all out, as

@@ -20,7 +20,7 @@ public class GameDetailTests
         Game("1", leagueKey, DateTimeOffset.MinValue, ProviderStatus.InProgress, 1, 0, "4:12", 3);
 
     [Fact]
-    public async Task Teams_carry_their_rank_and_record_and_the_game_its_note()
+    public async Task Teams_carry_their_rank_record_location_and_nickname_and_the_game_its_note()
     {
         var game = Live(Nfl) with
         {
@@ -30,12 +30,13 @@ public class GameDetailTests
         {
             Contest = new ProviderSides(
                 game.Sides().Home with { Rank = 17, Record = "5-2" },
-                game.Sides().Away with { Record = "6-0" }),
+                game.Sides().Away with { Record = "6-0", Location = "Houston", Nickname = "Texans" }),
         };
 
         var sent = await SnapshotOfAsync(game);
 
         Assert.Equal((17, "5-2"), (sent.Sides().Home.Rank, sent.Sides().Home.Record));
+        Assert.Equal(("Houston", "Texans"), (sent.Sides().Away.Location, sent.Sides().Away.Nickname));
         Assert.Equal((null, "6-0"), (sent.Sides().Away.Rank, sent.Sides().Away.Record));
         Assert.Equal("AFC Wild Card Playoffs", sent.Note);
     }

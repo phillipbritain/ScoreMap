@@ -282,11 +282,16 @@ function PlayerStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
   )
 }
 
-/** One team's player stats, by category, under a team selector with a half for each team, the first team's showing first. */
+/**
+ * One team's player stats, by category, under a team selector with a half for each team by its nickname
+ * ("Texans"), the first team's showing first; each category headed with the team's logo and location
+ * ("Houston Passing"). Without those, the team's full name stands in.
+ */
 function TeamStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
   const [picked, setPicked] = useState(teams[0].team)
   const shown = teams.find(({ team }) => team === picked) ?? teams[0]
   const name = (team: string) => teamOf(game, team)?.fullName ?? team
+  const shownTeam = teamOf(game, shown.team)
   return (
     <div className="game-details-stats">
       <div className="game-details-team-selector" role="group" aria-label="Team">
@@ -295,14 +300,17 @@ function TeamStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
           return (
             <button key={team} type="button" aria-pressed={team === shown.team} onClick={() => setPicked(team)}>
               {known && <TeamLogoImage team={known} className="game-details-logo" markClassName="game-details-logo game-details-logo--mark" />}
-              <span>{name(team)}</span>
+              <span>{known?.nickname ?? name(team)}</span>
             </button>
           )
         })}
       </div>
       {shown.sections.map(({ name: category, columns, players }) => (
         <section key={category} className="game-details-stats-category">
-          <h3 className="game-details-section-title">{category}</h3>
+          <h3 className="game-details-stats-heading">
+            {shownTeam && <TeamLogoImage team={shownTeam} className="game-details-logo" markClassName="game-details-logo game-details-logo--mark" />}
+            {shownTeam?.location ?? name(shown.team)} {category}
+          </h3>
           <StatTable name={`${category}, ${name(shown.team)}`} columns={columns} players={players} />
         </section>
       ))}

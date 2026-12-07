@@ -386,6 +386,17 @@
   }
 }
 
+/* A category of one football team's stats, headed with the team's logo and location ("Houston Passing"). */
+.game-details-stats-heading {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  margin: 0 0 calc(1.5 * var(--spacing));
+  color: var(--palette-text-primary);
+  font-size: var(--typography-subtitle1-font-size);
+  font-weight: 700;
+}
+
 /* Football's team selector: a pill with a half for each team, its logo and name; the picked half filled
    light, the other dark with quieter text. */
 .game-details-team-selector {

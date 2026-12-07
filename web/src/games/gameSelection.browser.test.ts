@@ -355,12 +355,17 @@ it("shows one football team's player stats at a time, picked in the team selecto
     ],
   }
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(bothTeams)))
-  await show([game('A')])
+  const named = game('A')
+  if (named.contest.kind === 'sides') named.contest.away = { ...named.contest.away, location: 'Buffalo', nickname: 'Bills' }
+  await show([named])
   await open('A')
   await clickTab('Stats')
 
   const teams = () => [...pane().querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Team"] button')]
-  expect(teams().map((button) => [button.querySelector('span:last-child')!.textContent, button.getAttribute('aria-pressed')])).toEqual([['Buffalo Bills', 'true'], ['Kansas City Chiefs', 'false']])
+  // By nickname where the team has one, else its full name; each category headed with its location, else its full name.
+  expect(teams().map((button) => [button.querySelector('span:last-child')!.textContent, button.getAttribute('aria-pressed')])).toEqual([['Bills', 'true'], ['Kansas City Chiefs', 'false']])
+  const headings = () => [...pane().querySelectorAll('h3')].map((heading) => heading.textContent)
+  expect(headings()).toEqual(['BBuffalo Passing'])
   expect(pane().textContent).toContain('Josh Allen')
   expect(pane().textContent).not.toContain('Patrick Mahomes')
 
@@ -368,6 +373,7 @@ it("shows one football team's player stats at a time, picked in the team selecto
   expect(teams().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
   expect(pane().textContent).toContain('Patrick Mahomes')
   expect(pane().textContent).not.toContain('Josh Allen')
+  expect(headings()).toEqual(['KKansas City Chiefs Passing'])
 })
 
 it('opens with its details showing on the first tab, loaded once for every tab', async () => {

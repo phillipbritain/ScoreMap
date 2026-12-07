@@ -865,7 +865,9 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             // Rugby's "total" is the side's form ("LWWWW"), not a record.
             Record: leagueKey.StartsWith("rugby/", StringComparison.Ordinal) ? null
                 : NullIfBlank(competitor.Records?.FirstOrDefault(r => r.Type == "total")?.Summary),
-            ConferenceId: NullIfBlank(competitor.Team.ConferenceId));
+            ConferenceId: NullIfBlank(competitor.Team.ConferenceId),
+            Location: NullIfBlank(competitor.Team.Location),
+            Nickname: NullIfBlank(competitor.Team.Name));
         return started && leagueKey.StartsWith("cricket/", StringComparison.Ordinal) ? WithInnings(team, competitor.Score) : team;
     }
 
@@ -1022,7 +1024,9 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record Play(string? Text, bool? ScoringPlay, TeamRef? Team, PlayPeriod? Period, Clock? Clock,
         int? HomeScore, int? AwayScore);
     private sealed record PlayPeriod(int? Number, string? Type);
-    private sealed record Team(string? Id, string? Abbreviation, string? DisplayName, string? Logo, string? ConferenceId = null);
+    // Location and Name: the two parts of DisplayName ("Houston", "Texans").
+    private sealed record Team(string? Id, string? Abbreviation, string? DisplayName, string? Logo, string? ConferenceId = null,
+        string? Location = null, string? Name = null);
     private sealed record TeamResponse(TeamDetail? Team);
     private sealed record TeamDetail(string? Location, Franchise? Franchise);
     private sealed record Franchise(Venue? Venue);

@@ -14,6 +14,12 @@ export interface GameTeam {
   record: string | null
   /** Its conference ("SEC") among its league's (see League); null in a league without them, or for a team in none of them. */
   conference: string | null
+  /**
+   * The two parts of its full name, its place and its team name ("Houston", "Texans"): null where the feed
+   * gives none (a scenario's teams, tennis players), and absent on games the browser makes up (the welcome tour).
+   */
+  location?: string | null
+  nickname?: string | null
 }
 
 export interface GameVenue {

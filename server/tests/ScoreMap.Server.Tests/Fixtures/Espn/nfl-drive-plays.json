@@ -1,0 +1,1395 @@
+{
+ "header": {
+  "id": "401873107",
+  "competitions": [
+   {
+    "id": "401873107",
+    "competitors": [
+     {
+      "id": "23",
+      "homeAway": "home",
+      "team": {
+       "id": "23",
+       "abbreviation": "PIT",
+       "displayName": "Pittsburgh Steelers"
+      },
+      "score": "7",
+      "linescores": [
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "7"
+       },
+       {
+        "displayValue": "0"
+       }
+      ]
+     },
+     {
+      "id": "34",
+      "homeAway": "away",
+      "team": {
+       "id": "34",
+       "abbreviation": "HOU",
+       "displayName": "Houston Texans"
+      },
+      "score": "10",
+      "linescores": [
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "3"
+       },
+       {
+        "displayValue": "7"
+       }
+      ]
+     }
+    ],
+    "status": {
+     "displayClock": "8:46",
+     "period": 3,
+     "type": {
+      "id": "2",
+      "name": "STATUS_IN_PROGRESS",
+      "state": "in",
+      "completed": false,
+      "description": "In Progress",
+      "detail": "8:46 - 3rd Quarter",
+      "shortDetail": "8:46 - 3rd",
+      "statusPrimary": "8:46",
+      "statusSecondary": "3rd"
+     },
+     "isTBDFlex": false,
+     "displayPeriod": "3rd"
+    }
+   }
+  ]
+ },
+ "drives": {
+  "previous": [
+   {
+    "id": "4018731072",
+    "description": "6 plays, 10 yards, 2:44",
+    "team": {
+     "id": "34",
+     "abbreviation": "HOU",
+     "displayName": "Houston Texans"
+    },
+    "start": {
+     "period": {
+      "type": "quarter",
+      "number": 1
+     },
+     "clock": {
+      "displayValue": "13:38"
+     },
+     "yardLine": 81,
+     "text": "HOU 19"
+    },
+    "end": {
+     "period": {
+      "type": "quarter",
+      "number": 1
+     },
+     "clock": {
+      "displayValue": "10:54"
+     },
+     "yardLine": 71,
+     "text": "HOU 29"
+    },
+    "timeElapsed": {
+     "displayValue": "2:44"
+    },
+    "yards": 10,
+    "isScore": false,
+    "offensivePlays": 6,
+    "result": "PUNT",
+    "shortDisplayResult": "PUNT",
+    "displayResult": "Punt",
+    "plays": [
+     {
+      "id": "401873107148",
+      "text": "(Shotgun) D.Montgomery up the middle to HST 21 for 2 yards (P.Wilson; A.Highsmith).",
+      "type": {
+       "id": "5",
+       "text": "Rush",
+       "abbreviation": "RUSH"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "13:38"
+      },
+      "start": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 81,
+       "yardsToEndzone": 81,
+       "downDistanceText": "1st & 10 at HOU 19",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "HOU 19",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 2,
+       "distance": 8,
+       "yardLine": 79,
+       "yardsToEndzone": 79,
+       "downDistanceText": "2nd & 8 at HOU 21",
+       "shortDownDistanceText": "2nd & 8",
+       "possessionText": "HOU 21",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": 2,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107170",
+      "text": "(Shotgun) C.Stroud pass incomplete short left to X.Hutchinson [P.Queen].",
+      "type": {
+       "id": "3",
+       "text": "Pass Incompletion"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "12:58"
+      },
+      "start": {
+       "down": 2,
+       "distance": 8,
+       "yardLine": 79,
+       "yardsToEndzone": 79,
+       "downDistanceText": "2nd & 8 at HOU 21",
+       "shortDownDistanceText": "2nd & 8",
+       "possessionText": "HOU 21",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 3,
+       "distance": 8,
+       "yardLine": 79,
+       "yardsToEndzone": 79,
+       "downDistanceText": "3rd & 8 at HOU 21",
+       "shortDownDistanceText": "3rd & 8",
+       "possessionText": "HOU 21",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": 0,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107193",
+      "text": "(Shotgun) C.Stroud pass short left to M.Harrison ran ob at HST 32 for 11 yards.",
+      "type": {
+       "id": "24",
+       "text": "Pass Reception",
+       "abbreviation": "REC"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "12:54"
+      },
+      "start": {
+       "down": 3,
+       "distance": 8,
+       "yardLine": 79,
+       "yardsToEndzone": 79,
+       "downDistanceText": "3rd & 8 at HOU 21",
+       "shortDownDistanceText": "3rd & 8",
+       "possessionText": "HOU 21",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 68,
+       "yardsToEndzone": 68,
+       "downDistanceText": "1st & 10 at HOU 32",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "HOU 32",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": 11,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107229",
+      "text": "(Shotgun) D.Montgomery right tackle to HST 33 for 1 yard (J.Ramsey; T.Watt).",
+      "type": {
+       "id": "5",
+       "text": "Rush",
+       "abbreviation": "RUSH"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "12:24"
+      },
+      "start": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 68,
+       "yardsToEndzone": 68,
+       "downDistanceText": "1st & 10 at HOU 32",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "HOU 32",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 2,
+       "distance": 9,
+       "yardLine": 67,
+       "yardsToEndzone": 67,
+       "downDistanceText": "2nd & 9 at HOU 33",
+       "shortDownDistanceText": "2nd & 9",
+       "possessionText": "HOU 33",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": 1,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107251",
+      "text": "(Shotgun) D.Montgomery up the middle to HST 29 for -4 yards (T.Watt).",
+      "type": {
+       "id": "5",
+       "text": "Rush",
+       "abbreviation": "RUSH"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "11:47"
+      },
+      "start": {
+       "down": 2,
+       "distance": 9,
+       "yardLine": 67,
+       "yardsToEndzone": 67,
+       "downDistanceText": "2nd & 9 at HOU 33",
+       "shortDownDistanceText": "2nd & 9",
+       "possessionText": "HOU 33",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 3,
+       "distance": 13,
+       "yardLine": 71,
+       "yardsToEndzone": 71,
+       "downDistanceText": "3rd & 13 at HOU 29",
+       "shortDownDistanceText": "3rd & 13",
+       "possessionText": "HOU 29",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": -4,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107273",
+      "text": "(Shotgun) C.Stroud pass incomplete short middle to N.Collins.",
+      "type": {
+       "id": "3",
+       "text": "Pass Incompletion"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "11:05"
+      },
+      "start": {
+       "down": 3,
+       "distance": 13,
+       "yardLine": 71,
+       "yardsToEndzone": 71,
+       "downDistanceText": "3rd & 13 at HOU 29",
+       "shortDownDistanceText": "3rd & 13",
+       "possessionText": "HOU 29",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 4,
+       "distance": 13,
+       "yardLine": 71,
+       "yardsToEndzone": 71,
+       "downDistanceText": "4th & 13 at HOU 29",
+       "shortDownDistanceText": "4th & 13",
+       "possessionText": "HOU 29",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": 0,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107296",
+      "text": "K.Kroeger punts 42 yards to PIT 29, Center-A.Brinkman, fair catch by M.Hurleman.",
+      "type": {
+       "id": "52",
+       "text": "Punt",
+       "abbreviation": "PUNT"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "11:01"
+      },
+      "start": {
+       "down": 4,
+       "distance": 13,
+       "yardLine": 71,
+       "yardsToEndzone": 71,
+       "downDistanceText": "4th & 13 at HOU 29",
+       "shortDownDistanceText": "4th & 13",
+       "possessionText": "HOU 29",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 29,
+       "yardsToEndzone": 71,
+       "downDistanceText": "1st & 10 at PIT 29",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "PIT 29",
+       "team": {
+        "id": "23"
+       }
+      },
+      "statYardage": 0,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107306",
+      "text": "Official Timeout at 10:54.",
+      "type": {
+       "id": "74",
+       "text": "Official Timeout",
+       "abbreviation": "Off TO"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "10:54"
+      },
+      "start": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 29,
+       "yardsToEndzone": 0,
+       "downDistanceText": "1st & 10 at PIT 29",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "PIT 29",
+       "team": {
+        "id": "23"
+       }
+      },
+      "end": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 29,
+       "yardsToEndzone": 71,
+       "downDistanceText": "1st & 10 at PIT 29",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "PIT 29",
+       "team": {
+        "id": "23"
+       }
+      },
+      "statYardage": 0,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     }
+    ]
+   },
+   {
+    "id": "4018731073",
+    "description": "4 plays, 12 yards, 2:04",
+    "team": {
+     "id": "23",
+     "abbreviation": "PIT",
+     "displayName": "Pittsburgh Steelers"
+    },
+    "start": {
+     "period": {
+      "type": "quarter",
+      "number": 1
+     },
+     "clock": {
+      "displayValue": "10:54"
+     },
+     "yardLine": 29,
+     "text": "PIT 29"
+    },
+    "end": {
+     "period": {
+      "type": "quarter",
+      "number": 1
+     },
+     "clock": {
+      "displayValue": "8:50"
+     },
+     "yardLine": 41,
+     "text": "PIT 41"
+    },
+    "timeElapsed": {
+     "displayValue": "2:04"
+    },
+    "yards": 12,
+    "isScore": false,
+    "offensivePlays": 4,
+    "result": "PUNT",
+    "shortDisplayResult": "PUNT",
+    "displayResult": "Punt",
+    "plays": [
+     {
+      "id": "401873107316",
+      "text": "M.Rudolph pass short left to D.Metcalf to PIT 46 for 17 yards (K.Lassiter).",
+      "type": {
+       "id": "24",
+       "text": "Pass Reception",
+       "abbreviation": "REC"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "10:54"
+      },
+      "start": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 29,
+       "yardsToEndzone": 71,
+       "downDistanceText": "1st & 10 at PIT 29",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "PIT 29",
+       "team": {
+        "id": "23"
+       }
+      },
+      "end": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 46,
+       "yardsToEndzone": 54,
+       "downDistanceText": "1st & 10 at PIT 46",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "PIT 46",
+       "team": {
+        "id": "23"
+       }
+      },
+      "statYardage": 17,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107353",
+      "text": "R.Dowdle left guard to PIT 48 for 2 yards (R.Blankenship).",
+      "type": {
+       "id": "5",
+       "text": "Rush",
+       "abbreviation": "RUSH"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "10:15"
+      },
+      "start": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 46,
+       "yardsToEndzone": 54,
+       "downDistanceText": "1st & 10 at PIT 46",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "PIT 46",
+       "team": {
+        "id": "23"
+       }
+      },
+      "end": {
+       "down": 2,
+       "distance": 8,
+       "yardLine": 48,
+       "yardsToEndzone": 52,
+       "downDistanceText": "2nd & 8 at PIT 48",
+       "shortDownDistanceText": "2nd & 8",
+       "possessionText": "PIT 48",
+       "team": {
+        "id": "23"
+       }
+      },
+      "statYardage": 2,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107375",
+      "text": "PENALTY on PIT-T.Fautanu, False Start, 5 yards, enforced at PIT 48 - No Play.",
+      "type": {
+       "id": "8",
+       "text": "Penalty",
+       "abbreviation": "PEN"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "9:39"
+      },
+      "start": {
+       "down": 2,
+       "distance": 8,
+       "yardLine": 48,
+       "yardsToEndzone": 52,
+       "downDistanceText": "2nd & 8 at PIT 48",
+       "shortDownDistanceText": "2nd & 8",
+       "possessionText": "PIT 48",
+       "team": {
+        "id": "23"
+       }
+      },
+      "end": {
+       "down": 2,
+       "distance": 13,
+       "yardLine": 43,
+       "yardsToEndzone": 57,
+       "downDistanceText": "2nd & 13 at PIT 43",
+       "shortDownDistanceText": "2nd & 13",
+       "possessionText": "PIT 43",
+       "team": {
+        "id": "23"
+       }
+      },
+      "statYardage": -5,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": true
+     },
+     {
+      "id": "401873107399",
+      "text": "(Shotgun) M.Rudolph pass incomplete short right to D.Metcalf.",
+      "type": {
+       "id": "3",
+       "text": "Pass Incompletion"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "9:34"
+      },
+      "start": {
+       "down": 2,
+       "distance": 13,
+       "yardLine": 43,
+       "yardsToEndzone": 57,
+       "downDistanceText": "2nd & 13 at PIT 43",
+       "shortDownDistanceText": "2nd & 13",
+       "possessionText": "PIT 43",
+       "team": {
+        "id": "23"
+       }
+      },
+      "end": {
+       "down": 3,
+       "distance": 13,
+       "yardLine": 43,
+       "yardsToEndzone": 57,
+       "downDistanceText": "3rd & 13 at PIT 43",
+       "shortDownDistanceText": "3rd & 13",
+       "possessionText": "PIT 43",
+       "team": {
+        "id": "23"
+       }
+      },
+      "statYardage": 0,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107422",
+      "text": "(Shotgun) R.Dowdle right guard to PIT 41 for -2 yards (S.Rankins).",
+      "type": {
+       "id": "5",
+       "text": "Rush",
+       "abbreviation": "RUSH"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "9:31"
+      },
+      "start": {
+       "down": 3,
+       "distance": 13,
+       "yardLine": 43,
+       "yardsToEndzone": 57,
+       "downDistanceText": "3rd & 13 at PIT 43",
+       "shortDownDistanceText": "3rd & 13",
+       "possessionText": "PIT 43",
+       "team": {
+        "id": "23"
+       }
+      },
+      "end": {
+       "down": 4,
+       "distance": 15,
+       "yardLine": 41,
+       "yardsToEndzone": 59,
+       "downDistanceText": "4th & 15 at PIT 41",
+       "shortDownDistanceText": "4th & 15",
+       "possessionText": "PIT 41",
+       "team": {
+        "id": "23"
+       }
+      },
+      "statYardage": -2,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107444",
+      "text": " C.Johnston punts 45 yards to HST 14, Center-C.Kuntz, fair catch by T.Smith.",
+      "type": {
+       "id": "52",
+       "text": "Punt",
+       "abbreviation": "PUNT"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "8:58"
+      },
+      "start": {
+       "down": 4,
+       "distance": 15,
+       "yardLine": 41,
+       "yardsToEndzone": 41,
+       "downDistanceText": "4th & 15 at PIT 41",
+       "shortDownDistanceText": "4th & 15",
+       "possessionText": "PIT 41",
+       "team": {
+        "id": "23"
+       }
+      },
+      "end": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 86,
+       "yardsToEndzone": 86,
+       "downDistanceText": "1st & 10 at HOU 14",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "HOU 14",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": 0,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     },
+     {
+      "id": "401873107454",
+      "text": "Official Timeout at 08:50.",
+      "type": {
+       "id": "74",
+       "text": "Official Timeout",
+       "abbreviation": "Off TO"
+      },
+      "period": {
+       "number": 1
+      },
+      "clock": {
+       "displayValue": "8:50"
+      },
+      "start": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 86,
+       "yardsToEndzone": 0,
+       "downDistanceText": "1st & 10 at HOU 14",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "HOU 14",
+       "team": {
+        "id": "34"
+       }
+      },
+      "end": {
+       "down": 1,
+       "distance": 10,
+       "yardLine": 86,
+       "yardsToEndzone": 86,
+       "downDistanceText": "1st & 10 at HOU 14",
+       "shortDownDistanceText": "1st & 10",
+       "possessionText": "HOU 14",
+       "team": {
+        "id": "34"
+       }
+      },
+      "statYardage": 0,
+      "scoringPlay": false,
+      "isTurnover": false,
+      "isPenalty": false
+     }
+    ]
+   }
+  ],
+  "current": {
+   "id": "40187310711",
+   "description": "10 plays, 80 yards, 6:14",
+   "team": {
+    "id": "34",
+    "abbreviation": "HOU",
+    "displayName": "Houston Texans"
+   },
+   "start": {
+    "period": {
+     "type": "quarter",
+     "number": 3
+    },
+    "clock": {
+     "displayValue": "15:00"
+    },
+    "yardLine": 80,
+    "text": "HOU 20"
+   },
+   "end": {
+    "period": {
+     "type": "quarter",
+     "number": 3
+    },
+    "clock": {
+     "displayValue": "8:46"
+    },
+    "yardLine": 0,
+    "text": "PIT 0"
+   },
+   "timeElapsed": {
+    "displayValue": "6:14"
+   },
+   "yards": 80,
+   "isScore": true,
+   "offensivePlays": 10,
+   "result": "TD",
+   "shortDisplayResult": "TD",
+   "displayResult": "Touchdown",
+   "plays": [
+    {
+     "id": "4018731072217",
+     "text": "C.Boswell kicks 65 yards from PIT 35 to landing zone to end zone, Touchback to the HST 20.",
+     "type": {
+      "id": "53",
+      "text": "Kickoff",
+      "abbreviation": "K"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "15:00"
+     },
+     "start": {
+      "down": 0,
+      "distance": 0,
+      "yardLine": 35,
+      "yardsToEndzone": 65,
+      "team": {
+       "id": "23"
+      }
+     },
+     "end": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 80,
+      "yardsToEndzone": 80,
+      "downDistanceText": "1st & 10 at HOU 20",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "HOU 20",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 0,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072234",
+     "text": "(Shotgun) D.Montgomery right tackle to HST 23 for 3 yards (P.Queen; C.Heyward).",
+     "type": {
+      "id": "5",
+      "text": "Rush",
+      "abbreviation": "RUSH"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "15:00"
+     },
+     "start": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 80,
+      "yardsToEndzone": 80,
+      "downDistanceText": "1st & 10 at HOU 20",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "HOU 20",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 2,
+      "distance": 7,
+      "yardLine": 77,
+      "yardsToEndzone": 77,
+      "downDistanceText": "2nd & 7 at HOU 23",
+      "shortDownDistanceText": "2nd & 7",
+      "possessionText": "HOU 23",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 3,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072256",
+     "text": "(Shotgun) C.Stroud sacked at HST 14 for -9 yards (A.Highsmith).PENALTY on PIT-A.Highsmith, Roughing the Passer, 15 yards, enforced at HST 23 - No Play.",
+     "type": {
+      "id": "8",
+      "text": "Penalty",
+      "abbreviation": "PEN"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "14:23"
+     },
+     "start": {
+      "down": 2,
+      "distance": 7,
+      "yardLine": 77,
+      "yardsToEndzone": 77,
+      "downDistanceText": "2nd & 7 at HOU 23",
+      "shortDownDistanceText": "2nd & 7",
+      "possessionText": "HOU 23",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 62,
+      "yardsToEndzone": 62,
+      "downDistanceText": "1st & 10 at HOU 38",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "HOU 38",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 15,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": true
+    },
+    {
+     "id": "4018731072287",
+     "text": "PENALTY on HST-F.Moreau, False Start, 5 yards, enforced at HST 38 - No Play.",
+     "type": {
+      "id": "8",
+      "text": "Penalty",
+      "abbreviation": "PEN"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "14:00"
+     },
+     "start": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 62,
+      "yardsToEndzone": 62,
+      "downDistanceText": "1st & 10 at HOU 38",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "HOU 38",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 1,
+      "distance": 15,
+      "yardLine": 67,
+      "yardsToEndzone": 67,
+      "downDistanceText": "1st & 15 at HOU 33",
+      "shortDownDistanceText": "1st & 15",
+      "possessionText": "HOU 33",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": -5,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": true
+    },
+    {
+     "id": "4018731072311",
+     "text": "(Shotgun) C.Stroud pass incomplete short left to D.Montgomery.",
+     "type": {
+      "id": "3",
+      "text": "Pass Incompletion"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "13:41"
+     },
+     "start": {
+      "down": 1,
+      "distance": 15,
+      "yardLine": 67,
+      "yardsToEndzone": 67,
+      "downDistanceText": "1st & 15 at HOU 33",
+      "shortDownDistanceText": "1st & 15",
+      "possessionText": "HOU 33",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 2,
+      "distance": 15,
+      "yardLine": 67,
+      "yardsToEndzone": 67,
+      "downDistanceText": "2nd & 15 at HOU 33",
+      "shortDownDistanceText": "2nd & 15",
+      "possessionText": "HOU 33",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 0,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072334",
+     "text": "(Shotgun) C.Stroud pass deep middle to X.Hutchinson to PIT 44 for 23 yards (R.Spears-Jennings).",
+     "type": {
+      "id": "24",
+      "text": "Pass Reception",
+      "abbreviation": "REC"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "13:37"
+     },
+     "start": {
+      "down": 2,
+      "distance": 15,
+      "yardLine": 67,
+      "yardsToEndzone": 67,
+      "downDistanceText": "2nd & 15 at HOU 33",
+      "shortDownDistanceText": "2nd & 15",
+      "possessionText": "HOU 33",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 44,
+      "yardsToEndzone": 44,
+      "downDistanceText": "1st & 10 at PIT 44",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "PIT 44",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 23,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072359",
+     "text": "(Shotgun) C.Stroud pass short right to T.Dell to PIT 40 for 4 yards (P.Wilson; J.Brisker).",
+     "type": {
+      "id": "24",
+      "text": "Pass Reception",
+      "abbreviation": "REC"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "12:59"
+     },
+     "start": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 44,
+      "yardsToEndzone": 44,
+      "downDistanceText": "1st & 10 at PIT 44",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "PIT 44",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 2,
+      "distance": 6,
+      "yardLine": 40,
+      "yardsToEndzone": 40,
+      "downDistanceText": "2nd & 6 at PIT 40",
+      "shortDownDistanceText": "2nd & 6",
+      "possessionText": "PIT 40",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 4,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072384",
+     "text": "(Shotgun) C.Stroud pass short middle to M.Klein to PIT 30 for 10 yards (P.Queen).",
+     "type": {
+      "id": "24",
+      "text": "Pass Reception",
+      "abbreviation": "REC"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "12:20"
+     },
+     "start": {
+      "down": 2,
+      "distance": 6,
+      "yardLine": 40,
+      "yardsToEndzone": 40,
+      "downDistanceText": "2nd & 6 at PIT 40",
+      "shortDownDistanceText": "2nd & 6",
+      "possessionText": "PIT 40",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 30,
+      "yardsToEndzone": 30,
+      "downDistanceText": "1st & 10 at PIT 30",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "PIT 30",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 10,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072409",
+     "text": "(Shotgun) C.Stroud pass short left to J.Kelly to PIT 23 for 7 yards (D.Everette).",
+     "type": {
+      "id": "24",
+      "text": "Pass Reception",
+      "abbreviation": "REC"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "11:38"
+     },
+     "start": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 30,
+      "yardsToEndzone": 30,
+      "downDistanceText": "1st & 10 at PIT 30",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "PIT 30",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 2,
+      "distance": 3,
+      "yardLine": 23,
+      "yardsToEndzone": 23,
+      "downDistanceText": "2nd & 3 at PIT 23",
+      "shortDownDistanceText": "2nd & 3",
+      "possessionText": "PIT 23",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 7,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072434",
+     "text": "(Shotgun) C.Stroud pass short left to X.Hutchinson pushed ob at PIT 17 for 6 yards (J.Dean).",
+     "type": {
+      "id": "24",
+      "text": "Pass Reception",
+      "abbreviation": "REC"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "10:53"
+     },
+     "start": {
+      "down": 2,
+      "distance": 3,
+      "yardLine": 23,
+      "yardsToEndzone": 23,
+      "downDistanceText": "2nd & 3 at PIT 23",
+      "shortDownDistanceText": "2nd & 3",
+      "possessionText": "PIT 23",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 17,
+      "yardsToEndzone": 17,
+      "downDistanceText": "1st & 10 at PIT 17",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "PIT 17",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 6,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072464",
+     "text": " N.Thomas reported in as eligible.  D.Montgomery left guard to PIT 15 for 2 yards (K.Benton).",
+     "type": {
+      "id": "5",
+      "text": "Rush",
+      "abbreviation": "RUSH"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "10:16"
+     },
+     "start": {
+      "down": 1,
+      "distance": 10,
+      "yardLine": 17,
+      "yardsToEndzone": 17,
+      "downDistanceText": "1st & 10 at PIT 17",
+      "shortDownDistanceText": "1st & 10",
+      "possessionText": "PIT 17",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 2,
+      "distance": 8,
+      "yardLine": 15,
+      "yardsToEndzone": 15,
+      "downDistanceText": "2nd & 8 at PIT 15",
+      "shortDownDistanceText": "2nd & 8",
+      "possessionText": "PIT 15",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 2,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072488",
+     "text": " (Shotgun) C.Stroud pass short right to D.Montgomery to PIT 2 for 13 yards (J.Brisker; P.Wilson).",
+     "type": {
+      "id": "24",
+      "text": "Pass Reception",
+      "abbreviation": "REC"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "9:33"
+     },
+     "start": {
+      "down": 2,
+      "distance": 8,
+      "yardLine": 15,
+      "yardsToEndzone": 15,
+      "downDistanceText": "2nd & 8 at PIT 15",
+      "shortDownDistanceText": "2nd & 8",
+      "possessionText": "PIT 15",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": 1,
+      "distance": 2,
+      "yardLine": 2,
+      "yardsToEndzone": 2,
+      "downDistanceText": "1st & Goal at PIT 2",
+      "shortDownDistanceText": "1st & Goal",
+      "possessionText": "PIT 2",
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 13,
+     "scoringPlay": false,
+     "isTurnover": false,
+     "isPenalty": false
+    },
+    {
+     "id": "4018731072513",
+     "text": " C.Stroud pass short right to M.Klein for 2 yards, TOUCHDOWN.",
+     "type": {
+      "id": "67",
+      "text": "Passing Touchdown",
+      "abbreviation": "TD"
+     },
+     "period": {
+      "number": 3
+     },
+     "clock": {
+      "displayValue": "8:46"
+     },
+     "start": {
+      "down": 1,
+      "distance": 2,
+      "yardLine": 2,
+      "yardsToEndzone": 2,
+      "downDistanceText": "1st & Goal at PIT 2",
+      "shortDownDistanceText": "1st & Goal",
+      "possessionText": "PIT 2",
+      "team": {
+       "id": "34"
+      }
+     },
+     "end": {
+      "down": -1,
+      "distance": 10,
+      "yardLine": 0,
+      "yardsToEndzone": 0,
+      "team": {
+       "id": "34"
+      }
+     },
+     "statYardage": 2,
+     "scoringPlay": true,
+     "isTurnover": false,
+     "isPenalty": false
+    }
+   ]
+  }
+ }
+}

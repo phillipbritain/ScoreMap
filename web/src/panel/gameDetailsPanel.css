@@ -345,17 +345,83 @@
 }
 
 .game-details-drive-list > li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: var(--spacing);
-  padding: calc(2 * var(--spacing));
   border-radius: calc(3 * var(--shape-border-radius));
   background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
 }
 
-.game-details-drive-list > li > :nth-child(n + 3) {
+/* A drive's summary: a button where it has plays to open. */
+.game-details-drive-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--spacing);
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(2 * var(--spacing));
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.game-details-drive-summary {
+  cursor: pointer;
+}
+
+button.game-details-drive-summary:hover {
+  background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
+}
+
+button.game-details-drive-summary:focus-visible {
+  outline: 2px solid var(--game-color);
+  outline-offset: -2px;
+}
+
+.game-details-drive-summary > :nth-child(n + 3) {
   grid-column: 1 / -1;
+}
+
+/* Points down while the drive is shut and up while open. */
+.game-details-drive-chevron {
+  width: 6px;
+  height: 6px;
+  margin-left: calc(0.5 * var(--spacing));
+  border-right: 1.5px solid var(--palette-text-secondary);
+  border-bottom: 1.5px solid var(--palette-text-secondary);
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 150ms ease;
+}
+
+[aria-expanded='true'] .game-details-drive-chevron {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+/* An open drive's plays, under its summary: each one's time and down and distance over what happened. */
+.game-details-drive-plays {
+  display: grid;
+  margin: 0;
+  padding: 0 calc(2 * var(--spacing)) var(--spacing);
+  list-style: none;
+}
+
+.game-details-drive-plays > li {
+  display: grid;
+  gap: calc(0.5 * var(--spacing));
+  padding: calc(1.5 * var(--spacing)) 0;
+  border-top: 1px solid var(--palette-divider);
+}
+
+.game-details-drive-plays > li > .game-details-muted {
+  font-size: var(--typography-caption-font-size);
+}
+
+.game-details-drive-plays > li[data-scored='true'] > :last-child {
+  color: var(--game-color);
+  font-weight: 700;
 }
 
 .game-details-drive-head {
@@ -377,11 +443,11 @@
 /* A drive across the whole row on a wide panel: its team, how it ended, its plays, yards and time, and
    where it started and ended, in one line (stacked on a narrow panel, see the end of this file). */
 @container event-panel not ((max-width: 640px) or ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px))) {
-  .game-details-drive-list > li {
+  .game-details-drive-summary {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
   }
 
-  .game-details-drive-list > li > :nth-child(n + 3) {
+  .game-details-drive-summary > :nth-child(n + 3) {
     grid-column: auto;
   }
 }

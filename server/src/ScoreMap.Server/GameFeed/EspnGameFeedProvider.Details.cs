@@ -99,7 +99,7 @@ public sealed partial class EspnGameFeedProvider
             plays.Select(play => ToScoringPlay(play, competitors) is { } score
                 ? new GameScoringPlay(score.Team, score.Text, ClockLine.When(score, league), play.HomeScore, play.AwayScore)
                 : null).OfType<GameScoringPlay>().ToList(),
-            DriveList(football),
+            DriveList(football, league),
             ToPlayerStats(summary.Boxscore),
             (summary.Videos ?? []).Where(video => !string.IsNullOrWhiteSpace(video.Headline) && IsEspnVideo(VideoUrl(video)))
                 .Select(video => new GameVideo(video.Headline!, VideoUrl(video)!, video.Duration, ParseDate(video.OriginalPublishDate),

@@ -332,7 +332,13 @@ const details: GameDetails = {
   homeTotal: '7',
   awayTotal: '0',
   scoring: [{ team: 'KC', text: 'Seven-yard touchdown run', when: 'Q1 9:00', homeScore: 7, awayScore: 0 }],
-  drives: [{ team: 'KC', outcome: 'Touchdown', scored: true, plays: 8, yards: 75, duration: '4:30', start: 'KC 25', end: 'BUF 0' }],
+  drives: [{
+    team: 'KC', outcome: 'Touchdown', scored: true, plays: 8, yards: 75, duration: '4:30', start: 'KC 25', end: 'BUF 0',
+    playByPlay: [
+      { text: 'P.Mahomes pass short left to T.Kelce to KC 40 for 15 yards.', when: 'Q1 13:30', down: '1st & 10 at KC 25', yards: 15, scored: false, turnover: false },
+      { text: 'I.Pacheco up the middle for 7 yards, TOUCHDOWN.', when: 'Q1 9:00', down: '1st & Goal at BUF 7', yards: 7, scored: true, turnover: false },
+    ],
+  }],
   stats: [{ team: 'KC', sections: [{ name: 'Passing', columns: ['YDS'], players: [{ name: 'Patrick Mahomes', values: ['40'] }] }] }],
   videos: [{ title: 'Game highlights', url: 'https://www.espn.com/video/clip?id=1', duration: 45 }],
   broadcasts: ['ESPN2'],
@@ -374,6 +380,29 @@ it("shows one football team's player stats at a time, picked in the team selecto
   expect(pane().textContent).toContain('Patrick Mahomes')
   expect(pane().textContent).not.toContain('Josh Allen')
   expect(headings()).toEqual(['KKansas City Chiefs Passing'])
+})
+
+it("opens a football drive to list its plays, each with its time and down, and shuts it again", async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(details)))
+  await show([game('A')])
+  await open('A')
+  await clickTab('Drives')
+
+  const drive = pane().querySelector<HTMLButtonElement>('button[aria-expanded]')!
+  const plays = () => [...pane().querySelectorAll('.game-details-drive-plays > li')].map((play) => play.textContent)
+  expect(drive.getAttribute('aria-expanded')).toBe('false')
+  expect(plays()).toEqual([])
+
+  await act(async () => drive.click())
+  expect(drive.getAttribute('aria-expanded')).toBe('true')
+  expect(plays()).toEqual([
+    'Q1 13:30 · 1st & 10 at KC 25P.Mahomes pass short left to T.Kelce to KC 40 for 15 yards.',
+    'Q1 9:00 · 1st & Goal at BUF 7I.Pacheco up the middle for 7 yards, TOUCHDOWN.',
+  ])
+
+  await act(async () => drive.click())
+  expect(drive.getAttribute('aria-expanded')).toBe('false')
+  expect(plays()).toEqual([])
 })
 
 it('opens with its details showing on the first tab, loaded once for every tab', async () => {

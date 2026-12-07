@@ -367,9 +367,18 @@
 }
 
 .list-card__name {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
   font-size: var(--typography-body1-font-size);
   font-weight: var(--typography-subtitle2-font-weight);
+  --possession-dot-color: var(--sport);
+}
+
+.list-card__name-text {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

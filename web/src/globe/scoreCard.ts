@@ -1,6 +1,7 @@
 import { shownBout } from '../games/bouts'
 import { entrantImage, type Game, type GameBoutSide, type GameEntrant, type GameStatus, type GameTeam } from '../games/game'
 import { progressLine, type Viewer } from '../games/progressLine'
+import { possessionOf } from '../games/possession'
 import { sidesTopFirst } from '../games/sides'
 import { logoMark } from '../games/teamLogo'
 
@@ -63,11 +64,12 @@ export function scoreCard(game: Game, viewer: Viewer = {}): ScoreCard {
 /** How many of a field its score card shows, top first. */
 const fieldRows = 3
 
-function cardRows({ sport, contest, note, status, situation }: Game): ScoreCardRow[] {
+function cardRows(game: Game): ScoreCardRow[] {
+  const { sport, contest, note } = game
   if (contest.kind === 'sides') {
     const sides = sidesTopFirst(sport, contest)
     if (!possessionSports.has(sport)) return sides.map(cardTeam)
-    const possession = status === 'Live' ? situation?.possession : null
+    const possession = possessionOf(game)
     return sides.map((side) => ({ ...cardTeam(side), possession: !!possession && side.abbreviation === possession }))
   }
   if (contest.kind === 'bouts') {

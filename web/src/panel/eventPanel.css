@@ -303,13 +303,22 @@
    of 0 keeps its whole text out of the row's narrowest, so the narrowest is its minimum. */
 .event-panel__team-name {
   --event-panel-name-min: 7em;
+  --possession-dot-color: var(--game-color);
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
   flex: 1 1 0;
   width: 0;
   min-width: var(--event-panel-name-min);
+  line-height: 1.3;
+}
+
+/* A side's name, cut short when there's no room, the possession dot just after it. */
+.event-panel__team-text {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  line-height: 1.3;
 }
 
 /* A team's poll ranking before its name, and its record after it, quieter than the name. */

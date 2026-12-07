@@ -322,3 +322,15 @@ body {
   color: var(--palette-text-primary);
 }
 
+
+/* The side in possession (see GLOSSARY.md, "Possession") on a list card or the event panel: a small dot
+   just after its name in the event's color (--possession-dot-color), glowing faintly. The score card's
+   own is in scoreCard.css. */
+.possession-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--possession-dot-color);
+  box-shadow: 0 0 4px var(--possession-dot-color);
+}

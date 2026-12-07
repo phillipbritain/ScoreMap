@@ -1,3 +1,4 @@
+import { possessionOf } from '../games/possession'
 import { memo, type CSSProperties } from 'react'
 import type { Game } from '../games/game'
 import { TeamLogoImage } from '../games/TeamLogoImage'
@@ -27,6 +28,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
   const situation = situationLine(game)
   const status = statusLine(game, now)
   const live = game.status === 'Live'
+  const possession = possessionOf(game)
   const names = `${game.league}: ${rows.map((row) => row.name).join(' and ')}`
   return (
     <article
@@ -58,8 +60,11 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
                 <span className="list-card__logo list-card__logo--mark" aria-hidden="true" />
               )}
               <span className="list-card__name">
-                {row.rank && <span className="list-card__rank">{row.rank}</span>}
-                {row.name}
+                <span className="list-card__name-text">
+                  {row.rank && <span className="list-card__rank">{row.rank}</span>}
+                  {row.name}
+                </span>
+                {possession !== null && row.team?.abbreviation === possession && <span className="possession-dot" aria-hidden="true" />}
               </span>
               {game.status !== 'Upcoming' && <span className="list-card__score">{row.score}</span>}
             </span>

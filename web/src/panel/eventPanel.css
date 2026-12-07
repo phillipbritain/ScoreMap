@@ -94,7 +94,7 @@
   align-content: center;
   gap: var(--event-panel-score-gap);
   box-sizing: border-box;
-  width: min(504px, 50%);
+  width: min(504px, 58%);
   flex-shrink: 0;
   position: relative;
   z-index: 1;

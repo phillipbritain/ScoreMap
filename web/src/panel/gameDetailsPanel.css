@@ -182,12 +182,12 @@
   flex-shrink: 0;
   padding: 2px;
   border-radius: var(--shape-border-radius);
-  background: var(--event-panel-logo-plate-fill);
   object-fit: contain;
 }
 
 .game-details-logo--mark {
   display: inline-grid;
+  background: var(--event-panel-logo-plate-fill);
   place-items: center;
   color: var(--event-panel-score-block-top);
   font-size: var(--typography-small-font-size);

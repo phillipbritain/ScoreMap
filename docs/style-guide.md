@@ -13,7 +13,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 - [Component colors](#component-colors): colors for the globe, events on the globe, panels and controls, the page and the events list.
 - [How an event's status shows](#how-an-events-status-shows): Live, upcoming and final by brightness and glow; the hot event indicator, glass, tooltips, hover and focus.
 - [Typography](#typography): the font family and each type style, and which text uses it.
-- [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; corners and logo plates.
+- [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; corners, logos and marks.
 - [Other sizes](#other-sizes): free sizes on the globe (pins, clusters, trails, halo) and on the page.
 - [Text on the globe](#text-on-the-globe): globe fonts from the map's font server, and which it has.
 - [Changing the look](#changing-the-look): editing tokens, trying changes on a local run, and what stays in code.
@@ -249,7 +249,7 @@ A score card's glass has a **frost**, from 0 to 1 (`components.ScoreCard.frost`,
 - at **0**, clear glass: the globe behind is sharp, its color lifted; the edges catch the light, brightest at the top left, with a faint sheen across;
 - at **1**, opaque: the card's fill, solid.
 
-In between, the fill is as solid as the frost, while the edges and sheen dim, and the card casts a soft shadow onto the globe in the background's color. The frost clears more than the fill: its header's tint, its status glow inside it and its logo plates clear with it too, so at 0 a card is only its edge, text and logos, and its outline and glow outside keep its status look (Live's glow, Final's fade). Logos drawn for a light background are harder to see the clearer the glass. A score card's glass isn't blurred, whatever its frost: the globe behind it shows sharp under its tint (ADR-0018), so its frost is how solid that tint is.
+In between, the fill is as solid as the frost, while the edges and sheen dim, and the card casts a soft shadow onto the globe in the background's color. The frost clears more than the fill: its header's tint, its status glow inside it and its mark plates clear with it too, so at 0 a card is only its edge, text and logos, and its outline and glow outside keep its status look (Live's glow, Final's fade). A score card's glass isn't blurred, whatever its frost: the globe behind it shows sharp under its tint (ADR-0018), so its frost is how solid that tint is.
 
 Trails let the map show through by their own `opacity` (see [On the globe](#on-the-globe)), their glow keeping its own.
 
@@ -311,17 +311,17 @@ Each component's corners are a number of corner radii, or `"pill"`, round enough
 
 On a phone (640px wide or less) the event panel sits flush at the bottom with square corners.
 
-### Logo plates
+### Logos and marks
 
-Every team logo, on a score card and in the event panel, sits on a **plate**: a block of a color that contrasts with the card's fill and the panel, so that a logo near their color (a navy logo on a navy card) can still be seen. A team with no logo (ESPN gives none for most college basketball opponents from outside Division I), or whose logo won't load, shows its **mark** instead: its abbreviation's first letter, bold, on the plate, in the card's fill or the panel's score block color, its plate solid however frosted the glass is, as a logo is; a list card shows the same mark on its own rounded plate. A missing flag leaves its space empty, with no plate. A score card's plate fades into its fill with the logo as the card fades. A plate is as solid as the glass it's on is frosted, so on clear glass there's none (see [Glass](#glass)).
+Every team logo, on a score card, a list card and in the event panel, sits straight on the card or panel, with no plate behind it. A team with no logo (ESPN gives none for most college basketball opponents from outside Division I), or whose logo won't load, shows its **mark** instead: its abbreviation's first letter, bold, on a **plate**, a light block that sets it apart from the card's fill and the panel. On a score card and in the event panel the letter is in the card's fill or the panel's score block color, its plate solid however frosted the glass is; a list card shows the same mark on its own rounded, faint plate. A missing flag leaves its space empty, with no plate. A score card's logo or mark fades into its fill as the card fades.
 
 | Setting | What it is | Dark theme |
 | --- | --- | --- |
-| `--score-card-logo-plate-fill`, `--event-panel-logo-plate-fill` | The plate's color | `#f8fafc`, `#f8fafc` |
-| `--score-card-logo-plate-padding`, `--event-panel-logo-plate-padding` | How far the plate reaches past the logo on each side. The logo keeps its size; the plate adds to it | `1px`, `4px` |
-| `--score-card-logo-plate-corner`, `--event-panel-logo-plate-corner` | The plate's corners | `2px`, `4px` |
+| `--score-card-logo-plate-fill`, `--event-panel-logo-plate-fill` | A mark's plate | `#f8fafc`, `#f8fafc` |
+| `--score-card-logo-plate-padding`, `--event-panel-logo-plate-padding` | The space around a logo or mark on each side, which a mark's plate fills | `1px`, `4px` |
+| `--score-card-logo-plate-corner`, `--event-panel-logo-plate-corner` | A mark plate's corners | `2px`, `4px` |
 
-The logos are ESPN's usual ones, drawn for a light background, which the plate gives them. ESPN also lists a logo for dark backgrounds for most teams, but for about half of them it's the same picture, and the feed's scoreboard doesn't carry it, so ScoreMap doesn't use it: the plate is the fix for every team alike.
+The logos are ESPN's usual ones, drawn for a light background, so a dark logo (a black or navy one) can be hard to see on the dark cards and panel. ESPN also lists a logo for dark backgrounds for most teams, but for about half of them it's the same picture, so ScoreMap doesn't use it.
 
 ## Other sizes
 

@@ -314,21 +314,18 @@
   box-shadow: 0 0 3px var(--card-color);
 }
 
-/* On its plate, so a logo near the card's fill can still be seen. Faded with the rest of the card,
-   plate and all, by its status's fade. */
+/* Straight on the card, with no plate. Faded with the rest of the card by its status's fade. */
 .score-card__logo {
   box-sizing: content-box;
   width: 12px;
   height: 12px;
   padding: 1px;
   border-radius: 2px;
-  background: color-mix(in srgb, #f8fafc calc(var(--frost) * 100%), transparent);
   object-fit: contain;
   opacity: calc(1 - var(--status-card-fade));
 }
 
-/* A team with no logo, or one that won't load, shows its initial in the card's fill on the plate,
-   solid whatever the glass's frost, as a logo is. */
+/* A team with no logo, or one that won't load, shows its initial in the card's fill on a plate. */
 .score-card__logo--mark {
   display: grid;
   place-items: center;

@@ -268,9 +268,8 @@
   font-weight: var(--typography-subtitle1-font-weight);
 }
 
-/* A logo sits on its plate, so a logo near the panel's color can still be seen. A team with no logo,
-   or one that won't load, shows its initial on the plate instead; for a flag, the space is left
-   empty, plate and all. */
+/* A logo sits straight on the panel, with no plate. A team with no logo, or one that won't load,
+   shows its initial on a plate instead; for a flag, the space is left empty. */
 .event-panel__team img,
 .event-panel__logo {
   box-sizing: content-box;
@@ -282,13 +281,9 @@
   flex-shrink: 0;
 }
 
-.event-panel__team img,
-.event-panel__logo--mark {
-  background: var(--event-panel-logo-plate-fill);
-}
-
 .event-panel__logo--mark {
   display: grid;
+  background: var(--event-panel-logo-plate-fill);
   place-items: center;
   color: var(--event-panel-score-block-top);
   font-family: var(--typography-font-family);

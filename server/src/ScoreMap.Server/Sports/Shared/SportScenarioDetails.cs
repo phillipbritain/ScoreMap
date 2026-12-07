@@ -43,18 +43,23 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
         // A Final game has no clock, so has played its whole game.
         var minute = sport.Minute(game);
         var (lastScore, keyEvents) = sport.Events(game, seen, minute);
-        _seen[key] = new ScenarioSeen(sides.Home.Score, sides.Away.Score, lastScore, keyEvents, Math.Max(minute, seen?.Minute ?? 0));
+        var situation = game.Status != ProviderStatus.InProgress ? null
+            : game.Phase is not ProviderPeriodPhase.Break ? sport.Situation(game)
+            // A break the side in possession keeps the ball through: the side play stopped with.
+            : sport.KeepsPossessionThroughBreak(game)
+                && (seen?.Possession ?? sport.Situation(game)?.Possession) is { } held ? new ProviderSituation(null, Possession: held)
+            : null;
+        _seen[key] = new ScenarioSeen(sides.Home.Score, sides.Away.Score, lastScore, keyEvents, Math.Max(minute, seen?.Minute ?? 0),
+            situation?.Possession ?? seen?.Possession);
 
         return game with
         {
             LastScore = lastScore,
             KeyEvents = keyEvents,
-            Situation = game.Status == ProviderStatus.InProgress && game.Phase is not ProviderPeriodPhase.Break
-                ? sport.Situation(game)
-                : null,
+            Situation = situation,
         };
     }
 }
 
 internal sealed record ScenarioSeen(int? Home, int? Away, ProviderScoringPlay? LastScore,
-    IReadOnlyList<ProviderKeyEvent> KeyEvents, int Minute);
+    IReadOnlyList<ProviderKeyEvent> KeyEvents, int Minute, string? Possession = null);

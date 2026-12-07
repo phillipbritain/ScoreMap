@@ -180,8 +180,11 @@ public sealed class ScenarioDetailsTests : IDisposable
         Assert.Contains(games, g => g.Game.Situation is not null);
         Assert.All(games.Where(g => g.Game.Situation is not null), g =>
         {
-            Assert.Equal((ProviderStatus.InProgress, false), (g.Game.Status, g.Game.Phase == ProviderPeriodPhase.Break));
+            Assert.Equal(ProviderStatus.InProgress, g.Game.Status);
             Assert.NotEqual(Sport.Soccer, g.League.Sport);
+            // A break keeps a situation only in football after the 1st or 3rd quarter, and only its side in possession.
+            if (g.Game.Phase == ProviderPeriodPhase.Break)
+                Assert.Equal((Sport.Football, true, null), (g.League.Sport, g.Game.Period is 1 or 3, g.Game.Situation!.LastPlay));
         });
         var cricket = games.Where(g => g.League.Sport == Sport.Cricket && g.Game.Situation is not null).ToList();
         Assert.NotEmpty(cricket);

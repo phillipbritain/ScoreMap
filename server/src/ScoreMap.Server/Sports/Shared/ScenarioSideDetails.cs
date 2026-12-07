@@ -82,6 +82,9 @@ internal abstract partial class SportScenario
     /// </summary>
     internal virtual string? Possession(ProviderGame game) => null;
 
+    /// <summary>Whether the side in possession keeps the ball through this break, so its situation keeps that alone.</summary>
+    internal virtual bool KeepsPossessionThroughBreak(ProviderGame game) => false;
+
     protected static Random SituationRandom(ProviderGame game)
     {
         var clockMinute = (game.DisplayClock ?? "").Split(':')[0];

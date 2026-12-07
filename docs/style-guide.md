@@ -86,7 +86,7 @@ Each part's colors live in `tokens.css` (referencing palette tokens via `var(--p
 
 The globe also renders a soft blue orbital inner atmospheric limb overlay (`.globe-atmosphere`, synced with the outer `.globe-glow` halo) directly over the WebGL canvas and beneath score cards.
 
-The globe's colors, its atmosphere and the sky around it are Midnight, variant B of the comparison preserved on the throwaway branch `prototype/globe-colors`, chosen by the user on December 3, 2026: a step brighter and bluer than the deep navy before it.
+The globe's colors, its atmosphere and the sky around it are Midnight, chosen by the user on December 3, 2026 from a prototype of alternatives: a step brighter and bluer than the deep navy before it.
 
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |

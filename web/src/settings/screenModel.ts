@@ -28,7 +28,7 @@ export interface ListSection {
   groups: readonly LeagueGroup[]
 }
 
-/** What the screen shows: what the globe, the events list and the legend each read, so they always agree. */
+/** What the screen shows: what the globe and the events list each read, so they always agree. */
 export interface Screen {
   /** The events list's sections in order, Pinned, Live, Upcoming and Final, each with events after its filters; none empty. */
   sections: readonly ListSection[]
@@ -39,8 +39,6 @@ export interface Screen {
   cardEvents: { games: readonly string[]; onlyThese: boolean }
   /** The sports with events on the globe, for the list's sport chips, in name order. */
   sports: readonly string[]
-  /** The legend's sports: in globe view, those with events on the globe; none in split view, where the sport chips show the colors. */
-  legend: readonly string[]
   /** The pinned events still on the globe, in pin order: the rest are dropped (see PinnedEvents.retain). */
   pinnedOnGlobe: readonly string[]
 }
@@ -81,7 +79,6 @@ export function screenModel({ games, pinned, view, filters }: ScreenInput): Scre
         ? { games: pinnedOnGlobe, onlyThese: true }
         : { games: [...pinnedOnGlobe, ...games.filter((game) => !isPinned.has(game.id)).map((game) => game.id)], onlyThese: false },
     sports,
-    legend: view === 'globe' ? sports : [],
     pinnedOnGlobe,
   }
 }

@@ -121,23 +121,11 @@ describe('screenModel', () => {
     })
   })
 
-  describe('the legend', () => {
+  describe('the sport chips', () => {
     const games = [game('nhl', 'Live', nhl), game('nfl', 'Final'), game('nba', 'Upcoming', nba), game('nfl-2', 'Live')]
 
-    it('lists each sport on the globe once, in name order, in globe view', () => {
-      expect(screen(games, { view: 'globe' }).legend).toEqual(['Basketball', 'Football', 'Hockey'])
-    })
-
-    it('shows in globe view only', () => {
-      expect(screen(games, { view: 'split' }).legend).toEqual([])
-    })
-
-    it("lists every sport on the globe, whatever the list's filters", () => {
-      expect(screen(games, { view: 'globe', filters: { sport: 'Hockey', status: 'Live' } }).legend).toEqual(['Basketball', 'Football', 'Hockey'])
-    })
-
-    it('has the same sports as the sport chips', () => {
-      expect(screen(games, { view: 'split' }).sports).toEqual(['Basketball', 'Football', 'Hockey'])
+    it("list each sport on the globe once, in name order, whatever the list's filters", () => {
+      expect(screen(games, { view: 'split', filters: { sport: 'Hockey', status: 'Live' } }).sports).toEqual(['Basketball', 'Football', 'Hockey'])
     })
   })
 

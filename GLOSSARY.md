@@ -5,7 +5,7 @@ A globe showing sports events happening around the world, with live scores, so f
 ## Language
 
 **Sport**:
-A discipline such as football, basketball, soccer or cricket. Sports group leagues in Leagues on the rail, and each has a sport chip in the events list and its color in the legend. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
+A discipline such as football, basketball, soccer or cricket. Sports group leagues in Leagues on the rail, and each has a sport chip in the events list, showing its color. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
 _Avoid_: American football, football (for soccer), rugby union (say rugby)
 
 **League**:
@@ -113,7 +113,7 @@ The globe and the events list together: side by side on a wide screen, the list 
 _Avoid_: List view, half view
 
 **Globe view**:
-The globe alone, across the whole screen, with score cards as the card count and card layout allow, pinned events first, and the legend. "Show list" goes back to split view, the list where it was left. The welcome tour always shows in it.
+The globe alone, across the whole screen, with score cards as the card count and card layout allow, pinned events first. "Show list" goes back to split view, the list where it was left. The welcome tour always shows in it.
 _Avoid_: Map view, full screen, expanded view
 
 **Events list**:
@@ -123,10 +123,6 @@ _Avoid_: Games list, Events popover, feed, schedule
 **List card**:
 An event in the events list: its league, a LIVE chip with its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live event's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has (zooming in only as far as its pin shows apart, if it's in a card cluster), and opens its event panel.
 _Avoid_: Row, tile, event card
-
-**Legend**:
-In globe view, each sport with events on the globe now, by its color, at the globe's bottom left.
-_Avoid_: Key
 
 **Orbit**:
 A hands-free view that fits the whole globe on screen and moves between regions with events, holding each view so its score cards can be read. The viewer starts and stops it from More on the rail (or Menu on a phone) or stops it by taking control of the globe or opening an event.
@@ -215,7 +211,7 @@ The theme's main colors by role: primary, secondary, error, warning, each event 
 _Avoid_: Color scheme, swatches
 
 **Event color**:
-The color an event shows in on its pin, score card, trail and pulses, on its list card, in the legend and in the event panel: the theme's color for its sport, the same whatever its league or status (ADR-0037). A sport the theme has no color for takes the theme's accent, as does a cluster of events of different sports.
+The color an event shows in on its pin, score card, trail and pulses, on its list card and in the event panel: the theme's color for its sport, the same whatever its league or status (ADR-0037). A sport the theme has no color for takes the theme's accent, as does a cluster of events of different sports.
 _Avoid_: Status color (for an event's color), team color
 
 **Type style**:

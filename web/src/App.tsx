@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { EventsList } from './eventsList/EventsList'
-import { Legend } from './eventsList/Legend'
 import { ViewToggle } from './eventsList/ViewToggle'
 import { gameColor } from './settings/gameColor'
 import { noListFilters, screenModel, type ListFilters } from './settings/screenModel'
@@ -161,7 +160,7 @@ export default function App({ demo = false }: AppProps) {
   const [cameraNow, setCameraNow] = useState<Camera>(camera)
   // Globe view during the welcome tour, whose steps point at score cards on the globe.
   const view = touring ? 'globe' : viewerSettings.view
-  // What the globe, the events list and the legend show, so they always agree (see screenModel).
+  // What the globe and the events list show, so they always agree (see screenModel).
   const screen = useMemo(() => screenModel({ games: visible, pinned, view, filters: listFilters }), [visible, pinned, view, listFilters])
   const cardEventsKey = screen.cardEvents.onlyThese ? screen.cardEvents.games.join('\u0001') : null
   // The same array while the same events, so the globe isn't told again for nothing.
@@ -311,12 +310,9 @@ export default function App({ demo = false }: AppProps) {
         )}
         {/* Over the bottom of the globe. Before the rail, so an open popover lies over it on a phone. */}
         {eventPanel}
-        {/* The globe's own: the legend in globe view, and the button between the views. */}
+        {/* The globe's own button between the views. */}
         {revealed && !touring && (
-          <>
-            <Legend sports={screen.legend} colorOf={colorOf} />
-            <ViewToggle view={view} onChange={(next) => setViewerSettings((settings) => ({ ...settings, view: next }))} />
-          </>
+          <ViewToggle view={view} onChange={(next) => setViewerSettings((settings) => ({ ...settings, view: next }))} />
         )}
         <Rail
           leagues={leagues}

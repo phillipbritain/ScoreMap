@@ -67,7 +67,7 @@ The **palette** defines the main colors by role in `tokens.css` (`--palette-*`),
 | `--palette-primary-main`, `-light`, `-dark` | Neutral obsidian/charcoal chrome, outlines, and 3D buildings | `#333842`, `#68707d`, `#111317` |
 | `--palette-secondary-main`, `-light`, `-contrast-text` | The violet-lavender UI accent: active league chips (`main` for outline and glow, `light` for text), Display Settings switches (`main` with knob in `contrast-text`), open rail buttons, and the event panel's consistent non-sport accent | `#a78bfa`, `#c4b5fd`, `#0c081a` |
 | `--palette-accent` | Neutral brushed-silver fallback: mixed-sport clusters, unknown sports, welcome tour arrow/spotlight ring, and the loading message glow | `#cbd5e1` |
-| `theme.palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): small pin ring and glow, score card outline and glow, trail, single-sport cluster, pulse, list card border and live glow, sport chip and legend. Event panels use `--palette-secondary-main` (with `--palette-secondary-contrast-text` on it). One for each of ScoreMap's eleven sports; an unknown sport takes `--palette-accent` | Football `#ff6b2b`, Basketball `#ffaa1d`, Baseball `#ff3358`, Hockey `#29d3ff`, Soccer `#22f58a`, Cricket `#b8ff2e`, Rugby `#14d9c4`, Tennis `#ff47b6`, Racing `#e2e8f0`, Golf `#3b82f6`, MMA `#e879f9` |
+| `theme.palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): small pin ring and glow, score card outline and glow, trail, single-sport cluster, pulse, list card border and live glow, and sport chip. Event panels use `--palette-secondary-main` (with `--palette-secondary-contrast-text` on it). One for each of ScoreMap's eleven sports; an unknown sport takes `--palette-accent` | Football `#ff6b2b`, Basketball `#ffaa1d`, Baseball `#ff3358`, Hockey `#29d3ff`, Soccer `#22f58a`, Cricket `#b8ff2e`, Rugby `#14d9c4`, Tennis `#ff47b6`, Racing `#e2e8f0`, Golf `#3b82f6`, MMA `#e879f9` |
 | `--palette-error-main`, `-light` | Errors and live clock dot: live clock dot in `main`, Feedback panel error and over-limit counter in `light` | `#ef4444`, `#fca5a5` |
 | `--palette-warning-main` | Loading rocket's outer flame | `#f97316` |
 | `--palette-background-default` | Page background on first paint and loading screen (see `--page-background-bottom` for the app gradient) | `#000000` |
@@ -152,15 +152,15 @@ A league that's on is lit in the violet accent (`secondary.main`), rather than f
 
 ### The page and the events list
 
-The page behind the globe and the list, the events list and its list cards, the legend and the globe's Expand globe / Show list button. The theme gives their colors directly, as no step of its colors falls where they should.
+The page behind the globe and the list, the events list and its list cards, and the globe's Expand globe / Show list button. The theme gives their colors directly, as no step of its colors falls where they should.
 
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |
 | `components.Page.background.top`, `.bottom` | The page behind the globe and the events list, shading from its top left to its bottom right | `#08090c`, `#020305` |
 | `components.Page.glow.start`, `.end` | A subtle glow from the page's top left corner, and another from its bottom right | `#08101c`, `#0c0e12` |
-| `components.EventsList.surface` | The events list (shading into the page's bottom color), its sticky section titles, and the legend, at 80% | `#090a0d` |
+| `components.EventsList.surface` | The events list (shading into the page's bottom color) and its sticky section titles | `#090a0d` |
 | `components.EventsList.line` | The thin lines: between the list and the globe, under its filters, round its chips and cards and across a card's foot | `#ffffff1f` (white at 12%) |
-| `components.EventsList.muted` | Quieter text: a list card's league, status and foot, league titles, counts, chips that are off, the legend | `#949ca8` |
+| `components.EventsList.muted` | Quieter text: a list card's league, status and foot, league titles, counts, chips that are off | `#949ca8` |
 | `components.EventsList.live` | The LIVE chip, its blinking dot and glow | `#ff334b` |
 | `components.EventsList.link` | A list card's Details link to ESPN | `#c4b5fd` |
 | `components.EventsList.on.start`, `.end`, `.glow` | A control that's on, lit in a purple-blue gradient from start to end with a glow: the status toggle's active pill, the active "All Sports" chip, a pinned event's pin button, and the event panel's active tab thumb | `#2563eb`, `#9333ea`, `#8b5cf6` |
@@ -173,11 +173,11 @@ How the list is laid out stays in code: side by side with the globe on a screen 
 
 The event panel opens across the globe's foot in split view as in globe view, the list staying beside it. It's laid out by the size of the globe's area rather than the screen's.
 
-The legend shows in globe view only, at the globe's bottom left, giving way to an event panel across the globe's foot; Expand globe / Show list sits at the globe's bottom right; on a phone, Show list gives way to it, while Expand globe stays, the panel lying below the globe in split view. The rail stays at the top right of the globe in both views.
+Expand globe / Show list sits at the globe's bottom right; on a phone, Show list gives way to it, while Expand globe stays, the panel lying below the globe in split view. The rail stays at the top right of the globe in both views.
 
 ## How an event's status shows
 
-An event's status shows by **brightness and glow, not color** (ADR-0012). Color is the strongest signal on a map, so it's kept to stand for an event's sport, in the theme's color for it (`palette.sports`, ADR-0037), the same whatever its status. The events list's sport chips and, in globe view, the legend say which color is which sport. Disrupted events (postponed, suspended or canceled) aren't shown, so have no look (ADR-0021).
+An event's status shows by **brightness and glow, not color** (ADR-0012). Color is the strongest signal on a map, so it's kept to stand for an event's sport, in the theme's color for it (`palette.sports`, ADR-0037), the same whatever its status. The events list's sport chips say which color is which sport. Disrupted events (postponed, suspended or canceled) aren't shown, so have no look (ADR-0021).
 
 - **Live** glows widest and its small pin has a bright core.
 - **Upcoming** glows less and is a little dimmer.

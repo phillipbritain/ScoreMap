@@ -144,7 +144,7 @@ public class DemoTests
         // the rest; worldwide's own count is checked in ShippedScenarioTests.
         var games = await demo.GamesMatchingAsync(games => games.Count >= 55);
 
-        Assert.Contains(games, game => game.Id == "worldwide-raptors-celtics");
+        Assert.Contains(games, game => game.Id == "worldwide-lakers-celtics");
     }
 
     [Fact]

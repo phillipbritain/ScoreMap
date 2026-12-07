@@ -178,9 +178,9 @@ public class ShippedScenarioTests(ITestOutputHelper output)
     {
         await using var server = new ScoreMapServer { UseShippedScenarios = true, ScenarioSpeed = Speed.Faster.Name };
         await using var client = await server.ConnectClientAsync();
-        var snapshot = await client.GamesMatchingAsync(games => games.Any(g => g.Id == "worldwide-raptors-celtics"));
+        var snapshot = await client.GamesMatchingAsync(games => games.Any(g => g.Id == "worldwide-lakers-celtics"));
 
-        var close = Assert.Single(snapshot, g => g.Id == "worldwide-raptors-celtics");
+        var close = Assert.Single(snapshot, g => g.Id == "worldwide-lakers-celtics");
         Assert.Equal((GameStatus.Live, 4, false), (close.Status, close.Period, close.Hot));
         Assert.InRange(Math.Abs(int.Parse(close.Sides().Home.Score!) - int.Parse(close.Sides().Away.Score!)), 0, 5);
 
@@ -191,7 +191,7 @@ public class ShippedScenarioTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("worldwide-raptors-celtics")]
+    [InlineData("worldwide-lakers-celtics")]
     [InlineData("worldwide-chiefs-bills")]
     [InlineData("worldwide-oilers-flames")]
     [InlineData("worldwide-arsenal-chelsea")]
@@ -216,7 +216,7 @@ public class ShippedScenarioTests(ITestOutputHelper output)
     {
         await using var server = new ScoreMapServer { UseShippedScenarios = true };
         await using var client = await server.ConnectClientAsync();
-        string[] expected = ["worldwide-raptors-celtics", "worldwide-chiefs-bills", "worldwide-oilers-flames",
+        string[] expected = ["worldwide-lakers-celtics", "worldwide-chiefs-bills", "worldwide-oilers-flames",
             "worldwide-arsenal-chelsea", "worldwide-yankees-red-sox", "worldwide-mumbai-chennai", "worldwide-ireland-france"];
         var snapshot = await client.GamesMatchingAsync(games => expected.All(id => games.Any(g => g.Id == id)));
 

@@ -1530,6 +1530,24 @@
     ]
   },
   {
+    "name": "Michie Stadium",
+    "leagues": [
+      {
+        "league": "NCAA Football",
+        "id": "3841",
+        "city": "West Point",
+        "region": "NY",
+        "country": "USA",
+        "home": [
+          "Army Black Knights"
+        ]
+      }
+    ],
+    "groups": [
+      "written-out"
+    ]
+  },
+  {
     "name": "Williams-Brice Stadium",
     "leagues": [
       {

@@ -380,7 +380,7 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 | `components.EventPanel.watch.logo.width`, `.height` | The largest a watch link's logo can be | 72, 20 |
 | `components.EventPanel.size.width` | The event panel's width at most | 900 |
 | `components.EventPanel.size.height` | The score and venue header’s minimum height on desktop | 128 |
-| `components.EventPanel.size.scoreBlock`, `.slant` | The score block's maximum width (also capped at 42% of the desktop panel), and how far its right edge slants | 504, 16 |
+| `components.EventPanel.size.scoreBlock`, `.slant` | The score block's maximum width (also capped at 50% of the desktop panel), and how far its right edge slants | 504, 16 |
 | `components.EventPanel.size.logo` | A team's logo | 28 |
 | `components.EventPanel.size.close.width`, `.height` | The close button, in the panel's top right corner | 30, 26 |
 | `components.EventPanel.size.scoreWidth` | A team's score box at its narrowest, in ems of its digits: wide enough for three, so a score of 100 moves nothing. A longer score (cricket's "170/6") widens every row's box alike | 2.6 |

@@ -1,7 +1,7 @@
 /**
  * A team's logo, or what stands in for it. ESPN gives no logo for some teams (in college basketball,
  * most opponents from outside Division I), and a logo it gives may not load: either way the team
- * shows its mark, its initial on the logo's plate, rather than an empty space.
+ * shows its mark, its initial on a plate, rather than an empty space.
  */
 
 /** A team's mark: its abbreviation's (or a player's short name's) first letter, as a capital. */

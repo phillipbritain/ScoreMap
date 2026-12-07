@@ -49,6 +49,20 @@ public class EspnGameFeedProviderTests
     }
 
     [Fact]
+    public async Task A_team_shows_its_logo_for_dark_backgrounds_where_ESPN_gives_one()
+    {
+        var body = Fixture("nfl.json").Replace(
+            "\"logo\": \"https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png\"",
+            "\"logo\": \"https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png\", \"logoDark\": \"https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/wsh.png\"");
+        var (provider, _) = ProviderAnswering(body, "{}");
+
+        var london = Assert.Single(await provider.FetchScoreboardAsync(Nfl, CancellationToken.None), g => g.Id == "401872965");
+
+        Assert.Equal("https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/wsh.png", london.Sides().Home.LogoUrl);
+        Assert.Equal("https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/ind.png", london.Sides().Away.LogoUrl);
+    }
+
+    [Fact]
     public async Task Game_in_progress_carries_score_clock_and_period()
     {
         var games = await FetchFixtureAsync("nfl.json", Nfl);
@@ -217,7 +231,7 @@ public class EspnGameFeedProviderTests
         var game = Assert.Single(await FetchFixtureAsync("college-basketball-team-without-logo.json", "basketball/mens-college-basketball?groups=50"));
 
         Assert.Equal(("LCHR", "Louisiana Christian Wildcats", null), (game.Sides().Away.Abbreviation, game.Sides().Away.FullName, game.Sides().Away.LogoUrl));
-        Assert.Equal("https://a.espncdn.com/i/teamlogos/ncaa/500/2582.png", game.Sides().Home.LogoUrl);
+        Assert.Equal("https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2582.png", game.Sides().Home.LogoUrl);
     }
 
     [Fact]

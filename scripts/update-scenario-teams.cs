@@ -1,6 +1,6 @@
 // Makes the checked-in scenario team list (ADR-0009): asks ESPN's teams endpoint for each league in
 // server/src/ScoreMap.Server/appsettings.json and writes their teams to scenario-teams.json beside it,
-// each with its name, abbreviation, logo, location and nickname as ESPN gives them (the nickname its full
+// each with its name, abbreviation, logo (the one for dark backgrounds where a real game's would be), location and nickname as ESPN gives them (the nickname its full
 // name where ESPN gives none, as its scoreboard does for the Six Nations). Run it when a league's teams change
 // (a new season's Champions League clubs, an expansion team) or a league is configured, then check
 // the file in:
@@ -81,7 +81,9 @@ foreach (var (name, key) in leagues)
                     ["abbreviation"] = (string?)team["abbreviation"],
                     ["location"] = (string?)team["location"],
                     ["name"] = (string?)team["name"],
-                    ["logos"] = new JsonArray(new JsonObject { ["href"] = (string?)team["logo"] }),
+                    ["logos"] = new JsonArray(
+                        new JsonObject { ["href"] = (string?)team["logo"] },
+                        new JsonObject { ["href"] = (string?)team["logoDark"], ["rel"] = new JsonArray("dark") }),
                 })]
             : [.. response["sports"]![0]!["leagues"]![0]!["teams"]!.AsArray()
                 .Select(entry => entry!["team"]!)
@@ -117,7 +119,7 @@ foreach (var (name, key) in leagues)
             // ESPN sometimes lists a school twice under different ids (Clemson's softball team); keep one when the
             // listings match in every field written to the file.
             var found = teams.Where(team => (string?)team["location"] == school)
-                .DistinctBy(team => ((string?)team["displayName"], (string?)team["abbreviation"], (string?)team["logos"]?[0]?["href"]))
+                .DistinctBy(team => ((string?)team["displayName"], (string?)team["abbreviation"], Logo(team, key)))
                 .ToList();
             if (found.Count == 1)
                 picked.Add(found[0]);
@@ -136,7 +138,7 @@ foreach (var (name, key) in leagues)
             {
                 ["name"] = (string)team["displayName"]!,
                 ["abbreviation"] = (string?)team["abbreviation"],
-                ["logoUrl"] = (string?)team["logos"]?[0]?["href"],
+                ["logoUrl"] = Logo(team, key),
                 ["location"] = (string?)team["location"],
                 ["nickname"] = (string?)team["name"] ?? (string)team["displayName"]!,
             })
@@ -155,3 +157,14 @@ var json = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScrip
 File.WriteAllText(Path.Combine(serverProject, "scenario-teams.json"), list.ToJsonString(json));
 Console.WriteLine("Wrote scenario-teams.json.");
 return 0;
+
+// The logo a real game of the league shows: the one for dark backgrounds where its scoreboard gives one
+// (logoDark: the US leagues, not soccer, cricket or rugby), else its usual one.
+static string? Logo(JsonNode team, string key)
+{
+    var logos = team["logos"]?.AsArray().Where(logo => !string.IsNullOrEmpty((string?)logo?["href"])).ToList() ?? [];
+    var dark = logos.FirstOrDefault(logo => logo!["rel"]?.AsArray().Any(rel => (string?)rel == "dark") == true
+        && logo["rel"]!.AsArray().All(rel => (string?)rel != "scoreboard"));
+    var darkLogoSports = new[] { "football", "basketball", "hockey", "baseball" };
+    return (string?)(darkLogoSports.Contains(key.Split('/')[0]) && dark is not null ? dark : logos.FirstOrDefault())?["href"];
+}

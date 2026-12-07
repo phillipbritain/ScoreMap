@@ -859,7 +859,8 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     {
         var team = new ProviderTeam(competitor.Team!.Abbreviation ?? "",
             competitor.Team.DisplayName ?? competitor.Team.Abbreviation ?? "",
-            competitor.Team.Logo,
+            // The logo drawn for a dark background, as ScoreMap's cards and panel are, where ESPN gives one.
+            NullIfBlank(competitor.Team.LogoDark) ?? competitor.Team.Logo,
             started && int.TryParse(competitor.Score, out var score) ? score : null,
             Rank: competitor.CuratedRank?.Current is >= 1 and <= TopRanked ? competitor.CuratedRank.Current : null,
             // Rugby's "total" is the side's form ("LWWWW"), not a record.
@@ -1026,7 +1027,7 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record PlayPeriod(int? Number, string? Type);
     // Location and Name: the two parts of DisplayName ("Houston", "Texans").
     private sealed record Team(string? Id, string? Abbreviation, string? DisplayName, string? Logo, string? ConferenceId = null,
-        string? Location = null, string? Name = null);
+        string? Location = null, string? Name = null, string? LogoDark = null);
     private sealed record TeamResponse(TeamDetail? Team);
     private sealed record TeamDetail(string? Location, Franchise? Franchise);
     private sealed record Franchise(Venue? Venue);

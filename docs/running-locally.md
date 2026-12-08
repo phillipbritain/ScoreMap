@@ -27,7 +27,7 @@ Often a run is already going. Commands run from PowerShell or bash; where the tw
 
    `jq` comes with macOS 15 and later; `command -v jq` checks for it.
 
-3. **Get the addresses to give the user** from `scripts/run-addresses.sh` (from bash or Git Bash; give it an isolated run's web port), not from `$web`, which is localhost only. Whenever you tell someone about a run, one you started or one that's going, give them all it prints: localhost, the local network and the machine's Tailscale name, so they can open it on a phone or another computer. Give the name, not the 100.x address: it doesn't change, and opening it turns Tailscale on on the device.
+3. **Get the addresses to give the user** from `scripts/run-addresses.sh` (from bash or Git Bash; give it an isolated run's web port, then a prototype's query string, such as `'?tabsProto=espn-trimmed&upfrontProto=B'`, to add it to each address), not from `$web`, which is localhost only. Whenever you tell someone about a run, one you started or one that's going, give them all it prints: localhost, the local network and the machine's Tailscale name, so they can open it on a phone or another computer, each with the query string of any prototype just worked on, so it opens on that prototype. Give the name, not the 100.x address: it doesn't change, and opening it turns Tailscale on on the device.
 4. Drive it in a browser ([browser automation](browser-automation.md)), starting with `npm run page -- reset $web`.
 
 **Logs** are in the run's dashboard (`aspire ps` gives its URL, with its login token), or `aspire logs server` and `aspire logs web` (`-f` to follow).

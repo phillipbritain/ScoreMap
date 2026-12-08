@@ -2,9 +2,12 @@
 # Print the addresses a run's app answers at: this machine, the local network (for a phone or
 # another computer) and Tailscale, when it's installed and up. Each is checked, and marked when
 # it doesn't answer.
-# Usage: scripts/run-addresses.sh [port]   (default: 5173, a plain run's app)
+# Usage: scripts/run-addresses.sh [port] [query]   (port: default 5173, a plain run's app; query: a
+# prototype's params, such as '?tabsProto=espn-trimmed&upfrontProto=B', added to each address)
 set -u
 port=${1:-5173}
+query=${2:-}
+[ -n "$query" ] && query="/?${query#\?}"
 
 # This machine's address on the local network: macOS, then Linux, then Windows (Git Bash).
 lan_ip() {
@@ -19,7 +22,7 @@ lan_ip() {
 show() {
   local label=$1 url=$2 status
   status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url")
-  if [ "$status" = 200 ]; then echo "$label $url"; else echo "$label $url  (not answering: $status)"; fi
+  if [ "$status" = 200 ]; then echo "$label $url$query"; else echo "$label $url$query  (not answering: $status)"; fi
 }
 
 show "This machine: " "http://localhost:$port"

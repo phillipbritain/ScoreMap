@@ -27,7 +27,18 @@ In **MMA** (`mma/ufc`) each ESPN event maps to one ScoreMap event, its fight car
 
 In **golf** (`golf/pga`, and `golf/lpga` in the same shape) each ESPN event maps to one ScoreMap event, its tournament, with one competition whose id is the event's, Live for all four rounds (ADR-0020). Its entrants are the competitors in their `order`, each with `athlete.displayName`, `shortName` and `flag.href`, and `score` to par as text ("-12", "E", "+3"). `order` is unique even for ties (four golfers at -11 were ordered 2nd to 5th), so the server has golfers level on score share a position, shown "T2". `status.period` is the round, and `detail` reads "Round 2 - In Progress". There is no "thru": each competitor's `linescores` has one entry per round (`period`), itself holding a `linescores` entry per hole played, so the holes played this round are counted from it. What ESPN gives between rounds, or for a round suspended by weather, hasn't been seen yet: the server takes play to be between rounds once some golfers have finished the round and none is part-way through it, or, from round 2, before anyone has begun it. The note is the event's `name` ("VidantaWorld Mexico Open"). The scoreboard gives no venue; the core API's event (`sports.core.api.espn.com/v2/sports/golf/leagues/{league}/events/{id}`) lists its `courses`, and the first gives the venue's `name`, `address` (`city`, `country`) and `id`, saved as racing's are.
 
-From the **summary**, ScoreMap reads the period scores from the competitors’ `linescores` and the score after each play in `scoringPlays`, or in `plays` marked `scoringPlay`. Football drives use the previous and current drive’s result, play count, yards, elapsed time and the field position text of its start and end, the drive under way last, and its `plays`: each one's `text`, `period` and `clock`, `start.downDistanceText` (none for a kickoff), `statYardage`, `scoringPlay` and `isTurnover`. Player stats use the columns and athlete rows from `boxscore.players`. Videos open the ESPN page from `videos[].links.web`, and the TV dialog lists broadcast networks from the summary’s broadcast entries. Soccer and rugby can show scoring from the scoreboard’s key events. ESPN’s tournament IDs and tennis match IDs differ, so tennis sets continue to come from the scoreboard.
+From the **summary**, ScoreMap reads the period scores from the competitors’ `linescores` and the score after each play in `scoringPlays`, or in `plays` marked `scoringPlay`. Football drives use the previous and current drive’s result, play count, yards, elapsed time and the field position text of its start and end, the drive under way last, and its `plays`: each one's `text`, `period` and `clock`, `start.downDistanceText` (none for a kickoff), `statYardage`, `scoringPlay` and `isTurnover`. Player stats use the columns and athlete rows from `boxscore.players`.
+
+For the tabs of a football, basketball, hockey, baseball, soccer or rugby event (`GLOSSARY.md`, "Event details"; `EspnGameFeedProvider.Tabs.cs`):
+
+- **Box Score**: `boxscore.players`, each group (`name`, or baseball's `type`) a table, its columns in ESPN's page's order and the team's `totals`; hockey's `skaters` group, which repeats the forwards and defense, is skipped. Basketball's one group splits into its `starter`s and bench, with `didNotPlay` and `reason` for a player who didn't play. Each athlete's `position.abbreviation` follows their name. Soccer's and rugby's Player Stats come from `rosters` instead: each player's `stats` by `abbreviation`, soccer's in goalkeepers and outfield players who started or came on.
+- **Game Leaders**: `leaders`, each team's categories and their first leader's `athlete` (`shortName`, `position`, `headshot.href` on `a.espncdn.com/i/headshots/`), `mainStat` and `summary`. Hockey's **Stars of the Game** are the three skaters in the box score with the most points, a goal counting double.
+- **Team Stats**: `boxscore.teams[].statistics`, each stat's `label` (else `displayName`) and `displayValue`; rugby's are in groups with their `stats`, its shares (possession, territory) as fractions shown as percentages, as are soccer's `pct` stats; soccer's possession gets its "%". Football's breakdowns ("Passing" under "1st Downs") are indented.
+- **Play-by-Play**: football's drives, as above. Basketball's and hockey's `plays`, a period each by `period.number`, each play's `clock`, `text`, `team.id`, scores and `scoringPlay`; hockey's penalties are those with a `type.penaltyType` and its shots those whose `type.text` is a shot, a miss, a block or a goal (`shootingPlay` marks hits too). Baseball's `plays`, a half-inning each by `period.type` (Top, Bottom) and `period.number`: its `play-result` plays (and those with `summaryType` N and text), and its pitcher from the first `start-batterpitcher` play ("X pitches to Y").
+- **Commentary**: soccer's `commentary`, each line's `time.displayValue` and `text`, its kind from `play.type.text` (goals, cards, substitutions, penalties). ESPN gives rugby none.
+- **Lineups**: rugby's `rosters`, by `jersey`, 1 to 15 starting.
+- **Matchup Predictor**: `predictor`'s `homeTeam` and `awayTeam` `gameProjection`, before the start.
+- **Table**: rugby's `standings`, `groups[].standings.entries` (or `children[]`'s), each entry's `team` (a name or an object) and its stats by `abbreviation`. Videos open the ESPN page from `videos[].links.web`, and the TV dialog lists broadcast networks from the summary’s broadcast entries. Soccer and rugby can show scoring from the scoreboard’s key events. ESPN’s tournament IDs and tennis match IDs differ, so tennis sets continue to come from the scoreboard.
 
 ## Available but not read
 
@@ -58,18 +69,16 @@ Per game (`competitions[]`):
 
 ### In the summary
 
-- Team totals from `boxscore`.
-- `leaders`: the game's leaders, per team.
 - `winprobability`: each team's chance of winning after every play (basketball: about 470 entries a game).
 - Shot coordinates in basketball play-by-play.
 - `gameInfo`: the attendance, the officials, the venue (with its photos, and whether it's grass), and the weather at outdoor football games. ScoreMap does not read these fields.
-- `standings`: the league's or division's standings.
+- `standings` outside rugby: the league's or division's standings.
 - `injuries`: each team's injury report.
 - `seasonseries`: how the two teams' games this season have gone.
 - `news` and `article`: ESPN’s written coverage of the game.
 - `pickcenter`, `againstTheSpread`, `odds`: betting data from several bookmakers, which ScoreMap does not read.
 
-Soccer’s summary has lineups and match stats, and cricket’s has scorecards.
+Soccer’s summary also has its formations, and cricket’s has scorecards.
 
 ### Not offered
 

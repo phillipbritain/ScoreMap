@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { tourGames } from '../welcomeTour/tourGames'
-import type { GameDetails, GameVideo } from './gameDetails'
+import { emptyGameDetails, type GameDetails, type GameVideo } from './gameDetails'
 import { GameDetailsPanel } from './GameDetailsPanel'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -16,9 +16,7 @@ afterEach(async () => {
   document.body.replaceChildren()
 })
 
-const details = {
-  periodScores: [], homeTotal: null, awayTotal: null, scoring: [], drives: [], stats: [], broadcasts: [],
-}
+const details = emptyGameDetails
 
 const earlier: GameVideo = {
   title: 'Earlier ESPN highlight', url: 'https://www.espn.com/video/clip/_/id/13', duration: 16,

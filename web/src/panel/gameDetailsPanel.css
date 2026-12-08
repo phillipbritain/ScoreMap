@@ -340,49 +340,6 @@
   white-space: nowrap;
 }
 
-.game-details-drive-list {
-  gap: calc(2 * var(--spacing));
-}
-
-.game-details-drive-list > li {
-  border-radius: calc(3 * var(--shape-border-radius));
-  background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
-}
-
-/* A drive's summary: a button where it has plays to open. */
-.game-details-drive-summary {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: var(--spacing);
-  box-sizing: border-box;
-  width: 100%;
-  padding: calc(2 * var(--spacing));
-  border: 0;
-  border-radius: inherit;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-button.game-details-drive-summary {
-  cursor: pointer;
-}
-
-button.game-details-drive-summary:hover {
-  background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
-}
-
-button.game-details-drive-summary:focus-visible {
-  outline: 2px solid var(--game-color);
-  outline-offset: -2px;
-}
-
-.game-details-drive-summary > :nth-child(n + 3) {
-  grid-column: 1 / -1;
-}
-
 /* Points down while the drive is shut and up while open. */
 .game-details-drive-chevron {
   width: 6px;
@@ -400,70 +357,7 @@ button.game-details-drive-summary:focus-visible {
   translate: 0 2px;
 }
 
-/* An open drive's plays, under its summary: each one's time and down and distance over what happened. */
-.game-details-drive-plays {
-  display: grid;
-  margin: 0;
-  padding: 0 calc(2 * var(--spacing)) var(--spacing);
-  list-style: none;
-}
-
-.game-details-drive-plays > li {
-  display: grid;
-  gap: calc(0.5 * var(--spacing));
-  padding: calc(1.5 * var(--spacing)) 0;
-  border-top: 1px solid var(--palette-divider);
-}
-
-.game-details-drive-plays > li > .game-details-muted {
-  font-size: var(--typography-caption-font-size);
-}
-
-.game-details-drive-plays > li[data-scored='true'] > :last-child {
-  color: var(--game-color);
-  font-weight: 700;
-}
-
-.game-details-drive-head {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing);
-}
-
-.game-details-outcome {
-  color: var(--palette-text-secondary);
-  font-size: var(--typography-caption-font-size);
-  text-transform: uppercase;
-}
-
-.game-details-outcome[data-scored='true'] {
-  color: var(--game-color);
-}
-
-/* A drive across the whole row on a wide panel: its team, how it ended, its plays, yards and time, and
-   where it started and ended, in one line (stacked on a narrow panel, see the end of this file). */
-@container event-panel not ((max-width: 640px) or ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px))) {
-  .game-details-drive-summary {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
-  }
-
-  .game-details-drive-summary > :nth-child(n + 3) {
-    grid-column: auto;
-  }
-}
-
-/* A category of one football team's stats, headed with the team's logo and location ("Houston Passing"). */
-.game-details-stats-heading {
-  display: flex;
-  align-items: center;
-  gap: calc(2 * var(--spacing));
-  margin: 0 0 calc(1.5 * var(--spacing));
-  color: var(--palette-text-primary);
-  font-size: var(--typography-subtitle1-font-size);
-  font-weight: 700;
-}
-
-/* Football's team selector: a pill with a half for each team, its logo and name; the picked half filled
+/* The team selector (see TeamSelector): a pill with a part for each choice, a team or a play filter; the picked one filled
    light, the other dark with quieter text. */
 .game-details-team-selector {
   position: relative;

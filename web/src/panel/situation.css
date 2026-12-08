@@ -1,0 +1,49 @@
+/* Baseball's bases and outs in the event panel's top (see Situation.tsx). */
+.sit-diamond {
+  position: relative;
+  width: 58px;
+  height: 42px;
+}
+
+.sit-base {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  rotate: 45deg;
+  border: 1.5px solid var(--palette-text-secondary);
+  border-radius: 1px;
+}
+
+.sit-base--2 { top: 2px; left: 21px; }
+.sit-base--3 { top: 21px; left: 2px; }
+.sit-base--1 { top: 21px; left: 40px; }
+
+.sit-base[data-on] {
+  border-color: transparent;
+  background: linear-gradient(125deg, var(--events-list-on-start), var(--events-list-on-end));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--events-list-on-end) 70%, transparent);
+}
+
+.sit-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sit-dots-label {
+  margin-right: 2px;
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-footnote-font-size);
+  font-weight: 700;
+}
+
+.sit-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--palette-text-primary) 15%, transparent);
+}
+
+.sit-dot[data-on] {
+  background: linear-gradient(125deg, var(--events-list-on-start), var(--events-list-on-end));
+}

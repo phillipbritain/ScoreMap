@@ -7,7 +7,7 @@ import { cardClusterLayer } from '../globe/cardLayoutLayers'
 import { zoomSettings } from '../globe/zoomLevels'
 import { userEvent } from 'vitest/browser'
 import type { Game } from './game'
-import type { GameDetails } from '../panel/gameDetails'
+import { emptyGameDetails, type GameDetails } from '../panel/gameDetails'
 import { EventsList } from '../eventsList/EventsList'
 import { noListFilters, screenModel } from '../settings/screenModel'
 import { pinnedEvents } from './pinnedEvents'
@@ -105,7 +105,7 @@ it('marks the side in possession of a Live event on its list card and in its eve
 
   expect(marked('.list-card__row', '.list-card__name-text')).toEqual(['Kansas City Chiefs'])
   await open('A')
-  expect(marked('.event-panel__team', '.event-panel__team-text')).toEqual(['Kansas City Chiefs'])
+  expect(marked('.matchup-side', '.matchup-name-text')).toEqual(['Kansas City Chiefs'])
 
   await show([{ ...live, status: 'Final' }])
   expect(container.querySelectorAll('.possession-dot')).toHaveLength(0)
@@ -300,7 +300,7 @@ it('opens Watch with broadcast networks and links above the highlights', async (
   await show([linked])
   await open('W')
   expect(container.querySelector('button[aria-label="Watch and event info"]')).toBeNull()
-  expect(tabs().map((button) => button.textContent)).toEqual(['Score', 'Scoring', 'Drives', 'Stats', 'Watch'])
+  expect(tabs().map((button) => button.textContent)).toEqual(['Gamecast', 'Box Score', 'Play-by-Play', 'Team Stats', 'Watch'])
 
   await clickTab('Watch')
   expect(fetchDetails).toHaveBeenCalledExactlyOnceWith('/api/game-details?id=W&league=NFL', expect.any(Object))
@@ -328,6 +328,7 @@ it('keeps the highlights loading placeholder and shows only the empty message wh
 })
 
 const details: GameDetails = {
+  ...emptyGameDetails,
   periodScores: [{ label: 'Q1', home: '7', away: '0' }],
   homeTotal: '7',
   awayTotal: '0',
@@ -352,7 +353,7 @@ async function clickTab(label: string) {
   await act(async () => tab(label).click())
 }
 
-it("shows one football team's player stats at a time, picked in the team selector, the away team's first", async () => {
+it("shows one football team's box score at a time, picked in the team selector, the away team's first", async () => {
   const bothTeams: GameDetails = {
     ...details,
     stats: [
@@ -365,13 +366,13 @@ it("shows one football team's player stats at a time, picked in the team selecto
   if (named.contest.kind === 'sides') named.contest.away = { ...named.contest.away, location: 'Buffalo', nickname: 'Bills' }
   await show([named])
   await open('A')
-  await clickTab('Stats')
+  await clickTab('Box Score')
 
   const teams = () => [...pane().querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Team"] button')]
-  // By nickname where the team has one, else its full name; each category headed with its location, else its full name.
+  // By nickname where the team has one, else its full name, as each category's heading has it.
   expect(teams().map((button) => [button.querySelector('span:last-child')!.textContent, button.getAttribute('aria-pressed')])).toEqual([['Bills', 'true'], ['Kansas City Chiefs', 'false']])
   const headings = () => [...pane().querySelectorAll('h3')].map((heading) => heading.textContent)
-  expect(headings()).toEqual(['BBuffalo Passing'])
+  expect(headings()).toEqual(['Bills Passing'])
   expect(pane().textContent).toContain('Josh Allen')
   expect(pane().textContent).not.toContain('Patrick Mahomes')
 
@@ -379,25 +380,22 @@ it("shows one football team's player stats at a time, picked in the team selecto
   expect(teams().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
   expect(pane().textContent).toContain('Patrick Mahomes')
   expect(pane().textContent).not.toContain('Josh Allen')
-  expect(headings()).toEqual(['KKansas City Chiefs Passing'])
+  expect(headings()).toEqual(['Kansas City Chiefs Passing'])
 })
 
-it("opens a football drive to list its plays, each with its time and down, and shuts it again", async () => {
+it("lists a football game's drives under their quarters, the latest open to its plays, each with its down and time", async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(details)))
   await show([game('A')])
   await open('A')
-  await clickTab('Drives')
+  await clickTab('Play-by-Play')
 
+  expect(pane().querySelector('.event-tabs-period')?.textContent).toBe('1st Quarter')
   const drive = pane().querySelector<HTMLButtonElement>('button[aria-expanded]')!
-  const plays = () => [...pane().querySelectorAll('.game-details-drive-plays > li')].map((play) => play.textContent)
-  expect(drive.getAttribute('aria-expanded')).toBe('false')
-  expect(plays()).toEqual([])
-
-  await act(async () => drive.click())
+  const plays = () => [...pane().querySelectorAll('.event-tabs-plays > li')].map((play) => play.textContent)
   expect(drive.getAttribute('aria-expanded')).toBe('true')
   expect(plays()).toEqual([
-    'Q1 13:30 · 1st & 10 at KC 25P.Mahomes pass short left to T.Kelce to KC 40 for 15 yards.',
-    'Q1 9:00 · 1st & Goal at BUF 7I.Pacheco up the middle for 7 yards, TOUCHDOWN.',
+    '1st & 10 at KC 25Q1 13:30P.Mahomes pass short left to T.Kelce to KC 40 for 15 yards.',
+    '1st & Goal at BUF 7Q1 9:00I.Pacheco up the middle for 7 yards, TOUCHDOWN.',
   ])
 
   await act(async () => drive.click())
@@ -411,15 +409,14 @@ it('opens with its details showing on the first tab, loaded once for every tab',
   await show([game('A'), game('B')])
 
   await open('A')
-  expect(tab('Score').getAttribute('aria-selected')).toBe('true')
-  expect(pane().textContent).toContain('Q1')
+  expect(tab('Gamecast').getAttribute('aria-selected')).toBe('true')
+  expect(pane().querySelector('[aria-label="Score by period"]')?.textContent).toContain('Kansas City Chiefs')
   expect(fetchDetails).toHaveBeenCalledExactlyOnceWith('/api/game-details?id=A&league=NFL', expect.any(Object))
 
-  await act(async () => tab('Scoring').click())
-  expect(pane().textContent).toContain('Seven-yard touchdown run')
-  await act(async () => tab('Drives').click())
+  await act(async () => tab('Play-by-Play').click())
   expect(pane().textContent).toContain('75 yards')
-  await act(async () => tab('Stats').click())
+  await act(async () => tab('Box Score').click())
+  await act(async () => [...pane().querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Team"] button')][1].click())
   expect(pane().textContent).toContain('Patrick Mahomes')
   await clickTab('Watch')
   const video = pane().querySelector<HTMLAnchorElement>('a[href*="/video/"]')!
@@ -429,5 +426,5 @@ it('opens with its details showing on the first tab, loaded once for every tab',
   expect(container.querySelector('button[aria-label="Minimize event details"]')).toBeNull()
 
   await open('B')
-  expect(tab('Score').getAttribute('aria-selected')).toBe('true')
+  expect(tab('Gamecast').getAttribute('aria-selected')).toBe('true')
 })

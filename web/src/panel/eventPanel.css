@@ -705,16 +705,6 @@
     pointer-events: none;
   }
 
-  /* A row that scored holds the light's reach as padding (see .event-panel__team--scored), long after the
-     light has gone; its fade reaches past that padding as far as every other row's does past its edge. */
-  .event-panel__score .event-panel__team--scored::after {
-    inset:
-      calc(var(--reach-y) - var(--event-panel-row-fade-y, 0.25 * var(--spacing)))
-      calc(var(--reach-right) - 2 * var(--spacing))
-      calc(var(--reach-y) - var(--event-panel-row-fade-y, 0.25 * var(--spacing)))
-      calc(var(--reach-x) - 2 * var(--spacing));
-  }
-
   /* The score and venue rows hold their size while the band gives way and scrolls, and the open details
      give way too, down to the tabs' least room (see .game-details), so the tabs stay on screen in a short
      box (a phone's events list in split view). The rows are packed to the top: Safari on an iPhone can

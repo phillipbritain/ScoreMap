@@ -298,13 +298,13 @@ const eventPanelStepParts: Record<EventPanelStepName, { heading: string; part: s
   // The tour plays the open game more often, so its score is seen to change (see tourPlayTick).
   eventPanel: {
     heading: 'The event panel',
-    part: '.event-panel__score',
+    part: '.matchup-teams',
     words: "ScoreMap is live. Scores update here and on the event's score card as it happens. No need to refresh.",
   },
   panelTabs: {
     heading: 'Event details',
     part: '.game-details',
-    words: "Open a tab for the score breakdowns, scoring plays, drives and player stats. Watch shows where it's on, stream and ESPN links, and highlights.",
+    words: "Open a tab for the game at a glance, the box score, every play and the team stats. Watch shows where it's on, stream and ESPN links, and highlights.",
   },
 }
 

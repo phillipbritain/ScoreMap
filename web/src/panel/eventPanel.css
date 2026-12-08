@@ -509,16 +509,6 @@
   background: var(--palette-action-hover);
 }
 
-/* The venue and its city link to Google Maps, kept in their own colors. */
-.event-panel__maps-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.event-panel__maps-link:hover {
-  text-decoration: underline;
-}
-
 .event-panel__unofficial {
   color: var(--palette-text-secondary);
   font-size: var(--typography-caption-font-size);

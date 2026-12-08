@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, typ
 import { boutLine, shownBout } from '../games/bouts'
 import { entrantImage, positionText, type Game, type GameBout, type GameBoutSide, type GameEntrant, type GameField, type GameTeam } from '../games/game'
 import { EscapeLayerParentContext, useEscapeLayer } from '../keyboard/useEscapeLayer'
-import { mapsSearchUrl, venuePlace } from './venuePlace'
+import { venuePlace } from './venuePlace'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { spotlightElapsed, type Scorer } from '../games/scorers'
@@ -119,11 +119,11 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
             <Clock game={game} />
             <div className="event-panel__venue">
               <div className="event-panel__value" data-tooltip={venueName} data-tooltip-when-clipped>
-                {venue.name ? <MapsLink query={[venue.name, place].filter(Boolean).join(', ')}>{venueName}</MapsLink> : venueName}
+                {venueName}
               </div>
               {/* Its line held when there's none, so the panel keeps its height. */}
               <div className="event-panel__muted event-panel__place" data-tooltip={placeLine || undefined} data-tooltip-when-clipped>
-                {placeLine && <MapsLink query={placeLine}>{placeLine}</MapsLink>}
+                {placeLine}
               </div>
               {onZoomToVenue && venue.latitude !== null && venue.longitude !== null && (
                 <button type="button" className="event-panel__venue-zoom-prototype" onClick={onZoomToVenue}>
@@ -163,15 +163,6 @@ function Clock({ game }: { game: Game }) {
       )}
       <span className="event-panel__clock-time">{main}</span>
     </div>
-  )
-}
-
-/** A link to a place (the venue, or its city) in Google Maps, in a new tab. */
-function MapsLink({ query, children }: { query: string; children: ReactNode }) {
-  return (
-    <a className="event-panel__maps-link" href={mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
   )
 }
 

@@ -121,7 +121,7 @@ In split view, every event on the globe, under the same Leagues and settings as 
 _Avoid_: Games list, Events popover, feed, schedule
 
 **List card**:
-An event in the events list: its league, its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live event's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has (zooming in only as far as its pin shows apart, if it's in a card cluster), and opens its event panel.
+An event in the events list: its league, its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live football or baseball game's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has (zooming in only as far as its pin shows apart, if it's in a card cluster), and opens its event panel.
 _Avoid_: Row, tile, event card
 
 **Orbit**:
@@ -139,7 +139,7 @@ _Avoid_: Sample events, dummy events, onboarding events, example events
 The content opened by the tabs at the foot of the event panel. It includes period scores in the Score tab, scoring plays in order, football drives, player stats and ESPN highlights where the feed supplies them. A scenario’s, a demo’s and the tour’s events have theirs made up.
 
 **Situation**:
-Where play stands in a Live event right now: in football the down and distance, in baseball the count, outs and runners, the side in possession where its sport has one (see Possession), and in every sport the feed covers the last play.
+Where play stands in a Live event right now: in football the down and distance, in baseball the count, outs and runners, the side in possession where its sport has one (see Possession), and in every sport the feed covers the last play (which isn't shown).
 
 **Possession**:
 The side of a Live event on the attack right now, marked by a dot after its name on its score card, list card and event panel: in football the team with the ball, in baseball and cricket the batting side, in tennis the server. It lasts through a break the ball carries over, as at the end of football's 1st and 3rd quarters; there's none at halftime, between halves of an inning or in cricket's innings break. ESPN's feed gives none for basketball, and the other sports have none.

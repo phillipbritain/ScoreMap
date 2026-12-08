@@ -4,6 +4,7 @@ import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { useSlidingThumb } from '../motion/useSlidingThumb'
 import { RailIcon } from '../rail/railIcons'
+import { TeamSelector } from './TeamSelector'
 import type { GameDetails, GameDrive, GameDrivePlay, GameScoringPlay, GameStatTeam } from './gameDetails'
 import { GameVideos } from './GameVideos'
 import { streamLinks } from './streamLinks'
@@ -338,7 +339,7 @@ function TeamStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
   const shownTeam = teamOf(game, shown.team)
   return (
     <div className="game-details-stats">
-      <div className="game-details-team-selector" role="group" aria-label="Team">
+      <TeamSelector picked={shown.team} label="Team">
         {teams.map(({ team }) => {
           const known = teamOf(game, team)
           return (
@@ -348,7 +349,7 @@ function TeamStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
             </button>
           )
         })}
-      </div>
+      </TeamSelector>
       {shown.sections.map(({ name: category, columns, players }) => (
         <section key={category} className="game-details-stats-category">
           <h3 className="game-details-stats-heading">

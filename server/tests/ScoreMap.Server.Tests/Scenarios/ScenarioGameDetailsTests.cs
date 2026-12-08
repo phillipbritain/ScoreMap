@@ -216,6 +216,111 @@ public class ScenarioGameDetailsTests
     }
 
     [Fact]
+    public async Task A_basketball_game_has_leaders_from_its_box_score_and_its_plays_ending_at_its_score()
+    {
+        var details = await DetailsAsync(OneGame("NBA",
+            """{ "name": "Golden State Warriors", "abbreviation": "GS", "score": 58 }""",
+            """{ "name": "Los Angeles Lakers", "abbreviation": "LAL", "score": 61 }""",
+            """ "startsIn": "-1h", "status": "live", "clock": "1:12", "period": 2 """), "NBA");
+
+        var points = details.Leaders.Single(category => category.Name == "Points");
+        var most = details.Stats.Single(team => team.Team == "LAL").Sections.SelectMany(section => section.Players)
+            .Max(player => int.Parse(player.Values[1], System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(most.ToString(System.Globalization.CultureInfo.InvariantCulture), points.Away!.Value);
+        Assert.Matches(@"^[A-Z]\. ", points.Away.Name);
+        Assert.Equal(["1st", "2nd"], details.PlayGroups.Select(group => group.Label));
+        var last = details.PlayGroups[^1].Plays[^1];
+        Assert.True(last.AwayScore <= 61 && last.HomeScore <= 58);
+        Assert.Equal((61, 58), (details.PlayGroups.SelectMany(group => group.Plays).Max(play => play.AwayScore),
+            details.PlayGroups.SelectMany(group => group.Plays).Max(play => play.HomeScore)));
+        Assert.Contains(details.TeamStats, stat => stat.Label == "Field Goal %");
+        Assert.Empty(details.Stars);
+    }
+
+    [Fact]
+    public async Task A_hockey_game_has_its_stars_and_marks_its_shots_and_penalties()
+    {
+        var details = await DetailsAsync(OneGame("NHL",
+            """{ "name": "Boston Bruins", "abbreviation": "BOS", "score": 3 }""",
+            """{ "name": "Detroit Red Wings", "abbreviation": "DET", "score": 2 }""",
+            """ "startsIn": "-2h", "status": "final", "period": 3 """), "NHL");
+
+        Assert.InRange(details.Stars.Count, 1, 3);
+        Assert.Equal(["Forwards", "Defense", "Goalies"], details.Stats[0].Sections.Select(section => section.Name));
+        var plays = details.PlayGroups.SelectMany(group => group.Plays).ToList();
+        Assert.Equal(5, plays.Count(play => play.Scoring));
+        Assert.All(plays.Where(play => play.Scoring), play => Assert.Equal("Shot", play.Kind));
+        Assert.Equal(["1st", "2nd", "3rd"], details.PlayGroups.Select(group => group.Label));
+    }
+
+    [Fact]
+    public async Task A_baseball_game_has_its_half_innings_so_far_with_whos_pitching()
+    {
+        var details = await DetailsAsync(OneGame("MLB",
+            """{ "name": "New York Yankees", "abbreviation": "NYY", "score": 3 }""",
+            """{ "name": "Boston Red Sox", "abbreviation": "BOS", "score": 2 }""",
+            """ "startsIn": "-1h", "status": "live", "period": 4, "phase": "InningTop" """), "MLB");
+
+        Assert.Equal(["Top 1st", "Bottom 1st", "Top 2nd", "Bottom 2nd", "Top 3rd", "Bottom 3rd", "Top 4th"],
+            details.PlayGroups.Select(group => group.Label));
+        Assert.All(details.PlayGroups, group => Assert.EndsWith(group.Label.StartsWith("Top", StringComparison.Ordinal) ? "NYY" : "BOS", group.Note));
+        var plays = details.PlayGroups.SelectMany(group => group.Plays).ToList();
+        Assert.Equal((2, 3), (plays.Max(play => play.AwayScore), plays.Max(play => play.HomeScore)));
+        Assert.Equal(["Hitting", "Pitching"], details.Stats[0].Sections.Select(section => section.Name));
+    }
+
+    [Fact]
+    public async Task A_soccer_match_has_commentary_with_its_goals_and_shares_of_possession()
+    {
+        var details = await DetailsAsync(OneGame("Premier League",
+            """{ "name": "Arsenal", "abbreviation": "ARS", "score": 2 }""",
+            """{ "name": "Chelsea", "abbreviation": "CHE", "score": 1 }""",
+            """ "startsIn": "-1h20m", "status": "live", "clock": "67'", "period": 2 """), "Premier League");
+
+        Assert.Equal(3, details.Commentary.Count(line => line.Kind == "Goal"));
+        Assert.Contains("Arsenal 2, Chelsea 1", details.Commentary.Last(line => line.Kind == "Goal").Text, StringComparison.Ordinal);
+        Assert.Contains(details.Commentary, line => line.Text == "Second Half begins.");
+        var possession = details.TeamStats.Single(stat => stat.Label == "Possession");
+        Assert.Equal(100, int.Parse(possession.Away!.TrimEnd('%'), System.Globalization.CultureInfo.InvariantCulture)
+            + int.Parse(possession.Home!.TrimEnd('%'), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(["Goalkeepers", "Outfield Players"], details.Stats[0].Sections.Select(section => section.Name));
+    }
+
+    [Fact]
+    public async Task A_rugby_match_has_its_lineups_its_players_stats_and_the_table()
+    {
+        var details = await DetailsAsync(OneGame("Six Nations",
+            """{ "name": "Ireland", "abbreviation": "IRE", "score": 17 }""",
+            """{ "name": "France", "abbreviation": "FRA", "score": 12 }""",
+            """ "startsIn": "-1h", "status": "live", "clock": "52'", "period": 2 """), "Six Nations");
+
+        var france = details.Lineups.Single(lineup => lineup.Team == "FRA");
+        Assert.Equal(23, france.Players.Count);
+        Assert.Equal(15, france.Players.Count(player => player.Starter));
+        Assert.Equal(france.Players.Select(player => player.Name), details.Stats.Single(team => team.Team == "FRA").Sections[0].Players.Select(player => player.Name));
+        var table = Assert.Single(details.Standings);
+        Assert.Equal(6, table.Rows.Count);
+        Assert.All(table.Rows, row => Assert.Equal(
+            4 * int.Parse(row.Values[1], System.Globalization.CultureInfo.InvariantCulture) + 2 * int.Parse(row.Values[2], System.Globalization.CultureInfo.InvariantCulture)
+                + int.Parse(row.Values[5], System.Globalization.CultureInfo.InvariantCulture),
+            int.Parse(row.Values[6], System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.All(details.TeamStats, stat => Assert.NotNull(stat.Group));
+    }
+
+    [Fact]
+    public async Task A_game_not_yet_started_has_each_sides_chance_of_winning_summing_to_a_hundred()
+    {
+        var details = await DetailsAsync(OneGame("NFL",
+            """{ "name": "Kansas City Chiefs", "abbreviation": "KC" }""",
+            """{ "name": "Buffalo Bills", "abbreviation": "BUF" }""",
+            """ "startsIn": "2h", "status": "upcoming" """), "NFL");
+
+        Assert.NotNull(details.Predictor);
+        Assert.Equal(100, details.Predictor.Away + details.Predictor.Home, 1);
+        Assert.Empty(details.Leaders);
+    }
+
+    [Fact]
     public async Task A_tennis_match_has_each_players_serve_stats_and_no_scoring_tabs()
     {
         var details = await DetailsAsync("""
@@ -340,18 +445,50 @@ public class ScenarioGameDetailsTests
         {
             var details = (await http.GetFromJsonAsync<GameDetails>(
                 $"/api/game-details?id={game.Id}&league={Uri.EscapeDataString(game.League)}", cancellationToken))!;
+            // Hockey's plus-minus is the one stat that goes below zero.
             var numbers = details.PeriodScores.SelectMany(period => new[] { period.Home, period.Away })
-                .Concat(details.Stats.SelectMany(team => team.Sections).SelectMany(section => section.Players)
-                    .SelectMany(player => player.Values))
+                .Concat(details.Stats.SelectMany(team => team.Sections).SelectMany(section => section.Players
+                    .SelectMany(player => player.Values.Where((_, column) => section.Columns[column] != "+/-"))))
+                .Concat(details.TeamStats.SelectMany(stat => new[] { stat.Away, stat.Home }))
                 .OfType<string>();
             Assert.All(numbers, value => Assert.DoesNotMatch(@"(^|[^\d])-\d", value));
             Assert.All(details.Scoring, play => Assert.True(play.HomeScore is null or >= 0 && play.AwayScore is null or >= 0));
+            Assert.All(details.PlayGroups.SelectMany(group => group.Plays),
+                play => Assert.True(play.HomeScore is null or >= 0 && play.AwayScore is null or >= 0));
             Assert.All(details.Drives, drive => Assert.True(drive is { Plays: > 0, Yards: >= 0 }));
             Assert.All(details.Videos, video => Assert.True(video.Duration > 0));
             if (game.Sport != "Football")
                 Assert.Empty(details.Drives);
             Assert.All(details.Stats.SelectMany(team => team.Sections),
                 section => Assert.All(section.Players, player => Assert.Equal(section.Columns.Count, player.Values.Count)));
+        }
+    }
+
+    [Theory]
+    [InlineData("worldwide")]
+    [InlineData("crowded")]
+    public async Task A_shipped_scenario_games_score_by_period_adds_up_to_its_score_and_its_plays_scores_never_go_down(string scenario)
+    {
+        await using var server = new ScoreMapServer { UseShippedScenarios = true };
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        (await http.PutAsJsonAsync("/api/scenarios/running", new { name = scenario }, cancellationToken)).EnsureSuccessStatusCode();
+        await using var viewer = await server.ConnectClientAsync();
+        var games = await viewer.NextSnapshotAsync();
+
+        foreach (var game in games.Where(game => game.Sport is "Football" or "Basketball" or "Hockey" or "Baseball"))
+        {
+            var details = (await http.GetFromJsonAsync<GameDetails>(
+                $"/api/game-details?id={game.Id}&league={Uri.EscapeDataString(game.League)}", cancellationToken))!;
+            if (details.HomeTotal is null)
+                continue;
+            static int Sum(IEnumerable<string?> points) => points.OfType<string>().Sum(int.Parse);
+            Assert.Equal(int.Parse(details.HomeTotal), Sum(details.PeriodScores.Select(period => period.Home)));
+            Assert.Equal(int.Parse(details.AwayTotal!), Sum(details.PeriodScores.Select(period => period.Away)));
+            var plays = details.PlayGroups.SelectMany(group => group.Plays).ToList();
+            Assert.All(plays.Zip(plays.Skip(1)), pair => Assert.True(
+                pair.Second.HomeScore >= pair.First.HomeScore && pair.Second.AwayScore >= pair.First.AwayScore,
+                $"{game.Id}: {pair.First.AwayScore}-{pair.First.HomeScore} then {pair.Second.AwayScore}-{pair.Second.HomeScore}"));
         }
     }
 

@@ -19,7 +19,7 @@ namespace ScoreMap.Server.Scenarios;
 /// a public sample stream in the in-app player, so it can be tried on a local run; demos and the welcome
 /// tour leave that out (see <see cref="GameDetailsEndpoint"/>).
 /// </summary>
-public static class ScenarioGameDetails
+public static partial class ScenarioGameDetails
 {
     private const string VideoPage = "https://www.espn.com/";
 
@@ -32,7 +32,7 @@ public static class ScenarioGameDetails
             game = TennisScenario.Written(game);
         var broadcasts = Broadcasts(league, game);
         if (!Started(game))
-            return GameDetails.Empty with { Videos = Videos(league, game, progress: 0), Broadcasts = broadcasts };
+            return GameDetails.Empty with { Videos = Videos(league, game, progress: 0), Broadcasts = broadcasts, Predictor = Predictor(league, game) };
 
         var progress = Progress(league, game);
         var videos = Videos(league, game, progress);
@@ -43,12 +43,14 @@ public static class ScenarioGameDetails
                 var drives = league.Sport == Sport.Football
                     ? ScenarioFootballDrives.At(league, game, sides, ElapsedNow(league, game), tourFootballPlays)
                     : [];
-                return new GameDetails(
-                    PeriodScores(league, game, periods), sides.Home.Score?.ToString(CultureInfo.InvariantCulture),
-                    sides.Away.Score?.ToString(CultureInfo.InvariantCulture), Scoring(league, game, periods),
+                var scored = ScoringEvents(league, game, periods);
+                var details = new GameDetails(
+                    PeriodScores(league, game, periods, scored), sides.Home.Score?.ToString(CultureInfo.InvariantCulture),
+                    sides.Away.Score?.ToString(CultureInfo.InvariantCulture), Scoring(league, scored),
                     drives,
                     [TeamStats(league, game, sides.Home, progress), TeamStats(league, game, sides.Away, progress)],
                     videos, broadcasts);
+                return WithTabs(details, league, game, sides, progress, periods, scored);
             case ProviderField field:
                 var leaders = FieldStats(league, game, field);
                 return GameDetails.Empty with
@@ -98,34 +100,35 @@ public static class ScenarioGameDetails
         ? Math.Max(game.Period ?? league.Regulation, league.Regulation)
         : Math.Max(game.Period ?? 1, 1);
 
-    private static List<GamePeriodScore> PeriodScores(League league, ProviderGame game, int periods)
+    /// <summary>
+    /// The score by period, each side's points in it summed from its scores (see <see cref="ScoringEvents"/>),
+    /// so it adds up to the game's score; none for a period not yet played, nor the home side's half of an
+    /// inning it hasn't batted in yet.
+    /// </summary>
+    private static List<GamePeriodScore> PeriodScores(League league, ProviderGame game, int periods, List<ScoredPlay> scored)
     {
         if (league.Sport is not (Sport.Football or Sport.Basketball or Sport.Hockey or Sport.Baseball))
             return [];
         // In the top of an inning, the home side hasn't batted in it yet.
         var homeYetToBat = league.Sport == Sport.Baseball && game.Status != ProviderStatus.Final
             && game.Phase is ProviderPeriodPhase.InningTop or ProviderPeriodPhase.InningMiddle;
+        string Points(int period, bool home) =>
+            scored.Where(play => play.Period == period && play.Home == home).Sum(play => play.Points).ToString(CultureInfo.InvariantCulture);
         return Enumerable.Range(1, Math.Max(periods, league.Regulation)).Select(period => new GamePeriodScore(
             GamePeriodScore.LabelFor(league, period),
-            period > periods || (period == periods && homeYetToBat) ? null : PeriodPoints(league, game, "home", period),
-            period > periods ? null : PeriodPoints(league, game, "away", period))).ToList();
+            period > periods || (period == periods && homeYetToBat) ? null : Points(period, home: true),
+            period > periods ? null : Points(period, home: false))).ToList();
     }
 
-    private static string PeriodPoints(League league, ProviderGame game, string side, int period)
-    {
-        var random = Seeded(game.Id, $"{side} period {period}");
-        var minutes = league.PeriodClockMinutes ?? 12;
-        var points = league.Sport switch
-        {
-            Sport.Football => OneOf(random, 0, 0, 3, 7, 7, 10, 14, 3, 7, 0, 6, 17),
-            Sport.Basketball => random.Next((int)(minutes * 1.4), (int)(minutes * 2.6)),
-            Sport.Hockey => OneOf(random, 0, 0, 0, 1, 1, 1, 2, 2, 3),
-            _ => OneOf(random, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3),
-        };
-        return points.ToString(CultureInfo.InvariantCulture);
-    }
+    /// <summary>
+    /// A score: its period, clock and phase, the side (home or not, and its abbreviation), what happened, its
+    /// points, and both sides' scores after it.
+    /// </summary>
+    private sealed record ScoredPlay(int Period, double Elapsed, string? Clock, ProviderPeriodPhase Phase, bool Home, string Team,
+        string Text, int Points, int HomeScore, int AwayScore);
 
-    private static List<GameScoringPlay> Scoring(League league, ProviderGame game, int periods)
+    /// <summary>The game's scores so far, in the order they came, made up to reach each side's score.</summary>
+    private static List<ScoredPlay> ScoringEvents(League league, ProviderGame game, int periods)
     {
         if (league.Sport == Sport.Tennis)
             return [];
@@ -154,20 +157,28 @@ public static class ScenarioGameDetails
         }
 
         var (homeRunning, awayRunning) = (0, 0);
-        var scoring = new List<GameScoringPlay>();
-        foreach (var play in plays.OrderBy(play => play.Period).ThenBy(play => play.Elapsed))
+        var scored = new List<ScoredPlay>();
+        // An inning's top comes before its bottom, whenever in each half its runs come.
+        var halves = league.Sport == Sport.Baseball;
+        foreach (var play in plays.OrderBy(play => play.Period).ThenBy(play => halves && play.Home).ThenBy(play => play.Elapsed))
         {
             if (play.Home)
                 homeRunning += play.Points;
             else
                 awayRunning += play.Points;
             var team = play.Home ? sides.Home.Abbreviation : sides.Away.Abbreviation;
-            var when = ClockLine.When(new ProviderScoringPlay(team, play.Text, play.Period, play.Clock, play.Phase), league);
-            // Cricket's sides bat in turn, so a running score of both says nothing.
-            var running = league.Sport != Sport.Cricket;
-            scoring.Add(new GameScoringPlay(team, play.Text, when, running ? homeRunning : null, running ? awayRunning : null));
+            scored.Add(new ScoredPlay(play.Period, play.Elapsed, play.Clock, play.Phase, play.Home, team, play.Text, play.Points, homeRunning, awayRunning));
         }
-        return scoring;
+        return scored;
+    }
+
+    private static List<GameScoringPlay> Scoring(League league, List<ScoredPlay> scored)
+    {
+        // Cricket's sides bat in turn, so a running score of both says nothing.
+        var running = league.Sport != Sport.Cricket;
+        return scored.Select(play => new GameScoringPlay(play.Team, play.Text,
+            ClockLine.When(new ProviderScoringPlay(play.Team, play.Text, play.Period, play.Clock, play.Phase), league),
+            running ? play.HomeScore : null, running ? play.AwayScore : null)).ToList();
     }
 
     private static int NextScore(Sport sport, Random random) => sport switch
@@ -262,51 +273,72 @@ public static class ScenarioGameDetails
 
     private sealed record Column(string Label, double Min, double Max, Shape Shape = Shape.Count);
 
-    private sealed record Section(string Name, int Players, params Column[] Columns);
+    /// <summary>A table of a team's players: its name, its players' positions (one each), and its columns.</summary>
+    private sealed record Section(string Name, string[] Positions, params Column[] Columns)
+    {
+        public int Players => Positions.Length;
+    }
 
+    private static string[] None(int count) => new string[count];
+
+    // The six sports with their own tabs have ESPN's tables (see EspnGameFeedProvider.Tabs.cs); soccer's and rugby's
+    // are their Player Stats, the same players as their lineups.
     private static Section[] Sections(Sport sport) => sport switch
     {
         Sport.Football =>
         [
-            new("Passing", 1, new("C/ATT", 18, 42, Shape.Made), new("YDS", 120, 380), new("TD", 0, 4), new("INT", 0, 2)),
-            new("Rushing", 3, new("CAR", 3, 22), new("YDS", 5, 130), new("TD", 0, 2)),
-            new("Receiving", 4, new("REC", 1, 9), new("YDS", 8, 140), new("TD", 0, 2)),
+            new("Passing", ["QB"], new("C/ATT", 18, 42, Shape.Made), new("YDS", 120, 380), new("AVG", 5, 9, Shape.Rate), new("TD", 0, 4), new("INT", 0, 2)),
+            new("Rushing", ["RB", "RB", "QB"], new("CAR", 3, 22), new("YDS", 5, 130), new("AVG", 2, 7, Shape.Rate), new("TD", 0, 2), new("LONG", 4, 45)),
+            new("Receiving", ["WR", "WR", "TE", "RB"], new("REC", 1, 9), new("YDS", 8, 140), new("AVG", 6, 18, Shape.Rate), new("TD", 0, 2), new("LONG", 8, 55)),
         ],
         Sport.Basketball =>
         [
-            new("Starters", 5, new("MIN", 22, 38), new("PTS", 4, 32), new("REB", 1, 12), new("AST", 0, 10), new("FG", 4, 20, Shape.Made)),
-            new("Bench", 4, new("MIN", 6, 22), new("PTS", 0, 14), new("REB", 0, 6), new("AST", 0, 4), new("FG", 1, 8, Shape.Made)),
+            new("Starters", ["G", "G", "F", "F", "C"], new("MIN", 22, 38), new("PTS", 4, 32), new("FG", 4, 20, Shape.Made), new("3PT", 0, 9, Shape.Made),
+                new("FT", 0, 9, Shape.Made), new("REB", 1, 12), new("AST", 0, 10), new("TO", 0, 4), new("STL", 0, 3), new("BLK", 0, 3), new("PF", 0, 5)),
+            new("Bench", ["G", "F", "F", "C"], new("MIN", 6, 22), new("PTS", 0, 14), new("FG", 1, 8, Shape.Made), new("3PT", 0, 4, Shape.Made),
+                new("FT", 0, 4, Shape.Made), new("REB", 0, 6), new("AST", 0, 4), new("TO", 0, 2), new("STL", 0, 2), new("BLK", 0, 2), new("PF", 0, 4)),
         ],
         Sport.Baseball =>
         [
-            new("Batting", 9, new("AB", 3, 5), new("R", 0, 2), new("H", 0, 2.9), new("RBI", 0, 3), new("BB", 0, 2), new("K", 0, 3)),
-            new("Pitching", 3, new("IP", 1, 7), new("H", 0, 8), new("ER", 0, 5), new("BB", 0, 4), new("K", 0, 10)),
+            new("Hitting", ["CF", "SS", "1B", "DH", "3B", "RF", "LF", "C", "2B"], new("AB", 3, 5), new("R", 0, 2), new("H", 0, 2.9), new("RBI", 0, 3),
+                new("HR", 0, 1.2), new("BB", 0, 2), new("K", 0, 3), new("AVG", 0.18, 0.33, Shape.Fraction)),
+            new("Pitching", ["SP", "RP", "RP"], new("IP", 1, 7), new("H", 0, 8), new("R", 0, 5), new("ER", 0, 5), new("BB", 0, 4), new("K", 0, 10),
+                new("ERA", 1.8, 5.5, Shape.Rate)),
         ],
         Sport.Hockey =>
         [
-            new("Skaters", 6, new("G", 0, 2), new("A", 0, 2), new("SOG", 0, 6), new("HIT", 0, 5), new("TOI", 12, 24)),
-            new("Goalies", 1, new("SA", 18, 40), new("GA", 0, 4), new("SV%", 0.88, 0.95, Shape.Fraction)),
+            new("Forwards", ["C", "LW", "RW", "C", "LW", "RW"], new("G", 0, 2), new("A", 0, 2), new("+/-", -2, 2.9), new("S", 0, 6), new("BS", 0, 3),
+                new("PIM", 0, 4), new("HT", 0, 5), new("TOI", 12, 22)),
+            new("Defense", ["D", "D", "D", "D"], new("G", 0, 1.3), new("A", 0, 2), new("+/-", -2, 2.9), new("S", 0, 4), new("BS", 0, 5),
+                new("PIM", 0, 4), new("HT", 0, 5), new("TOI", 16, 26)),
+            new("Goalies", ["G"], new("SA", 18, 40), new("GA", 0, 4), new("SV", 16, 38), new("SV%", 0.88, 0.95, Shape.Fraction)),
         ],
         Sport.Soccer =>
         [
-            new("Players", 6, new("G", 0, 1.4), new("A", 0, 1.4), new("ST/SH", 0, 5, Shape.Made), new("FC", 0, 3)),
-            new("Goalkeeper", 1, new("SV", 0, 7), new("GA", 0, 3)),
+            new("Goalkeepers", ["G"], new("SV", 0, 7), new("GA", 0, 3), new("YC", 0, 1.2), new("RC", 0, 1.05)),
+            new("Outfield Players", ["D", "D", "D", "D", "M", "M", "M", "F", "F", "F", "M", "F"], new("G", 0, 1.4), new("A", 0, 1.4), new("SHOT", 0, 5),
+                new("SOG", 0, 3), new("FC", 0, 3), new("FA", 0, 3), new("OF", 0, 2), new("YC", 0, 1.2), new("RC", 0, 1.03)),
         ],
         Sport.Rugby =>
         [
-            new("Players", 7, new("T", 0, 1.4), new("CAR", 2, 18), new("MET", 5, 110), new("TKL", 2, 15), new("MT", 0, 4)),
+            new("Player Stats", RugbyPositions, new("PTS", 0, 8), new("T", 0, 1.4), new("TA", 0, 1.3), new("CG", 0, 1.2), new("PG", 0, 1.2),
+                new("R", 0, 14), new("MR", 0, 90), new("CB", 0, 3), new("DB", 0, 5), new("TC", 0, 15), new("YC", 0, 1.1), new("RC", 0, 1.02)),
         ],
         Sport.Cricket =>
         [
-            new("Batting", 6, new("R", 0, 75), new("B", 2, 55), new("4s", 0, 7), new("6s", 0, 4), new("SR", 80, 190, Shape.Rate)),
-            new("Bowling", 4, new("O", 1, 4), new("R", 12, 48), new("W", 0, 3), new("ECON", 6, 11, Shape.Rate)),
+            new("Batting", None(6), new("R", 0, 75), new("B", 2, 55), new("4s", 0, 7), new("6s", 0, 4), new("SR", 80, 190, Shape.Rate)),
+            new("Bowling", None(4), new("O", 1, 4), new("R", 12, 48), new("W", 0, 3), new("ECON", 6, 11, Shape.Rate)),
         ],
         Sport.Tennis =>
         [
-            new("Serve", 1, new("ACES", 0, 14), new("DF", 0, 6), new("1ST%", 55, 75, Shape.Percent), new("BP WON", 0, 5)),
+            new("Serve", None(1), new("ACES", 0, 14), new("DF", 0, 6), new("1ST%", 55, 75, Shape.Percent), new("BP WON", 0, 5)),
         ],
         _ => [],
     };
+
+    /// <summary>Rugby's positions by shirt number, 1 to 23: the forwards, the backs, then the replacements.</summary>
+    private static readonly string[] RugbyPositions =
+        ["P", "H", "P", "L", "L", "F", "F", "N8", "SH", "FH", "W", "C", "C", "W", "FB", "R", "R", "R", "R", "R", "R", "R", "R"];
 
     private static GameStatTeam TeamStats(League league, ProviderGame game, ProviderTeam team, double progress)
     {
@@ -316,9 +348,9 @@ public static class ScenarioGameDetails
         var next = 0;
         return new GameStatTeam(team.Abbreviation, sections.Select(section =>
         {
-            var players = roster.Skip(next).Take(section.Players).Select(name => new GameStatPlayer(name,
+            var players = roster.Skip(next).Take(section.Players).Select((name, index) => new GameStatPlayer(name,
                 section.Columns.Select(column => Value(column, Seeded(game.Id, $"{team.Abbreviation} {section.Name} {name} {column.Label}"), progress))
-                    .ToList())).ToList();
+                    .ToList()) { Position = section.Positions[index] }).ToList();
             next += section.Players;
             return new GameStatSection(section.Name, section.Columns.Select(column => column.Label).ToList(), players);
         }).ToList());
@@ -348,6 +380,10 @@ public static class ScenarioGameDetails
                 return $"{made}{(column.Label.Contains('/') ? "/" : "-")}{attempted}";
             case Shape.Rate:
                 return value.ToString("0.0", CultureInfo.InvariantCulture);
+            case Shape.Count when column.Min < 0:
+                // A plus-minus, which isn't a count, so doesn't grow.
+                var plusMinus = (int)Math.Floor(value);
+                return plusMinus > 0 ? $"+{Text(plusMinus)}" : Text(plusMinus);
             case Shape.Percent:
                 return $"{(int)value}%";
             case Shape.Fraction:

@@ -18,7 +18,7 @@
      a quarter of the screen; a short screen on its side has it beside the rail instead (see "A short
      screen" at the end). */
   max-height: max(25%, calc(100% - var(--rail-bottom, 0px) - 2 * var(--spacing) - var(--event-panel-bottom)));
-  width: min(900px, calc(100% - 6 * var(--spacing)));
+  width: min(720px, calc(100% - 6 * var(--spacing)));
   border-radius: var(--event-panel-corner);
   color: var(--palette-text-primary);
   font-size: var(--typography-body2-font-size);
@@ -94,11 +94,11 @@
   align-content: center;
   gap: var(--event-panel-score-gap);
   box-sizing: border-box;
-  width: min(504px, 42%);
+  width: min(504px, 58%);
   flex-shrink: 0;
   position: relative;
   z-index: 1;
-  padding: calc(3 * var(--spacing)) calc(6 * var(--spacing)) calc(3 * var(--spacing)) calc(4 * var(--spacing));
+  padding: calc(3 * var(--spacing)) calc(5 * var(--spacing)) calc(3 * var(--spacing)) calc(3 * var(--spacing));
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -262,7 +262,7 @@
 .event-panel__team {
   display: flex;
   align-items: center;
-  gap: calc(2 * var(--spacing));
+  gap: calc(1.5 * var(--spacing));
   font-family: var(--typography-font-family);
   font-size: var(--typography-subtitle1-font-size);
   font-weight: var(--typography-subtitle1-font-weight);
@@ -275,7 +275,7 @@
   box-sizing: content-box;
   width: 28px;
   height: 28px;
-  padding: 4px;
+  padding: 1px;
   border-radius: 4px;
   object-fit: contain;
   flex-shrink: 0;
@@ -326,6 +326,7 @@
 
 .event-panel__record {
   flex-shrink: 0;
+  font-size: var(--typography-footnote-font-size);
   font-variant-numeric: tabular-nums;
 }
 
@@ -507,16 +508,6 @@
 
 .event-panel__venue-zoom-prototype:hover {
   background: var(--palette-action-hover);
-}
-
-/* The venue and its city link to Google Maps, kept in their own colors. */
-.event-panel__maps-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.event-panel__maps-link:hover {
-  text-decoration: underline;
 }
 
 .event-panel__unofficial {
@@ -712,16 +703,6 @@
       transparent
     );
     pointer-events: none;
-  }
-
-  /* A row that scored holds the light's reach as padding (see .event-panel__team--scored), long after the
-     light has gone; its fade reaches past that padding as far as every other row's does past its edge. */
-  .event-panel__score .event-panel__team--scored::after {
-    inset:
-      calc(var(--reach-y) - var(--event-panel-row-fade-y, 0.25 * var(--spacing)))
-      calc(var(--reach-right) - 2 * var(--spacing))
-      calc(var(--reach-y) - var(--event-panel-row-fade-y, 0.25 * var(--spacing)))
-      calc(var(--reach-x) - 2 * var(--spacing));
   }
 
   /* The score and venue rows hold their size while the band gives way and scrolls, and the open details

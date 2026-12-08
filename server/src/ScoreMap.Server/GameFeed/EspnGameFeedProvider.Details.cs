@@ -94,7 +94,7 @@ public sealed partial class EspnGameFeedProvider
             : summary.Plays?.Where(play => play.ScoringPlay == true).ToList() ?? [];
         var football = league.Sport == Sport.Football ? summary.Drives : null;
 
-        return new GameDetails(
+        return WithTabs(new GameDetails(
             PeriodScores(league, home?.Linescores ?? [], away?.Linescores ?? []), home?.Score, away?.Score,
             plays.Select(play => ToScoringPlay(play, competitors) is { } score
                 ? new GameScoringPlay(score.Team, score.Text, ClockLine.When(score, league), play.HomeScore, play.AwayScore)
@@ -110,7 +110,8 @@ public sealed partial class EspnGameFeedProvider
             (competition?.Broadcasts ?? []).Concat(summary.Broadcasts ?? [])
                 .Where(broadcast => !string.Equals(broadcast.Type?.ShortName, "Radio", StringComparison.OrdinalIgnoreCase))
                 .Select(broadcast => broadcast.Media?.ShortName ?? broadcast.Name)
-                .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+                .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()),
+            summary, league);
     }
 
     private static List<GamePeriodScore> PeriodScores(League league, List<SummaryLinescore> home, List<SummaryLinescore> away)
@@ -175,7 +176,9 @@ public sealed partial class EspnGameFeedProvider
         && extensions.Any(extension => url.AbsolutePath.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) ? url.AbsoluteUri : null;
 
     private sealed record Summary(SummaryHeader? Header, List<Play>? ScoringPlays, List<Play>? Plays,
-        SummaryDrives? Drives, SummaryBoxscore? Boxscore, List<SummaryVideo>? Videos, List<SummaryBroadcast>? Broadcasts);
+        SummaryDrives? Drives, SummaryBoxscore? Boxscore, List<SummaryVideo>? Videos, List<SummaryBroadcast>? Broadcasts,
+        List<SummaryLeaderTeam>? Leaders = null, List<SummaryCommentary>? Commentary = null, List<SummaryRoster>? Rosters = null,
+        SummaryPredictor? Predictor = null, SummaryStandings? Standings = null);
     private sealed record SummaryHeader(List<SummaryCompetition>? Competitions);
     private sealed record SummaryCompetition(List<SummaryCompetitor>? Competitors, List<SummaryBroadcast>? Broadcasts,
         DateTimeOffset? Date = null, Status? Status = null);
@@ -183,10 +186,13 @@ public sealed partial class EspnGameFeedProvider
     private sealed record SummaryLinescore(string? DisplayValue);
     private sealed record SummaryBroadcast(SummaryName? Type, SummaryName? Media, string? Name);
     private sealed record SummaryName(string? ShortName);
-    private sealed record SummaryBoxscore(List<SummaryStatTeam>? Players);
+    private sealed record SummaryBoxscore(List<SummaryStatTeam>? Players, List<SummaryTeamStats>? Teams = null);
     private sealed record SummaryStatTeam(Team? Team, List<SummaryStatSection>? Statistics);
-    private sealed record SummaryStatSection(string? Name, string? Text, List<string>? Labels, List<SummaryStatPlayer>? Athletes);
-    private sealed record SummaryStatPlayer(Athlete? Athlete, List<string>? Stats);
+    // Baseball's groups have a Type ("batting") and no Name.
+    private sealed record SummaryStatSection(string? Name, string? Text, List<string>? Labels, List<SummaryStatPlayer>? Athletes,
+        string? Type = null, List<string>? Totals = null);
+    private sealed record SummaryStatPlayer(SummaryAthlete? Athlete, List<string>? Stats, bool? Starter = null, bool? DidNotPlay = null,
+        string? Reason = null, SummaryPosition? Position = null);
     private sealed record SummaryVideo(string? Headline, int? Duration, SummaryVideoLinks? Links, string? Thumbnail,
         string? OriginalPublishDate, JsonElement? GeoRestrictions, SummaryVideoDates? TimeRestrictions, SummaryVideoDevices? DeviceRestrictions);
     private sealed record SummaryVideoDates(string? EmbargoDate, string? ExpirationDate);

@@ -55,8 +55,9 @@ function losingSide([top, bottom]: [GameTeam, GameTeam]): number | null {
 }
 
 /**
- * Where a Live event stands right now, in one line: the possession and down and distance, or the count,
- * outs and runners on; else its last play. Null for an event not Live, or one with no situation.
+ * Where a Live event stands right now, in one line: football's possession and down and distance, or
+ * baseball's count, outs and runners on. Null for any other event, one not Live, or one with neither: the
+ * last play the feed gives isn't shown.
  */
 export function situationLine(game: Pick<Game, 'status' | 'situation'>): string | null {
   const s = game.situation
@@ -67,7 +68,7 @@ export function situationLine(game: Pick<Game, 'status' | 'situation'>): string 
     const on = [s.onFirst && '1st', s.onSecond && '2nd', s.onThird && '3rd'].filter(Boolean)
     return `${s.balls}-${s.strikes}, ${outs} out${outs === 1 ? '' : 's'}${on.length ? ` · on ${on.join(', ')}` : ''}`
   }
-  return s.lastPlay
+  return null
 }
 
 /**

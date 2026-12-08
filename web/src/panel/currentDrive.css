@@ -1,0 +1,200 @@
+/* A Live football game's drive under way, on Gamecast (see CurrentDrive.tsx). */
+.drive-card {
+  box-sizing: border-box;
+  margin-block: 0 calc(3 * var(--spacing));
+  padding: calc(3 * var(--spacing));
+  border: 1px solid color-mix(in srgb, var(--palette-text-primary) 15%, transparent);
+  border-radius: calc(3 * var(--shape-border-radius));
+  background: color-mix(in srgb, var(--palette-text-primary) 3%, transparent);
+}
+
+.drive-head {
+  display: flex;
+  align-items: center;
+  gap: calc(2.5 * var(--spacing));
+  padding-bottom: calc(2.5 * var(--spacing));
+  border-bottom: 1px solid var(--palette-divider);
+}
+
+.drive-logo {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.drive-logo--mark {
+  display: inline-grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.drive-title {
+  display: grid;
+  gap: 2px;
+}
+
+.drive-title-text {
+  font-size: var(--typography-body1-font-size);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.drive-summary {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-footnote-font-size);
+}
+
+/* The field, the driving team's goal at the left: its end zones, the turf with a line each ten yards and
+   the red zone tinted, the line to gain in yellow, the drive's arrow and the ball (the team's logo). */
+.drive-field {
+  display: grid;
+  grid-template-columns: 9% 1fr 9%;
+  height: 56px;
+  margin-top: calc(6 * var(--spacing));
+  border-radius: 4px;
+  overflow: visible;
+}
+
+.drive-endzone {
+  display: grid;
+  place-items: center;
+  writing-mode: vertical-rl;
+  color: rgb(255 255 255 / 0.9);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.drive-endzone--own {
+  rotate: 180deg;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--palette-text-primary) 22%, #0b0d12);
+}
+
+.drive-endzone--theirs {
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--palette-text-primary) 12%, #0b0d12);
+}
+
+.drive-turf {
+  position: relative;
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--palette-text-primary) 7%, transparent) 0 10%,
+    color-mix(in srgb, var(--palette-text-primary) 3%, transparent) 10% 20%);
+}
+
+.drive-redzone {
+  position: absolute;
+  inset: 0 0 0 80%;
+  background: color-mix(in srgb, var(--palette-error-main) 14%, transparent);
+}
+
+.drive-yardline {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--palette-text-primary) 18%, transparent);
+}
+
+.drive-yardline[data-mid] {
+  background: color-mix(in srgb, var(--palette-text-primary) 35%, transparent);
+}
+
+.drive-to-gain {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  translate: -1px 0;
+  background: #facc15;
+  box-shadow: 0 0 6px rgb(250 204 21 / 0.6);
+}
+
+/* The drive so far, an arrow from where it started to the ball. */
+.drive-arrow {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  translate: 0 -1px;
+  background: var(--palette-text-primary);
+}
+
+.drive-arrow::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  border-block: 5px solid transparent;
+  border-left: 7px solid var(--palette-text-primary);
+}
+
+/* The ball: a pin over the field with the team's logo, its point on the spot. */
+.drive-ball {
+  position: absolute;
+  top: -22px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  translate: -50% 0;
+  border: 2px solid var(--palette-text-primary);
+  border-radius: 50% 50% 50% 0;
+  rotate: -45deg;
+  background: var(--palette-background-paper);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+}
+
+.drive-ball-logo {
+  width: 20px;
+  height: 20px;
+  rotate: 45deg;
+  object-fit: contain;
+}
+
+.drive-marks {
+  display: grid;
+  grid-template-columns: 9% repeat(10, 1fr) 9%;
+  margin-top: var(--spacing);
+  color: var(--palette-text-secondary);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* The yard numbers sit on their lines: each between two of the ten-yard cells is centered on the line. */
+.drive-marks > span:not(:first-child, :last-child) {
+  translate: 50% 0;
+}
+
+.drive-last {
+  margin-top: calc(3 * var(--spacing));
+  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing));
+  border: 1px solid var(--palette-divider);
+  border-radius: calc(2 * var(--shape-border-radius));
+}
+
+.drive-last-head {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(2 * var(--spacing));
+}
+
+.drive-last-when {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-footnote-font-size);
+  white-space: nowrap;
+}
+
+.drive-last-text {
+  margin: var(--spacing) 0 0;
+  font-size: var(--typography-body2-font-size);
+}
+
+.drive-last-label {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-footnote-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}

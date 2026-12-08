@@ -1,18 +1,16 @@
-import { possessionOf } from '../games/possession'
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { boutLine, shownBout } from '../games/bouts'
-import { entrantImage, positionText, type Game, type GameBout, type GameBoutSide, type GameEntrant, type GameField, type GameTeam } from '../games/game'
+import { entrantImage, positionText, type Game, type GameBout, type GameBoutSide, type GameEntrant, type GameField } from '../games/game'
 import { EscapeLayerParentContext, useEscapeLayer } from '../keyboard/useEscapeLayer'
-import { mapsSearchUrl, venuePlace } from './venuePlace'
-import { sidesTopFirst } from '../games/sides'
-import { TeamLogoImage } from '../games/TeamLogoImage'
-import { spotlightElapsed, type Scorer } from '../games/scorers'
+import { venuePlace } from './venuePlace'
+import type { Scorer } from '../games/scorers'
 import { useSwipeToClose } from './useSwipeToClose'
 import { boutChip, chipSizers } from './panelLines'
 import { GameDetailsPanel } from './GameDetailsPanel'
 import { useGameDetails } from './useGameDetails'
 import type { EventReference } from './eventReference'
 import { panelClock } from './panelClock'
+import { MatchupTop } from './MatchupTop'
 
 /** How long a closed panel takes to go, in milliseconds: its way out is the CSS's (`.event-panel--leaving`). */
 export const panelLeaveDuration = 160
@@ -49,7 +47,7 @@ interface EventPanelProps {
 }
 
 /**
- * The selected game's score and venue above a collapsible details pane. Venue photos stay
+ * The selected game's score and venue (for a game of two sides, MatchupTop) above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
 export function EventPanel({ game, reference, scorer, color, textOnColor, venuePhotos, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
@@ -84,6 +82,25 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
   const colorStyle = { '--game-color': color, '--text-on-game-color': textOnColor } as CSSProperties
   // On a phone, swiped down to close (see useSwipeToClose).
   const swipe = useSwipeToClose(game.id, onClose)
+  const photoImage = photo && (
+    <img className="event-panel__photo" src={photo.url} alt={venue.name ?? 'The venue'} onError={() => setBrokenPhotoUrl(photo.url)} />
+  )
+  const venueLines = (
+    <div className="event-panel__venue">
+      <div className="event-panel__value" data-tooltip={venueName} data-tooltip-when-clipped>
+        {venueName}
+      </div>
+      {/* Its line held when there's none, so the panel keeps its height. */}
+      <div className="event-panel__muted event-panel__place" data-tooltip={placeLine || undefined} data-tooltip-when-clipped>
+        {placeLine}
+      </div>
+      {onZoomToVenue && venue.latitude !== null && venue.longitude !== null && (
+        <button type="button" className="event-panel__venue-zoom-prototype" onClick={onZoomToVenue}>
+          Zoom to venue
+        </button>
+      )}
+    </div>
+  )
 
   return (
     <aside
@@ -99,40 +116,29 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
       <div className="event-panel__body">
         {/* Where it's a bottom sheet, a grabber says it can be swiped down. */}
         <div className="event-panel__grabber" aria-hidden="true" />
-        <div className="event-panel__main">
-          <div className="event-panel__score">
-            <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
-              {game.league}
-            </div>
-            {contest.kind === 'sides' && sidesTopFirst(game.sport, contest).map((team, i, teams) => (
-                <TeamRow key={i} team={team} scores={teams.map(teamScore)} scoredAt={scorer && contest[scorer.side] === team ? scorer.at : null} possession={team.abbreviation === possessionOf(game)} />
-              ))}
-            {contest.kind === 'field' && <FieldRows field={contest} name={game.note} />}
-            {contest.kind === 'bouts' && <BoutRows bout={shownBout(contest)} />}
-          </div>
+        {contest.kind === 'sides'
+          ? (
+              <MatchupTop game={game} contest={contest} photo={photoImage} venue={venueLines}
+                scoredAt={scorer ? { team: contest[scorer.side], at: scorer.at } : null} />
+            )
+          : (
+              <div className="event-panel__main">
+                <div className="event-panel__score">
+                  <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
+                    {game.league}
+                  </div>
+                  {contest.kind === 'field' && <FieldRows field={contest} name={game.note} />}
+                  {contest.kind === 'bouts' && <BoutRows bout={shownBout(contest)} />}
+                </div>
 
-          {/* The clock and venue over the venue's photo, or a faint glow when there's no photo or the viewer switched photos off. */}
-          <div className="event-panel__details">
-            {photo && (
-              <img className="event-panel__photo" src={photo.url} alt={venue.name ?? 'The venue'} onError={() => setBrokenPhotoUrl(photo.url)} />
+                {/* The clock and venue over the venue's photo, or a faint glow when there's no photo or the viewer switched photos off. */}
+                <div className="event-panel__details">
+                  {photoImage}
+                  <Clock game={game} />
+                  {venueLines}
+                </div>
+              </div>
             )}
-            <Clock game={game} />
-            <div className="event-panel__venue">
-              <div className="event-panel__value" data-tooltip={venueName} data-tooltip-when-clipped>
-                {venue.name ? <MapsLink query={[venue.name, place].filter(Boolean).join(', ')}>{venueName}</MapsLink> : venueName}
-              </div>
-              {/* Its line held when there's none, so the panel keeps its height. */}
-              <div className="event-panel__muted event-panel__place" data-tooltip={placeLine || undefined} data-tooltip-when-clipped>
-                {placeLine && <MapsLink query={placeLine}>{placeLine}</MapsLink>}
-              </div>
-              {onZoomToVenue && venue.latitude !== null && venue.longitude !== null && (
-                <button type="button" className="event-panel__venue-zoom-prototype" onClick={onZoomToVenue}>
-                  Zoom to venue
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
 
         <GameBand game={game} />
         <GameDetailsPanel key={game.id} game={game} details={details} failed={failed} locked={tabsLocked}
@@ -165,53 +171,6 @@ function Clock({ game }: { game: Game }) {
     </div>
   )
 }
-
-/** A link to a place (the venue, or its city) in Google Maps, in a new tab. */
-function MapsLink({ query, children }: { query: string; children: ReactNode }) {
-  return (
-    <a className="event-panel__maps-link" href={mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
-  )
-}
-
-/**
- * A team: its logo, its poll ranking if it has one, its name, its record and its score. Lit up for a
- * moment when it scores (scoredAt, the clock's time), as its score card's row is.
- */
-function TeamRow({ team, scores, scoredAt, possession }: { team: GameTeam; scores: string[]; scoredAt: number | null; possession: boolean }) {
-  const name = team.rank !== null ? `#${team.rank} ${team.fullName}` : team.fullName
-  const row = useRef<HTMLDivElement>(null)
-  // Set on the element rather than rendered, so each score starts the glow afresh and a panel opened
-  // partway through one carries on from there (see spotlightElapsed).
-  useLayoutEffect(() => {
-    const element = row.current
-    if (!element) return
-    element.classList.remove('event-panel__team--scored')
-    const elapsed = spotlightElapsed(scoredAt === null ? undefined : { side: 'home', at: scoredAt }, performance.now())
-    if (elapsed === null) return
-    // Reading layout between removing and adding the class restarts a glow already playing.
-    void element.offsetWidth
-    element.style.setProperty('--scorer-spotlight-delay', `${-elapsed}ms`)
-    element.classList.add('event-panel__team--scored')
-  }, [scoredAt])
-  return (
-    <div ref={row} className="event-panel__team">
-      <TeamLogoImage team={team} markClassName="event-panel__logo event-panel__logo--mark" />
-      <span className="event-panel__team-name" data-tooltip={team.record ? `${name} (${team.record})` : name} data-tooltip-when-clipped=".event-panel__team-text">
-        <span className="event-panel__team-text">
-          {team.rank !== null && <span className="event-panel__rank">#{team.rank} </span>}
-          {team.fullName}
-        </span>
-        {possession && <span className="possession-dot" aria-hidden="true" />}
-      </span>
-      {team.record && <span className="event-panel__record">{team.record}</span>}
-      <ScoreChip score={teamScore(team)} scores={scores} />
-    </div>
-  )
-}
-
-const teamScore = (team: GameTeam): string => team.score ?? '–'
 
 /**
  * A row's score on its slanted chip, as wide as the widest of its rows' scores (scores) so every row's chip

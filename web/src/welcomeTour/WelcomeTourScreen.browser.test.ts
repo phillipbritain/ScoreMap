@@ -326,23 +326,23 @@ it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab
   await act(() => root!.render(createElement(TourWithEventPanel)))
 
   const heading = () => container.querySelector('[role="dialog"] h3')?.textContent
-  const scoring = button('Scoring')
+  const boxScore = button('Box Score')
   expect(heading()).toBe('Event details')
-  expect(scoring.getAttribute('aria-selected')).toBe('false')
+  expect(boxScore.getAttribute('aria-selected')).toBe('false')
 
   if (activation === 'click') {
-    await act(() => userEvent.click(scoring))
+    await act(() => userEvent.click(boxScore))
   } else {
-    button('Score').focus()
+    button('Gamecast').focus()
     await act(() => userEvent.keyboard('{ArrowRight}'))
-    expect(document.activeElement).toBe(scoring)
+    expect(document.activeElement).toBe(boxScore)
     expect(heading()).toBe('Event details')
     await act(() => userEvent.keyboard(activation === 'Enter' ? '{Enter}' : ' '))
   }
 
-  expect(scoring.getAttribute('aria-selected')).toBe('true')
+  expect(boxScore.getAttribute('aria-selected')).toBe('true')
   expect(heading()).toBe('Event details')
-  await click('Stats')
+  await click('Play-by-Play')
   expect(heading()).toBe('Event details')
   await click('Next')
   expect(heading()).toBe("You're all set!")

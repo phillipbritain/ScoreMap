@@ -70,12 +70,12 @@ describe('situationLine', () => {
     expect(situationLine(game({ situation: situation({ balls: 0, strikes: 0, outs: null }) }))).toBe('0-0, 0 outs')
   })
 
-  it('is the last play otherwise', () => {
-    expect(situationLine(game({ situation: situation({ lastPlay: 'Goal!' }) }))).toBe('Goal!')
+  it('is nothing with only a last play, as basketball and hockey have', () => {
+    expect(situationLine(game({ situation: situation({ lastPlay: 'Kevin Hayes shooting foul' }) }))).toBeNull()
   })
 
   it('is nothing for an event not Live, or with no situation', () => {
-    expect(situationLine(game({ status: 'Final', situation: situation({ lastPlay: 'Goal!' }) }))).toBeNull()
+    expect(situationLine(game({ status: 'Final', situation: situation({ possession: 'KC', downAndDistance: '2nd & 2 at BUF 34' }) }))).toBeNull()
     expect(situationLine(game())).toBeNull()
   })
 })

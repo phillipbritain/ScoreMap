@@ -7,7 +7,7 @@ import { tourGames, tourGameToTry } from '../welcomeTour/tourGames'
 import { tourPlayStart, tourPlayTick } from '../welcomeTour/tourPlay'
 import { EventPanel } from './EventPanel'
 import { eventReference } from './eventReference'
-import type { GameDetails } from './gameDetails'
+import { emptyGameDetails, type GameDetails } from './gameDetails'
 import { useGameDetails } from './useGameDetails'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -26,10 +26,7 @@ it('refreshes a Final event as long as its Watch tab is open', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const { tourPlay: _tourPlay, ...example } = tourGames(Date.now())[0]
   const game: Game = { ...example, status: 'Final' }
-  const fetchDetails = vi.fn(async () => Response.json({
-    periodScores: [], homeTotal: null, awayTotal: null, broadcasts: [],
-    scoring: [], drives: [], stats: [], videos: [],
-  } satisfies GameDetails))
+  const fetchDetails = vi.fn(async () => Response.json(emptyGameDetails satisfies GameDetails))
   vi.stubGlobal('fetch', fetchDetails)
   const container = document.createElement('div')
   document.body.append(container)
@@ -50,7 +47,7 @@ it('refreshes a Final event as long as its Watch tab is open', async () => {
   await open('Watch')
   await tick()
   expect(fetchDetails).toHaveBeenCalledTimes(3)
-  await open('Score')
+  await open('Gamecast')
   await tick()
   expect(fetchDetails).toHaveBeenCalledTimes(4)
 
@@ -63,6 +60,7 @@ it('refreshes tour Event details when the period, note, or numeric score changes
   const fetchDetails = vi.fn(async (_url: string, { body }: { body: string }) => {
     const { period, note, homeScore, awayScore } = JSON.parse(body)
     return Response.json({
+      ...emptyGameDetails,
       periodScores: [{ label: `Q${period}`, home: null, away: null }],
       homeTotal: String(homeScore), awayTotal: String(awayScore),
       broadcasts: note ? [note] : [],

@@ -6,7 +6,7 @@ import type { Game } from '../games/game'
 import { noneJustHappened } from '../games/justHappened'
 import { useGameSelection } from '../games/useGameSelection'
 import { zoomSettings } from '../globe/zoomLevels'
-import type { GameDetails } from '../panel/gameDetails'
+import { emptyGameDetails, type GameDetails } from '../panel/gameDetails'
 import { EventPanel } from '../panel/EventPanel'
 import { eventReference } from '../panel/eventReference'
 import { Rail } from '../rail/Rail'
@@ -67,6 +67,7 @@ function sampleGame(id: string): Game {
 }
 
 const sampleDetails: GameDetails = {
+  ...emptyGameDetails,
   periodScores: [{ label: 'Q1', home: '7', away: '3' }],
   homeTotal: '14',
   awayTotal: '10',

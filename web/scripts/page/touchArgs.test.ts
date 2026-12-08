@@ -3,7 +3,7 @@ import { defaultSwipeMs, touchArgs } from './touchArgs.ts'
 
 describe('touchArgs', () => {
   it('taps the middle of a selector’s match, or a point given as two numbers', () => {
-    expect(touchArgs('tap', ['.event-panel__team-name'])).toEqual({ kind: 'tap', at: { selector: '.event-panel__team-name' } })
+    expect(touchArgs('tap', ['.matchup-name'])).toEqual({ kind: 'tap', at: { selector: '.matchup-name' } })
     expect(touchArgs('tap', ['120', '640.5'])).toEqual({ kind: 'tap', at: { x: 120, y: 640.5 } })
   })
 

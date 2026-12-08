@@ -523,60 +523,15 @@
   }
 }
 
-/* The side that just scored, lit in its game's color on its score card's row and in the event panel
-   (see games/scorers.ts): steady, then fading out. 3s is spotlightMs; the delay, set where the row is
+/* The side that just scored, lit in its game's color on its score card's row and in the event panel's
+   top (see games/scorers.ts and matchupTop.css): steady, then fading out. 3s is spotlightMs; the delay, set where the row is
    drawn, starts a row drawn partway through as far in as the spotlight already is. */
-.score-card__team--scored,
-.event-panel__team--scored::before {
+.score-card__team--scored {
   border-radius: var(--shape-border-radius);
   animation: scorer-spotlight 3s ease-in var(--scorer-spotlight-delay, 0ms);
 }
 
-/* In the event panel the light reaches past the row, as far beyond the logo as beyond the score, padded out
-   inside a matching negative margin so nothing in the row moves. Its right edge slants with the score chip
-   (skewX(-10deg) above), the same distance from the chip all the way down, measured across a one-line
-   row: one with a name on two lines keeps the angle. */
-.event-panel__team--scored {
-  --reach-x: calc(2 * var(--spacing));
-  --reach-y: var(--spacing);
-  --row-height: calc(28px + 2 * 4px);
-  --reach-right: calc(var(--reach-x) + tan(10deg) * (var(--reach-y) + var(--row-height) / 2));
-  position: relative;
-  isolation: isolate;
-  margin: calc(-1 * var(--reach-y)) calc(-1 * var(--reach-right)) calc(-1 * var(--reach-y)) calc(-1 * var(--reach-x));
-  padding: var(--reach-y) var(--reach-right) var(--reach-y) var(--reach-x);
-}
-
-/* On a phone the score block's padding is tighter, so the light reaches less far out to stay within it, still
-   as far beyond the logo as beyond the score. */
-@container event-panel (max-width: 640px) or ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px)) {
-  .event-panel__team--scored {
-    --reach-x: var(--spacing);
-  }
-}
-
-/* The light itself, behind the row: its bottom right corner rounded on the slant as the others are. */
-.event-panel__team--scored::before {
-  --corner: calc(1.5 * var(--shape-border-radius));
-  --cut: calc(tan(10deg) * (var(--row-height) + 2 * var(--reach-y)));
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: var(--corner);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
-  clip-path: shape(
-    from 0 0,
-    hline to 100%,
-    line to calc(100% - var(--cut) + sin(10deg) * var(--corner)) calc(100% - cos(10deg) * var(--corner)),
-    curve to calc(100% - var(--cut) - var(--corner)) 100% with calc(100% - var(--cut)) 100%,
-    hline to 0,
-    close
-  );
-}
-
-.score-card__team--scored :is(.score-card__abbreviation, .score-card__score),
-.event-panel__team--scored :is(.event-panel__team-name, .event-panel__team-score) {
+.score-card__team--scored :is(.score-card__abbreviation, .score-card__score) {
   animation: scorer-spotlight-text 3s ease-in var(--scorer-spotlight-delay, 0ms);
 }
 
@@ -642,9 +597,10 @@
   }
 
   .score-card__team--scored,
-  .event-panel__team--scored::before,
+  .matchup--scored::before,
   .score-card__team--scored :is(.score-card__abbreviation, .score-card__score),
-  .event-panel__team--scored :is(.event-panel__team-name, .event-panel__team-score) {
+  .matchup--scored .matchup-name,
+  .matchup-score.matchup--scored {
     animation-timing-function: step-end;
   }
 

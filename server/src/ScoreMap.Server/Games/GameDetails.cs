@@ -12,7 +12,83 @@ public sealed record GameDetails(
     IReadOnlyList<string> Broadcasts)
 {
     public static GameDetails Empty { get; } = new([], null, null, [], [], [], [], []);
+
+    // The event panel's tabs for football, basketball, hockey, baseball, soccer and rugby (see GLOSSARY.md, "Event details").
+
+    /// <summary>Game Leaders: a stat category a row, each side's leader in it (none where a side has none).</summary>
+    public IReadOnlyList<GameLeaderCategory> Leaders { get; init; } = [];
+
+    /// <summary>Hockey's Stars of the Game: the three skaters with the most points, goals counting double.</summary>
+    public IReadOnlyList<GameStar> Stars { get; init; } = [];
+
+    /// <summary>Team Stats: a stat a row, each side's value, in the feed's order (rugby's in groups).</summary>
+    public IReadOnlyList<GameTeamStat> TeamStats { get; init; } = [];
+
+    /// <summary>
+    /// Play-by-Play for basketball, hockey and baseball: a group a period, or a half-inning in baseball, its
+    /// plays first to last. Football's are its <see cref="Drives"/>.
+    /// </summary>
+    public IReadOnlyList<GamePlayGroup> PlayGroups { get; init; } = [];
+
+    /// <summary>Soccer's commentary, first to last.</summary>
+    public IReadOnlyList<GameCommentary> Commentary { get; init; } = [];
+
+    /// <summary>Rugby's lineups: each side's players by shirt number.</summary>
+    public IReadOnlyList<GameLineup> Lineups { get; init; } = [];
+
+    /// <summary>The chance each side wins, before the game starts; none where the feed gives none.</summary>
+    public GamePredictor? Predictor { get; init; }
+
+    /// <summary>Rugby's table: its groups' teams and their standing.</summary>
+    public IReadOnlyList<GameStandings> Standings { get; init; } = [];
 }
+
+/// <summary>A stat category ("Passing Yards") and each side's leader in it.</summary>
+public sealed record GameLeaderCategory(string Name, GameLeader? Away, GameLeader? Home);
+
+/// <summary>
+/// A side's leader in a category: their short name, position, headshot (ESPN's, none in a made-up game), main
+/// stat's value and label ("253", "YDS"), and the rest of their line ("23/40, 1 TD, 2 INT").
+/// </summary>
+public sealed record GameLeader(string Name, string? Position, string? Headshot, string Value, string? Label, string? Summary);
+
+/// <summary>A star of a hockey game: their team (its abbreviation), name, position, headshot, goals and assists.</summary>
+public sealed record GameStar(string Team, string Name, string? Position, string? Headshot, int Goals, int Assists);
+
+/// <summary>
+/// A team stat: its group (rugby's; none elsewhere), its name, each side's value as the feed writes it, and
+/// whether it's a part of the stat above it (football's "Passing" under "1st Downs"), so shown indented.
+/// </summary>
+public sealed record GameTeamStat(string? Group, string Label, string? Away, string? Home, bool Indent = false);
+
+/// <summary>
+/// A period of plays (a half-inning in baseball): its name ("1st", "Top 3rd"), the side batting in a
+/// half-inning (its abbreviation), a note ("T. Glasnow pitching for LAD"), and its plays, first to last.
+/// </summary>
+public sealed record GamePlayGroup(string Label, string? Team, string? Note, IReadOnlyList<GamePeriodPlay> Plays);
+
+/// <summary>
+/// A play: its clock ("11:11", none in baseball), what happened, the side it was (its abbreviation), the score
+/// after it, whether it scored, and its kind where a filter picks it out ("Shot", "Penalty").
+/// </summary>
+public sealed record GamePeriodPlay(string? When, string Text, string? Team, int? AwayScore, int? HomeScore, bool Scoring, string? Kind = null);
+
+/// <summary>A line of commentary: its minute ("45'+2'"), what it says, and its kind where it's a key event ("Goal", "Card", "Substitution").</summary>
+public sealed record GameCommentary(string? When, string Text, string? Kind);
+
+/// <summary>A side's lineup (its abbreviation), its players in shirt order.</summary>
+public sealed record GameLineup(string Team, IReadOnlyList<GameLineupPlayer> Players);
+
+/// <summary>A player in a lineup: their shirt number, name, position, and whether they start (rugby's 1 to 15).</summary>
+public sealed record GameLineupPlayer(string? Jersey, string Name, string? Position, bool Starter);
+
+/// <summary>Each side's chance of winning, in percent.</summary>
+public sealed record GamePredictor(double Away, double Home);
+
+/// <summary>A table: its name, its columns' headings and a row a team (its name and its values).</summary>
+public sealed record GameStandings(string Title, IReadOnlyList<string> Columns, IReadOnlyList<GameStandingsRow> Rows);
+
+public sealed record GameStandingsRow(string Team, IReadOnlyList<string> Values);
 
 public sealed record GamePeriodScore(string Label, string? Home, string? Away)
 {
@@ -49,8 +125,21 @@ public sealed record GameDrive(string Team, string? Outcome, bool Scored, int? P
 /// </summary>
 public sealed record GameDrivePlay(string Text, string? When, string? Down, int? Yards, bool Scored, bool Turnover);
 public sealed record GameStatTeam(string Team, IReadOnlyList<GameStatSection> Sections);
-public sealed record GameStatSection(string Name, IReadOnlyList<string> Columns, IReadOnlyList<GameStatPlayer> Players);
-public sealed record GameStatPlayer(string Name, IReadOnlyList<string> Values);
+/// <summary>
+/// A table of a team's players' stats (a box score's group: "Passing", "Starters"): its columns and players,
+/// and the team's totals where the feed gives them.
+/// </summary>
+public sealed record GameStatSection(string Name, IReadOnlyList<string> Columns, IReadOnlyList<GameStatPlayer> Players)
+{
+    public IReadOnlyList<string>? Totals { get; init; }
+}
+
+/// <summary>A player's line: their name and values, their position, and why they didn't play ("DNP-COACH'S DECISION").</summary>
+public sealed record GameStatPlayer(string Name, IReadOnlyList<string> Values)
+{
+    public string? Position { get; init; }
+    public string? Note { get; init; }
+}
 public sealed record GameVideo(string Title, string Url, int? Duration, DateTimeOffset? PublishedAt = null,
     string? ThumbnailUrl = null, VideoPlayback? Playback = null);
 

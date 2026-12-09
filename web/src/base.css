@@ -20,7 +20,7 @@ body {
 }
 
 /* One shared focus ring for every control on the site (score cards, card clusters, small pins,
-   panels, the rail, dialogs and the bare globe), shown only for keyboard focus. Edge-clipped
+   panels, the rail and dialogs; not the bare globe), shown only for keyboard focus. Edge-clipped
    controls set --focus-ring-offset to draw the same ring inside their box. */
 :focus-visible {
   outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
@@ -174,8 +174,10 @@ body {
   pointer-events: none;
 }
 
-.globe .maplibregl-canvas {
-  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
+/* The bare globe takes focus but shows no ring: drawn around the whole globe, it read as the page
+   being selected, and focus lands on it without a Tab when a focused card leaves the globe. */
+.globe .maplibregl-canvas:focus-visible {
+  outline: none;
 }
 
 /* Space behind the globe: pitch-black sky, its glow in the middle, and three prime-sized tiles of
@@ -184,6 +186,11 @@ body {
   --star: 1px;
   --big-star: 1.5px;
   position: relative;
+  /* Nothing on the globe selects or drags as page content (see GlobeMap's dragstart): a selection
+     reaching it, or a logo, would start the browser's own drag in place of a pan, the globe then
+     standing still under the pointer like a picture. */
+  -webkit-user-select: none;
+  user-select: none;
   /* Keeps the score cards' stacking among themselves, so the menus and messages laid over the
      globe stay above every card. */
   isolation: isolate;

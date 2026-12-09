@@ -57,12 +57,24 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedEvents, zoomToVe
     const next = event.relatedTarget
     if (next instanceof Node && !menu.contains(next)) close()
   }, { signal: controller.signal })
+  let pointer = { reach: 0, inset: 0 }
+  const measurePointer = () => {
+    const style = getComputedStyle(menu)
+    const size = parseFloat(style.getPropertyValue('--card-pin-menu-pointer-size')) || 0
+    pointer = { reach: size / Math.SQRT2, inset: parseFloat(style.borderTopLeftRadius) + size / Math.SQRT2 }
+  }
+  /** Above the card, or below it where there's no room, with the menu's pointer at the card's center. */
   const placeAbove = (card: HTMLElement) => {
     const box = card.getBoundingClientRect()
-    const left = box.left + (box.width - menu.offsetWidth) / 2
-    const top = box.top - menu.offsetHeight - 4
-    menu.style.left = `${Math.max(4, Math.min(left, innerWidth - menu.offsetWidth - 4))}px`
-    menu.style.top = `${top >= 4 ? top : Math.max(4, Math.min(box.bottom + 4, innerHeight - menu.offsetHeight - 4))}px`
+    const gap = 5.5 + pointer.reach
+    const left = Math.max(4, Math.min(box.left + (box.width - menu.offsetWidth) / 2, innerWidth - menu.offsetWidth - 4))
+    const top = box.top - menu.offsetHeight - gap
+    const above = top >= 4
+    menu.style.left = `${left}px`
+    menu.style.top = `${above ? top : Math.max(4, Math.min(box.bottom + gap, innerHeight - menu.offsetHeight - 4))}px`
+    menu.dataset.side = above ? 'above' : 'below'
+    const pointerX = Math.max(pointer.inset, Math.min(box.left + box.width / 2 - left, menu.offsetWidth - pointer.inset))
+    menu.style.setProperty('--card-pin-menu-pointer-x', `${pointerX}px`)
   }
   const followCard = () => {
     if (!origin?.checkVisibility({ visibilityProperty: true }) || origin.closest('[inert]')) {
@@ -78,6 +90,7 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedEvents, zoomToVe
     pinAction.textContent = pins.games().includes(card.dataset.gameId!) ? 'Unpin Card' : 'Pin Card'
     menu.toggleAttribute('data-keyboard', fromKeyboard)
     menu.hidden = false
+    measurePointer()
     leaveEscapeStack = siteEscapeStack.push({
       id: layerId,
       close: () => close(false),

@@ -192,6 +192,36 @@
   border: var(--shape-border-width-thin) solid var(--palette-primary-light);
   border-radius: calc(1.5 * var(--spacing));
   font-size: var(--typography-caption-font-size);
+  --card-pin-menu-pointer-size: calc(2.5 * var(--spacing));
+}
+
+/* The menu's pointer: a square turned on its corner, half out of the menu's edge toward its card, at the
+   card's center (--card-pin-menu-pointer-x, set as the menu follows the card). Under the menu's actions,
+   it covers the menu's edge where it crosses it, so only its outer half's outline shows. */
+.card-pin-menu::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: var(--card-pin-menu-pointer-x, 50%);
+  width: var(--card-pin-menu-pointer-size);
+  height: var(--card-pin-menu-pointer-size);
+  background: inherit;
+  border: inherit;
+  border-radius: 0;
+}
+
+.card-pin-menu[data-side='above']::before {
+  top: 100%;
+  border-top-color: transparent;
+  border-left-color: transparent;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.card-pin-menu[data-side='below']::before {
+  bottom: 100%;
+  border-bottom-color: transparent;
+  border-right-color: transparent;
+  transform: translate(-50%, 50%) rotate(45deg);
 }
 
 .card-pin-menu__action {

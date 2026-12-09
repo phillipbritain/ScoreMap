@@ -44,7 +44,9 @@ Switching map type cross-fades. The old map stays on screen while the new one's 
 
 On the plain map, built-up areas and major roads fade in from zoom 7. Secondary roads start fading in at zoom 9, tertiary and local roads at zoom 12, and service roads and building footprints at zoom 13. From zoom 15 to 16, both map types tilt and buildings rise to their mapped heights. The plain map adds local water and fades the footprints out as the buildings rise. The satellite map shows the 3D buildings over its imagery. These details come from the same vector tiles as the borders. Zooming out reverses the transition.
 
-A score card's menu opens with a right-click, long press, or the keyboard's context-menu shortcut. Alongside Pin Card or Unpin Card, Zoom to venue flies straight to the venue at street level.
+A score card's menu opens with a right-click, long press, or the keyboard's context-menu shortcut. It sits above the card, or below it where there's no room, with a pointer on its edge at the card's center, and follows the card as the globe moves. Alongside Pin Card or Unpin Card, Zoom to venue flies straight to the venue at street level.
+
+Ctrl+A (⌘A on a Mac) selects nothing on the page, only a text field's text in one (`web/src/keyboard/selectAll.ts`); text is still selected by dragging over it. Nothing on the globe can be selected or dragged as page content, so a press there always moves the globe.
 
 Double-click or double-tap the map to zoom in one step. Double-right-click the map to zoom out one step. In each case the clicks or taps must be within 12 screen pixels of each other.
 
@@ -267,7 +269,7 @@ While the pointer is on a score card, its event is picked out: the card's border
 
 ### Focus
 
-Every control on the page — buttons, links, inputs, tabs, score cards, card clusters, small pins and the bare globe — shares one focus ring (`:focus-visible` in `web/src/base.css`), shown only for keyboard focus: a `shape.borderWidth.medium` solid outline in `palette.text.primary`, offset outward by `shape.borderWidth.medium` (drawn inward by the same width on controls flush against a clipped edge, such as rail buttons, list rows, close buttons, tabs and the bare globe, so the ring is never cut off). Card clusters and small pins take the same ring as a circle around their disc or dot.
+Every control on the page — buttons, links, inputs, tabs, score cards, card clusters and small pins — shares one focus ring (`:focus-visible` in `web/src/base.css`), shown only for keyboard focus: a `shape.borderWidth.medium` solid outline in `palette.text.primary`, offset outward by `shape.borderWidth.medium` (drawn inward by the same width on controls flush against a clipped edge, such as rail buttons, list rows, close buttons, and tabs, so the ring is never cut off). The bare globe takes focus but shows no ring: around the whole globe, it read as the page being selected. Card clusters and small pins take the same ring as a circle around their disc or dot.
 
 ## Typography
 

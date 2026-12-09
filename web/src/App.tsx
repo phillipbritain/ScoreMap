@@ -9,6 +9,7 @@ import { eventsOnGlobe, shownMessage } from './settings/eventsOnGlobe'
 import { useGamesOnGlobe } from './settings/useGamesOnGlobe'
 import { noneJustHappened, scorerOf } from './games/justHappened'
 import type { Game } from './games/game'
+import type { View } from './settings/viewerSettings'
 import { serverEventLinks, sessionOpenEvents } from './games/eventLink'
 import { useOpeningEvent, useOpeningEventRestoration } from './games/openingEventLifecycle'
 import { noneCelebrated, withCelebrated, withoutCelebrated, type Celebrated } from './celebration/celebrated'
@@ -35,9 +36,9 @@ import { useRailClearance } from './panel/useRailClearance'
 import { celebratedPanelLeaveDuration, usePanelCelebration } from './panel/usePanelCelebration'
 import { useLeaving } from './motion/useLeaving'
 import { usePastEvents } from './pastEvents/usePastEvents'
-import { WhenChip } from './pastEvents/WhenChip'
 import { Rail } from './rail/Rail'
 import { TopRail } from './rail/TopRail'
+import { usePhoneRail } from './rail/usePhoneRail'
 import { ScenarioClock } from './scenarios/ScenarioClock'
 import { ScenarioPill } from './scenarios/ScenarioPill'
 import { SpeedKeys } from './scenarios/SpeedKeys'
@@ -94,7 +95,7 @@ export default function App({ demo = false }: AppProps) {
   const [scoreCardPins] = useState(() => pinnedEvents(store.loadPinnedEvents(), (gameIds) => store.savePinnedEvents(gameIds)))
   const pinned = useSyncExternalStore(scoreCardPins.subscribe, scoreCardPins.games)
   // What the events list is narrowed to: its sport, remembered across reloads, and its search, for the visit.
-  const [listFilters, setListFilters] = useState<ListFilters>(() => ({ ...noListFilters, sport: store.loadListSport() }))
+  const [listFilters, setListFilters] = useState<ListFilters>(noListFilters)
   // The event panel open before a refresh, brought back with its tab (see openingEventLifecycle).
   const findEvent = useMemo(() => serverEventLinks(demo), [demo])
   const opening = useOpeningEvent(sessionOpenEvents, findEvent)
@@ -120,8 +121,10 @@ export default function App({ demo = false }: AppProps) {
   // in the viewer's leagues and conferences, with no celebration or pulse.
   const past = usePastEvents(demo, games, boardClock, opening.restoreLinkedDay)
   useEffect(() => store.save(viewerSettings), [store, viewerSettings])
-  useEffect(() => store.saveListSport(listFilters.sport), [store, listFilters.sport])
-  // Installing ScoreMap as an app: More's Install app, where the browser can be asked (ADR-0030).
+  // The rail as a phone's single Menu button: Globe view / List view stays on the globe then, not on the rail.
+  const phoneRail = usePhoneRail()
+  const changeView = (next: View) => setViewerSettings((settings) => ({ ...settings, view: next }))
+  // Installing ScoreMap as an app: Install app in Settings' Extra, where the browser can be asked (ADR-0030).
   const install = useInstall()
   // Nothing but the loading screen until the globe is ready; then the globe, the controls and the
   // welcome tour come in together as it fades away (see revealPhase).
@@ -196,10 +199,9 @@ export default function App({ demo = false }: AppProps) {
     change()
   }
 
-  // What shows, live or a day of Past events: over the globe in globe view, at the head of the list in split.
-  const whenChip = (glass: boolean) => (
-    <WhenChip past={past} onPick={(day) => changePastEvents(() => past.pick(day))} onLive={() => changePastEvents(past.close)} glass={glass} />
-  )
+  // Picking a day of Past events, or going back to live: from the rail's Feed, or the phone Menu's.
+  const pickPastDay = (day: string) => changePastEvents(() => past.pick(day))
+  const backToLive = () => changePastEvents(past.close)
 
   const tourOpener = useRef<HTMLElement | null>(null)
   // A game finishing while its panel is open celebrates there, then the panel closes itself and the game
@@ -228,7 +230,6 @@ export default function App({ demo = false }: AppProps) {
             scorer={scorerOf(justHappened, panelGame.id)}
             color={theme.palette.secondary.main}
             textOnColor={theme.palette.secondary.contrastText}
-            venuePhotos={viewerSettings.venuePhotos}
             initialTab={restored.tabFor(panelGame.id)}
             onTabChange={touring ? undefined : (tab) => restored.rememberTab(panelGame, tab)}
             tabsLocked={tour.tabsLocked}
@@ -254,6 +255,7 @@ export default function App({ demo = false }: AppProps) {
           `globe-area--${reveal}`,
           touring && 'globe-area--touring',
           tour.railHidden && 'globe-area--rail-hidden',
+          past.showing && 'globe-area--past',
         ]
           .filter(Boolean)
           .join(' ')}
@@ -269,6 +271,7 @@ export default function App({ demo = false }: AppProps) {
           cardPositionPriority={viewerSettings.cardPositionPriority}
           scoreCardPins={scoreCardPins}
           hotIndicator={viewerSettings.hotEventIndicator}
+          pastEvents={past.showing}
           // Nothing until the first snapshot, so the globe can tell it apart from a snapshot of no games.
           games={shownGames}
           justHappened={justHappened}
@@ -301,26 +304,22 @@ export default function App({ demo = false }: AppProps) {
             the rail, which stay usable. */}
         {loadingScreenGone && !past.showing && <CutOffNote cutOffSince={cutOffSince} waking={waking} />}
         {/* The no-pins message. Before the rail, so an open popover lies over it on a phone. */}
-        <div className="bottom-stack">
+        {/* In Past events, the message (no Final events on the day) at the middle of the globe instead. */}
+        <div className={past.showing ? 'bottom-stack bottom-stack--centered' : 'bottom-stack'}>
           {message && (
-            <p className="no-pins" role="status">
+            <p className={past.showing ? 'no-pins no-pins--past' : 'no-pins'} role="status">
               {message}
             </p>
           )}
         </div>
         {/* Not during the welcome tour, whose own panels show its games off (ADR-0027). */}
         {demo && !touring && <DemoLabel />}
-        {/* Over the top of the globe in globe view, under the demo's label in a demo. Not during the welcome tour. */}
-        {view === 'globe' && revealed && !touring && (
-          <div className={demo ? 'when-chip-over-globe when-chip-over-globe--demo' : 'when-chip-over-globe'}>{whenChip(true)}</div>
-        )}
         {/* Over the bottom of the globe. Before the rail, so an open popover lies over it on a phone. */}
         {eventPanel}
-        {/* The globe's own button between the views. */}
-        {revealed && !touring && (
-          <ViewToggle view={view} onChange={(next) => setViewerSettings((settings) => ({ ...settings, view: next }))} />
-        )}
+        {/* The button between the views, on the globe on a phone (on the rail otherwise, below). */}
+        {revealed && !touring && phoneRail && <ViewToggle view={view} onChange={changeView} />}
         <Rail
+          viewToggle={revealed && !touring ? { view, onChange: changeView } : undefined}
           leagues={leagues}
           settings={viewerSettings}
           onChange={setViewerSettings}
@@ -342,6 +341,7 @@ export default function App({ demo = false }: AppProps) {
           }}
           touring={touring}
           tourControls={tourStep === 'controls'}
+          pastEvents={{ past, ready: revealed, onPick: pickPastDay, onLive: backToLive }}
           feedbackContext={() =>
             feedbackContext({
               screen: { width: window.innerWidth, height: window.innerHeight },
@@ -353,7 +353,7 @@ export default function App({ demo = false }: AppProps) {
             })
           }
           onTourAgain={() => {
-            tourOpener.current = globeArea.current?.querySelector<HTMLElement>('[data-popover-button="more"], [data-popover-button="menu"]') ?? null
+            tourOpener.current = globeArea.current?.querySelector<HTMLElement>('[data-popover-button="settings"], [data-popover-button="menu"]') ?? null
             globe.current?.stopOrbit()
             restored.forget()
             const target = tour.restart()
@@ -394,7 +394,7 @@ export default function App({ demo = false }: AppProps) {
           />
         )}
       </div>
-      {/* Kept while hidden in globe view, so Show list brings it back where it was. */}
+      {/* Kept while hidden in globe view, so the view button brings it back where it was. */}
       <EventsList
         screen={screen}
         filters={listFilters}
@@ -406,7 +406,6 @@ export default function App({ demo = false }: AppProps) {
         onPin={scoreCardPins.toggle}
         hidden={view !== 'split'}
         reveal={reveal}
-        when={whenChip(false)}
         past={past.showing}
       />
     </div>

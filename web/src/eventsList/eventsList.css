@@ -1,4 +1,4 @@
-/* The events list, its list cards and the globe's Expand globe / Show list button (see
+/* The events list, its list cards and the globe's Globe view / List view button (see
    EventsList.tsx). Their colors, sizes and corners come from the theme (components.EventsList, and the
    palette's sports through --sport); motion and layout stay here. */
 
@@ -64,7 +64,7 @@
   animation: fade-in 0.4s ease-out both;
 }
 
-/* The list's head: the When chip, then search and the sport filter at its end. An up-or-down drag on it
+/* The list's head: the search box. An up-or-down drag on it
    moves nothing, rather than the whole page on an iPhone. */
 .events-list__head {
   touch-action: pan-x;
@@ -76,9 +76,16 @@
   border-bottom: var(--shape-border-width-thin) solid #ffffff1f;
 }
 
-/* A control that's on: the When chip on a day of Past events (over its glass too), and a pinned event's
-   pin button. */
-.when-chip__button.when-chip__button--past,
+/* A control that's on: a day of Past events showing, as the rail's Feed button and the day in Another
+   day…'s calendar say, and what else says so (the Top Events / My leagues slider's thumb, the phone Menu's day and its Menu button's dot, and the globe's message of a day
+   with no Final events); and a pinned event's pin button. */
+.no-pins.no-pins--past,
+.day-calendar__day[aria-pressed='true'],
+.rail__button.rail__button--on,
+.rail__button.rail__button--on:hover:enabled,
+.top-events-choice__thumb,
+.phone-menu__past-day,
+.rail__dot.rail__dot--past,
 .list-card__pin[aria-pressed='true'] {
   background: linear-gradient(
     125deg,
@@ -88,56 +95,6 @@
   );
   color: var(--palette-text-primary);
   box-shadow: 0 0 14px color-mix(in srgb, #8b5cf6 52%, transparent);
-}
-
-/* A sport's color: a dot glowing in it, in the sport filter. */
-.sport-dot {
-  flex: none;
-  width: calc(2 * var(--spacing));
-  height: calc(2 * var(--spacing));
-  border-radius: 50%;
-  background: var(--sport);
-  box-shadow: 0 0 6px var(--sport);
-}
-
-/* All Sports: every sport's color, round the dot. */
-.sport-dot--all {
-  background: conic-gradient(#ff334b, #f59e0b, #a3e635, #22d3ee, #8b5cf6, #ff334b);
-  box-shadow: none;
-}
-
-/* The round buttons at the end of the list's head: search and the sport filter. */
-.list-head-button {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: calc(10 * var(--spacing));
-  height: calc(10 * var(--spacing));
-  padding: 0;
-  border: var(--shape-border-width-thin) solid #ffffff1f;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--palette-text-primary) 6%, transparent);
-  color: var(--palette-text-primary);
-  cursor: pointer;
-}
-
-/* The search icon pushes itself and the sport filter to the head's end. */
-.events-list__head > .list-head-button {
-  margin-left: auto;
-}
-
-@media (hover: hover) {
-  .list-head-button:hover {
-    background: color-mix(in srgb, var(--palette-text-primary) 12%, transparent);
-  }
-}
-
-/* The sport filter while the list is narrowed to a sport. */
-.list-head-button--on {
-  border-color: color-mix(in srgb, var(--events-list-on-end) 70%, transparent);
-  background: color-mix(in srgb, var(--events-list-on-end) 22%, transparent);
 }
 
 .list-head-icon {
@@ -151,7 +108,7 @@
   opacity: 0.75;
 }
 
-/* The search box, opened from its icon across the rest of the head, growing from its right. */
+/* The search box, always across the list's head. */
 .list-search {
   display: flex;
   flex: 1;
@@ -165,20 +122,24 @@
   background: color-mix(in srgb, var(--palette-text-primary) 6%, transparent);
   color: var(--palette-text-primary);
   cursor: text;
-  animation: list-search-open 180ms ease-out;
-  transform-origin: right center;
 }
 
-@keyframes list-search-open {
-  from {
-    opacity: 0;
-    scale: 0.6 1;
-  }
-}
-
+/* Typing in it, its edge in the on gradient with its glow, as Settings' lit chips have theirs: the gradient
+   under a fill as the head's own, but solid, so none of the gradient shows through but at the edge. */
 .list-search:focus-within {
-  border-color: color-mix(in srgb, var(--events-list-on-end) 70%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--events-list-on-end) 25%, transparent);
+  border-color: transparent;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--palette-text-primary) 6%, #090a0d),
+      color-mix(in srgb, var(--palette-text-primary) 6%, #090a0d)
+    ) padding-box,
+    linear-gradient(
+      125deg,
+      var(--events-list-on-start) 0%,
+      color-mix(in srgb, var(--events-list-on-start) 35%, var(--events-list-on-end)) 42%,
+      var(--events-list-on-end) 100%
+    ) border-box;
+  box-shadow: 0 0 14px color-mix(in srgb, #8b5cf6 52%, transparent);
 }
 
 .list-search__input {
@@ -214,23 +175,6 @@
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
-}
-
-.sport-filter {
-  position: relative;
-  flex: none;
-}
-
-/* The picked sport's color, on the filter button's corner. */
-.sport-filter__badge {
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  width: 9px;
-  height: 9px;
-  border: 2px solid #090a0d;
-  border-radius: 50%;
-  background: var(--sport);
 }
 
 .events-list__scroll {
@@ -583,7 +527,7 @@
   fill: currentColor;
 }
 
-/* Live's dot, blinking in the LIVE color: on the When chip and its menu's Live now. */
+/* Live's dot, blinking in the LIVE color: on the Feed's Live now and the phone Menu's "● Live". */
 .live-dot {
   width: calc(1.5 * var(--spacing));
   height: calc(1.5 * var(--spacing));
@@ -604,16 +548,15 @@
     animation: none;
   }
 
-  .list-search,
   .events-list__chevron {
     animation: none;
     transition: none;
   }
 }
 
-/* Expand globe / Show list, at the globe's bottom right: a round button of the rail's glass with an
-   icon. On a phone, Show list gives way to an event panel across the globe's foot; Expand globe stays, as
-   in split view the panel lies below the globe, over the list. */
+/* Globe view / List view on a phone (on the rail otherwise), at the globe's bottom right: a round button
+   of the rail's glass with an icon. There, in globe view, it gives way to an event panel across the globe's foot; in split view it
+   stays, as the panel lies below the globe, over the list. */
 .view-toggle {
   position: absolute;
   right: calc(3 * var(--spacing));

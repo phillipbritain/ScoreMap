@@ -29,6 +29,8 @@ interface GlobeProps {
   cardEvents?: readonly string[] | null
   /** Whether hot games show their indicator. A change shows or clears them in place (see GlobeMap.setHotIndicators). */
   hotIndicator: boolean
+  /** Whether the games are Past events, so nothing dims by status. A change redraws in place (see GlobeMap.setPastEvents). */
+  pastEvents?: boolean
   /** The games to show, or null until the server's first snapshot has arrived (see GlobeMap.stage). */
   games: readonly Game[] | null
   /**
@@ -78,7 +80,7 @@ export interface GlobeHandle {
 }
 
 /** The globe with the games' pins on it (see GlobeMap), kept in step with the app's state. */
-export function Globe({ cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
+export function Globe({ cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, pastEvents = false, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
   const container = useRef<HTMLDivElement>(null)
   const globe = useRef<GlobeMap | null>(null)
   const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins })
@@ -147,6 +149,7 @@ export function Globe({ cityLabels, zoomSettings, hotIndicator, mapType, cardCou
   useEffect(() => globe.current?.setCardCount(cardCount), [cardCount])
   useEffect(() => globe.current?.setCardPositionPriority(cardPositionPriority), [cardPositionPriority])
   useEffect(() => globe.current?.setHotIndicators(hotIndicator), [hotIndicator])
+  useEffect(() => globe.current?.setPastEvents(pastEvents), [pastEvents])
   // In this order, so a game picked from the events list is among the games shown when the globe centers
   // it clear of the panel. The panel opens in the same render, so it's on the page by now, though only
   // starting to slide in: it's measured where it comes to rest (see panelBox).

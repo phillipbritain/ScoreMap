@@ -40,7 +40,7 @@ it('refreshes a Final event as long as its Watch tab is open', async () => {
 
   await act(() => mounted.render(createElement(EventPanel, {
     game, reference: eventReference(game, { demo: false, pastDay: null, outsideBoard: false }),
-    color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, onClose: () => {},
+    color: '#d4ac63', textOnColor: '#000e28', onClose: () => {},
   })))
   await tick()
   expect(fetchDetails).toHaveBeenCalledTimes(1)

@@ -314,6 +314,13 @@ body {
   pointer-events: none;
 }
 
+/* In Past events, at the middle of the globe, lit in the on gradient (see .rail__button--on). */
+.bottom-stack.bottom-stack--centered {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
 .no-pins {
   margin: 0;
   padding: calc(2 * var(--spacing)) calc(4 * var(--spacing));

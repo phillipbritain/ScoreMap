@@ -411,6 +411,11 @@ export class GlobeMap {
   /** Whether a game shows the hot indicator now: a hot game, while they're on. */
   private readonly hotIndicatorOf = (game: Game): boolean => this.hotIndicator && game.hot
 
+  /** Whether the games shown are Past events, all Final, so nothing on the globe dims by status (see ScoreCardMarkers.setPastEvents). */
+  setPastEvents(on: boolean): void {
+    this.cards.setPastEvents(on)
+  }
+
   /** Labels cities by these settings from now on. */
   setCityLabelSettings(settings: CityLabelSettings): void {
     if (settings === this.cityLabels) return

@@ -1,8 +1,7 @@
 import { act, createElement, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import type { Game, GameStatus } from '../games/game'
-import { WhenChip } from '../pastEvents/WhenChip'
 import { noListFilters, screenModel, type ListFilters } from '../settings/screenModel'
 import { EventsList } from './EventsList'
 import '../index.css'
@@ -46,7 +45,7 @@ function List({ games, past }: { games: Game[]; past: boolean }) {
   return createElement('div', { className: 'app app--split', style: { height: '600px' } },
     createElement(EventsList, {
       screen, filters, onFiltersChange: setFilters, colorOf: () => '#ff7a45', selectedGameId: null, clock: null,
-      onSelect: () => {}, onPin: () => {}, hidden: false, reveal: 'shown', when: null, past,
+      onSelect: () => {}, onPin: () => {}, hidden: false, reveal: 'shown', past,
     }),
   )
 }
@@ -89,53 +88,24 @@ it("collapses a section from its title, keeping its title, and opens it again", 
   expect(cardIds()).toEqual(['a', 'b'])
 })
 
-it('narrows the list to a sport picked from the sport filter, and back to every sport', async () => {
-  await render(createElement(List, { games: [game('nfl', 'Live'), game('nhl', 'Live', 'Hockey')], past: false }))
-
-  await act(async () => buttonNamed('Filter by sport').click())
-  await act(async () => buttonNamed('Hockey').click())
-  expect(cardIds()).toEqual(['nhl'])
-  expect(buttonNamed('Sport: Hockey').getAttribute('aria-expanded')).toBe('false')
-
-  await act(async () => buttonNamed('Sport: Hockey').click())
-  await act(async () => buttonNamed('All Sports').click())
-  expect(cardIds()).toEqual(['nfl', 'nhl'])
-})
-
-it('searches from its icon, and clears the search on closing it', async () => {
+it('searches from its box, always there, and clears the search from its × or Escape', async () => {
   await render(createElement(List, { games: [game('a', 'Live', 'Football', 'Philadelphia Eagles'), game('b', 'Live')], past: false }))
-
-  await act(async () => buttonNamed('Search events').click())
   const input = host!.querySelector<HTMLInputElement>('.list-search__input')!
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'eagles')
+  const type = (text: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
-  expect(cardIds()).toEqual(['a'])
+  expect(host!.querySelector('.list-search__close')).toBeNull()
 
+  await type('eagles')
+  expect(cardIds()).toEqual(['a'])
   await act(async () => buttonNamed('Clear search').click())
   expect(cardIds()).toEqual(['a', 'b'])
-  expect(host!.querySelector('.list-search')).toBeNull()
-})
+  expect(host!.querySelector('.list-search__input')).toBe(input)
+  expect(document.activeElement).toBe(input)
 
-it('picks live or a recent day from the When chip, which names what shows', async () => {
-  const onPick = vi.fn()
-  const onLive = vi.fn()
-  const chip = (past: { showing: boolean; day: string | null }) =>
-    createElement(WhenChip, { past: { ...past, today: '2026-11-30' }, onPick, onLive })
-  await render(chip({ showing: false, day: null }))
-  const button = () => host!.querySelector<HTMLButtonElement>('.when-chip__button')!
-  expect(button().textContent).toBe('Live▾')
-
-  await act(async () => button().click())
-  await act(async () => buttonNamed('Yesterday').click())
-  expect(onPick).toHaveBeenCalledWith('2026-11-29')
-  expect(host!.querySelector('.drop-menu')).toBeNull()
-
-  await act(async () => root!.render(chip({ showing: true, day: '2026-11-28' })))
-  expect(button().textContent).toBe('Sat, Nov 28▾')
-  await act(async () => button().click())
-  expect(host!.querySelector('[aria-checked="true"]')?.textContent).toBe('Sat, Nov 28')
-  await act(async () => buttonNamed('Live now').click())
-  expect(onLive).toHaveBeenCalledOnce()
+  await type('eagles')
+  await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+  expect(cardIds()).toEqual(['a', 'b'])
+  expect(input.value).toBe('')
 })

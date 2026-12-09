@@ -11,24 +11,24 @@ export interface ViewerSettings {
    */
   topEventsOnly: boolean
   /**
-   * "Only show live events" in Display Settings: no Upcoming game shows, neither those starting within 30
-   * minutes nor those filling a globe with few games on (ADR-0029). Final games still do.
+   * Whether only Live games show: "Show upcoming and recently finished events" in Settings' Display
+   * section switched off (it's on unless the viewer switches it off, so this is false). No Upcoming game
+   * shows then, neither those starting within 30 minutes nor those filling a globe with few games on
+   * (ADR-0029), and no Final game either.
    */
   onlyLiveEvents: boolean
   /** What the globe is drawn as (see MapType): the plain map unless the viewer switched to satellite. */
   mapType: MapType
-  /** Whether the event panel shows the venue's photo behind its details: on unless the viewer switched it off in Display Settings. */
-  venuePhotos: boolean
   /**
    * The conferences the viewer narrowed a league's games to, by league name: the league shows only its games
    * with a team in one of them. A league not listed shows all its games, as does every league on Top Events.
    */
   chosenConferences: Readonly<Record<string, readonly string[]>>
-  /** How many score cards the globe shows at once where it's busy (see CardCount): Default unless the viewer picked another in Display Settings. */
+  /** How many score cards the globe shows at once where it's busy (see CardCount): Default unless the viewer picked another in Settings' Display section. */
   cardCount: CardCount
   /** What to prioritize when laying out score cards as the globe moves. */
   cardPositionPriority: CardPositionPriority
-  /** Whether hot games show their indicator (a holographic rainbow sheen), on their score cards, small pins and clusters: on unless the viewer switched them off in Display Settings. */
+  /** Whether hot games show their indicator (a holographic rainbow sheen), on their score cards, small pins and clusters: on unless the viewer switched them off in Settings' Display section. */
   hotEventIndicator: boolean
   /** Split view or globe view (see View): globe view on a first visit, then the one the viewer last used. */
   view: View
@@ -36,7 +36,7 @@ export interface ViewerSettings {
 
 /**
  * The two ways the screen is laid out: split view, the globe beside or above the events list, and globe
- * view, the globe alone across the whole screen. "Expand globe" and "Show list" switch between them.
+ * view, the globe alone across the whole screen. The view button, Show List view or Show Globe view, switches between them.
  */
 export const views = ['split', 'globe'] as const
 
@@ -58,7 +58,7 @@ export function isCardCount(value: unknown): value is CardCount {
   return cardCounts.includes(value as CardCount)
 }
 
-/** Each card count's name, as Display Settings lists it. */
+/** Each card count's name, as Settings' Display section lists it. */
 export const cardCountNames: Record<CardCount, string> = { fewer: 'Fewer', default: 'Default', more: 'More' }
 
 export type CardPositionPriority = 'venue' | 'fewer-adjustments'
@@ -79,13 +79,12 @@ export function isMapType(value: unknown): value is MapType {
   return mapTypes.includes(value as MapType)
 }
 
-/** Every league on with all its conferences, Top Events and Only show live events off, the plain map, venue photos on, Default card count, the hot games indicator on and globe view. */
+/** Every league on with all its conferences, Top Events off, upcoming and recently finished events shown, the plain map, Default card count, the hot games indicator on and globe view. */
 export const firstVisitSettings: ViewerSettings = {
   hiddenLeagues: [],
   topEventsOnly: false,
   onlyLiveEvents: false,
   mapType: 'plain',
-  venuePhotos: true,
   chosenConferences: {},
   cardCount: 'default',
   cardPositionPriority: 'venue',
@@ -93,10 +92,10 @@ export const firstVisitSettings: ViewerSettings = {
   view: 'globe',
 }
 
-/** Each map type's name, as Display Settings lists it. */
+/** Each map type's name, as Settings' Display section lists it. */
 export const mapTypeNames: Record<MapType, string> = { plain: 'Plain', satellite: 'Satellite' }
 
-/** The settings with the globe drawn as this map type, picked in Display Settings. */
+/** The settings with the globe drawn as this map type, picked in Settings' Display section. */
 export function withMapType(settings: ViewerSettings, mapType: MapType): ViewerSettings {
   return { ...settings, mapType }
 }
@@ -157,13 +156,14 @@ function withChosenConferences(settings: ViewerSettings, league: string, confere
 }
 
 /**
- * Whether the viewer's Leagues choices keep games of these leagues off the globe, so the Leagues button on the
- * rail marks it: Top Events on, a league switched off, or a league that's on narrowed to some conferences. A
- * league no longer in the list doesn't count. Only show live events doesn't either: it's in Display Settings,
+ * Whether the viewer's league choices keep games of these leagues off the globe, so the Settings button
+ * on the rail marks it: a league switched off, or a league that's on narrowed to some conferences, while
+ * Top Events is off (on, it has its own lit button, and the league choices don't apply). A league no
+ * longer in the list doesn't count. Showing only Live events doesn't either: it's in Settings' Display section,
  * not Leagues, where the viewer would look for it.
  */
 export function leaguesFilterGames(settings: ViewerSettings, leagues: readonly League[]): boolean {
-  if (settings.topEventsOnly) return true
+  if (settings.topEventsOnly) return false
   return leagues.some((league) => !isLeagueOn(settings, league.name) || chosenConferences(settings, league.name).length > 0)
 }
 

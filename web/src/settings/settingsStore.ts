@@ -20,9 +20,6 @@ export interface SettingsStore {
   /** The viewer's pinned events, by id in pin order (see PinnedEvents): none on a first visit. */
   loadPinnedEvents(): readonly string[]
   savePinnedEvents(gameIds: readonly string[]): void
-  /** The sport the events list was last narrowed to, or null for every sport (a first visit too). */
-  loadListSport(): string | null
-  saveListSport(sport: string | null): void
 }
 
 const key = 'scoremap.settings'
@@ -35,8 +32,6 @@ const tourKey = 'scoremap.welcomeTour'
 const viewKey = 'scoremap.view'
 // Kept apart from the settings: it changes with the events on the globe, not with what the viewer chose to see.
 const pinnedEventsKey = 'scoremap.pinnedEvents'
-// Kept apart from the settings: it narrows the list only, not what the globe shows.
-const listSportKey = 'scoremap.listSport'
 
 /**
  * Saves viewer settings in browser storage. Storage is reached through a function because merely
@@ -112,28 +107,12 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
         // Pins will just be gone after a reload.
       }
     },
-    loadListSport() {
-      try {
-        const saved = storage().getItem(listSportKey)
-        const sport: unknown = saved === null ? null : JSON.parse(saved)
-        return typeof sport === 'string' && sport !== '' ? sport : null
-      } catch {
-        return null
-      }
-    },
-    saveListSport(sport) {
-      try {
-        storage().setItem(listSportKey, JSON.stringify(sport))
-      } catch {
-        // The list will just show every sport after a reload.
-      }
-    },
   }
 }
 
 /**
  * A store for a demo (ADR-0019), which opens on first-visit settings and the viewer's region, as every
- * demo does, with the welcome tour finished (straight into the demo's games; More's Welcome tour still
+ * demo does, with the welcome tour finished (straight into the demo's games; Settings' Welcome tour still
  * shows it), and saves nothing, so the viewer's own saved settings are as they were after it.
  */
 export function unsavedSettingsStore(): SettingsStore {
@@ -146,8 +125,6 @@ export function unsavedSettingsStore(): SettingsStore {
     saveTourProgress() {},
     loadPinnedEvents: () => [],
     savePinnedEvents() {},
-    loadListSport: () => null,
-    saveListSport() {},
   }
 }
 
@@ -178,13 +155,14 @@ function cameraFromSaved(saved: unknown): Camera | null {
  * Reads saved settings field by field, so settings saved by an older version of the app (or
  * damaged ones) keep what is still valid and take first-visit defaults for the rest. Settings the
  * app no longer has, such as the old "Card style" or the rail's old "Live games only" (liveOnly, not
- * Display Settings' "Only show live events"), "Show Disrupted games" switch, and the sport and league
+ * Settings' Display section's "Show upcoming and recently finished events"), "Show Disrupted games" switch, the
+ * "Display venue photo on Event Panel" switch (venuePhotos: the photo always shows now), and the sport and league
  * colors viewers once picked (sportColors, leagueColors: ScoreMap picks the colors now, ADR-0037), are ignored, as
  * is the view saved with them before it was kept apart (see viewKey).
  */
 function fromSaved(saved: unknown): ViewerSettings {
   const fields = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {}
-  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, venuePhotos, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator } = fields
+  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator } = fields
   return {
     hiddenLeagues: Array.isArray(hiddenLeagues)
       ? hiddenLeagues.filter((league): league is string => typeof league === 'string')
@@ -192,7 +170,6 @@ function fromSaved(saved: unknown): ViewerSettings {
     topEventsOnly: typeof topEventsOnly === 'boolean' ? topEventsOnly : firstVisitSettings.topEventsOnly,
     onlyLiveEvents: typeof onlyLiveEvents === 'boolean' ? onlyLiveEvents : firstVisitSettings.onlyLiveEvents,
     mapType: isMapType(mapType) ? mapType : firstVisitSettings.mapType,
-    venuePhotos: typeof venuePhotos === 'boolean' ? venuePhotos : firstVisitSettings.venuePhotos,
     chosenConferences: conferencesFromSaved(chosenConferences),
     cardCount: isCardCount(cardCount) ? cardCount : firstVisitSettings.cardCount,
     cardPositionPriority: isCardPositionPriority(cardPositionPriority) ? cardPositionPriority : firstVisitSettings.cardPositionPriority,

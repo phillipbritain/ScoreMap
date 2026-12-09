@@ -1,5 +1,5 @@
 /* The welcome tour (see welcomeTour/WelcomeTourScreen.tsx): over the globe and the rail, which it keeps
-   from being used. The rail's More, its popover and the Feedback panel are lifted above it while it
+   from being used. The rail's Settings, its popover and the Feedback panel are lifted above it while it
    shows, so they stay usable (see .rail--touring). */
 .welcome-tour {
   /* The dim over the globe, as opaque as the theme says: under the panel, or around a step's spotlight. */
@@ -17,7 +17,7 @@
   padding-left: calc(4 * var(--spacing));
 }
 
-/* Welcome, with the rail out of sight but for More at its top (see .globe-area--rail-hidden), in the
+/* Welcome, with the rail out of sight but for Settings at its top (see .globe-area--rail-hidden), in the
    middle of the whole screen, as wide as it fits. */
 .globe-area--rail-hidden > .welcome-tour.welcome-tour--welcome {
   padding-right: calc(4 * var(--spacing));
@@ -216,8 +216,8 @@
   cursor: default;
 }
 
-/* Why "Show these" can't go on with nothing picked: a note over the picker, just above the buttons, looking
-   and fading as Leagues' note on why the leagues are off does (leagues-off-note, 4 s). */
+/* Why "Show these" can't go on with nothing picked: a note over the picker, just above the buttons, fading
+   in, then out after 4 s. */
 .welcome-tour__nothing-picked {
   position: absolute;
   right: 0;
@@ -233,8 +233,23 @@
   color: var(--palette-text-primary);
   font-family: var(--typography-font-family);
   font-size: var(--typography-caption-font-size);
-  animation: leagues-off-note 4s ease forwards;
+  animation: nothing-picked-note 4s ease forwards;
   pointer-events: none;
+}
+
+@keyframes nothing-picked-note {
+  0% {
+    opacity: 0;
+  }
+
+  5%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 /* Your controls' list of the rail's buttons, each with the rail's own icon. */

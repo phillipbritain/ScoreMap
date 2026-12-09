@@ -142,8 +142,9 @@ describe('leaguesFilterGames', () => {
     expect(leaguesFilterGames(firstVisitSettings, leagues)).toBe(false)
   })
 
-  it('is true with Top Events on', () => {
-    expect(leaguesFilterGames({ ...firstVisitSettings, topEventsOnly: true }, leagues)).toBe(true)
+  it("is false with Top Events on, which has its own button, whatever the leagues say", () => {
+    expect(leaguesFilterGames({ ...firstVisitSettings, topEventsOnly: true }, leagues)).toBe(false)
+    expect(leaguesFilterGames({ ...withLeague(firstVisitSettings, 'NBA', false), topEventsOnly: true }, leagues)).toBe(false)
   })
 
   it('is true with a league switched off', () => {
@@ -163,7 +164,7 @@ describe('leaguesFilterGames', () => {
     expect(leaguesFilterGames(withLeague(firstVisitSettings, 'XFL', false), leagues)).toBe(false)
   })
 
-  it("ignores Only show live events, which isn't in Leagues", () => {
+  it("ignores showing only Live events, which isn't in Leagues", () => {
     expect(leaguesFilterGames({ ...firstVisitSettings, onlyLiveEvents: true }, leagues)).toBe(false)
   })
 })

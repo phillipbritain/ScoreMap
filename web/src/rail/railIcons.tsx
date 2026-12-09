@@ -39,19 +39,28 @@ export function OrbitIcon() {
   )
 }
 
-/** Leagues: a ball with a basketball's seams, for sports in general. */
-export function LeaguesIcon() {
+/** Settings: a gear (Lucide's "settings"). */
+export function SettingsIcon() {
   return (
     <>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 2v20M2 12h20M5.6 4.8c3.2 3.4 3.2 11 0 14.4M18.4 4.8c-3.2 3.4-3.2 11 0 14.4" />
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+      <circle cx="12" cy="12" r="3" />
     </>
   )
 }
 
-/** Display Settings: three sliders, settings to adjust (Lucide's "sliders-horizontal"). */
-export function DisplaySettingsIcon() {
-  return <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
+/** Top Events: a flame, what's hot right now (Lucide's "flame"). */
+export function TopEventsIcon() {
+  return <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+}
+
+/** My leagues: a bookmark, the leagues the viewer saved (Lucide's "bookmark"). */
+export function MyLeaguesIcon() {
+  return <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+}
+
+export function PastEventsIcon() {
+  return <path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M16 2v4M8 2v4M3 10h18M17 14v3l2 1M23 17a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
 }
 
 export function ScenarioIcon() {
@@ -59,17 +68,6 @@ export function ScenarioIcon() {
     <>
       <circle cx="12" cy="12" r="10" />
       <path d="m10 8 6 4-6 4z" />
-    </>
-  )
-}
-
-/** More: three dots, more to come (Feather's "more-horizontal"). */
-export function MoreIcon() {
-  return (
-    <>
-      <circle cx="12" cy="12" r="1" />
-      <circle cx="19" cy="12" r="1" />
-      <circle cx="5" cy="12" r="1" />
     </>
   )
 }
@@ -97,11 +95,6 @@ export function WelcomeTourIcon() {
 /** Send feedback: a speech bubble (Feather's "message-square"). */
 export function FeedbackIcon() {
   return <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-}
-
-/** Back in a drilled-in phone panel (Feather's "chevron-left"). */
-export function BackIcon() {
-  return <path d="m15 18-6-6 6-6" />
 }
 
 /** A link that opens another site in a new tab (Feather's "external-link"). */

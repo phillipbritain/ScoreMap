@@ -393,7 +393,7 @@
   white-space: nowrap;
 }
 
-/* The picked team lit as an on control is, as the When chip is on a day of Past events. */
+/* The picked team lit as an on control is, as the rail's Feed button is on a day of Past events. */
 .game-details-team-selector button[aria-pressed='true'] {
   background: linear-gradient(
     125deg,

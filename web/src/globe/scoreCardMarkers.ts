@@ -59,6 +59,8 @@ export class ScoreCardMarkers {
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly map: MapLibreMap
   private readonly theme: Theme
+  /** Whether the games are Past events (see setPastEvents). */
+  private pastEvents = false
   private readonly colorOf: (game: Game) => string
   /** Whether a game's card shows the hot indicator now (see GlobeMap.setHotIndicators). */
   private readonly hotIndicatorOf: (game: Game) => boolean
@@ -136,6 +138,16 @@ export class ScoreCardMarkers {
     // Once the camera stops, the cards settle as for a still camera (see CardScene.cameraMoving).
     map.on('moveend', this.cameraStopped)
     map.on('resize', this.resized)
+  }
+
+  /**
+   * Whether the games are Past events: their trails, small pins and clusters don't dim then, as every
+   * game is Final (see cardLayoutDrawing). Drawn afresh.
+   */
+  setPastEvents(on: boolean): void {
+    if (on === this.pastEvents) return
+    this.pastEvents = on
+    this.restyle()
   }
 
   /** Shows as many cards at once as this card count allows (see mostCards), laid out afresh. */
@@ -321,7 +333,7 @@ export class ScoreCardMarkers {
       const game = this.scene.game(card.gameId)!
       return { ...card, color: this.colorOf(game), hotIndicator: this.hotIndicatorOf(game) }
     })
-    const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme)
+    const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme, this.pastEvents)
     const { trails, cardClusters, smallPins } = drawing
     this.cardClustersDrawn = cardClusters
     this.smallPinsDrawn = smallPins

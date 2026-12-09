@@ -140,6 +140,23 @@ describe('cardLayoutDrawing', () => {
     expect(kind(draw([a, b], atOneVenue), 'venueCluster')[0].properties?.color).toBe(dimmed.palette.accent)
   })
 
+  it("dims nothing in Past events, where every game is Final: a trail, small pin and venue cluster keep their game's color, and a card cluster is marked whole", () => {
+    const dimmed = themeWith((draft) => {
+      draft.pin.final.dim = 1
+    })
+    const draw = (cards: CardOnGlobe[], layout: Pick<CardLayout, 'shows' | 'gatherings'>) => cardLayoutDrawing(cards, layout, unproject, dimmed, true)
+    const kind = (drawn: ReturnType<typeof draw>, k: string) => drawn.source.features.filter((f) => f.properties?.kind === k)
+
+    expect(draw([c], laidOut({ c: sitting }, [dot('c')])).trails[0].color).toBe('#cccccc')
+    const pin = draw([c], laidOut({ c: { as: 'smallPin' } }, [{ kind: 'smallPin', trails: [], noRoom: ['c'], at: { venueOf: 'c' } }]))
+    expect(kind(pin, 'smallPin')[0].properties?.color).toBe('#cccccc')
+    const atOneVenue = laidOut({ c: sitting, d: moved }, [{ kind: 'venueCluster', trails: ['c', 'd'], noRoom: [], at: { x: 300, y: 400 } }])
+    expect(kind(draw([c, { ...c, gameId: 'd' }], atOneVenue), 'venueCluster')[0].properties?.color).toBe('#cccccc')
+    expect(kind(draw([a, b, c, d], allFour), 'cardCluster')[0].properties?.undimmed).toBe(true)
+    // Not on the running game board.
+    expect(features('cardCluster')[0].properties?.undimmed).toBeUndefined()
+  })
+
   it('shows the hot indicator on a card cluster holding a game showing it, but never on a venue cluster', () => {
     const hot = [{ ...a, hotIndicator: true }, b, c, { ...d, hotIndicator: true }]
 

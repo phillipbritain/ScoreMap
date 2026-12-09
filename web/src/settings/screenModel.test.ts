@@ -71,28 +71,19 @@ describe('screenModel', () => {
       ])
     })
 
-    it('narrows to one sport with its chip, pinned events too', () => {
+    it("narrows to one sport by searching for its name, pinned events too", () => {
       const games = [game('nfl', 'Live'), game('nba', 'Live', nba), game('nba-pinned', 'Final', nba), game('nfl-pinned', 'Final')]
 
-      expect(sections(screen(games, { pinned: ['nfl-pinned', 'nba-pinned'], filters: { sport: 'Basketball', search: '' } }))).toEqual([
+      expect(sections(screen(games, { pinned: ['nfl-pinned', 'nba-pinned'], filters: { search: 'basketball' } }))).toEqual([
         ['Pinned', ['nba-pinned']],
         ['Live', ['nba']],
       ])
     })
 
-    it('narrows nothing for a sport with no events on the globe, as a remembered one can be', () => {
-      const games = [game('nfl', 'Live'), game('nba', 'Live', nba)]
-      const narrowed = screen(games, { filters: { sport: 'Hockey', search: '' } })
-
-      expect(sections(narrowed)).toEqual([['Live', ['nba', 'nfl']]])
-      expect(narrowed.sport).toBeNull()
-      expect(screen(games, { filters: { sport: 'Basketball', search: '' } }).sport).toBe('Basketball')
-    })
-
     it('narrows to the events matching a search, pinned events too', () => {
       const games = [game('eagles', 'Live', { home: 'Philadelphia Eagles' }), game('bills', 'Upcoming', { home: 'Buffalo Bills' }), game('pinned-eagles', 'Final', { home: 'Philadelphia Eagles' })]
 
-      expect(sections(screen(games, { pinned: ['pinned-eagles'], filters: { sport: null, search: 'eagles' } }))).toEqual([
+      expect(sections(screen(games, { pinned: ['pinned-eagles'], filters: { search: 'eagles' } }))).toEqual([
         ['Pinned', ['pinned-eagles']],
         ['Live', ['eagles']],
       ])
@@ -100,7 +91,7 @@ describe('screenModel', () => {
 
     it('has no sections when nothing is on the globe or matches the filters', () => {
       expect(screen([]).sections).toEqual([])
-      expect(screen([game('a', 'Final')], { filters: { sport: null, search: 'nothing like it' } }).sections).toEqual([])
+      expect(screen([game('a', 'Final')], { filters: { search: 'nothing like it' } }).sections).toEqual([])
     })
   })
 
@@ -121,17 +112,9 @@ describe('screenModel', () => {
     })
 
     it('are the same whatever the list is narrowed to', () => {
-      const filters: ListFilters = { sport: 'Basketball', search: 'nothing like it' }
+      const filters: ListFilters = { search: 'nothing like it' }
 
       expect(screen(games, { pinned: ['a'], filters }).cardEvents).toEqual(screen(games, { pinned: ['a'] }).cardEvents)
-    })
-  })
-
-  describe('the sport filter', () => {
-    const games = [game('nhl', 'Live', nhl), game('nfl', 'Final'), game('nba', 'Upcoming', nba), game('nfl-2', 'Live')]
-
-    it("list each sport on the globe once, in name order, whatever the list's filters", () => {
-      expect(screen(games, { view: 'split', filters: { sport: 'Hockey', search: 'nothing like it' } }).sports).toEqual(['Basketball', 'Football', 'Hockey'])
     })
   })
 
@@ -141,7 +124,7 @@ describe('screenModel', () => {
     })
 
     it('keep those filtered out of the list, as their events are still on the globe', () => {
-      expect(screen([game('a', 'Final')], { pinned: ['a'], filters: { sport: null, search: 'nothing like it' } }).pinnedOnGlobe).toEqual(['a'])
+      expect(screen([game('a', 'Final')], { pinned: ['a'], filters: { search: 'nothing like it' } }).pinnedOnGlobe).toEqual(['a'])
     })
   })
 })

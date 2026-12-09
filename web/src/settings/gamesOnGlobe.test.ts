@@ -88,10 +88,10 @@ describe('gamesOnGlobe', () => {
     ])
   })
 
-  it('shows no Upcoming game at all with Only show live events on, but keeps Final games', () => {
+  it('shows only Live games with "Show upcoming and recently finished events" off', () => {
     const settings = { ...firstVisitSettings, onlyLiveEvents: true }
     const games = [game('live', 'Live', -60), game('soon', 'Upcoming', 10), game('kickoff', 'Upcoming', 180), game('finished', 'Final', -200)]
 
-    expect(onGlobe(games, settings)).toEqual(['live', 'finished'])
+    expect(onGlobe(games, settings)).toEqual(['live'])
   })
 })

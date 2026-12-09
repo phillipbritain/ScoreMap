@@ -130,7 +130,6 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
         game: selectedGame,
         color: '#d4ac63',
         textOnColor: '#000e28',
-        venuePhotos: false,
         opener,
         onClose: closeGame,
       }),
@@ -152,25 +151,25 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
   await mount(createElement(Harness))
   const scoreCard = host!.querySelector<HTMLButtonElement>('.score-card')!
   const globeStandin = host!.querySelector<HTMLElement>('[data-testid="globe"]')!
-  const leaguesButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="leagues"]')!
+  const settingsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="settings"]')!
 
   // 1. Open EventPanel from score card.
   await act(() => userEvent.click(scoreCard))
   expect(host!.querySelector('.event-panel')).not.toBeNull()
 
-  // 2. Open Leagues popover on top of EventPanel.
-  await act(() => userEvent.click(leaguesButton))
-  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Leagues')
+  // 2. Open Settings popover on top of EventPanel.
+  await act(() => userEvent.click(settingsButton))
+  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Settings')
 
-  // Show a tooltip on the Display Settings rail button so we verify Escape hides it in the same press as Leagues.
-  const displayButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="display"]')!
-  displayButton.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+  // Show a tooltip on the Home rail button so we verify Escape hides it in the same press as Settings.
+  const homeButton = host!.querySelector<HTMLButtonElement>('.rail [data-tooltip="Home"]')!
+  homeButton.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
 
-  // First Escape closes Leagues (most recently opened) and focuses Leagues button, without closing the panel.
+  // First Escape closes Settings (most recently opened) and focuses its button, without closing the panel.
   await act(() => userEvent.keyboard('{Escape}'))
   expect(document.getElementById('rail-popover')).toBeNull()
   expect(document.querySelector('[role="tooltip"]')).toBeNull()
-  expect(document.activeElement).toBe(leaguesButton)
+  expect(document.activeElement).toBe(settingsButton)
   expect(host!.querySelector('.event-panel')).not.toBeNull()
 
   // Focus the bare globe (outside every layer), then Escape closes EventPanel and returns focus to its opener score card.
@@ -226,19 +225,18 @@ it('closes a rail popover on the first Escape, and keeps the Feedback draft', as
   }
 
   await mount(createElement(Harness))
-  const displayButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="display"]')!
-  await act(() => userEvent.click(displayButton))
-  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Display Settings')
+  const settingsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="settings"]')!
+  await act(() => userEvent.click(settingsButton))
+  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Settings')
   host!.querySelector<HTMLButtonElement>('#rail-popover [role="switch"]')!.focus()
 
-  // One Escape closes Display Settings and returns focus to its button.
+  // One Escape closes Settings and returns focus to its button.
   await userEvent.keyboard('{Escape}')
   expect(document.getElementById('rail-popover')).toBeNull()
-  expect(document.activeElement).toBe(displayButton)
+  expect(document.activeElement).toBe(settingsButton)
 
-  // Open Feedback via More, type a draft, Escape closes at once and keeps the draft.
-  const moreButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="more"]')!
-  await act(() => userEvent.click(moreButton))
+  // Open Feedback from Settings' Extra, type a draft, Escape closes at once and keeps the draft.
+  await act(() => userEvent.click(settingsButton))
   const sendFeedback = [...host!.querySelectorAll<HTMLButtonElement>('#rail-popover button')].find((b) => b.textContent?.includes('Send feedback'))!
   await act(() => userEvent.click(sendFeedback))
   const note = host!.querySelector<HTMLTextAreaElement>('#feedback-text')!
@@ -247,10 +245,10 @@ it('closes a rail popover on the first Escape, and keeps the Feedback draft', as
 
   await userEvent.keyboard('{Escape}')
   expect(document.getElementById('rail-popover')).toBeNull()
-  expect(document.activeElement).toBe(moreButton)
+  expect(document.activeElement).toBe(settingsButton)
 
   // Reopening Feedback still has the draft.
-  await act(() => userEvent.click(moreButton))
+  await act(() => userEvent.click(settingsButton))
   const sendFeedbackAgain = [...host!.querySelectorAll<HTMLButtonElement>('#rail-popover button')].find((b) => b.textContent?.includes('Send feedback'))!
   await act(() => userEvent.click(sendFeedbackAgain))
   expect(host!.querySelector<HTMLTextAreaElement>('#feedback-text')!.value).toBe('Keep this draft')
@@ -274,7 +272,6 @@ it('treats the welcome tour and its event panel as one Escape layer, closing lay
         reference: eventReference(game, onBoard),
         color: '#d4ac63',
         textOnColor: '#000e28',
-        venuePhotos: false,
         tabsLocked,
         inTour: touring,
         onClose: () => send({ kind: 'gameClosed' }),
@@ -308,14 +305,14 @@ it('treats the welcome tour and its event panel as one Escape layer, closing lay
   expect(host!.querySelector('.welcome-tour')).not.toBeNull()
   expect(host!.querySelector('.event-panel')).not.toBeNull()
 
-  // Open More on top of the tour's event panel: first Escape closes More only and focuses More.
-  const moreButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="more"]')!
-  await act(() => userEvent.click(moreButton))
-  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('More')
+  // Open Settings on top of the tour's event panel: first Escape closes Settings only and focuses its button.
+  const settingsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="settings"]')!
+  await act(() => userEvent.click(settingsButton))
+  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Settings')
 
   await act(() => userEvent.keyboard('{Escape}'))
   expect(document.getElementById('rail-popover')).toBeNull()
-  expect(document.activeElement).toBe(moreButton)
+  expect(document.activeElement).toBe(settingsButton)
   expect(host!.querySelector('.welcome-tour')).not.toBeNull()
   expect(host!.querySelector('.event-panel')).not.toBeNull()
 
@@ -338,7 +335,6 @@ it('traps Tab inside Feedback and the video player dialogs', async () => {
         reference: eventReference(game, onBoard),
         color: '#d4ac63',
         textOnColor: '#000e28',
-        venuePhotos: false,
         onClose: () => {},
       }),
       createElement(Rail, {
@@ -360,7 +356,7 @@ it('traps Tab inside Feedback and the video player dialogs', async () => {
   await mount(createElement(Harness))
 
   // 1. Feedback dialog traps Tab and Shift+Tab.
-  await act(() => userEvent.click(host!.querySelector<HTMLButtonElement>('[data-popover-button="more"]')!))
+  await act(() => userEvent.click(host!.querySelector<HTMLButtonElement>('[data-popover-button="settings"]')!))
   const sendFeedback = [...host!.querySelectorAll<HTMLButtonElement>('#rail-popover button')].find((b) => b.textContent?.includes('Send feedback'))!
   await act(() => userEvent.click(sendFeedback))
   const feedbackPopover = document.getElementById('rail-popover')!
@@ -424,24 +420,23 @@ it('closes a rail popover when focus leaves it', async () => {
   }
 
   await mount(createElement(Harness))
-  const displayButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="display"]')!
+  const settingsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="settings"]')!
   const outside = host!.querySelector<HTMLButtonElement>('#outside')!
 
-  await act(() => userEvent.click(displayButton))
+  await act(() => userEvent.click(settingsButton))
   expect(document.getElementById('rail-popover')).not.toBeNull()
   const inside = [...document.querySelectorAll<HTMLButtonElement>('#rail-popover button')]
   inside.at(-1)!.focus()
 
-  // Tabbing out of Display Settings closes it.
+  // Tabbing out of Settings closes it.
   await userEvent.keyboard('{Tab}')
   expect(document.activeElement).toBe(outside)
   expect(document.getElementById('rail-popover')).toBeNull()
 
-  // Opening Leagues and moving focus inside keeps it open, then moving focus outside closes it.
-  const leaguesButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="leagues"]')!
-  await act(() => userEvent.click(leaguesButton))
-  const closeLeagues = host!.querySelector<HTMLButtonElement>('.rail__popover-close')!
-  closeLeagues.focus()
+  // Opening it again and moving focus inside keeps it open, then moving focus outside closes it.
+  await act(() => userEvent.click(settingsButton))
+  const closeSettings = host!.querySelector<HTMLButtonElement>('.rail__popover-close')!
+  closeSettings.focus()
   expect(document.getElementById('rail-popover')).not.toBeNull()
   await act(async () => outside.focus())
   expect(document.getElementById('rail-popover')).toBeNull()

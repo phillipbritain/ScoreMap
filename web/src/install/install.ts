@@ -1,6 +1,6 @@
 /**
  * Installing ScoreMap as an app (see manifest.webmanifest, ADR-0030). A browser that can install it
- * itself (Chromium) says so with `beforeinstallprompt`, and More's Install app asks it to, opening the
+ * itself (Chromium) says so with `beforeinstallprompt`, and Install app in Settings' Extra asks it to, opening the
  * browser's own install dialog. Elsewhere (iOS, by Share then Add to Home Screen) the browser's own way
  * is left to the viewer; ScoreMap shows nothing. Nothing shows once ScoreMap runs as the installed app.
  */
@@ -12,7 +12,7 @@ export interface InstallPlace {
   canPrompt: boolean
 }
 
-/** Whether More offers Install app: where the browser has offered to install, outside the installed app. */
+/** Whether Settings' Extra offers Install app: where the browser has offered to install, outside the installed app. */
 export function offersInstall({ installed, canPrompt }: InstallPlace): boolean {
   return !installed && canPrompt
 }

@@ -6,7 +6,7 @@ import { middleOf } from './tourArrow'
  * The welcome tour (see GLOSSARY.md): how far a viewer has got through it, and the events that move it
  * on. Its steps are Welcome, Your controls, Click a score card, The event panel, Event details and
  * All set. Once finished it comes back only
- * when the viewer asks for it again, from More on the rail. Closing it, at any step, finishes it too.
+ * when the viewer asks for it again, from Extra in Settings on the rail. Closing it, at any step, finishes it too.
  */
 export type TourProgress = 'welcome' | 'controls' | 'scoreCard' | 'eventPanel' | 'panelTabs' | 'allSet' | 'finished'
 
@@ -68,7 +68,7 @@ export function tourProgressAfter(progress: TourProgress, event: TourEvent): Tou
  * The viewer settings after a choice on Welcome, as Leagues on the rail would set them: Top Events
  * turns "Top Events" on; Everything turns it off with every league on; My leagues turns it off with
  * every league off, for its picker (the rail's own LeaguePicker) to switch on (see settingsForPicks).
- * Display Settings are left as they were.
+ * Settings' Display section are left as they were.
  */
 export function settingsForChoice(settings: ViewerSettings, choice: TourChoice, leagues: readonly League[]): ViewerSettings {
   if (choice === 'topEvents') return { ...settings, topEventsOnly: true }

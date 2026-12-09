@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type CSSProperties } from 'react'
+import { gameColor } from '../settings/gameColor'
 import {
   chosenConferences,
   isLeagueOn,
@@ -24,7 +25,7 @@ interface LeaguePickerProps {
  * to switch every league at once, then leagues grouped under their sport, each a chip to switch on or off, and
  * each sport's name switching all of its leagues. A league with conferences (college leagues) has a toggle
  * joined onto its chip that opens its conferences on a row straight after it, to narrow its games to some of
- * them. It only says what's picked: where the picks go (saved at once, or held until "Show these") is its user's.
+ * them. A sport's chips, lit, take its color, as its events have on the globe. It only says what's picked: where the picks go (saved at once, or held until "Show these") is its user's.
  */
 export function LeaguePicker({ leagues, settings, onChange }: LeaguePickerProps) {
   // The league whose conferences are open, one at a time; none when the picker opens.
@@ -53,7 +54,8 @@ export function LeaguePicker({ leagues, settings, onChange }: LeaguePickerProps)
       {leaguesBySport(leagues).map((group) => {
         const on = group.leagues.filter((league) => isLeagueOn(settings, league.name)).length
         return (
-          <div key={group.sport} className="rail-sport">
+          // Its leagues' chips lit in the sport's color, as its events are drawn (see gameColor).
+          <div key={group.sport} className="rail-sport" style={{ '--sport-color': gameColor({ sport: group.sport }) } as CSSProperties}>
             {/* Switches every league in the sport on, or off when they're all on already. */}
             <button
               type="button"

@@ -55,7 +55,7 @@ export function withBoardFinals(fetched: readonly Game[], board: readonly Game[]
 
 /**
  * The Past events the globe shows under the viewer's settings: those in their leagues and conferences,
- * the same picks as on the running game board. Top Events and "Only show live events" are about the running game board, so
+ * the same picks as on the running game board. Top Events and "Show upcoming and recently finished events" are about the running game board, so
  * they don't apply.
  */
 export function shownPastEvents(games: readonly Game[], settings: ViewerSettings): Game[] {
@@ -68,6 +68,19 @@ export function dayName(day: string, locale?: string): string {
     .format(Date.parse(`${day}T12:00:00Z`))
 }
 
+/** How many days the When choices list to pick at once, today among them; earlier ones are picked from a calendar. */
+export const recentDays = 7
+
+/**
+ * A day of Past events as it's named: one of the When choices' own days by name ("Sat, Nov 28"), and
+ * an earlier one, picked from the calendar, by its date ("10/12/2026").
+ */
+export function pastDayName(day: string, today: string, locale?: string): string {
+  if (day >= addDays(today, -(recentDays - 1))) return dayName(day, locale)
+  const [year, month, date] = day.split('-')
+  return `${month}/${date}/${year}`
+}
+
 /**
  * The message over an empty globe in Past events, so the viewer knows it isn't broken. `games` is
  * null while the day's events are on their way.
@@ -76,11 +89,25 @@ export function noPastEventsMessage(
   games: readonly Game[] | null,
   shown: readonly Game[],
   day: string,
+  today: string,
   failed: boolean,
   locale?: string,
 ): string | null {
   if (failed) return "Past events couldn't be loaded. Trying again shortly."
   if (games === null || shown.length > 0) return null
-  if (games.length === 0) return `No Final events on ${dayName(day, locale)}.`
+  if (games.length === 0) return `No Final events on ${pastDayName(day, today, locale)}.`
   return 'No events match your settings.'
+}
+
+/** What the When choices and labels need of Past events (see usePastEvents): whether they show, which day, and today. */
+export interface WhenPast {
+  showing: boolean
+  day: string | null
+  today: string
+}
+
+/** What shows, in a few words: null live, or a day of Past events ("Today, Final", "Sun, Aug 2", "10/12/2026"). */
+export function pastDayLabel(past: WhenPast): string | null {
+  if (!past.showing) return null
+  return past.day === past.today ? 'Today, Final' : pastDayName(past.day ?? past.today, past.today)
 }

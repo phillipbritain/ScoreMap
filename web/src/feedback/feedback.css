@@ -1,4 +1,4 @@
-/* The Feedback panel, in the rail's popover from More (see Feedback). */
+/* The Feedback panel, in the rail's popover from Settings' Extra (see Feedback). */
 .feedback__title {
   display: block;
   margin-bottom: calc(2 * var(--spacing));

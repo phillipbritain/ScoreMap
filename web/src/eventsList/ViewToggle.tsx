@@ -2,14 +2,22 @@ import { RailIcon } from '../rail/railIcons'
 import type { View } from '../settings/viewerSettings'
 
 /**
- * The globe's button between the views, an icon named in its tooltip: Expand globe in split view, a
- * globe, and Show list in globe view, a list.
+ * The button between the views, showing the view it goes to: in globe view, a list, Show List view; in
+ * split view, a globe, Show Globe view. On desktop and tablets, the rail's last button, a group of its own (look 'rail'); on a
+ * phone, a round button at the globe's bottom right.
  */
-export function ViewToggle({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+export function ViewToggle({ view, onChange, look = 'globe' }: { view: View; onChange: (view: View) => void; look?: 'globe' | 'rail' }) {
   const split = view === 'split'
-  const name = split ? 'Expand globe' : 'Show list'
+  const name = split ? 'Show Globe view' : 'Show List view'
   return (
-    <button type="button" className="view-toggle" aria-label={name} data-tooltip={name} onClick={() => onChange(split ? 'globe' : 'split')}>
+    <button
+      type="button"
+      className={look === 'rail' ? 'rail__button' : 'view-toggle'}
+      aria-label={name}
+      data-tooltip={name}
+      data-tooltip-side={look === 'rail' ? 'left' : undefined}
+      onClick={() => onChange(split ? 'globe' : 'split')}
+    >
       <RailIcon className="rail__icon">{split ? <GlobeIcon /> : <ListIcon />}</RailIcon>
     </button>
   )

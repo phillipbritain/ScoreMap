@@ -5,15 +5,15 @@ A globe showing sports events happening around the world, with live scores, so f
 ## Language
 
 **Sport**:
-A discipline such as football, basketball, soccer or cricket. Sports group leagues in Leagues on the rail, and each is in the events list's sport filter, showing its color. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
+A discipline such as football, basketball, soccer or cricket. Sports group leagues in Settings on the rail, each lit in its color. ScoreMap is for viewers in the US, so football means American football, and soccer is soccer. Rugby means rugby union.
 _Avoid_: American football, football (for soccer), rugby union (say rugby)
 
 **League**:
-A competition whose events ScoreMap shows, such as the NFL, NCAA Football, the Premier League or the World Cup. A league belongs to exactly one sport, and it is the unit users show or hide in Leagues on the rail.
+A competition whose events ScoreMap shows, such as the NFL, NCAA Football, the Premier League or the World Cup. A league belongs to exactly one sport, and it is the unit users show or hide in Settings on the rail.
 _Avoid_: Competition, tournament, conference (a part of a league), governing body (e.g. "NCAA" or "FIFA" alone)
 
 **Conference**:
-A group of teams within a college league, such as the SEC or the ACC in NCAA Football, as ESPN groups them. In Leagues on the rail, and in the welcome tour's My leagues, a viewer can narrow a league with conferences to some of them: it then shows only its events with a team, either side, in a chosen one.
+A group of teams within a college league, such as the SEC or the ACC in NCAA Football, as ESPN groups them. In Settings on the rail, and in the welcome tour's My leagues, a viewer can narrow a league with conferences to some of them: it then shows only its events with a team, either side, in a chosen one.
 _Avoid_: Division, group (ESPN's word for it in its feed)
 
 **Event**:
@@ -45,7 +45,7 @@ One fight on a fight card, between two sides.
 _Avoid_: Fight, match
 
 **Top event**:
-An event ESPN lists in its Top Events, the events it picks as the most important right now across every sport, as its front page shows them. "Top Events" in Leagues on the rail shows only these, whichever leagues are switched off.
+An event ESPN lists in its Top Events, the events it picks as the most important right now across every sport, as its front page shows them. Top Events (a button on the rail switching between Top Events and My leagues, or a slider of the two in the phone Menu) shows only these, whichever leagues are switched off; My leagues shows the viewer's own leagues.
 _Avoid_: Featured event, highlight, hot event (ScoreMap's own, by the score and time left)
 
 **Running game board**:
@@ -77,7 +77,7 @@ A cluster of events whose score cards have no room on screen even after nearby c
 _Avoid_: Crowd, cluster (when it matters that it's cards)
 
 **Card count**:
-How many score cards a screen shows at once where it's busy, picked in Display Settings on the rail: Fewer (10 on a phone, 20 on a wider screen), Default (20, 30) or More (30, 40). The rest are in card clusters. Fewer cards means fewer trails.
+How many score cards a screen shows at once where it's busy, picked in Settings on the rail: Fewer (10 on a phone, 20 on a wider screen), Default (20, 30) or More (30, 40). The rest are in card clusters. Fewer cards means fewer trails.
 _Avoid_: Card density, max cards (to the viewer)
 
 **Venue cluster**:
@@ -85,7 +85,7 @@ A cluster where score cards' trails meet, in place of their venue dots, which wo
 _Avoid_: Trail cluster, cluster (when it matters that it's venues)
 
 **Card layout**:
-Where each event's score card goes on screen, and which events gather into card clusters or venue clusters or show as their small pins, worked out from the last frame while the camera moves or an action changes which cards should show. Under “Card placement priority” in Display Settings, Venue proximity is the default and lets cards move back toward their venues when room opens up. Fewer shifts keeps each card's offset from its venue while the spot fits and uses the nearest open spot to the prior placement when the card must move. With the camera still, cards hold their places until the viewer pins or reveals a card or changes the card count. Their trails hold their routes unless gathering moves a trail's endpoint relative to its venue. A card keeps the size it was first drawn at. When cards are first laid out, those moved aside around a city are handed round their spots so they go round it in the same order as their venues, and their trails don't cross.
+Where each event's score card goes on screen, and which events gather into card clusters or venue clusters or show as their small pins, worked out from the last frame while the camera moves or an action changes which cards should show. Under “Card placement priority” in Settings, Venue proximity is the default and lets cards move back toward their venues when room opens up. Fewer shifts keeps each card's offset from its venue while the spot fits and uses the nearest open spot to the prior placement when the card must move. With the camera still, cards hold their places until the viewer pins or reveals a card or changes the card count. Their trails hold their routes unless gathering moves a trail's endpoint relative to its venue. A card keeps the size it was first drawn at. When cards are first laid out, those moved aside around a city are handed round their spots so they go round it in the same order as their venues, and their trails don't cross.
 _Avoid_: Card placement (for the whole of it: placing is only where the cards go), arrangement
 
 **Settling**:
@@ -101,34 +101,38 @@ The name an event is known by on the running game board and in Past events alike
 _Avoid_: Event id, deep link
 
 **Rail**:
-The column of buttons down the right of the globe, at its top right in both views, on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), Leagues (which leagues show), Display Settings and More. On a phone, held either way, the rail is a single round Menu button that opens a list of Home, Leagues, Display Settings and More's own entries; picking Leagues, Display Settings or Send feedback opens it in place of the list, with Back to return. Events are found in the events list, not on the rail.
-_Avoid_: Settings menu, quick settings, toolbar, hamburger
+The column of buttons down the right of the globe, at its top right in both views, on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), then, grouped together, Settings (how ScoreMap shows things, which leagues show, then Extra's entries), Feed (live or a day of Past events), and Top Events or My leagues (one button showing which, a click switching to the other). On a phone, held either way, the rail is a single round Menu button that opens a list of Home, Settings, what shows (its Feed), the Top Events or My leagues slider and Extra's entries; picking Settings, what shows or Send feedback opens it in place of the Menu, with a close button that closes both. Events are found in the events list, not on the rail.
+_Avoid_: quick settings, toolbar, hamburger
 
-**Display Settings**:
-The rail's settings for how ScoreMap shows things: Only show live events, whether the event panel shows venue photos, whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, and card placement priority. ScoreMap picks the colors (see Event color), so there's nothing to pick there.
-_Avoid_: Settings, preferences
+**Settings**:
+The rail's panel of the viewer's settings, in two sections, and on desktops and tablets a third. Display: how ScoreMap shows things: whether upcoming and recently finished events show (on unless switched off; off, only Live events show), whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, and card placement priority. ScoreMap picks the colors (see Event color), so there's nothing to pick there. Leagues: the leagues to pick for My leagues (to pick even while Top Events shows), each sport's chips lit in its color. Extra: what's rarely needed (Orbit, Install app, Welcome tour, Send feedback), listed in the phone Menu instead on a phone.
+_Avoid_: Display Settings, Leagues panel, preferences
+
+**Feed**:
+The rail's button and its menu for what the globe shows: live (the running game board) or a day of Past events. On a phone its Menu entry names what shows instead ("● Live" or the day). Not ESPN's feed, the data ScoreMap reads (see `docs/espn-data.md`).
+_Avoid_: Past events (for the button), history
 
 **Split view**:
-The globe and the events list together: side by side on a wide screen, the list a column at the right, and stacked on a phone, the globe on top. The globe shows pins, and score cards only for pinned events. "Expand globe" on the globe goes to globe view.
-_Avoid_: List view, half view
+The globe and the events list together: side by side on a wide screen, the list a column at the right, and stacked on a phone, the globe on top. The globe shows pins, and score cards only for pinned events. On screen it's List view, as the list is what it adds (in code and docs it's split view); the view button, Show Globe view, goes to globe view.
+_Avoid_: half view
 
 **Globe view**:
-The globe alone, across the whole screen, with score cards as the card count and card layout allow, pinned events first. A first visit opens in it; later visits open in the view last used, saved on the device. "Show list" goes to split view, the list where it was left. The welcome tour always shows in it.
+The globe alone, across the whole screen, with score cards as the card count and card layout allow, pinned events first. A first visit opens in it; later visits open in the view last used, saved on the device. The view button, Show List view, goes to split view, the list where it was left. The welcome tour always shows in it.
 _Avoid_: Map view, full screen, expanded view
 
 **Events list**:
-In split view, every event on the globe, under the same Leagues and settings as the globe, as list cards: Pinned first, then Live, Upcoming and Final (headed Recently finished on the running game board), each section's title collapsing it for the visit. Its head has the When chip (see Past events), a search and a sport filter. The search narrows it to the events whose teams, entrants, league, sport, venue or note have every word searched for, for the visit; the sport filter to one sport, remembered on the device until the viewer picks another, and every sport while that one has no events on the globe.
-_Avoid_: Games list, Events popover, feed, schedule
+In split view, every event on the globe, under the same Leagues and settings as the globe, as list cards: Pinned first, then Live, Upcoming and Final (headed Recently finished on the running game board), each section's title collapsing it for the visit. Its head has a search, which narrows it to the events whose teams, entrants, league, sport, venue or note have every word searched for, for the visit ("basketball" for one sport). Which leagues show is Settings' alone, for the globe and the list together.
+_Avoid_: Games list, Events popover, feed (the rail's Feed), schedule
 
 **List card**:
 An event in the events list: its league, its clock (or its start time, or Final), each side's logo, name and score (a field's top three, a fight card's bout on now, as its score card has them), the losing side faded once Final, a Live football or baseball game's situation in one line, and a foot with its venue's city, its TV networks, a Details link to its page on ESPN and its pin button. Selecting it turns the globe to the event, at the zoom it has (zooming in only as far as its pin shows apart, if it's in a card cluster), and opens its event panel.
 _Avoid_: Row, tile, event card
 
 **Orbit**:
-A hands-free view that fits the whole globe on screen and moves between regions with events, holding each view so its score cards can be read. The viewer starts and stops it from More on the rail (or Menu on a phone) or stops it by taking control of the globe or opening an event.
+A hands-free view that fits the whole globe on screen and moves between regions with events, holding each view so its score cards can be read. The viewer starts and stops it from Extra in Settings on the rail (or Menu on a phone) or stops it by taking control of the globe or opening an event.
 
 **Welcome tour**:
-What a first visit shows once ScoreMap is ready, in six steps: Welcome (what ScoreMap is, and what to see first: Top Events, My leagues or Everything; My leagues opens the same leagues to pick, conferences included, as Leagues on the rail, applied only with "Show these"), Your controls (how to move and zoom the globe, worded for a touchscreen or a mouse, then each button on the rail with the rail lit and the step right beside it on desktops and tablets, or on a phone opening the Menu list, lighting it and explaining each entry, then closing it when the viewer moves on), Click a score card (with an arrow to the Ravens v Steelers card, and no Done: pressing the card moves on), then, once that card is pressed and its event's panel opens, the event panel's two steps, each lighting a part of the panel (dimming the rest of it with the globe), with no arrow, the panel usable throughout, but for its tabs until Event details: The event panel (its teams and scores: ScoreMap is live, scores changing there and on the event's card as it happens, with no need to refresh), Event details (right above the tabs and their open content, which it lights while the viewer tries them before continuing with Next). All set ends the tour with Done. The event panel and All set sit in the middle of the screen on a desktop, or right above that panel on a phone or where the middle would run into it. The rail can't be used under it, but for More on desktops and tablets (its Send feedback, Install app and Welcome tour, which starts the tour again from Welcome), shown throughout (at the rail's top on Welcome before the rest of the rail comes in), or Menu on a phone, shown from Welcome on with its full list visible and only Send feedback, Install app and Welcome tour usable (the rest grayed out). A step's buttons (Back, Show these, Next, Done) sit in its action button panel, a slim band across the foot of the step's panel, with Skip tour at its start on Welcome. The Demo Mode label doesn't show while it does, in a demo too: the tour itself says its events are there to show ScoreMap off. The globe starts empty and shows Tour events once the viewer makes a choice. Every step's panel keeps left of the rail, but for Welcome's, in the middle of the screen while the rail is out of sight. Closing it, by its panel's ×, Skip tour or Escape, finishes it as Done does; until it's finished or closed, it carries on where it was left, but for the event panel’s steps, which a reload takes back to Click a score card (the panel they light isn't open then), and All set, which a reload finishes, straight into the live events. Once finished it comes back only when the viewer asks for it, from More on the rail (or Menu on a phone, "Welcome tour"); a demo doesn't show it unless asked, even on a first visit.
+What a first visit shows once ScoreMap is ready, in six steps: Welcome (what ScoreMap is, and what to see first: Top Events, My leagues or Everything; My leagues opens the same leagues to pick, conferences included, as Settings on the rail, applied only with "Show these"), Your controls (how to move and zoom the globe, worded for a touchscreen or a mouse, then each button on the rail with the rail lit and the step right beside it on desktops and tablets, or on a phone opening the Menu list, lighting it and explaining each entry, then closing it when the viewer moves on), Click a score card (with an arrow to the Ravens v Steelers card, and no Done: pressing the card moves on), then, once that card is pressed and its event's panel opens, the event panel's two steps, each lighting a part of the panel (dimming the rest of it with the globe), with no arrow, the panel usable throughout, but for its tabs until Event details: The event panel (its teams and scores: ScoreMap is live, scores changing there and on the event's card as it happens, with no need to refresh), Event details (right above the tabs and their open content, which it lights while the viewer tries them before continuing with Next). All set ends the tour with Done. The event panel and All set sit in the middle of the screen on a desktop, or right above that panel on a phone or where the middle would run into it. The rail can't be used under it, but for Settings on desktops and tablets (only its Extra: Send feedback, Install app and Welcome tour, which starts the tour again from Welcome), shown throughout (at the rail's top on Welcome before the rest of the rail comes in), or Menu on a phone, shown from Welcome on with its full list visible and only Send feedback, Install app and Welcome tour usable (the rest grayed out). A step's buttons (Back, Show these, Next, Done) sit in its action button panel, a slim band across the foot of the step's panel, with Skip tour at its start on Welcome. The Demo Mode label doesn't show while it does, in a demo too: the tour itself says its events are there to show ScoreMap off. The globe starts empty and shows Tour events once the viewer makes a choice. Every step's panel keeps left of the rail, but for Welcome's, in the middle of the screen while the rail is out of sight. Closing it, by its panel's ×, Skip tour or Escape, finishes it as Done does; until it's finished or closed, it carries on where it was left, but for the event panel’s steps, which a reload takes back to Click a score card (the panel they light isn't open then), and All set, which a reload finishes, straight into the live events. Once finished it comes back only when the viewer asks for it, from Extra in Settings on the rail (or Menu on a phone, "Welcome tour"); a demo doesn't show it unless asked, even on a first visit.
 _Avoid_: Onboarding, tutorial, walkthrough, intro, first-visit tour
 
 **Tour events**:
@@ -167,7 +171,7 @@ The stadium, arena, track or course where an event is physically played, with it
 _Avoid_: Stadium, arena, location, home city
 
 **Feedback**:
-A note a viewer writes and sends from ScoreMap, from Send feedback in More on the rail, posted publicly to the project's issues for the owner to sort through, with what the viewer was looking at (such as the open event).
+A note a viewer writes and sends from ScoreMap, from Send feedback in Settings' Extra on the rail, posted publicly to the project's issues for the owner to sort through, with what the viewer was looking at (such as the open event).
 _Avoid_: Bug report (it may be anything), comment, support request
 
 **Viewer**:
@@ -223,7 +227,7 @@ One of the theme's kinds of text (`body2`, `button`, `caption`…): a weight, a 
 _Avoid_: Variant, text size, font role
 
 **Glass**:
-What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups use the same unblurred glass, and on a desktop the score block of a field's or fight card's event panel is glass too, blurring the globe, as are More, the phone Menu and the scenario controls, menus that grow out of their buttons. Every other surface over the globe (the rest of the event panel, the rail's other panels, tooltips) is solid (ADR-0023).
+What a score card is made of: a pane the globe shows through, tinted with the card's fill, its edges catching the light (ADR-0018); the rail's button groups use the same unblurred glass, and on a desktop the score block of a field's or fight card's event panel is glass too, blurring the globe, as are Feed, the phone Menu and the scenario controls, menus that grow out of their buttons. Every other surface over the globe (the rest of the event panel, the rail's other panels, tooltips) is solid (ADR-0023).
 _Avoid_: Background, see-through fill
 
 **Frost**:
@@ -255,8 +259,8 @@ An event that has finished, with its final score. On the running game board it k
 _Avoid_: Finished, completed, over, ended
 
 **Past events**:
-The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. The viewer picks them from the When chip, which names what shows ("● Live" or the day): over the globe's top in globe view, and at the head of the events list in split view. Its menu has Live now, today and the six days before it, and any earlier day from a calendar. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
-Live is an event status too, so "live" for the running game board appears only on the When chip ("Live", "Live now"); anywhere else it's the running game board.
+The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. The viewer picks them from the rail's Feed (on a phone, the Menu's entry naming what shows: "● Live" or the day). Each has Live now, today and the six days before it, and any earlier day from a calendar. While a day shows, the Feed button is lit, the phone Menu's entry names the day (it reads "● Live" otherwise), and the phone Menu button has a dot; nothing over the globe says so. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
+Live is an event status too, so "live" for the running game board appears only in the phone Menu's entry and among the Feed's choices ("Live", "Live now"); anywhere else it's the running game board.
 _Avoid_: Results, history, archive, finished events
 
 ### Local runs

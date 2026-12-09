@@ -45,7 +45,7 @@ One fight on a fight card, between two sides.
 _Avoid_: Fight, match
 
 **Top event**:
-An event ESPN lists in its Top Events, the events it picks as the most important right now across every sport, as its front page shows them. Top Events (a button on the rail switching between Top Events and My leagues, or a slider of the two in the phone Menu) shows only these, whichever leagues are switched off; My leagues shows the viewer's own leagues.
+An event ESPN lists in its Top Events, the events it picks as the most important right now across every sport, as its front page shows them. Top Events (a button on the rail split in two, a half for Top Events and a half for My leagues, or a slider of the two in the phone Menu) shows only these, whichever leagues are switched off; My leagues shows the viewer's own leagues.
 _Avoid_: Featured event, highlight, hot event (ScoreMap's own, by the score and time left)
 
 **Running game board**:
@@ -101,7 +101,7 @@ The name an event is known by on the running game board and in Past events alike
 _Avoid_: Event id, deep link
 
 **Rail**:
-The column of buttons down the right of the globe, at its top right in both views, on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), then, grouped together, Settings (how ScoreMap shows things, which leagues show, then Extra's entries), Feed (live or a day of Past events), and Top Events or My leagues (one button showing which, a click switching to the other). On a phone, held either way, the rail is a single round Menu button that opens a list of Home, Settings, what shows (its Feed), the Top Events or My leagues slider and Extra's entries; picking Settings, what shows or Send feedback opens it in place of the Menu, with a close button that closes both. Events are found in the events list, not on the rail.
+The column of buttons down the right of the globe, at its top right in both views, on desktops and tablets: zoom in and out (left out on a touchscreen, which pinches to zoom), Home (back to the viewer's region, where a first visit opens), then, grouped together, Settings (how ScoreMap shows things, which leagues show, then Extra's entries), Feed (live or a day of Past events), and Top Events or My leagues (one button cut corner to corner, a half for each, the one showing lit). On a phone, held either way, the rail is a single round Menu button that opens a list of Home, Settings, what shows (its Feed), the Top Events or My leagues slider and Extra's entries; picking Settings, what shows or Send feedback opens it in place of the Menu, with a close button that closes both. Events are found in the events list, not on the rail.
 _Avoid_: quick settings, toolbar, hamburger
 
 **Settings**:

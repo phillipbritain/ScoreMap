@@ -501,8 +501,128 @@
   height: 10px;
 }
 
-/* Top Events or My leagues (see TopEventsChoice). On the rail, one button like the others. In the phone
-   Menu, a slider: a pill across the row holding
+/* Top Events or My leagues (see TopEventsChoice). On the rail, one square cut corner to corner by a
+   faint slash, each half a triangle (its hit area too) with its icon in its corner: the one showing lit,
+   Top Events' flame stroked in fire's colors and My leagues' bookmark in the on gradient (see
+   .rail__button--on), each glowing in its color; the other dimmed, lit white with a glow under the
+   pointer or keyboard focus. Nothing changes size. The square takes the focus ring, as a triangle would cut it. */
+.top-events-split {
+  --top-events-split-fire-base: #ffd23f;
+  --top-events-split-fire-middle: #ff7a18;
+  --top-events-split-fire-tip: #ff2d1a;
+  cursor: default;
+}
+
+.top-events-split:has(:focus-visible) {
+  outline: var(--shape-border-width-medium) solid var(--palette-text-primary);
+  outline-offset: var(--shape-border-width-medium);
+}
+
+.top-events-split__half:focus-visible {
+  outline: none;
+}
+
+.top-events-split__gradients {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.top-events-split__fire-base { stop-color: var(--top-events-split-fire-base); }
+.top-events-split__fire-middle { stop-color: var(--top-events-split-fire-middle); }
+.top-events-split__fire-tip { stop-color: var(--top-events-split-fire-tip); }
+.top-events-split__on-start { stop-color: var(--events-list-on-start); }
+.top-events-split__on-middle { stop-color: color-mix(in srgb, var(--events-list-on-start) 35%, var(--events-list-on-end)); }
+.top-events-split__on-end { stop-color: var(--events-list-on-end); }
+
+.top-events-split__half {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+  color: color-mix(in srgb, var(--palette-text-primary) 45%, transparent);
+  cursor: pointer;
+}
+
+.top-events-split__half--top-events {
+  --glow: var(--top-events-split-fire-middle);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.top-events-split__half--my-leagues {
+  --glow: #8b5cf6;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.top-events-split__half[aria-pressed='true'] {
+  cursor: default;
+}
+
+.top-events-split__icon {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+}
+
+.top-events-split__half--top-events .top-events-split__icon {
+  top: 6px;
+  left: 6px;
+}
+
+.top-events-split__half--my-leagues .top-events-split__icon {
+  right: 6px;
+  bottom: 6px;
+}
+
+.top-events-split__half[aria-pressed='true'] .top-events-split__icon {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--glow) 70%, transparent));
+}
+
+.top-events-split__half--top-events[aria-pressed='true'] .top-events-split__icon {
+  stroke: var(--top-events-split-fire);
+}
+
+.top-events-split__half--my-leagues[aria-pressed='true'] .top-events-split__icon {
+  stroke: var(--top-events-split-on);
+}
+
+.top-events-split__half[aria-pressed='false']:focus-visible {
+  color: var(--palette-text-primary);
+}
+
+.top-events-split__half[aria-pressed='false']:focus-visible .top-events-split__icon {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+@media (hover: hover) {
+  .top-events-split__half[aria-pressed='false']:hover {
+    color: var(--palette-text-primary);
+  }
+
+  .top-events-split__half[aria-pressed='false']:hover .top-events-split__icon {
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+
+  .top-events-split__half[aria-pressed='true']:hover .top-events-split__icon {
+    filter: drop-shadow(0 0 6px var(--glow));
+  }
+}
+
+.top-events-split__slash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60%;
+  height: var(--shape-border-width-thin);
+  background: color-mix(in srgb, var(--palette-text-primary) 22%, transparent);
+  translate: -50% -50%;
+  rotate: -45deg;
+  pointer-events: none;
+}
+
+/* In the phone Menu, a slider: a pill across the row holding
    both names, its thumb in the on gradient sliding under the one showing, the other dimmed. */
 .top-events-choice {
   position: relative;

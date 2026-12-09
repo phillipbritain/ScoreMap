@@ -61,6 +61,8 @@ export class ScoreCardMarkers {
   private readonly theme: Theme
   /** Whether the games are Past events (see setPastEvents). */
   private pastEvents = false
+  /** Whether score cards are Detailed, showing a Live football or baseball game's Situation (see ScoreCardDetail). */
+  private detailed = false
   private readonly colorOf: (game: Game) => string
   /** Whether a game's card shows the hot indicator now (see GlobeMap.setHotIndicators). */
   private readonly hotIndicatorOf: (game: Game) => boolean
@@ -148,6 +150,16 @@ export class ScoreCardMarkers {
     if (on === this.pastEvents) return
     this.pastEvents = on
     this.restyle()
+  }
+
+  /**
+   * Shows the cards Detailed or Compact (see ScoreCardDetail): each redrawn, and measured afresh as it
+   * gains or loses its Situation line (see PlacedCard.draw).
+   */
+  setDetailed(on: boolean): void {
+    if (on === this.detailed) return
+    this.detailed = on
+    if (this.placed.size > 0) this.restyle()
   }
 
   /** Shows as many cards at once as this card count allows (see mostCards), laid out afresh. */
@@ -312,10 +324,11 @@ export class ScoreCardMarkers {
    */
   private drawnFrom(gameId: string): CardDrawnFrom {
     const game = this.scene.game(gameId)!
-    const from = (this.drawingFrom ??= { game, color: '', hotIndicator: false, selected: false, scorer: undefined, pinned: undefined })
+    const from = (this.drawingFrom ??= { game, color: '', hotIndicator: false, detailed: false, selected: false, scorer: undefined, pinned: undefined })
     from.game = game
     from.color = this.colorOf(game)
     from.hotIndicator = this.hotIndicatorOf(game)
+    from.detailed = this.detailed
     from.selected = gameId === this.scene.selected
     from.scorer = scorerOf(this.justHappened, gameId)
     from.pinned = this.scoreCardPins?.games().includes(gameId)

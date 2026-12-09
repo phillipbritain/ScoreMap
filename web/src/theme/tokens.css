@@ -64,6 +64,7 @@
   --score-card-text: var(--palette-text-primary);
   --score-card-frost: 0.62;
   --score-card-size-min-width: 64px;
+  --score-card-line-font-size: 9.5px;
   --score-card-hot-indicator-spectrum-pink: #9333ea;
   --score-card-hot-indicator-spectrum-yellow: #7c3aed;
   --score-card-hot-indicator-spectrum-aqua: #3b82f6;

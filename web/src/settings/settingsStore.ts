@@ -1,6 +1,6 @@
 import type { Camera } from '../globe/camera'
 import { isTourProgress, progressAfterReload, type TourProgress } from '../welcomeTour/welcomeTour'
-import { firstVisitSettings, isCardCount, isCardPositionPriority, isMapType, isView, type ViewerSettings } from './viewerSettings'
+import { firstVisitSettings, isCardCount, isCardPositionPriority, isMapType, isScoreCardDetail, isView, type ViewerSettings } from './viewerSettings'
 
 /** The part of the browser's localStorage the store uses. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -162,7 +162,7 @@ function cameraFromSaved(saved: unknown): Camera | null {
  */
 function fromSaved(saved: unknown): ViewerSettings {
   const fields = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {}
-  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator } = fields
+  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator, scoreCardDetail } = fields
   return {
     hiddenLeagues: Array.isArray(hiddenLeagues)
       ? hiddenLeagues.filter((league): league is string => typeof league === 'string')
@@ -174,6 +174,7 @@ function fromSaved(saved: unknown): ViewerSettings {
     cardCount: isCardCount(cardCount) ? cardCount : firstVisitSettings.cardCount,
     cardPositionPriority: isCardPositionPriority(cardPositionPriority) ? cardPositionPriority : firstVisitSettings.cardPositionPriority,
     hotEventIndicator: typeof hotEventIndicator === 'boolean' ? hotEventIndicator : firstVisitSettings.hotEventIndicator,
+    scoreCardDetail: isScoreCardDetail(scoreCardDetail) ? scoreCardDetail : firstVisitSettings.scoreCardDetail,
     view: firstVisitSettings.view,
   }
 }

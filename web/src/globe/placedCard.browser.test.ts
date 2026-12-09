@@ -75,6 +75,7 @@ const drawnFrom = (from: Partial<CardDrawnFrom> = {}): CardDrawnFrom => ({
   game: game(),
   color: '#f5a623',
   hotIndicator: false,
+  detailed: false,
   selected: false,
   scorer: undefined,
   pinned: undefined,
@@ -129,6 +130,16 @@ describe('a placed card', () => {
     expect(card.element.offsetWidth).toBe(width)
     card.measureAfresh()
     expect(card.width).toBeGreaterThan(width)
+  })
+
+  it('is measured afresh as it gains or loses its Situation line: turning Detailed, or its game finishing', () => {
+    const card = place()
+    card.draw(drawnFrom())
+    const compact = card.height
+    card.draw(drawnFrom({ detailed: true }))
+    expect(card.height).toBeGreaterThan(compact)
+    card.draw(drawnFrom({ detailed: true, game: game({ status: 'Final' }) }))
+    expect(card.height).toBe(compact)
   })
 
   it('is redrawn only when something it is drawn from has changed', () => {

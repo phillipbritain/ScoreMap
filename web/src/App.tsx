@@ -268,6 +268,7 @@ export default function App({ demo = false }: AppProps) {
           cardPositionPriority={viewerSettings.cardPositionPriority}
           scoreCardPins={scoreCardPins}
           hotIndicator={viewerSettings.hotEventIndicator}
+          scoreCardDetail={viewerSettings.scoreCardDetail}
           pastEvents={past.showing}
           // Nothing until the first snapshot, so the globe can tell it apart from a snapshot of no games.
           games={shownGames}

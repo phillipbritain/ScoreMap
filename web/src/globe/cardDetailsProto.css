@@ -18,10 +18,25 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Room for the longest down ("4th & 10") from the start, so the card, sized when first drawn, keeps it. */
-.proto-detail--header .proto-down,
-.proto-detail--footer .proto-down {
-  min-width: 4.4em;
+/* Room for its longest form from the start (see reserved), laid under its text, unseen, in the same font. */
+.proto-reserved {
+  display: inline-grid;
+}
+
+.proto-reserved::before {
+  content: attr(data-reserve);
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.proto-reserved__text {
+  grid-area: 1 / 1;
+}
+
+/* The spot lines up on the right, under the scores. */
+.proto-detail--footer .proto-spot {
+  margin-left: auto;
+  justify-items: end;
 }
 
 .proto-spot,

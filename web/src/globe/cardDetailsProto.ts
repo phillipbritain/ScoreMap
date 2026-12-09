@@ -79,6 +79,21 @@ function el(className: string, text = ''): HTMLElement {
   return element
 }
 
+/**
+ * Text that keeps room for its longest form (`reserve`) from the start: the card's width is set when it's
+ * first drawn, so a down or a spot that grows later would overflow it otherwise.
+ */
+function reserved(className: string, text: string, reserve: string): HTMLElement {
+  const box = el(`${className} proto-reserved`)
+  box.dataset.reserve = reserve
+  box.append(el('proto-reserved__text', text))
+  return box
+}
+
+/** The longest down ("4th & 10"), and the longest spot: a four-letter abbreviation and its yard line. */
+const longestDown = '4TH & 10'
+const longestSpot = 'NAVY 44'
+
 function diamond(bases: [boolean, boolean, boolean]): HTMLElement {
   const box = el('proto-diamond')
   // Second at the top, third at the left, first at the right.
@@ -120,14 +135,13 @@ export function drawCardDetail(
   const lastRow = rows.at(-1)?.element
   if (variant === 'A') {
     const box = el('proto-detail proto-detail--header')
-    if (detail.kind === 'football') box.append(el('proto-down', detail.down))
+    if (detail.kind === 'football') box.append(reserved('proto-down', detail.down, longestDown))
     else box.append(count(detail), outs(detail.outs), diamond(detail.bases))
     header?.append(box)
   } else if (variant === 'B') {
     const box = el('proto-detail proto-detail--footer')
     if (detail.kind === 'football') {
-      box.append(el('proto-down', detail.down))
-      if (detail.spot) box.append(el('proto-spot', detail.spot))
+      box.append(reserved('proto-down', detail.down, longestDown), reserved('proto-spot', detail.spot ?? '', longestSpot))
     } else {
       box.append(diamond(detail.bases), count(detail), outs(detail.outs))
     }

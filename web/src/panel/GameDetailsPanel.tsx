@@ -9,6 +9,7 @@ import { EventTab } from './EventTabs'
 import type { GameDetails, GameScoringPlay, GameStatTeam } from './gameDetails'
 import { GameVideos } from './GameVideos'
 import { streamLinks } from './streamLinks'
+import { watchServices } from './watchServices'
 import './gameDetailsPanel.css'
 
 export function GameDetailsPanel({ game, details, failed, locked = false, onVideosVisibility, initialTab, onTabChange }: {
@@ -275,9 +276,10 @@ function StatTable({ name, columns, players }: { name: string; columns: string[]
   )
 }
 
-/** Broadcast networks and ways to watch, then the ESPN highlights, scrolling together in the pane. */
+/** Broadcast networks, their streaming services and other ways to watch, then the ESPN highlights, scrolling together in the pane. */
 function Watch({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
   const networks = details?.broadcasts ?? []
+  const services = watchServices(networks)
   const links = streamLinks(game.streamLinks)
   return (
     <>
@@ -291,6 +293,12 @@ function Watch({ game, details, failed }: { game: Game; details: GameDetails | n
               </ul>
             </div>
           )}
+          {services.map((service) => (
+            <a key={service.name} className="game-details-tile game-details-tile--link" href={service.url} target="_blank"
+              rel="noopener noreferrer" aria-label={`Watch on ${service.name}`}>
+              <img src={service.logo} alt="" />
+            </a>
+          ))}
           {links.map((link) => (
             <a key={link.url} className="game-details-tile game-details-tile--link" href={link.url} target="_blank"
               rel="noopener noreferrer nofollow" aria-label={`${link.site} (unofficial stream)`}>

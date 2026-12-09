@@ -28,7 +28,7 @@ vi.mock('../globe/Globe', () => ({
         centered(id, cardEvents)
         onSelectGame(id)
       },
-      zoomIn() {}, zoomOut() {}, flyTo() {}, zoomToVenue() {}, startOrbit() {}, stopOrbit() {},
+      zoomIn() {}, zoomOut() {}, flyTo() {}, startOrbit() {}, stopOrbit() {},
       shownScoreCards: () => [],
     }))
     return null

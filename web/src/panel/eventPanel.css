@@ -492,24 +492,6 @@
   text-overflow: ellipsis;
 }
 
-/* Prototype control, shown with ?venueZoomProto. */
-.event-panel__venue-zoom-prototype {
-  min-height: calc(8 * var(--spacing));
-  margin-top: var(--spacing);
-  padding-inline: calc(2 * var(--spacing));
-  border: var(--shape-border-width-thin) solid var(--palette-primary-light);
-  border-radius: var(--shape-border-radius);
-  background: var(--palette-background-paper);
-  color: var(--palette-text-primary);
-  font: inherit;
-  font-size: var(--typography-caption-font-size);
-  cursor: pointer;
-}
-
-.event-panel__venue-zoom-prototype:hover {
-  background: var(--palette-action-hover);
-}
-
 .event-panel__unofficial {
   color: var(--palette-text-secondary);
   font-size: var(--typography-caption-font-size);

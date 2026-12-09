@@ -33,7 +33,6 @@ interface EventPanelProps {
   inTour?: boolean
   /** The control that opened this panel, for returning focus on Escape. */
   opener?: () => HTMLElement | null
-  onZoomToVenue?: () => void
   onClose: (options?: { restoreFocus?: boolean }) => void
   /**
    * Whether the panel is on its way out, closed (see .event-panel--leaving): it can't be used meanwhile.
@@ -48,7 +47,7 @@ interface EventPanelProps {
  * The selected game's score and venue (for a game of two sides, MatchupTop) above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
+export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLocked = false, inTour = false, opener, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
   const panelElement = useRef<HTMLElement | null>(null)
   const [fallbackOpener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const setPanelRef = useCallback((node: HTMLElement | null) => {
@@ -92,11 +91,6 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLo
       <div className="event-panel__muted event-panel__place" data-tooltip={placeLine || undefined} data-tooltip-when-clipped>
         {placeLine}
       </div>
-      {onZoomToVenue && venue.latitude !== null && venue.longitude !== null && (
-        <button type="button" className="event-panel__venue-zoom-prototype" onClick={onZoomToVenue}>
-          Zoom to venue
-        </button>
-      )}
     </div>
   )
 

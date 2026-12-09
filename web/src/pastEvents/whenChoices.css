@@ -1,0 +1,156 @@
+/* The When choices (see WhenChoices), in the rail's Feed menu or the phone's Feed panel: Extra's rows, the label first, Live now's dot at the end
+   of its row; the one picked in the open color, Another day… set off from the days above it. */
+.when-choices__item {
+  justify-content: flex-end;
+  min-height: calc(10 * var(--spacing));
+}
+
+.when-choices__item > :is(.live-dot, svg) {
+  margin-left: auto;
+}
+
+.when-choices__item[aria-checked='true'] {
+  color: var(--palette-secondary-main);
+  font-weight: 600;
+}
+
+/* "Past events", over the days. */
+.when-choices__heading {
+  padding: calc(2 * var(--spacing)) calc(2.5 * var(--spacing)) var(--spacing);
+  color: #949ca8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.when-choices__glyph {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.when-choices__item--other {
+  margin-top: var(--spacing);
+  border-top: 1px solid #ffffff1a;
+  border-radius: 0;
+  color: #b8bfca;
+}
+
+/* Another day…'s calendar (see DayCalendar), in the When choices' place: Back, the month's name and
+   arrows to the months either side in a row, then the weekdays and the month's days in seven columns.
+   A day is a round button, lit faintly under the pointer; the day showing in the on gradient (see
+   .rail__button--on), today ringed, and days after today faded. */
+.day-calendar {
+  --day-calendar-cell: calc(10 * var(--spacing));
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing);
+  width: calc(7 * var(--day-calendar-cell));
+  padding: var(--spacing);
+  color: var(--palette-text-primary);
+  font-family: var(--typography-font-family);
+}
+
+.day-calendar__head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing);
+}
+
+.day-calendar__back,
+.day-calendar__turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(8 * var(--spacing));
+  padding: 0 var(--spacing);
+  border: 0;
+  border-radius: calc(4 * var(--spacing));
+  background: none;
+  color: var(--palette-text-secondary);
+  font-family: inherit;
+  font-size: var(--typography-body2-font-size);
+  cursor: pointer;
+}
+
+.day-calendar__turn {
+  width: calc(8 * var(--spacing));
+  padding: 0;
+}
+
+.day-calendar__back svg,
+.day-calendar__turn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.day-calendar__turn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.day-calendar__month {
+  flex: 1;
+  font-size: var(--typography-body2-font-size);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.day-calendar__weekdays,
+.day-calendar__days {
+  display: grid;
+  grid-template-columns: repeat(7, var(--day-calendar-cell));
+}
+
+.day-calendar__weekdays {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-overline-font-size);
+  font-weight: 600;
+  text-align: center;
+}
+
+.day-calendar__days {
+  grid-auto-rows: var(--day-calendar-cell);
+}
+
+.day-calendar__day {
+  margin: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--palette-text-primary);
+  font-family: inherit;
+  font-size: var(--typography-body2-font-size);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.day-calendar__day[aria-current='date'] {
+  box-shadow: inset 0 0 0 var(--shape-border-width-thin) var(--palette-text-secondary);
+}
+
+.day-calendar__day:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .day-calendar__back:hover,
+  .day-calendar__turn:not(:disabled):hover,
+  .day-calendar__day:not(:disabled, [aria-pressed='true']):hover {
+    background: color-mix(in srgb, var(--palette-text-primary) 10%, transparent);
+    color: var(--palette-text-primary);
+  }
+}

@@ -10,6 +10,5 @@
 @import './tooltip/tooltips.css';
 @import './feedback/feedback.css';
 @import './demo/demoLabel.css';
-@import './menus/dropMenu.css';
-@import './pastEvents/whenChip.css';
+@import './pastEvents/whenChoices.css';
 @import './welcomeTour/welcomeTour.css';

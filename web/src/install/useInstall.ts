@@ -9,7 +9,7 @@ function runningInstalled(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 }
 
-/** More's Install app: the browser's own install dialog, where the browser has offered one (see offersInstall); else none. */
+/** Install app, in Settings' Extra: the browser's own install dialog, where the browser has offered one (see offersInstall); else none. */
 export function useInstall(): (() => void) | undefined {
   const canPrompt = useSyncExternalStore(prompts.subscribe, prompts.canPrompt)
   return offersInstall({ installed: runningInstalled(), canPrompt }) ? prompts.prompt : undefined

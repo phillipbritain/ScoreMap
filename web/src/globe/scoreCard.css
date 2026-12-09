@@ -21,6 +21,11 @@
   --status-card-glow-opacity: 0;
 }
 
+/* In Past events every card is Final, with no Live or Upcoming ones to stand apart from, so none fades. */
+.globe-area--past .score-card--final {
+  --status-card-fade: 0;
+}
+
 /* Zoomed-in pin, as an instrument readout: a glowing status outline, a header strip with a status
    light and the clock line (or the status), then both teams' logos, abbreviations and scores.
 

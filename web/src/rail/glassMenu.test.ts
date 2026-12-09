@@ -21,7 +21,7 @@ function at(menu: Box, button: Box, buttonRadius: number, u: number) {
   return placed(menu, path.moves[1], path.corners[1])
 }
 
-// Scenario's menu on the top rail, from the round button's top left; More's on the rail, from its top right.
+// Scenario's menu on the top rail, from the round button's top left; Past events' on the rail, from its top right.
 const scenarioButton: Box = { left: 12, top: 12, width: 44, height: 44 }
 const scenarioMenu: Box = { left: 12, top: 12, width: 220, height: 130 }
 const moreButton: Box = { left: 1224, top: 200, width: 44, height: 44 }

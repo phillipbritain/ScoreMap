@@ -1,5 +1,6 @@
-import type { CircleLayerSpecification, GeoJSONSourceSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import type { CircleLayerSpecification, ExpressionSpecification, GeoJSONSourceSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import type { Feature, FeatureCollection } from 'geojson'
+import type { GameStatus } from '../games/game'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { onCardOutline } from './cardDot'
 import type { CardLayout, ScreenCard } from './cardLayout'
@@ -92,18 +93,30 @@ export interface DrawingDrift {
   footprints: [number, number][]
 }
 
+/** The property a cluster drawn in Past events has, so it doesn't fade by its status (see clusterOpacity). */
+const undimmedProperty = 'undimmed'
+
+/** A card cluster's opacity: by the status it shows as, but whole in Past events (see cardLayoutDrawing). */
+function clusterOpacity(theme: Theme): ExpressionSpecification {
+  return ['case', ['==', ['get', undimmedProperty], true], 1, byStatus(theme, (look) => look.clusterOpacity)]
+}
+
 /**
  * The venue clusters, card clusters, small pins and footprints of a card layout, as features for the
  * map, the cards' trails (see trailLayer), and the card clusters and small pins as drawn. The layout is worked out on
  * screen, so a point between venues is turned back into a place on the globe with `unproject`; what's
- * at a game's venue is put there, and footprints at their venues, offset on screen.
+ * at a game's venue is put there, and footprints at their venues, offset on screen. Upcoming and Final
+ * games' trails, small pins and venue clusters dim by their status, and Final card clusters fade, but not
+ * in Past events (`pastEvents`), where every game is Final, with none to stand apart from.
  */
 export function cardLayoutDrawing(
   cards: readonly CardOnGlobe[],
   layout: Pick<CardLayout, 'shows' | 'gatherings'>,
   unproject: (x: number, y: number) => [number, number],
   theme: Theme = defaultTheme,
+  pastEvents = false,
 ): CardLayoutDrawing {
+  const shade = (color: string, status: GameStatus) => (pastEvents ? color : dimmedColor(theme, color, status))
   const features: Feature[] = []
   const trails: TrailOnGlobe[] = []
   const cardClusters: DrawnCardCluster[] = []
@@ -146,7 +159,7 @@ export function cardLayoutDrawing(
       const start = { dx: from.x, dy: from.y }
       trails.push({
         gameId: card.gameId,
-        color: dimmedColor(theme, card.color, card.status),
+        color: shade(card.color, card.status),
         venue: card.lngLat,
         start,
         end: lngLat,
@@ -158,15 +171,19 @@ export function cardLayoutDrawing(
     if (kind === 'smallPin') {
       const [{ gameId, status, color, hotIndicator }] = noRoom
       smallPins.push({ gameId, lngLat })
-      put({ kind: 'smallPin', gameId, status, color: dimmedColor(theme, color, status), hotIndicator }, spot)
+      put({ kind: 'smallPin', gameId, status, color: shade(color, status), hotIndicator }, spot)
       continue
     }
     const games = [...noRoom, ...withTrails]
-    const shared = { status: groupStatus(games.map((card) => card.status)), [sharedColorProperty]: sharedColorKey(games) }
+    const shared = {
+      status: groupStatus(games.map((card) => card.status)),
+      [sharedColorProperty]: sharedColorKey(games),
+      ...(pastEvents && { [undimmedProperty]: true }),
+    }
     if (kind === 'venueCluster') {
       // Dimmed by the status it shows as, in its games' color, or the accent where they differ (see clusterColor).
       const color = shared[sharedColorProperty] === mixedColors ? accentColor(theme) : shared[sharedColorProperty]
-      put({ kind: 'venueCluster', ...shared, color: dimmedColor(theme, color, shared.status) }, spot)
+      put({ kind: 'venueCluster', ...shared, color: shade(color, shared.status) }, spot)
       continue
     }
     cardClusters.push({ gameIds: games.map((card) => card.gameId), lngLat })
@@ -304,7 +321,7 @@ export function cardLayoutLayers(
       source: cardLayoutSource,
       filter: ['all', kindIs('cardCluster'), ['==', ['get', 'hotIndicator'], true]],
       layout: clusterHotIndicatorLayout(clusterHotIndicatorImage(theme, cluster.radius)),
-      paint: { 'icon-opacity': byStatus(theme, (look) => look.clusterOpacity) },
+      paint: { 'icon-opacity': clusterOpacity(theme) },
     },
     {
       id: cardClusterLayer,
@@ -315,10 +332,10 @@ export function cardLayoutLayers(
         // As wide as cardClusterReach, outline and all: the stroke is drawn outside the radius.
         'circle-radius': cardClusterReach(theme) - cluster.outlineWidth,
         'circle-color': clusterPaint,
-        'circle-opacity': byStatus(theme, (look) => look.clusterOpacity),
+        'circle-opacity': clusterOpacity(theme),
         'circle-stroke-width': cluster.outlineWidth,
         'circle-stroke-color': clusterPaint,
-        'circle-stroke-opacity': byStatus(theme, (look) => look.clusterOpacity),
+        'circle-stroke-opacity': clusterOpacity(theme),
       },
     },
     {

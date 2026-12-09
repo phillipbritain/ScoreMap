@@ -41,7 +41,7 @@ interface WelcomeTourScreenProps {
   gameToTry: string
   /** Whether the browser offered Install app, so Your controls on a phone explains it only when shown. */
   canInstall?: boolean
-  /** The control that started the tour (e.g. More or Menu on the rail when restarted), for returning focus on Escape. */
+  /** The control that started the tour (e.g. Settings or Menu on the rail when restarted), for returning focus on Escape. */
   opener?: () => HTMLElement | null
 }
 
@@ -64,7 +64,7 @@ export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onC
   useAboveEventPanel(screen, overEventPanel(progress))
   useAroundPhoneMenu(screen, phone && progress === 'controls')
   // The welcome tour and any event panel it opened count as one Escape layer; layers opened on top
-  // (More, Menu, Feedback, open event details, video player) push above it and close first.
+  // (Settings, Menu, Feedback, open event details, video player) push above it and close first.
   useEscapeLayer({
     open: true,
     close,
@@ -224,16 +224,17 @@ const railButtonWords: Record<LiveRailButtonName, string> = {
   'Zoom in': 'Zoom in',
   'Zoom out': 'Zoom out',
   Home: 'Home: back to your part of the world',
-  Leagues: 'Leagues: Select which sports, leagues, and conferences you want to see',
-  'Display Settings': 'Display Settings: the map, satellite or plain, how many score cards show, and more',
-  More: 'More: start Orbit, send feedback, or see this tour again',
+  'Top Events': "Top Events or My leagues: ESPN's top events right now in every sport, or your own leagues",
+  Settings: 'Settings: the map, how many score cards show, the sports, leagues and conferences you want to see, then Orbit, sending feedback and this tour again',
+  Feed: "Feed: live events, or a day's finished events, today or earlier",
 }
 
 /** A few words on each entry in the phone Menu list, which Your controls lists beside its icon. */
 const phoneMenuWords: Record<PhoneMenuItemName, string> = {
   Home: railButtonWords.Home,
-  Leagues: railButtonWords.Leagues,
-  'Display Settings': railButtonWords['Display Settings'],
+  'Top Events': railButtonWords['Top Events'],
+  Settings: railButtonWords.Settings,
+  Feed: railButtonWords.Feed,
   Orbit: 'Orbit: a hands-free view moving between regions with events',
   'Send feedback': "Send feedback: share what's working or what you'd like",
   'Install app': 'Install app: add ScoreMap to your home screen',

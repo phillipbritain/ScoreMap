@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 interface ListSearchProps {
   search: string
@@ -8,21 +8,11 @@ interface ListSearchProps {
 }
 
 /**
- * The events list's search: an icon that opens a box across the rest of the list's head, or "/" from
- * anywhere on the page. The box closes with its ×, Escape or leaving it empty, clearing the search.
+ * The events list's search: a box across the list's head, always there, reached by "/" from anywhere on
+ * the page too. Its × (while there's a search) or Escape clears it.
  */
 export function ListSearch({ search, onSearch, shown }: ListSearchProps) {
-  const [opened, setOpened] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const open = opened || search !== ''
-  const openBox = () => {
-    setOpened(true)
-    requestAnimationFrame(() => input.current?.focus())
-  }
-  const latestOpen = useRef(openBox)
-  useEffect(() => {
-    latestOpen.current = openBox
-  })
   // "/" searches, as on many sites, but not while typing elsewhere.
   useEffect(() => {
     if (!shown) return
@@ -30,24 +20,13 @@ export function ListSearch({ search, onSearch, shown }: ListSearchProps) {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
       if ((event.target as Element | null)?.closest('input, textarea, select, [contenteditable]')) return
       event.preventDefault()
-      latestOpen.current()
+      input.current?.focus()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [shown])
-  const close = () => {
-    onSearch('')
-    setOpened(false)
-  }
-  if (!open) {
-    return (
-      <button type="button" className="list-head-button" aria-label="Search events" data-tooltip="Search events (/)" onClick={openBox}>
-        <SearchIcon />
-      </button>
-    )
-  }
   return (
-    <label className="list-search">
+    <label className="list-search" data-tooltip="Search events (/)">
       <SearchIcon />
       <input
         ref={input}
@@ -58,23 +37,25 @@ export function ListSearch({ search, onSearch, shown }: ListSearchProps) {
         value={search}
         onChange={(event) => onSearch(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key !== 'Escape') return
-          // Escape here closes the search, not whatever's open under it.
+          // Escape clears a search, not whatever's open under it; with none, it goes on as ever.
+          if (event.key !== 'Escape' || search === '') return
           event.stopPropagation()
-          close()
+          onSearch('')
         }}
-        onBlur={() => search === '' && setOpened(false)}
       />
-      <button
-        type="button"
-        className="list-search__close"
-        aria-label={search ? 'Clear search' : 'Close search'}
-        // Kept from taking focus, so the box doesn't close on its blur before the click.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={close}
-      >
-        ×
-      </button>
+      {search !== '' && (
+        <button
+          type="button"
+          className="list-search__close"
+          aria-label="Clear search"
+          onClick={() => {
+            onSearch('')
+            input.current?.focus()
+          }}
+        >
+          ×
+        </button>
+      )}
     </label>
   )
 }

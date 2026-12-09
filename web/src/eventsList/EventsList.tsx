@@ -1,31 +1,28 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Game } from '../games/game'
 import { boardTime, type BoardClock } from '../live/boardClock'
 import type { RevealPhase } from '../loading/revealPhase'
 import type { ListFilters, Screen, SectionName } from '../settings/screenModel'
 import { ListCard } from './ListCard'
 import { ListSearch } from './ListSearch'
-import { SportFilter } from './SportFilter'
 import './eventsList.css'
 
 interface EventsListProps {
-  /** The sections, and the sports for the sport filter (see screenModel). */
-  screen: Pick<Screen, 'sections' | 'sports' | 'sport'>
+  /** The sections (see screenModel). */
+  screen: Pick<Screen, 'sections'>
   filters: ListFilters
   onFiltersChange: (filters: ListFilters) => void
-  /** An event's color (see gameColor), for its card's glow and its sport's dot in the sport filter. */
+  /** An event's color (see gameColor), for its card's glow. */
   colorOf: (game: Pick<Game, 'sport'>) => string
   selectedGameId: string | null
   /** The running game board's clock, whose day an Upcoming event's start is told against (see statusLine). */
   clock: BoardClock | null
   onSelect: (gameId: string) => void
   onPin: (gameId: string) => void
-  /** In globe view the list is kept, hidden, so Show list brings it back where it was. */
+  /** In globe view the list is kept, hidden, so the view button brings it back where it was. */
   hidden: boolean
   /** How far ScoreMap has got in showing itself (see revealPhase): the list comes in with the globe. */
   reveal: RevealPhase
-  /** The When chip, first in the list's head (see WhenChip). */
-  when: ReactNode
   /** Whether it shows Past events, whose Final section is the day's; on the running game board it's Recently finished. */
   past: boolean
 }
@@ -34,11 +31,11 @@ interface EventsListProps {
 const sectionTitle = (name: SectionName, past: boolean) => (name === 'Final' && !past ? 'Recently finished' : name)
 
 /**
- * The events list, in split view: its head with the When chip, search and the sport filter, above the
+ * The events list, in split view: its head with search, above the
  * events on the globe, Pinned first and then Live, Upcoming and Final (see screenModel), each section's
  * title collapsing it for the visit.
  */
-export function EventsList({ screen, filters, onFiltersChange, colorOf, selectedGameId, clock, onSelect, onPin, hidden, reveal, when, past }: EventsListProps) {
+export function EventsList({ screen, filters, onFiltersChange, colorOf, selectedGameId, clock, onSelect, onPin, hidden, reveal, past }: EventsListProps) {
   // Looked at again each minute, as Upcoming events' days are told against it.
   const [realNow, setRealNow] = useState(Date.now)
   useEffect(() => {
@@ -78,9 +75,7 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
   return (
     <section className={`events-list events-list--${reveal}`} hidden={hidden} aria-label="Events">
       <div className="events-list__head">
-        {when}
         <ListSearch search={filters.search} onSearch={(search) => onFiltersChange({ ...filters, search })} shown={!hidden} />
-        <SportFilter sports={screen.sports} sport={screen.sport} onSport={(sport) => onFiltersChange({ ...filters, sport })} colorOf={colorOf} />
       </div>
       {/* Where keyboard focus goes when the event it was on leaves (see focusGameNavigation). */}
       <div ref={list} className="events-list__scroll" tabIndex={-1} data-game-navigation>

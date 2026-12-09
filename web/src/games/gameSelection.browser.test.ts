@@ -63,11 +63,11 @@ function Selection({ games }: { games: Game[] }) {
     createElement('button', { type: 'button', 'data-game-navigation': true }, 'Menu'),
     createElement(EventsList, {
       screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: selectedGame?.id ?? null,
-      clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown', when: null, past: false,
+      clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown', past: false,
     }),
     // Beside the list, as App puts it over the globe's foot.
     selectedGame && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { ref: panel, game: selectedGame, reference: eventReference(selectedGame, onBoard),
-      color: '#d4ac63', textOnColor: '#000e28', venuePhotos: true,
+      color: '#d4ac63', textOnColor: '#000e28',
       onClose: closeGame })),
   )
 }

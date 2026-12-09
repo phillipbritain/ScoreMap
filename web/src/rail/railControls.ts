@@ -16,15 +16,15 @@ export function canZoom({ latitude, zoom }: Camera, limits: ZoomSettings = zoomS
 }
 
 /**
- * The rail's popovers: on desktop and tablets, Leagues (which leagues show), Display Settings (the
- * map type, the card count and the like), More (what's rarely needed: Orbit, Install app, sending
- * feedback, seeing the welcome tour again) and the Feedback panel, which opens from More in its place.
- * On a phone, Menu opens the list of entries, and Leagues, Display Settings and Feedback drill in over it.
+ * The rail's popovers: on desktop and tablets, Settings (the display, the leagues, then Extra's entries:
+ * Orbit, Install app, sending feedback, seeing the welcome tour again), Past events (live or a day of
+ * Past events, see WhenChoices) and the Feedback panel, which opens from Settings in its place. On a
+ * phone, Menu opens the list of entries, and Settings, Past events and Feedback open in its place.
  */
-export type RailPopover = 'menu' | 'leagues' | 'display' | 'more' | 'feedback'
+export type RailPopover = 'menu' | 'settings' | 'past' | 'feedback'
 
-/** The panels that drill in over the phone Menu list, with Back to return. */
-export type PhoneSubPanel = 'leagues' | 'display' | 'feedback'
+/** The panels that open in the phone Menu's place, each closed by its close button. */
+export type PhoneSubPanel = 'settings' | 'past' | 'feedback'
 
 /**
  * The screen sizes where the rail is a single Menu button instead of a column: phones held upright
@@ -45,11 +45,11 @@ export function nextPopover<P extends string = RailPopover>(open: P | null, even
 }
 
 /**
- * What pressing the More button does: opens More, or closes it, or the Feedback panel opened from it,
- * as the Feedback panel is More's own.
+ * What pressing the Settings button does: opens Settings, or closes it, or the Feedback panel opened
+ * from it, as the Feedback panel is Settings' own on desktop and tablets.
  */
-export function morePress(open: RailPopover | null): PopoverEvent {
-  return { press: open === 'feedback' ? 'feedback' : 'more' }
+export function settingsPress(open: RailPopover | null): PopoverEvent {
+  return { press: open === 'feedback' ? 'feedback' : 'settings' }
 }
 
 /**
@@ -62,16 +62,15 @@ export function menuPress(open: RailPopover | null): PopoverEvent {
 
 /** Whether a popover is one of the panels that drills in over the phone Menu list. */
 export function isPhoneSubPanel(popover: RailPopover | null): popover is PhoneSubPanel {
-  return popover === 'leagues' || popover === 'display' || popover === 'feedback'
+  return popover === 'settings' || popover === 'past' || popover === 'feedback'
 }
 
 /**
- * Keeps the open popover valid when the screen crosses between the phone Menu and the desktop rail
- * column: desktop has no Menu list, and a phone has no More popover.
+ * Keeps the open popover valid when the screen crosses from the phone Menu to the desktop rail column,
+ * which has no Menu list.
  */
 export function popoverForLayout(open: RailPopover | null, phone: boolean): RailPopover | null {
   if (!phone && open === 'menu') return null
-  if (phone && open === 'more') return 'menu'
   return open
 }
 

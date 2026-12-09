@@ -16,3 +16,7 @@ ADR-0021 made ScoreMap about games happening now, showing an Upcoming game only 
 - An Upcoming game's progress line, on its score card and in its game panel, is its start time in the viewer's time ("1:00 PM"), as a fight card's card line was already; its look is Upcoming's, dimmer than Live, and where cards are crowded it comes after Live games, as before.
 - "Only show live games" is saved as `onlyLiveGames`. The rail's old "Live games only" switch (gone since ADR-0021) was saved as `liveOnly`, which is still ignored, so a returning viewer's old choice doesn't turn the new switch on.
 - The `sunday-morning` scenario shows a quiet globe filled in, and the fill-in games going as the NFL's kick off.
+
+## Update (December 2026)
+
+The switch is now "Show upcoming and recently finished events" in Settings' Display section, on unless the viewer switches it off. Off, only Live games show: no Upcoming game and no Final one either. It's still saved as `onlyLiveEvents`, true when the switch is off, so a viewer who had "Only show live events" on finds the new switch off.

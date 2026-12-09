@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import {
-  DisplaySettingsIcon,
   FeedbackIcon,
   HomeIcon,
   InstallIcon,
-  LeaguesIcon,
   MenuIcon,
-  MoreIcon,
   OrbitIcon,
+  PastEventsIcon,
   ScenarioIcon,
+  SettingsIcon,
+  TopEventsIcon,
   WelcomeTourIcon,
   ZoomInIcon,
   ZoomOutIcon,
@@ -22,9 +22,9 @@ export const railButtons = [
   { name: 'Zoom in', icon: <ZoomInIcon /> },
   { name: 'Zoom out', icon: <ZoomOutIcon /> },
   { name: 'Home', icon: <HomeIcon /> },
-  { name: 'Leagues', icon: <LeaguesIcon /> },
-  { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
-  { name: 'More', icon: <MoreIcon /> },
+  { name: 'Settings', icon: <SettingsIcon /> },
+  { name: 'Feed', icon: <PastEventsIcon /> },
+  { name: 'Top Events', icon: <TopEventsIcon /> },
 ] as const
 
 /**
@@ -61,8 +61,9 @@ export function railIcon(name: RailButtonName): ReactNode {
 
 const phoneMenuItems = [
   { name: 'Home', icon: <HomeIcon /> },
-  { name: 'Leagues', icon: <LeaguesIcon /> },
-  { name: 'Display Settings', icon: <DisplaySettingsIcon /> },
+  { name: 'Settings', icon: <SettingsIcon /> },
+  { name: 'Feed', icon: <PastEventsIcon /> },
+  { name: 'Top Events', icon: <TopEventsIcon /> },
   { name: 'Orbit', icon: <OrbitIcon /> },
   { name: 'Send feedback', icon: <FeedbackIcon /> },
   { name: 'Install app', icon: <InstallIcon /> },

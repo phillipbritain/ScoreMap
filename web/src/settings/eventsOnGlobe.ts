@@ -41,7 +41,7 @@ export function eventsOnGlobe({ board, celebrated, onGlobe, past, waitingForGame
     const shown = past.games && shownPastEvents(past.games, settings)
     // Nothing before the globe is ready (it waits for its first events), and an empty globe after.
     games = shown ?? (waitingForGames && !past.failed ? null : [])
-    message = noPastEventsMessage(past.games, shown ?? [], past.day ?? past.today, past.failed)
+    message = noPastEventsMessage(past.games, shown ?? [], past.day ?? past.today, past.today, past.failed)
   } else {
     games = boardGames && withoutCelebrated(onGlobe, celebrated)
     message = noPinsMessage(boardGames, games ?? [], settings)

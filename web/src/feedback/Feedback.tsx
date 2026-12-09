@@ -12,7 +12,7 @@ interface FeedbackProps {
 }
 
 /**
- * The Feedback panel, opened from More on the rail as its popover: a box for the viewer's note,
+ * The Feedback panel, opened from Settings' Extra on the rail as its popover: a box for the viewer's note,
  * Submit and Cancel, and a reminder that it's posted publicly. Sent, the panel thanks the viewer with
  * a link to the issue and stays open until closed. Submitting too little or too much text says so; if
  * sending fails, the text stays and a short error shows. Cancel keeps the note for next time.

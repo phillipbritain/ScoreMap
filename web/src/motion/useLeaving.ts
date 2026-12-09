@@ -38,5 +38,8 @@ export function useLeaving<T>(value: T | null, duration: number | ((leaving: T) 
     return () => clearTimeout(timer)
   }, [going, duration])
   if (value !== null) return { shown: value, leaving: false, key }
-  return { shown: going, leaving: going !== null, key }
+  // The render it's taken away in, before going has caught up, already shows it leaving: what's worked
+  // out from what's shown (a phone's drilled-in panel, from its Menu sheet) never sees it gone and back.
+  const leaving = value !== given ? given : going
+  return { shown: leaving, leaving: leaving !== null, key }
 }

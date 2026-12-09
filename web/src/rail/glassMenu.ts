@@ -1,6 +1,6 @@
 /**
  * A glass menu's morph: its glass grows out of its button as it opens, as iOS's menus do, and shrinks
- * back into it as it closes (the rail's More, the phone Menu and the top rail's Scenario; see
+ * back into it as it closes (the rail's Past events, the phone Menu and the top rail's Scenario; see
  * useGlassMenu). The path and timing are worked out here, apart from the page, so they can be tested.
  */
 

@@ -27,15 +27,12 @@ interface EventPanelProps {
   color: string
   /** The color of text on the panel's accent color, readable on it. */
   textOnColor: string
-  /** Whether to show the venue's photo (the viewer's "Venue photos" switch); off, the faint glow shows in its place. */
-  venuePhotos: boolean
   /** Whether its tabs can't be used yet: the welcome tour, until its Event details step. */
   tabsLocked?: boolean
   /** Whether the welcome tour owns this panel as part of the same Escape layer. */
   inTour?: boolean
   /** The control that opened this panel, for returning focus on Escape. */
   opener?: () => HTMLElement | null
-  onZoomToVenue?: () => void
   onClose: (options?: { restoreFocus?: boolean }) => void
   /**
    * Whether the panel is on its way out, closed (see .event-panel--leaving): it can't be used meanwhile.
@@ -50,7 +47,7 @@ interface EventPanelProps {
  * The selected game's score and venue (for a game of two sides, MatchupTop) above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, reference, scorer, color, textOnColor, venuePhotos, tabsLocked = false, inTour = false, opener, onZoomToVenue, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
+export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLocked = false, inTour = false, opener, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
   const panelElement = useRef<HTMLElement | null>(null)
   const [fallbackOpener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const setPanelRef = useCallback((node: HTMLElement | null) => {
@@ -77,7 +74,7 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
   const { contest } = game
   // A photo that fails to load is left out rather than shown broken. Its credit isn't shown (ADR-0025).
   const [brokenPhotoUrl, setBrokenPhotoUrl] = useState<string | null>(null)
-  const photo = venuePhotos && venue.photo && venue.photo.url !== brokenPhotoUrl ? venue.photo : null
+  const photo = venue.photo && venue.photo.url !== brokenPhotoUrl ? venue.photo : null
   // Lit in the game's color, as its score card is.
   const colorStyle = { '--game-color': color, '--text-on-game-color': textOnColor } as CSSProperties
   // On a phone, swiped down to close (see useSwipeToClose).
@@ -94,11 +91,6 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
       <div className="event-panel__muted event-panel__place" data-tooltip={placeLine || undefined} data-tooltip-when-clipped>
         {placeLine}
       </div>
-      {onZoomToVenue && venue.latitude !== null && venue.longitude !== null && (
-        <button type="button" className="event-panel__venue-zoom-prototype" onClick={onZoomToVenue}>
-          Zoom to venue
-        </button>
-      )}
     </div>
   )
 
@@ -131,7 +123,7 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, venueP
                   {contest.kind === 'bouts' && <BoutRows bout={shownBout(contest)} />}
                 </div>
 
-                {/* The clock and venue over the venue's photo, or a faint glow when there's no photo or the viewer switched photos off. */}
+                {/* The clock and venue over the venue's photo, or a faint glow when there's no photo. */}
                 <div className="event-panel__details">
                   {photoImage}
                   <Clock game={game} />

@@ -310,7 +310,7 @@ it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab
     const game = games?.find(({ id }) => id === openGameId)
     return createElement('div', null,
       game && createElement(EventPanel, {
-        game, reference: eventReference(game, onBoard), color: '#d4ac63', textOnColor: '#000e28', venuePhotos: false, tabsLocked,
+        game, reference: eventReference(game, onBoard), color: '#d4ac63', textOnColor: '#000e28', tabsLocked,
         onClose: () => send({ kind: 'gameClosed' }),
       }),
       step && createElement(WelcomeTourScreen, {
@@ -357,9 +357,9 @@ it.each([
 
   const items = [...document.querySelectorAll('.welcome-tour__control')].map((el) => el.textContent?.trim())
   expect(items.some((text) => text?.startsWith('Home:'))).toBe(true)
-  expect(items.some((text) => text?.startsWith('Leagues:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Settings:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Events:'))).toBe(false)
-  expect(items.some((text) => text?.startsWith('Display Settings:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Leagues:') || text?.startsWith('Display Settings:'))).toBe(false)
   expect(items.some((text) => text?.startsWith('Orbit:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Send feedback:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Install app:'))).toBe(canInstall)

@@ -1,13 +1,13 @@
 import { FeedbackIcon, InstallIcon, OrbitIcon, RailIcon, WelcomeTourIcon } from './railIcons'
 
 /**
- * The rail's More popover: what's rarely needed, kept out of view until asked for, each with an icon.
- * Install app, only where the browser has offered to install ScoreMap (see offersInstall), closes it and opens the
- * browser's own install dialog;
- * Orbit starts or stops the camera's pan. Send feedback opens the Feedback panel in its place;
- * Welcome tour closes it and starts the tour afresh.
+ * Extra, at the foot of Settings on desktop and tablets: what's rarely needed, each with an icon.
+ * Install app, only where the browser has offered to install ScoreMap (see offersInstall), closes Settings
+ * and opens the browser's own install dialog; Orbit starts or stops the camera's pan (out of reach during
+ * the welcome tour); Send feedback opens the Feedback panel in Settings' place; Welcome tour closes it and
+ * starts the tour afresh.
  */
-export function More({
+export function Extra({
   orbit,
   onInstall,
   onFeedback,

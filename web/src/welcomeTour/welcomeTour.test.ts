@@ -51,7 +51,7 @@ describe('what each Welcome choice does to the viewer settings', () => {
   })
 
   it.each(['topEvents', 'everything', 'myLeagues'] as const)(
-    '%s leaves Display Settings as they were',
+    '%s leaves the Display settings as they were',
     (choice) => {
       const after = settingsForChoice(before, choice, leagues)
 

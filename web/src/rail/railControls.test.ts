@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { furthestOutZoom, maxZoom, minZoom } from '../globe/zoomLevels'
-import { canZoom, isPhoneSubPanel, menuPress, morePress, nextPopover, popoverForLayout } from './railControls'
+import { canZoom, isPhoneSubPanel, menuPress, nextPopover, popoverForLayout, settingsPress } from './railControls'
 
 describe('canZoom', () => {
   it('zooms either way between the limits', () => {
@@ -34,39 +34,38 @@ describe('canZoom', () => {
 
 describe('nextPopover', () => {
   it('opens a popover from its button', () => {
-    expect(nextPopover(null, { press: 'leagues' })).toBe('leagues')
+    expect(nextPopover(null, { press: 'settings' })).toBe('settings')
   })
 
   it('closes a popover from its own button', () => {
-    expect(nextPopover('display', { press: 'display' })).toBeNull()
+    expect(nextPopover('settings', { press: 'settings' })).toBeNull()
   })
 
   it('opens one popover at a time: opening one closes the other', () => {
-    expect(nextPopover('leagues', { press: 'display' })).toBe('display')
-    expect(nextPopover('display', { press: 'leagues' })).toBe('leagues')
-    expect(nextPopover('leagues', { press: 'more' })).toBe('more')
+    expect(nextPopover('settings', { press: 'past' })).toBe('past')
+    expect(nextPopover('past', { press: 'settings' })).toBe('settings')
   })
 
   it('closes on Escape or a click outside', () => {
-    expect(nextPopover('leagues', 'escape')).toBeNull()
-    expect(nextPopover('display', 'outside')).toBeNull()
+    expect(nextPopover('settings', 'escape')).toBeNull()
+    expect(nextPopover('past', 'outside')).toBeNull()
     expect(nextPopover(null, 'outside')).toBeNull()
   })
 })
 
-describe('the More button', () => {
-  it('opens More, closing any other popover', () => {
-    expect(nextPopover(null, morePress(null))).toBe('more')
-    expect(nextPopover('leagues', morePress('leagues'))).toBe('more')
+describe('the Settings button', () => {
+  it('opens Settings, closing any other popover', () => {
+    expect(nextPopover(null, settingsPress(null))).toBe('settings')
+    expect(nextPopover('past', settingsPress('past'))).toBe('settings')
   })
 
-  it('opens the Feedback panel from More, in its place', () => {
-    expect(nextPopover('more', { press: 'feedback' })).toBe('feedback')
+  it('opens the Feedback panel from Settings, in its place', () => {
+    expect(nextPopover('settings', { press: 'feedback' })).toBe('feedback')
   })
 
-  it('closes More, or the Feedback panel opened from it', () => {
-    expect(nextPopover('more', morePress('more'))).toBeNull()
-    expect(nextPopover('feedback', morePress('feedback'))).toBeNull()
+  it('closes Settings, or the Feedback panel opened from it', () => {
+    expect(nextPopover('settings', settingsPress('settings'))).toBeNull()
+    expect(nextPopover('feedback', settingsPress('feedback'))).toBeNull()
   })
 })
 
@@ -76,18 +75,17 @@ describe('the phone Menu button', () => {
   })
 
   it('closes the Menu list or any drilled-in panel, and reopens at the list', () => {
-    for (const open of ['menu', 'leagues', 'display', 'feedback'] as const) {
+    for (const open of ['menu', 'settings', 'past', 'feedback'] as const) {
       const closed = nextPopover(open, menuPress(open))
       expect(closed, open).toBeNull()
       expect(nextPopover(closed, menuPress(closed)), `reopen after ${open}`).toBe('menu')
     }
   })
 
-  it('drills into a panel from the list and returns to the list with Back', () => {
-    for (const panel of ['leagues', 'display', 'feedback'] as const) {
+  it('opens a panel from the list in its place', () => {
+    for (const panel of ['settings', 'past', 'feedback'] as const) {
       expect(nextPopover('menu', { press: panel }), panel).toBe(panel)
       expect(isPhoneSubPanel(panel), panel).toBe(true)
-      expect(nextPopover(panel, { press: 'menu' }), `back from ${panel}`).toBe('menu')
     }
     expect(isPhoneSubPanel('menu')).toBe(false)
     expect(isPhoneSubPanel(null)).toBe(false)
@@ -95,11 +93,8 @@ describe('the phone Menu button', () => {
 
   it('adapts the open popover when resizing between phone and desktop layouts', () => {
     expect(popoverForLayout('menu', false)).toBeNull()
-    expect(popoverForLayout('more', true)).toBe('menu')
-    expect(popoverForLayout('leagues', false)).toBe('leagues')
-    expect(popoverForLayout('leagues', true)).toBe('leagues')
-    expect(popoverForLayout('display', false)).toBe('display')
-    expect(popoverForLayout('display', true)).toBe('display')
+    expect(popoverForLayout('settings', false)).toBe('settings')
+    expect(popoverForLayout('settings', true)).toBe('settings')
     expect(popoverForLayout('feedback', true)).toBe('feedback')
     expect(popoverForLayout(null, true)).toBeNull()
     expect(popoverForLayout(null, false)).toBeNull()

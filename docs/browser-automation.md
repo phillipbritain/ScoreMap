@@ -32,7 +32,21 @@ npm run page -- swipe <selector|x y> <dx> <dy> [ms]   # a real touch swipe from 
    A query on the web URL (`$web/?variant=A`) stays on the app's page. If `localhost` is refused, use `127.0.0.1`: a run open to the network listens on IPv4 only.
 2. **Wait until it's drawn** before a measurement (`ready`): the page is Ready once the first games are on the globe and everything on it has stopped moving, and stays so. For screenshots to compare, start the scenario Paused too (see [Scenarios](scenarios.md)).
 3. **Go somewhere with `camera`**, as `camera -74,40.7 6` for New York, rather than scrolling. Score cards and city labels show at every zoom for the games on screen, so look where the scenario has games: `crowded` over New York, London or Los Angeles.
-4. **Open an event panel from the events list** (in split view), the reliable way in automation: a score card or pin off screen takes no click. `click '.list-card__main[data-game-id="<id>"]'` (a score card on screen carries the same attribute), with the id from [the game list](scenarios.md#which-games-are-on); a first visit opens in globe view, so `click .view-toggle` (Show list) first. Confirm with `npm run page -- read .event-panel`. To click a pin itself (drawn by WebGL, so no refs): screenshot, then `mouse move <x> <y>`, `mouse down left`, `mouse up left` on a single pin's center; a circle with a number is a cluster, which zooms in.
+4. **Open an event panel from the events list** (in split view), the reliable way in automation: a score card or pin off screen takes no click. `click '.list-card__main[data-game-id="<id>"]'` (a score card on screen carries the same attribute), with the id from [the game list](scenarios.md#which-games-are-on); a first visit opens in globe view, so `click .view-toggle` (List view) first. Confirm with `npm run page -- read .event-panel`. To click a pin itself (drawn by WebGL, so no refs): screenshot, then `mouse move <x> <y>`, `mouse down left`, `mouse up left` on a single pin's center; a circle with a number is a cluster, which zooms in.
 5. **Pick from the scenario pill by ref.** The scenario controls are in the Scenario popover, from the top rail at the top left (local runs only): open it, open the pill, run `snapshot -i`, and `click @<ref>` on the entry's button. Refs go stale once the page changes, so take a fresh `snapshot -i` before each click by ref.
 6. **Phone width.** Open the panel at 1280×800, then `set viewport 390 844`: the panel stays open, as the bottom sheet.
 7. **Measure with `npm run page -- read`** where a screenshot can only suggest: an element's size (`read <selector> rect`), whether an image loaded (`read <selector> naturalWidth`, more than 0), which URL it came from (`read <selector> currentSrc`). It reads properties, not attributes: an aria-label is `read <selector> ariaLabel`.
+
+## Real devices
+
+The browser above is desktop Chrome at a phone's size: it shows phone-width layout and takes taps, but not what only a phone's own browser does. When a change touches that (a native picker or input, the viewport or safe areas, touch scrolling and swipes, Safari-only rendering), check once before its PR that it works on the iPhone Simulator's Safari. The Android Emulator's Chrome is close to the desktop's, so it's only for a bug seen on Android, or when the user asks. You judge whether it works; the look stays the user's.
+
+Drive them with the agent's device tools, so the user can watch (in T3 Code: `device_list`, then `device_open`, then the `agent-device` command it gives, for opening Safari or Chrome at the address and every tap). This Mac has an iPhone 17 Simulator, usually already booted, and a Pixel 8 emulator (`Pixel_8_API_36`), off until opened, which takes a minute or two.
+
+Each opens the run at its own address for this machine:
+
+- **iPhone Simulator:** `http://localhost:<web port>`, as the Mac's browser does.
+- **Android Emulator:** `http://10.0.2.2:<web port>`. Its own `localhost` is the emulator, and 10.0.2.2 is the Mac.
+
+The welcome tour shows on a first visit there too: finish or close it before checking anything else.
+

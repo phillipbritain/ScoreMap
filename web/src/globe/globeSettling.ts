@@ -28,7 +28,7 @@ export type ChangeFromOutside =
   | 'reveal'
   /** The cards restyled: the theme, the events' colors or the hot indicator. */
   | 'restyle'
-  /** Card placement priority, in Display Settings: it applies the next time the cards are laid out. */
+  /** Card placement priority, in Settings' Display section: it applies the next time the cards are laid out. */
   | 'cardPositionPriority'
   /** The camera has moved: a pan, a zoom or a resize. */
   | 'cameraMoved'

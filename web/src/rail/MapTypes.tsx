@@ -2,7 +2,7 @@ import { satelliteTile } from '../globe/globeStyle'
 import { mapTypeNames, mapTypes, withMapType, type MapType, type ViewerSettings } from '../settings/viewerSettings'
 
 /**
- * Display Settings' Map type: a small picture of each of the globe's map types side by side, Plain
+ * Settings' Display section's Map type: a small picture of each of the globe's map types side by side, Plain
  * and Satellite, its name under it, the one showing ringed in gold, as map apps' layer pickers are.
  * Picking one draws the globe as it.
  */

@@ -2,13 +2,12 @@ import type { Game, GameStatus } from '../games/game'
 import { matchesSearch } from './eventSearch'
 import type { View } from './viewerSettings'
 
-/** What the viewer has narrowed the events list to: one sport (null for every sport), and a search ('' for none). */
+/** What the viewer has narrowed the events list to: a search ('' for none), matching an event's teams, league, sport and venue. */
 export interface ListFilters {
-  sport: string | null
   search: string
 }
 
-export const noListFilters: ListFilters = { sport: null, search: '' }
+export const noListFilters: ListFilters = { search: '' }
 
 /** A part of the events list: pinned events, in pin order, or the events of one status. */
 export type SectionName = 'Pinned' | GameStatus
@@ -28,13 +27,6 @@ export interface Screen {
    * every event, the pinned ones first, as the card count and the card layout allow.
    */
   cardEvents: { games: readonly string[]; onlyThese: boolean }
-  /** The sports with events on the globe, for the list's sport filter, in name order. */
-  sports: readonly string[]
-  /**
-   * The sport the list is narrowed to: the filters' sport while it has events on the globe, else null,
-   * every sport (a sport remembered from an earlier visit, or one whose last event has gone).
-   */
-  sport: string | null
   /** The pinned events still on the globe, in pin order: the rest are dropped (see PinnedEvents.retain). */
   pinnedOnGlobe: readonly string[]
 }
@@ -58,9 +50,7 @@ export function screenModel({ games, pinned, view, filters }: ScreenInput): Scre
   const byId = new Map(games.map((game) => [game.id, game]))
   const pinnedOnGlobe = pinned.filter((gameId) => byId.has(gameId))
   const isPinned = new Set(pinnedOnGlobe)
-  const sports = [...new Set(games.map((game) => game.sport))].sort()
-  const sport = filters.sport !== null && sports.includes(filters.sport) ? filters.sport : null
-  const shown = (game: Game) => (sport === null || game.sport === sport) && matchesSearch(game, filters.search)
+  const shown = (game: Game) => matchesSearch(game, filters.search)
   const sections = [
     { name: 'Pinned', games: pinnedOnGlobe.map((gameId) => byId.get(gameId)!).filter(shown) } satisfies ListSection,
     ...statusOrder.map((status): ListSection => ({
@@ -74,8 +64,6 @@ export function screenModel({ games, pinned, view, filters }: ScreenInput): Scre
       view === 'split'
         ? { games: pinnedOnGlobe, onlyThese: true }
         : { games: [...pinnedOnGlobe, ...games.filter((game) => !isPinned.has(game.id)).map((game) => game.id)], onlyThese: false },
-    sports,
-    sport,
     pinnedOnGlobe,
   }
 }

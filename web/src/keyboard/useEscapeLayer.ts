@@ -9,7 +9,7 @@ interface UseEscapeLayerOptions {
   open: boolean
   /** Optional explicit layer id (defaults to a stable React id). */
   id?: string
-  /** Optional key that changes when a surface switches layers in place (e.g. More -> Feedback), pushing the new one to the top. */
+  /** Optional key that changes when a surface switches layers in place (e.g. Settings -> Feedback), pushing the new one to the top. */
   layerKey?: string
   /** Closes this layer when Escape pops it. */
   close: () => void

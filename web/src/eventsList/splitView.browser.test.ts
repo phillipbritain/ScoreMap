@@ -57,7 +57,7 @@ function Screen({ storage, games }: { storage: SettingsStorage; games: Game[] })
     ),
     createElement(EventsList, {
       screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: null, clock: null,
-      onSelect: () => {}, onPin: pins.toggle, hidden: settings.view !== 'split', reveal: 'shown', when: null, past: false,
+      onSelect: () => {}, onPin: pins.toggle, hidden: settings.view !== 'split', reveal: 'shown', past: false,
     }),
   )
 }
@@ -92,11 +92,11 @@ const pinnedIds = () => [...host!.querySelectorAll('.events-list__section--pinne
 it('opens in globe view, shows the list and goes back to it where it was after expanding the globe', async () => {
   const games = Array.from({ length: 20 }, (_, i) => game(`G${i}`))
   await open(memoryStorage(), games)
-  expect(toggle().getAttribute('aria-label')).toBe('Show list')
+  expect(toggle().getAttribute('aria-label')).toBe('Show List view')
   expect(visible(list())).toBe(false)
 
   await act(async () => toggle().click())
-  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
+  expect(toggle().getAttribute('aria-label')).toBe('Show Globe view')
   await expect.poll(() => visible(list())).toBe(true)
   const scroll = host!.querySelector<HTMLElement>('.events-list__scroll')!
   scroll.scrollTop = 300
@@ -104,11 +104,11 @@ it('opens in globe view, shows the list and goes back to it where it was after e
   expect(scrolled).toBeGreaterThan(0)
 
   await act(async () => toggle().click())
-  expect(toggle().getAttribute('aria-label')).toBe('Show list')
+  expect(toggle().getAttribute('aria-label')).toBe('Show List view')
   await expect.poll(() => visible(list())).toBe(false)
 
   await act(async () => toggle().click())
-  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
+  expect(toggle().getAttribute('aria-label')).toBe('Show Globe view')
   expect(visible(list())).toBe(true)
   expect(scroll.scrollTop).toBe(scrolled)
 })
@@ -122,12 +122,12 @@ it('keeps the view last used and the pinned events across a reload, dropping a p
   expect(pinnedIds()).toEqual(['C', 'A'])
 
   await reload(storage, [game('A'), game('B'), game('C')])
-  expect(toggle().getAttribute('aria-label')).toBe('Expand globe')
+  expect(toggle().getAttribute('aria-label')).toBe('Show Globe view')
   expect(pinnedIds()).toEqual(['C', 'A'])
   await act(async () => toggle().click())
 
   await reload(storage, [game('A'), game('B')])
-  expect(toggle().getAttribute('aria-label')).toBe('Show list')
+  expect(toggle().getAttribute('aria-label')).toBe('Show List view')
   await act(async () => toggle().click())
   expect(pinnedIds()).toEqual(['A'])
 })

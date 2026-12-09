@@ -5,9 +5,11 @@ import {
   addDays,
   addressWithPastDay,
   dayIn,
+  dayName,
   isDay,
   linkedPastDay,
   noPastEventsMessage,
+  pastDayLabel,
   shownPastEvents,
   withBoardFinals,
 } from './pastEvents'
@@ -107,7 +109,7 @@ describe('withBoardFinals', () => {
 })
 
 describe('shownPastEvents', () => {
-  it('keeps to the leagues picked, whatever Top Events and "Only show live events" say', () => {
+  it('keeps to the leagues picked, whatever Top Events and "Show upcoming and recently finished events" say', () => {
     const settings = { ...firstVisitSettings, hiddenLeagues: ['NBA'], topEventsOnly: true, onlyLiveEvents: true }
     const games = [game('nfl', '2026-11-30T13:00:00Z'), game('nba', '2026-11-30T13:00:00Z', 'Final', 'NBA')]
 
@@ -119,16 +121,42 @@ describe('noPastEventsMessage', () => {
   const final = [game('nfl', '2026-11-28T13:00:00Z')]
 
   it('says nothing while the day is on its way or has events showing', () => {
-    expect(noPastEventsMessage(null, [], '2026-11-28', false)).toBeNull()
-    expect(noPastEventsMessage(final, final, '2026-11-28', false)).toBeNull()
+    expect(noPastEventsMessage(null, [], '2026-11-28', '2026-11-30', false)).toBeNull()
+    expect(noPastEventsMessage(final, final, '2026-11-28', '2026-11-30', false)).toBeNull()
   })
 
   it('says the day had no Final events, or that the settings hide them', () => {
-    expect(noPastEventsMessage([], [], '2026-11-28', false, 'en-US')).toBe('No Final events on Sat, Nov 28.')
-    expect(noPastEventsMessage(final, [], '2026-11-28', false)).toBe('No events match your settings.')
+    expect(noPastEventsMessage([], [], '2026-11-28', '2026-11-30', false, 'en-US')).toBe('No Final events on Sat, Nov 28.')
+    // A day from the calendar, before the When choices' own, by its date.
+    expect(noPastEventsMessage([], [], '2026-10-12', '2026-11-30', false, 'en-US')).toBe('No Final events on 10/12/2026.')
+    expect(noPastEventsMessage(final, [], '2026-11-28', '2026-11-30', false)).toBe('No events match your settings.')
   })
 
   it("says when they couldn't be loaded", () => {
-    expect(noPastEventsMessage(null, [], '2026-11-28', true)).toMatch(/couldn't be loaded/)
+    expect(noPastEventsMessage(null, [], '2026-11-28', '2026-11-30', true)).toMatch(/couldn't be loaded/)
+  })
+})
+
+describe('the label of what shows', () => {
+  const today = '2026-11-30'
+
+  it('is none while live', () => {
+    expect(pastDayLabel({ showing: false, day: null, today })).toBeNull()
+  })
+
+  it("name today's Past events as Final", () => {
+    expect(pastDayLabel({ showing: true, day: today, today })).toBe('Today, Final')
+  })
+
+  it('name an earlier day', () => {
+    const day = '2026-11-28'
+    expect(pastDayLabel({ showing: true, day, today })).toBe(dayName(day))
+  })
+
+  it("name a day before the When choices' own, picked from the calendar, by its date", () => {
+    // The choices' earliest is six days before today.
+    expect(pastDayLabel({ showing: true, day: '2026-11-24', today })).toBe(dayName('2026-11-24'))
+    expect(pastDayLabel({ showing: true, day: '2026-11-23', today })).toBe('11/23/2026')
+    expect(pastDayLabel({ showing: true, day: '2025-01-05', today })).toBe('01/05/2025')
   })
 })

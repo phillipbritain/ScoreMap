@@ -291,7 +291,7 @@
 }
 
 .score-card__team {
-  /* Where a score's +N sits (see .score-card__plus). */
+  /* Where a score's +N, and the score as it was, lie over it (see .score-card__plus). */
   position: relative;
   display: grid;
   grid-template-columns: calc(12px + 2 * 1px) minmax(0, 1fr) auto;
@@ -530,32 +530,37 @@
   }
 }
 
-/* The side that just scored (see games/scorers.ts): its score turns over to +N, like a flip clock's
-   leaf, holds, and turns back to the new score; the score is gone while the +N shows, so nothing of it
-   shows through. 2.4s, within spotlightMs; the delay, set where the row is drawn, starts a row drawn
-   partway through as far in as the spotlight already is, the score and its +N alike. */
+/* The side that just scored (see games/scorers.ts): its score as it was turns away, like a flip clock's
+   leaf, to +N, which holds and turns away to the new score. The score as it was and the +N are leaves
+   lying exactly over the score (placed where the row is drawn), so only one of the three shows at a time.
+   2.4s, within spotlightMs; the delay, set where the row is drawn, starts a row drawn partway through
+   as far in as the spotlight already is, all three alike. */
 .score-card__team .score-card__score.score-card__score--turned {
   display: inline-block;
-  animation: score-card-score-turn-away 2.4s linear var(--score-plus-delay, 0ms) both;
+  animation: score-card-score-turn-in 2.4s linear var(--score-plus-delay, 0ms) both;
 }
 
-/* The +N in the score's place (its right edge set where it's drawn), in the same type, in the theme's
-   purple for text on dark. */
+.score-card__was,
 .score-card__plus {
   position: absolute;
-  top: 50%;
-  margin-top: -0.6em;
-  line-height: 1.2;
   font-family: var(--typography-font-family);
   font-weight: var(--typography-h6-font-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--palette-secondary-main);
   pointer-events: none;
-  animation: score-card-plus-turn-in 2.4s linear var(--score-plus-delay, 0ms) both;
 }
 
-@keyframes score-card-score-turn-away {
+.score-card__was {
+  animation: score-card-was-turn-away 2.4s linear var(--score-plus-delay, 0ms) both;
+}
+
+/* The +N in the theme's purple for text on dark. */
+.score-card__plus {
+  color: var(--palette-secondary-main);
+  animation: score-card-plus-turn 2.4s linear var(--score-plus-delay, 0ms) both;
+}
+
+@keyframes score-card-was-turn-away {
   0% {
     transform: perspective(60px) rotateX(0);
   }
@@ -564,20 +569,13 @@
     visibility: visible;
   }
   7.01%,
-  86% {
-    visibility: hidden;
-  }
-  86.01% {
-    transform: perspective(60px) rotateX(-90deg);
-    visibility: visible;
-  }
-  93%,
   100% {
-    transform: perspective(60px) rotateX(0);
+    transform: perspective(60px) rotateX(90deg);
+    visibility: hidden;
   }
 }
 
-@keyframes score-card-plus-turn-in {
+@keyframes score-card-plus-turn {
   0%,
   7% {
     transform: perspective(60px) rotateX(-90deg);
@@ -599,6 +597,22 @@
   100% {
     transform: perspective(60px) rotateX(90deg);
     visibility: hidden;
+  }
+}
+
+@keyframes score-card-score-turn-in {
+  0%,
+  86% {
+    transform: perspective(60px) rotateX(-90deg);
+    visibility: hidden;
+  }
+  86.01% {
+    visibility: visible;
+  }
+  93%,
+  100% {
+    transform: perspective(60px) rotateX(0);
+    visibility: visible;
   }
 }
 
@@ -662,6 +676,11 @@
 
   .score-card__plus {
     animation-name: score-card-plus-swap;
+  }
+
+  .score-card__was {
+    animation: none;
+    visibility: hidden;
   }
 
   .pin-pulse--score,

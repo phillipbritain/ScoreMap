@@ -31,8 +31,8 @@ interface DrawnRow {
   score: HTMLElement
   /** The scorer the row's score is turned over to +N for (see spotlight), while it is. */
   scorer: Scorer | undefined
-  /** The +N its score is turned over to, while it is. */
-  plus: HTMLElement | null
+  /** The score as it was and the +N it's turned over to, while it is. */
+  leaves: HTMLElement[]
 }
 
 /**
@@ -186,7 +186,7 @@ function team(card: ScoreCardRow): DrawnRow {
     possession: null,
     score: span('score-card__score', card.score),
     scorer: undefined,
-    plus: null,
+    leaves: [],
   }
   element.append(drawLogo(row, card), row.label.element, row.score)
   drawPossession(row, card)
@@ -248,26 +248,36 @@ function span(className: string, text: string): HTMLElement {
 }
 
 /**
- * Turns a row's score over to +N and back (see scoreCard.css), `elapsed` ms in: the +N in the score's
- * place, at its right edge, and both on the same clock.
+ * Turns a row's score over to +N and back (see scoreCard.css), `elapsed` ms in: the score as it was
+ * turns away to +N, which turns away to the new score. The score as it was and the +N lie exactly over
+ * the score, in its type, and all three run on the same clock.
  */
 function turnOver(row: DrawnRow, scorer: Scorer, elapsed: number): void {
   const { element, score } = row
-  const plus = span('score-card__plus', `+${scorer.points}`)
-  plus.setAttribute('aria-hidden', 'true')
-  element.append(plus)
+  const was = Number(score.textContent) - scorer.points
+  const leaves = [
+    span('score-card__was', Number.isFinite(was) ? String(was) : ''),
+    span('score-card__plus', `+${scorer.points}`),
+  ]
   // Reading layout before the class goes on starts the score's turn afresh, after an earlier one.
-  plus.style.right = `${element.clientWidth - score.offsetLeft - score.offsetWidth}px`
+  const right = `${element.clientWidth - score.offsetLeft - score.offsetWidth}px`
+  const top = `${score.offsetTop}px`
+  const { lineHeight } = getComputedStyle(score)
+  for (const leaf of leaves) {
+    leaf.setAttribute('aria-hidden', 'true')
+    Object.assign(leaf.style, { right, top, lineHeight })
+  }
+  element.append(...leaves)
   element.style.setProperty('--score-plus-delay', `${-elapsed}ms`)
   score.classList.add('score-card__score--turned')
   row.scorer = scorer
-  row.plus = plus
+  row.leaves = leaves
 }
 
-/** Shows a row's score again, taking its +N away. */
+/** Shows a row's score again, taking its +N, and the score as it was, away. */
 function turnBack(row: DrawnRow): void {
-  row.plus?.remove()
-  row.plus = null
+  for (const leaf of row.leaves) leaf.remove()
+  row.leaves = []
   row.score.classList.remove('score-card__score--turned')
   row.element.style.removeProperty('--score-plus-delay')
   row.scorer = undefined

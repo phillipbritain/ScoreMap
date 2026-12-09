@@ -189,12 +189,13 @@ describe("turning the scorer's score over to +N", () => {
   const plus = (row: Element) => row.querySelector('.score-card__plus')
   const delay = (row: Element) => (row as HTMLElement).style.getPropertyValue('--score-plus-delay')
 
-  it('turns the scorer’s score over to its points, as far in as its spotlight is, and keeps it so through a redraw', () => {
+  it('turns the scorer’s score as it was over to its points, as far in as its spotlight is, and keeps it so through a redraw', () => {
     const scorer: Scorer = { side: 'home', points: 3, at: performance.now() - 1000 }
     const { rows } = draw(live)
     drawing.spotlight(game, scorer)
     expect(turned(rows)).toEqual([false, true])
     expect(plus(rows[1])?.textContent).toBe('+3')
+    expect(rows[1].querySelector('.score-card__was')?.textContent).toBe('18')
     expect(plus(rows[0])).toBeNull()
     const started = delay(rows[1])
     expect(Number.parseFloat(started)).toBeLessThanOrEqual(-1000)
@@ -211,7 +212,7 @@ describe("turning the scorer's score over to +N", () => {
     drawing.spotlight(game, { side: 'home', points: 3, at: performance.now() - 2000 })
     drawing.spotlight(game, { side: 'home', points: 7, at: performance.now() })
     expect(Number.parseFloat(delay(rows[1]))).toBeGreaterThan(-1000)
-    expect(rows[1].querySelectorAll('.score-card__plus')).toHaveLength(1)
+    expect(rows[1].querySelectorAll('.score-card__plus, .score-card__was')).toHaveLength(2)
     expect(plus(rows[1])?.textContent).toBe('+7')
     drawing.spotlight(game, { side: 'away', points: 2, at: performance.now() })
     expect(turned(rows)).toEqual([true, false])

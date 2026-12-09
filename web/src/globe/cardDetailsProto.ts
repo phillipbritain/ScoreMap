@@ -33,25 +33,20 @@ let variant: ProtoVariant = fromUrl()
 
 /**
  * Round 2: whole-card redesigns, switched with ?cardRedesignProto= (the bar's arrows, [ and ]). "now" is
- * today's card with round 1's detail (variant B unless ?cardDetailsProto= says otherwise).
- *   1  Bottom line: no header strip; the clock and the detail share one small line under the rows.
- *   2  Logos only: no abbreviations; clock on top, logos and scores, the detail under.
- *   3  Scoreboard: both sides on one line, logo score - score logo; clock and detail under.
+ * today's card with round 1's detail (variant B unless ?cardDetailsProto= says otherwise). Down to the
+ * last two (Bottom line, Logos only and Scoreboard were dropped):
  *   4  Side clock: today's rows with no header strip; clock over the detail in a column at the right.
  */
-export const redesigns = ['now', '1', '2', '3', '4'] as const
+export const redesigns = ['now', '4'] as const
 export type Redesign = (typeof redesigns)[number]
 export const redesignNames: Record<Redesign, string> = {
   now: "Today's card",
-  '1': 'Bottom line',
-  '2': 'Logos only',
-  '3': 'Scoreboard',
   '4': 'Side clock',
 }
 const redesignParam = 'cardRedesignProto'
 let redesign: Redesign = (() => {
   const value = new URLSearchParams(location.search).get(redesignParam)
-  return redesigns.includes(value as Redesign) ? (value as Redesign) : '1'
+  return redesigns.includes(value as Redesign) ? (value as Redesign) : 'now'
 })()
 
 export function setRedesign(next: Redesign): void {
@@ -183,9 +178,8 @@ export function drawProto(card: HTMLElement, detail: CardDetail | null, rows: Pr
   const box = el('rd-detail')
   if (detail.kind === 'football') box.append(reserved('proto-down', detail.down, longestDown))
   else box.append(diamond(detail.bases), count(detail), outs(detail.outs))
-  // In the clock's line (1, 3), its column (4), or a line of its own under the rows (2).
-  if (redesign === '2') rows[1].element.after(box)
-  else card.querySelector('.score-card__header')?.append(box)
+  // Under the clock, in its column.
+  card.querySelector('.score-card__header')?.append(box)
 }
 
 function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: ProtoRows): void {

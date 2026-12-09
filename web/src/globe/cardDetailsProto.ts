@@ -257,8 +257,8 @@ function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: Prot
   card.classList.remove(...protoVariants.map((v) => `proto-card--${v}`))
   card.classList.toggle('proto-card--has-detail', !!detail)
   card.classList.remove(...footerStyles.map((f) => `fs--${f}`), 'fs-rule', ...footerLayouts.map((l) => `fl--${l}`))
-  // Round 4: the clock's place, on every Detailed card.
-  if (variant === 'B' && mode === 'detailed') {
+  // Round 4: the clock's place, on every card, Compact (no detail) as well as Detailed.
+  if (variant === 'B') {
     card.classList.add(`fs--${footerStyle}`, `fl--${footerLayout}`)
     // Centered is two lines, with its own centering on top.
     if (footerLayout === 'below2c') card.classList.add('fl--below2')

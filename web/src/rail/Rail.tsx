@@ -33,6 +33,9 @@ import {
 import { RailIcon } from './railIcons'
 import { Settings } from './Settings'
 import { TopEventsChoice } from './TopEventsChoice'
+import { MyLeaguesIcon, TopEventsIcon } from './railIcons'
+import { SplitButton } from './splitButtonPrototype/SplitButton'
+import { useSplitVariant } from './splitButtonPrototype/splitVariant'
 import { useGlassMenu } from './useGlassMenu'
 import { usePhoneRail } from './usePhoneRail'
 
@@ -234,6 +237,7 @@ export function Rail({
       </div>
     )
   const pastDay = pastEvents ? pastDayLabel(pastEvents.past) : null
+  const splitVariant = useSplitVariant() // PROTOTYPE, throwaway (see splitVariant)
 
   // Extra's entries, at the foot of Settings on desktop and tablets.
   const renderExtra = () => (
@@ -409,7 +413,18 @@ export function Rail({
                     onClick={() => popoverEvent({ press: 'past' })}
                   />
                 )}
-                <TopEventsChoice look="rail" topEvents={settings.topEventsOnly} disabled={touring} onChange={setTopEvents} />
+                {splitVariant && splitVariant !== 'A' ? (
+                  <SplitButton
+                    variant={splitVariant}
+                    disabled={touring}
+                    halves={[
+                      { name: 'Top Events', icon: <TopEventsIcon />, lit: settings.topEventsOnly, tone: 'fire', onClick: () => setTopEvents(true) },
+                      { name: 'My leagues', icon: <MyLeaguesIcon />, lit: !settings.topEventsOnly, tone: 'on', onClick: () => setTopEvents(false) },
+                    ]}
+                  />
+                ) : (
+                  <TopEventsChoice look="rail" topEvents={settings.topEventsOnly} disabled={touring} onChange={setTopEvents} />
+                )}
               </div>
               {viewToggle && !phone && (
                 <div className="rail__group">

@@ -1,0 +1,237 @@
+/* PROTOTYPE, throwaway: the split rail button (see splitVariant) and its switcher. */
+.split {
+  --split-lit: #ff334b;
+  --split-separator: color-mix(in srgb, var(--palette-text-primary) 22%, transparent);
+  position: relative;
+  cursor: default;
+}
+
+.split .split__half {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+  color: color-mix(in srgb, var(--palette-text-primary) 50%, transparent);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .split .split__half:hover:enabled {
+    background: var(--palette-action-hover);
+    color: var(--palette-text-primary);
+  }
+}
+
+.split .split__half--lit,
+.split .split__half--lit:hover:enabled {
+  color: var(--split-lit);
+}
+
+.split .split__icon {
+  width: var(--rail-size-icon);
+  height: var(--rail-size-icon);
+}
+
+/* The gradients a lit icon is stroked with: fire's, and the app's on gradient (see .rail__button--on). */
+.split__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.split__on-start { stop-color: var(--events-list-on-start); }
+.split__on-middle { stop-color: color-mix(in srgb, var(--events-list-on-start) 35%, var(--events-list-on-end)); }
+.split__on-end { stop-color: var(--events-list-on-end); }
+
+.split .split__half--fire { --split-lit: #ff7a18; }
+.split .split__half--on { --split-lit: #8b5cf6; }
+
+.split .split__half--lit.split__half--fire .split__icon {
+  stroke: url(#split-fire);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, #ff7a18 70%, transparent));
+}
+
+.split .split__half--lit.split__half--on .split__icon {
+  stroke: url(#split-on);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, #8b5cf6 70%, transparent));
+}
+
+/* B and C: two halves stacked, the button twice as tall, a short line across between them. */
+.rail__group > .split--B,
+.rail__group > .split--C {
+  flex-direction: column;
+  height: calc(2 * var(--rail-size-button));
+}
+
+.split--B .split__separator {
+  align-self: center;
+  width: 40%;
+  height: var(--shape-border-width-thin);
+  background: var(--split-separator);
+}
+
+.split--B .split__half,
+.split--C .split__half {
+  width: 100%;
+}
+
+/* C: a segmented control, the lit half filled with a red tint and ringed, glowing. */
+.rail__group > .split--C {
+  box-sizing: border-box;
+  padding: 4px;
+  gap: 4px;
+}
+
+.split--C .split__separator {
+  display: none;
+}
+
+.split--C .split__half {
+  border-radius: calc(var(--menu-corner) - 4px);
+}
+
+.split--C .split__half--lit,
+.split--C .split__half--lit:hover:enabled {
+  background: color-mix(in srgb, var(--split-lit) 22%, transparent);
+  box-shadow:
+    inset 0 0 0 var(--shape-border-width-thin) color-mix(in srgb, var(--split-lit) 70%, transparent),
+    0 0 10px color-mix(in srgb, var(--split-lit) 40%, transparent);
+  color: #fff;
+}
+
+/* D: both icons small, side by side in one square, a short upright line between them. */
+.rail__group > .split--D {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.split--D .split__icon {
+  width: 17px;
+  height: 17px;
+}
+
+.split--D .split__separator {
+  align-self: center;
+  width: var(--shape-border-width-thin);
+  height: 45%;
+  background: var(--split-separator);
+}
+
+/* E: one square cut corner to corner, each half a triangle (its hit area too), its icon in its corner,
+   a slash between. The half under the pointer lights its icon. */
+.rail__group > .split--E {
+  position: relative;
+}
+
+.split--E .split__half {
+  position: absolute;
+  inset: 0;
+  color: color-mix(in srgb, var(--palette-text-primary) 45%, transparent);
+}
+
+.split--E .split__half:first-of-type {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.split--E .split__half:last-of-type {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.split--E .split__icon {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+}
+
+.split--E .split__half:first-of-type .split__icon {
+  top: 6px;
+  left: 6px;
+}
+
+.split--E .split__half:last-of-type .split__icon {
+  right: 6px;
+  bottom: 6px;
+}
+
+.split--E .split__half--lit {
+  color: var(--split-lit);
+}
+
+/* No fill under the pointer, as the triangles would show: the hovered icon lights instead. */
+@media (hover: hover) {
+  .split--E .split__half:hover:enabled {
+    background: none;
+    color: var(--palette-text-primary);
+  }
+
+  .split--E .split__half--lit:hover:enabled {
+    color: color-mix(in srgb, var(--split-lit) 70%, #fff);
+  }
+
+  .split--E .split__half:hover:enabled .split__icon {
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+
+  .split--E .split__half--lit.split__half--fire:hover:enabled .split__icon {
+    filter: drop-shadow(0 0 6px #ff7a18);
+  }
+
+  .split--E .split__half--lit.split__half--on:hover:enabled .split__icon {
+    filter: drop-shadow(0 0 6px #8b5cf6);
+  }
+}
+
+.split--E .split__separator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60%;
+  height: var(--shape-border-width-thin);
+  background: var(--split-separator);
+  translate: -50% -50%;
+  rotate: -45deg;
+  pointer-events: none;
+}
+
+.split-proto-switcher {
+  position: fixed;
+  top: calc(2 * var(--spacing));
+  left: 50%;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing);
+  translate: -50% 0;
+  padding: 2px;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #111;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  font: 600 13px/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.split-proto-switcher button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.08);
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.split-proto-switcher span {
+  padding-inline: var(--spacing);
+}
+
+@media (max-width: 640px) {
+  .split-proto-name {
+    display: none;
+  }
+}

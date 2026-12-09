@@ -290,3 +290,42 @@
   padding-top: 2px;
   border-top: var(--shape-border-width-thin) solid var(--card-color);
 }
+
+/* ---- Round 4: the clock below the scores, grouped with the detail (see footerLayouts) ---- */
+
+/* No header strip: the clock moves under the scores, the card's top padded like its bottom. */
+.score-card:is(.fl--below2, .fl--below1) {
+  padding-top: calc(0.75 * var(--spacing));
+}
+
+.score-card:is(.fl--below2, .fl--below1) > .score-card__header {
+  order: 3;
+  margin: 0;
+  padding: 1px var(--spacing) 0;
+  border-bottom: 0;
+}
+
+.fl--below2 > .proto-detail--footer {
+  order: 4;
+}
+
+/* With the rule, it's above the clock, setting the group apart from the scores. */
+.fs-rule:is(.fl--below2, .fl--below1) > .score-card__header {
+  margin-top: 1px;
+  padding-top: 2px;
+  border-top: var(--shape-border-width-thin) solid var(--card-color);
+}
+
+.fs-rule.fl--below2 > .proto-detail--footer {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* One line: the down after the clock, at the right. */
+.fl--below1 .score-card__header > .proto-detail--footer {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border-top: 0;
+  letter-spacing: 0.03em;
+}

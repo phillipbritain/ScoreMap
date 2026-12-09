@@ -1,18 +1,18 @@
-// PROTOTYPE (throwaway): the floating bar switching B's footer styles ([ and ] cycle them) and its rule,
+// PROTOTYPE (throwaway): the floating bar switching where B's clock goes ([ and ] cycle it) and the footer's rule,
 // with the Score card setting beside it so Detailed is one click away.
 import { useEffect, useSyncExternalStore } from 'react'
 import type { ScoreCardDetail } from '../settings/viewerSettings'
-import { footerState, footerStyleNames, footerStyles, protoState, setFooterRule, setFooterStyle, subscribeProto } from './cardDetailsProto'
+import { footerLayoutNames, footerLayouts, footerState, protoState, setFooterLayout, setFooterRule, subscribeProto } from './cardDetailsProto'
 import './cardDetailsProto.css'
 
 function step(by: number) {
-  const i = footerStyles.indexOf(protoState().footerStyle)
-  setFooterStyle(footerStyles[(i + by + footerStyles.length) % footerStyles.length])
+  const i = footerLayouts.indexOf(protoState().footerLayout)
+  setFooterLayout(footerLayouts[(i + by + footerLayouts.length) % footerLayouts.length])
 }
 
 export function CardDetailsProtoSwitcher({ mode, onMode }: { mode: ScoreCardDetail; onMode: (mode: ScoreCardDetail) => void }) {
   useSyncExternalStore(subscribeProto, footerState)
-  const { footerStyle, footerRule } = protoState()
+  const { footerLayout, footerRule } = protoState()
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -28,7 +28,7 @@ export function CardDetailsProtoSwitcher({ mode, onMode }: { mode: ScoreCardDeta
     <div className="proto-switcher" role="toolbar" aria-label="Prototype switcher">
       <button type="button" onClick={() => step(-1)} aria-label="Previous variant">‹</button>
       <span className="proto-switcher__label">
-        {footerStyles.indexOf(footerStyle) + 1} · {footerStyleNames[footerStyle]}
+        {footerLayouts.indexOf(footerLayout) + 1} · {footerLayoutNames[footerLayout]}
       </span>
       <button type="button" onClick={() => step(1)} aria-label="Next variant">›</button>
       <button type="button" className="proto-switcher__mode" aria-pressed={footerRule} onClick={() => setFooterRule(!footerRule)}>

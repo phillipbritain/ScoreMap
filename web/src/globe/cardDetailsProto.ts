@@ -66,11 +66,37 @@ const footerStyleParam = 'footerStyleProto'
 const footerRuleParam = 'footerRuleProto'
 let footerStyle: FooterStyle = (() => {
   const value = new URLSearchParams(location.search).get(footerStyleParam)
-  return footerStyles.includes(value as FooterStyle) ? (value as FooterStyle) : 'now'
+  return footerStyles.includes(value as FooterStyle) ? (value as FooterStyle) : 'muted'
 })()
+
+/**
+ * Round 4: where the clock goes, with B's footer Muted. Switched with ?footerLayoutProto= (the bar's
+ * arrows, [ and ]); every card in Detailed takes it, so the globe stays alike.
+ *   top     The clock in the header strip, as now; the down and yard line under the scores.
+ *   below2  No header strip: under the scores, the clock on one line, the down and yard line on the next.
+ *   below1  No header strip: under the scores, the clock and the down on one line (no yard line).
+ */
+export const footerLayouts = ['top', 'below2', 'below1'] as const
+export type FooterLayout = (typeof footerLayouts)[number]
+export const footerLayoutNames: Record<FooterLayout, string> = {
+  top: 'Clock on top (Muted, set aside)',
+  below2: 'Clock below, two lines',
+  below1: 'Clock below, one line',
+}
+const footerLayoutParam = 'footerLayoutProto'
+let footerLayout: FooterLayout = (() => {
+  const value = new URLSearchParams(location.search).get(footerLayoutParam)
+  return footerLayouts.includes(value as FooterLayout) ? (value as FooterLayout) : 'below2'
+})()
+
+export function setFooterLayout(next: FooterLayout): void {
+  if (next === footerLayout) return
+  footerLayout = next
+  setParam(footerLayoutParam, next)
+}
 let footerRule = new URLSearchParams(location.search).get(footerRuleParam) === '1'
 
-export const footerState = () => `${footerStyle}:${footerRule}`
+export const footerState = () => `${footerStyle}:${footerRule}:${footerLayout}`
 
 export function setFooterStyle(next: FooterStyle): void {
   if (next === footerStyle) return
@@ -102,9 +128,9 @@ export function setRedesign(next: Redesign): void {
 let mode: ScoreCardDetail = 'compact'
 const listeners = new Set<() => void>()
 
-export const protoState = () => ({ variant, mode, redesign, footerStyle, footerRule })
+export const protoState = () => ({ variant, mode, redesign, footerStyle, footerRule, footerLayout })
 /** Changes whenever the variant or the mode does, so a card drawn under another is drawn afresh. */
-export const protoKey = () => `${mode}:${variant}:${redesign}:${footerStyle}:${footerRule}`
+export const protoKey = () => `${mode}:${variant}:${redesign}:${footerStyle}:${footerRule}:${footerLayout}`
 
 export function subscribeProto(listener: () => void): () => void {
   listeners.add(listener)
@@ -228,13 +254,14 @@ function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: Prot
   for (const old of card.querySelectorAll('.proto-detail')) old.remove()
   card.classList.remove(...protoVariants.map((v) => `proto-card--${v}`))
   card.classList.toggle('proto-card--has-detail', !!detail)
-  if (!detail) return
-  card.classList.add(`proto-card--${variant}`)
-  card.classList.remove(...footerStyles.map((f) => `fs--${f}`), 'fs-rule')
-  if (variant === 'B') {
-    card.classList.add(`fs--${footerStyle}`)
+  card.classList.remove(...footerStyles.map((f) => `fs--${f}`), 'fs-rule', ...footerLayouts.map((l) => `fl--${l}`))
+  // Round 4: the clock's place, on every Detailed card.
+  if (variant === 'B' && mode === 'detailed') {
+    card.classList.add(`fs--${footerStyle}`, `fl--${footerLayout}`)
     if (footerRule) card.classList.add('fs-rule')
   }
+  if (!detail) return
+  card.classList.add(`proto-card--${variant}`)
   const header = card.querySelector('.score-card__header')
   const lastRow = rows.at(-1)?.element
   if (variant === 'A') {
@@ -245,13 +272,16 @@ function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: Prot
   } else if (variant === 'B' || variant === 'E' || variant === 'F') {
     const box = el('proto-detail proto-detail--footer')
     if (detail.kind === 'football') {
-      if (variant === 'B') box.append(reserved('proto-down', detail.down, longestDown), reserved('proto-spot', detail.spot ?? '', longestSpot))
+      if (variant === 'B' && footerLayout === 'below1') box.append(reserved('proto-down', detail.down, longestDown))
+      else if (variant === 'B') box.append(reserved('proto-down', detail.down, longestDown), reserved('proto-spot', detail.spot ?? '', longestSpot))
       else if (variant === 'E') box.append(reserved('proto-down', detail.down, longestDown))
       else box.append(reserved('proto-down', shortestDown(detail.down), '4&10'), reserved('proto-spot', detail.spot ?? '', longestSpot))
     } else {
       box.append(diamond(detail.bases), count(detail), outs(detail.outs))
     }
-    lastRow?.after(box)
+    // Round 4: on one line with the clock, in its header (moved under the scores, see fl--below1).
+    if (variant === 'B' && footerLayout === 'below1') header?.append(box)
+    else lastRow?.after(box)
   } else if (variant === 'C') {
     const box = el('proto-detail proto-detail--side')
     if (detail.kind === 'football') {

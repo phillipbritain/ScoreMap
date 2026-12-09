@@ -94,8 +94,9 @@
   font-size: var(--typography-footnote-font-size);
 }
 
-/* The scores, their digits all one width. */
+/* The scores, their digits all one width, each holding its last score's +N (see below). */
 .matchup-score {
+  position: relative;
   font-size: 40px;
   font-weight: 800;
   line-height: 1;
@@ -183,24 +184,14 @@
   min-width: 0;
 }
 
-/* The side that just scored, lit in the game's color for a moment, its logo, name and score alike (see
-   games/scorers.ts): the light behind it, reaching a little past it. 3s is spotlightMs. */
-.matchup--scored {
-  position: relative;
-}
-
-.matchup--scored::before {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--spacing)) calc(-2 * var(--spacing));
-  z-index: -1;
-  border-radius: calc(1.5 * var(--shape-border-radius));
-  animation: scorer-spotlight 3s ease-in var(--scorer-spotlight-delay, 0ms);
-}
-
-.matchup--scored .matchup-name,
-.matchup-score.matchup--scored {
-  animation: scorer-spotlight-text 3s ease-in var(--scorer-spotlight-delay, 0ms);
+/* A side's last score's +N (see games/ScorePlusTag), above its score, smaller, as the panel's scores
+   flank the clock. */
+.matchup-score > .score-plus-tag {
+  bottom: calc(100% + 6px);
+  left: 50%;
+  padding: 2px 8px;
+  font-size: 0.4em;
+  translate: -50% 0;
 }
 
 /* Where the panel stacks (a phone, a narrow box): the top spans the body's grid, tighter, and the venue's

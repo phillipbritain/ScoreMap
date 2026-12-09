@@ -29,8 +29,10 @@ interface DrawnRow {
   /** The possession mark's place, in a sport with possession (see ScoreCardRow.possession). */
   possession: HTMLElement | null
   score: HTMLElement
-  /** The scorer the row is lit for (see spotlight), while it's lit. */
+  /** The scorer the row's score is turned over to +N for (see spotlight), while it is. */
   scorer: Scorer | undefined
+  /** The +N its score is turned over to, while it is. */
+  plus: HTMLElement | null
 }
 
 /**
@@ -88,36 +90,26 @@ export class ScoreCardDrawing {
   }
 
   /**
-   * Lights up the row of the side that just scored, for what's left of its spotlight: the glow is the
-   * CSS's, started as far in as the spotlight already is, so a card first drawn partway carries on rather
-   * than starting over. A row already lit for that score carries on as it is; lit for an earlier score,
-   * it starts over; the rows not lit for it go dark. Nothing until the card is drawn.
+   * Turns the score of the side that just scored over to +N and back, for what's left of its spotlight
+   * (see scoreCard.css): started as far in as the spotlight already is, so a card first drawn partway
+   * carries on rather than starting over. A row already turned for that score carries on as it is;
+   * for an earlier score, it starts over; the other rows show their scores. Nothing until the card is drawn.
    */
   spotlight(game: Game, scorer: Scorer | undefined): void {
     const rows = this.drawn?.rows ?? []
     const elapsed = spotlightElapsed(scorer, performance.now())
-    const lit = elapsed !== null && scorer && game.contest.kind === 'sides'
+    const scored = elapsed !== null && scorer && game.contest.kind === 'sides'
       ? rows[sidesTopFirst(game.sport, game.contest).indexOf(game.contest[scorer.side])]
       : undefined
     for (const row of rows) {
-      const { element } = row
       const was = row.scorer
-      if (row !== lit) {
-        if (!was) continue
-        element.classList.remove('score-card__team--scored')
-        element.style.removeProperty('--scorer-spotlight-delay')
-        row.scorer = undefined
+      if (row !== scored) {
+        if (was) turnBack(row)
         continue
       }
       if (was && was.side === scorer!.side && was.at === scorer!.at) continue
-      if (was) {
-        // Reading layout between taking the class off and putting it back starts the glow over.
-        element.classList.remove('score-card__team--scored')
-        void element.offsetWidth
-      }
-      element.classList.add('score-card__team--scored')
-      element.style.setProperty('--scorer-spotlight-delay', `${-elapsed!}ms`)
-      row.scorer = scorer
+      if (was) turnBack(row)
+      turnOver(row, scorer!, elapsed!)
     }
   }
 
@@ -194,6 +186,7 @@ function team(card: ScoreCardRow): DrawnRow {
     possession: null,
     score: span('score-card__score', card.score),
     scorer: undefined,
+    plus: null,
   }
   element.append(drawLogo(row, card), row.label.element, row.score)
   drawPossession(row, card)
@@ -252,4 +245,30 @@ function span(className: string, text: string): HTMLElement {
   element.className = className
   element.textContent = text
   return element
+}
+
+/**
+ * Turns a row's score over to +N and back (see scoreCard.css), `elapsed` ms in: the +N in the score's
+ * place, at its right edge, and both on the same clock.
+ */
+function turnOver(row: DrawnRow, scorer: Scorer, elapsed: number): void {
+  const { element, score } = row
+  const plus = span('score-card__plus', `+${scorer.points}`)
+  plus.setAttribute('aria-hidden', 'true')
+  element.append(plus)
+  // Reading layout before the class goes on starts the score's turn afresh, after an earlier one.
+  plus.style.right = `${element.clientWidth - score.offsetLeft - score.offsetWidth}px`
+  element.style.setProperty('--score-plus-delay', `${-elapsed}ms`)
+  score.classList.add('score-card__score--turned')
+  row.scorer = scorer
+  row.plus = plus
+}
+
+/** Shows a row's score again, taking its +N away. */
+function turnBack(row: DrawnRow): void {
+  row.plus?.remove()
+  row.plus = null
+  row.score.classList.remove('score-card__score--turned')
+  row.element.style.removeProperty('--score-plus-delay')
+  row.scorer = undefined
 }

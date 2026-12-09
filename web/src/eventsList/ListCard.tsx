@@ -1,6 +1,8 @@
 import { possessionOf } from '../games/possession'
 import { memo, type CSSProperties } from 'react'
 import type { Game } from '../games/game'
+import type { Scorer } from '../games/scorers'
+import { ScorePlusTag } from '../games/ScorePlusTag'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { ExternalLinkIcon, RailIcon } from '../rail/railIcons'
 import { listCardRows, situationLine, statusLine } from './listCardLines'
@@ -11,6 +13,8 @@ interface ListCardProps {
   color: string
   pinned: boolean
   selected: boolean
+  /** The event's last score, shown as +N beside its side's score for a moment; none since the last snapshot. */
+  scorer: Scorer | undefined
   /** The board's time now, for an Upcoming event's day (see statusLine). */
   now: number
   onSelect: (gameId: string) => void
@@ -20,10 +24,11 @@ interface ListCardProps {
 /**
  * An event in the events list: its league, and its clock, its start time or Final (its section says Live);
  * each side's logo, name and score (a field's top three, a fight card's bout on now), the losing side
- * faded once Final; a Live event's situation in one line; and a footer with its venue's city, its TV
- * networks, a Details link to ESPN and its pin button. Selecting it opens the event's panel.
+ * faded once Final, and a side's last score as +N beside its score for a moment; a Live event's situation
+ * in one line; and a footer with its venue's city, its TV networks, a Details link to ESPN and its pin
+ * button. Selecting it opens the event's panel.
  */
-export const ListCard = memo(function ListCard({ game, color, pinned, selected, now, onSelect, onPin }: ListCardProps) {
+export const ListCard = memo(function ListCard({ game, color, pinned, selected, scorer, now, onSelect, onPin }: ListCardProps) {
   const rows = listCardRows(game)
   const situation = situationLine(game)
   const status = statusLine(game, now)
@@ -58,7 +63,14 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
                 </span>
                 {possession !== null && row.team?.abbreviation === possession && <span className="possession-dot" aria-hidden="true" />}
               </span>
-              {game.status !== 'Upcoming' && <span className="list-card__score">{row.score}</span>}
+              {game.status !== 'Upcoming' && (
+                <span className="list-card__score">
+                  {row.score}
+                  {scorer && row.team && game.contest.kind === 'sides' && game.contest[scorer.side] === row.team && (
+                    <ScorePlusTag key={scorer.at} scorer={scorer} />
+                  )}
+                </span>
+              )}
             </span>
           ))}
         </span>

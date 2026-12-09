@@ -47,17 +47,17 @@ describe('what just happened', () => {
     expect(recent).toBe(noneJustHappened)
   })
 
-  it('keeps the side that scored, and when', () => {
-    const recent = recordJustHappened(noneJustHappened, sides('a', '0', '0'), { kind: 'ScoreChanged', game: sides('a', '0', '1') }, 500)
+  it('keeps the side that scored, its points, and when', () => {
+    const recent = recordJustHappened(noneJustHappened, sides('a', '14', '10'), { kind: 'ScoreChanged', game: sides('a', '14', '13') }, 500)
 
-    expect(scorerOf(recent, 'a')).toEqual({ side: 'away', at: 500 })
+    expect(scorerOf(recent, 'a')).toEqual({ side: 'away', points: 3, at: 500 })
   })
 
   it('takes the latest score over an earlier one, whatever kind of change it came in', () => {
     const first = recordJustHappened(noneJustHappened, sides('a', '0', '0'), { kind: 'ScoreChanged', game: sides('a', '0', '1') }, 500)
     const recent = recordJustHappened(first, sides('a', '0', '1'), { kind: 'Finished', game: sides('a', '1', '1') }, 900)
 
-    expect(scorerOf(recent, 'a')).toEqual({ side: 'home', at: 900 })
+    expect(scorerOf(recent, 'a')).toEqual({ side: 'home', points: 1, at: 900 })
     expect(changeSince(recent, 'a', 0)).toBe('Finished')
   })
 

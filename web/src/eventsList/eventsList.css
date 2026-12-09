@@ -414,11 +414,20 @@
 }
 
 .list-card__score {
+  /* Holding its side's last score's +N, just before it (see games/ScorePlusTag). */
+  position: relative;
   min-width: 2ch;
   font-size: var(--typography-h6-font-size);
   font-weight: var(--typography-h6-font-weight);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.list-card__score > .score-plus-tag {
+  top: 50%;
+  right: calc(100% + 6px);
+  font-size: 0.7em;
+  translate: 0 -50%;
 }
 
 .list-card__situation {

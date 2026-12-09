@@ -210,7 +210,7 @@ describe('live games', () => {
       expect(told[0]!.games).toEqual([game('a', '14'), game('b', '3'), game('d')])
       expect(changeSince(told[0]!.justHappened, 'a', 0)).toBe('Started')
       expect(changeSince(told[0]!.justHappened, 'b', 0)).toBe('ScoreChanged')
-      expect(scorerOf(told[0]!.justHappened, 'b')).toEqual({ side: 'home', at: clock })
+      expect(scorerOf(told[0]!.justHappened, 'b')).toEqual({ side: 'home', points: 3, at: clock })
       frames.draw()
       expect(told).toHaveLength(1)
     })
@@ -322,7 +322,7 @@ describe('live games', () => {
 
     expect(live.state.games).toEqual([game('a', '1'), game('b')])
     expect(changeSince(live.state.justHappened, 'a', 0)).toBe('ScoreChanged')
-    expect(scorerOf(live.state.justHappened, 'a')).toEqual({ side: 'home', at: clock })
+    expect(scorerOf(live.state.justHappened, 'a')).toEqual({ side: 'home', points: 1, at: clock })
   })
 
   it('drops a change that comes before any snapshot, as it has nothing to apply to', async () => {
@@ -354,7 +354,7 @@ describe('live games', () => {
     hub.latest.events.change({ kind: 'ScoreChanged', game: game('a', '3') })
     hub.latest.events.change({ kind: 'Updated', game: game('b') })
 
-    expect(scorerOf(live.state.justHappened, 'a')).toEqual({ side: 'home', at: 4_000 })
+    expect(scorerOf(live.state.justHappened, 'a')).toEqual({ side: 'home', points: 3, at: 4_000 })
     expect(scorerOf(live.state.justHappened, 'b')).toBeUndefined()
 
     hub.latest.events.snapshot([game('a', '3')])

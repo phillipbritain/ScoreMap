@@ -30,7 +30,7 @@ export interface CardDrawnFrom {
   /** Whether it shows the hot indicator now. */
   hotIndicator: boolean
   selected: boolean
-  /** The side that just scored, lit up for what's left of its spotlight, if any. */
+  /** The game's last score, its side's score turned over to +N for what's left of its spotlight, if any. */
   scorer: Scorer | undefined
   /** Whether its event is a pinned event, or undefined where events can't be pinned. */
   pinned: boolean | undefined
@@ -167,7 +167,7 @@ export class PlacedCard {
   /**
    * Draws the card from these, if any of them has changed since it was last drawn: true if it was
    * redrawn. Live cards are drawn on top, as Live small pins are, and the selected card above all; the
-   * side that just scored is lit up, and a pulse playing carries on. Measured once it's drawn (see
+   * side that just scored shows its +N, and a pulse playing carries on. Measured once it's drawn (see
    * measure). Whether it's pinned is marked on it, though that alone doesn't redraw it.
    */
   draw(from: Readonly<CardDrawnFrom>): boolean {

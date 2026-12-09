@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { Game, GameContest } from './game'
-import { scoringSide, spotlightElapsed, spotlightMs } from './scorers'
+import { scoring, spotlightElapsed, spotlightMs } from './scorers'
 
 const sides = (home: string | null, away: string | null) =>
   ({ id: 'a', contest: { kind: 'sides', home: { score: home }, away: { score: away } } }) as Game
 
-describe('scoring side', () => {
-  it('is the one side whose score went up', () => {
-    expect(scoringSide(sides('3', '1'), sides('4', '1'))).toBe('home')
-    expect(scoringSide(sides('3', '1'), sides('3', '4'))).toBe('away')
+describe('a score', () => {
+  it('is the one side whose score went up, by how much', () => {
+    expect(scoring(sides('3', '1'), sides('4', '1'))).toEqual({ side: 'home', points: 1 })
+    expect(scoring(sides('14', '7'), sides('14', '13'))).toEqual({ side: 'away', points: 6 })
   })
 
   it('counts a first score, from no score at all', () => {
-    expect(scoringSide(sides(null, null), sides(null, '2'))).toBe('away')
+    expect(scoring(sides(null, null), sides(null, '2'))).toEqual({ side: 'away', points: 2 })
   })
 
   it.each([
@@ -21,18 +21,18 @@ describe('scoring side', () => {
     ['a score was taken back', sides('3', '1'), sides('2', '1')],
     ['a score went away', sides('3', '1'), sides(null, '1')],
   ])('is none when %s', (_, before, after) => {
-    expect(scoringSide(before, after)).toBeNull()
+    expect(scoring(before, after)).toBeNull()
   })
 
   it('is none for a game without two sides', () => {
     const field = { id: 'a', contest: { kind: 'field', entries: [] } as unknown as GameContest } as Game
 
-    expect(scoringSide(field, field)).toBeNull()
+    expect(scoring(field, field)).toBeNull()
   })
 })
 
 describe('spotlight', () => {
-  const scorer = { side: 'home', at: 1_000 } as const
+  const scorer = { at: 1_000 }
 
   it('runs from when the side scored', () => {
     expect(spotlightElapsed(scorer, 1_000)).toBe(0)

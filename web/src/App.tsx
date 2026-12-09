@@ -398,6 +398,7 @@ export default function App({ demo = false }: AppProps) {
         onFiltersChange={setListFilters}
         colorOf={colorOf}
         selectedGameId={selectedGame?.id ?? null}
+        justHappened={justHappened}
         clock={boardClock}
         onSelect={(gameId) => globe.current?.pickGame(gameId)}
         onPin={scoreCardPins.toggle}

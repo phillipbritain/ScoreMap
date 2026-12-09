@@ -195,7 +195,7 @@ export class ScoreCardMarkers {
     return shown
   }
 
-  /** Shows these games, lighting up the side that just scored in each (see justHappened.ts). */
+  /** Shows these games, the side that just scored in each showing its +N (see justHappened.ts). */
   setGames(games: readonly PlacedGame[], justHappened: JustHappened = noneJustHappened): void {
     // First: the scene's games may sync the cards at once, drawn with what just happened.
     this.justHappened = justHappened

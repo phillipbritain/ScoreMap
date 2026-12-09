@@ -180,44 +180,53 @@ describe('drawing a score card', () => {
   })
 })
 
-describe('lighting up the side that scored', () => {
+describe("turning the scorer's score over to +N", () => {
   const away = { score: '17' } as GameTeam
   const home = { score: '21' } as GameTeam
   // Away on top (see sidesTopFirst).
   const game = { sport: 'Football', contest: { kind: 'sides', home, away } } as unknown as Game
-  const lit = (rows: readonly Element[]) => rows.map((row) => row.classList.contains('score-card__team--scored'))
-  const delay = (row: Element) => (row as HTMLElement).style.getPropertyValue('--scorer-spotlight-delay')
+  const turned = (rows: readonly Element[]) => rows.map((row) => row.querySelector('.score-card__score')!.classList.contains('score-card__score--turned'))
+  const plus = (row: Element) => row.querySelector('.score-card__plus')
+  const delay = (row: Element) => (row as HTMLElement).style.getPropertyValue('--score-plus-delay')
 
-  it('lights the scorer’s row as far in as its spotlight is, and keeps it lit as it was through a redraw', () => {
-    const scorer: Scorer = { side: 'home', at: performance.now() - 1000 }
+  it('turns the scorer’s score over to its points, as far in as its spotlight is, and keeps it so through a redraw', () => {
+    const scorer: Scorer = { side: 'home', points: 3, at: performance.now() - 1000 }
     const { rows } = draw(live)
     drawing.spotlight(game, scorer)
-    expect(lit(rows)).toEqual([false, true])
+    expect(turned(rows)).toEqual([false, true])
+    expect(plus(rows[1])?.textContent).toBe('+3')
+    expect(plus(rows[0])).toBeNull()
     const started = delay(rows[1])
     expect(Number.parseFloat(started)).toBeLessThanOrEqual(-1000)
+    const shown = plus(rows[1])
     const redrawn = draw({ ...live, clockLine: 'Q3 8:05' }).rows
     drawing.spotlight(game, scorer)
-    expect(lit(redrawn)).toEqual([false, true])
+    expect(turned(redrawn)).toEqual([false, true])
+    expect(plus(redrawn[1])).toBe(shown)
     expect(delay(redrawn[1])).toBe(started)
   })
 
-  it('starts the glow over for a new score by the same side, and moves it for the other side', () => {
+  it('starts over for a new score by the same side, and moves to the other side when it scores', () => {
     const { rows } = draw(live)
-    drawing.spotlight(game, { side: 'home', at: performance.now() - 2000 })
-    drawing.spotlight(game, { side: 'home', at: performance.now() })
+    drawing.spotlight(game, { side: 'home', points: 3, at: performance.now() - 2000 })
+    drawing.spotlight(game, { side: 'home', points: 7, at: performance.now() })
     expect(Number.parseFloat(delay(rows[1]))).toBeGreaterThan(-1000)
-    drawing.spotlight(game, { side: 'away', at: performance.now() })
-    expect(lit(rows)).toEqual([true, false])
+    expect(rows[1].querySelectorAll('.score-card__plus')).toHaveLength(1)
+    expect(plus(rows[1])?.textContent).toBe('+7')
+    drawing.spotlight(game, { side: 'away', points: 2, at: performance.now() })
+    expect(turned(rows)).toEqual([true, false])
+    expect(plus(rows[1])).toBeNull()
     expect(delay(rows[1])).toBe('')
   })
 
-  it('goes dark once the spotlight is over, or with no scorer', () => {
+  it('shows the scores again once the spotlight is over, or with no scorer', () => {
     const { rows } = draw(live)
-    drawing.spotlight(game, { side: 'home', at: performance.now() })
-    drawing.spotlight(game, { side: 'home', at: performance.now() - 60_000 })
-    expect(lit(rows)).toEqual([false, false])
-    drawing.spotlight(game, { side: 'away', at: performance.now() })
+    drawing.spotlight(game, { side: 'home', points: 3, at: performance.now() })
+    drawing.spotlight(game, { side: 'home', points: 3, at: performance.now() - 60_000 })
+    expect(turned(rows)).toEqual([false, false])
+    drawing.spotlight(game, { side: 'away', points: 3, at: performance.now() })
     drawing.spotlight(game, undefined)
-    expect(lit(rows)).toEqual([false, false])
+    expect(turned(rows)).toEqual([false, false])
+    expect(rows.map(plus)).toEqual([null, null])
   })
 })

@@ -49,6 +49,48 @@ let redesign: Redesign = (() => {
   return redesigns.includes(value as Redesign) ? (value as Redesign) : 'now'
 })()
 
+/**
+ * Round 3: B's footer, tweaked. Its text style, switched with ?footerStyleProto= (the bar's arrows, [ and ]),
+ * and a rule above it like the one under the clock, ?footerRuleProto=1 (the bar's Rule button).
+ */
+export const footerStyles = ['now', 'clock', 'muted', 'color', 'small'] as const
+export type FooterStyle = (typeof footerStyles)[number]
+export const footerStyleNames: Record<FooterStyle, string> = {
+  now: 'As now',
+  clock: "Like the clock",
+  muted: 'Muted',
+  color: 'Game color',
+  small: 'Smaller, muted',
+}
+const footerStyleParam = 'footerStyleProto'
+const footerRuleParam = 'footerRuleProto'
+let footerStyle: FooterStyle = (() => {
+  const value = new URLSearchParams(location.search).get(footerStyleParam)
+  return footerStyles.includes(value as FooterStyle) ? (value as FooterStyle) : 'now'
+})()
+let footerRule = new URLSearchParams(location.search).get(footerRuleParam) === '1'
+
+export const footerState = () => `${footerStyle}:${footerRule}`
+
+export function setFooterStyle(next: FooterStyle): void {
+  if (next === footerStyle) return
+  footerStyle = next
+  setParam(footerStyleParam, next)
+}
+
+export function setFooterRule(on: boolean): void {
+  if (on === footerRule) return
+  footerRule = on
+  setParam(footerRuleParam, on ? '1' : '0')
+}
+
+function setParam(name: string, value: string): void {
+  const url = new URL(location.href)
+  url.searchParams.set(name, value)
+  history.replaceState(history.state, '', url)
+  for (const listener of listeners) listener()
+}
+
 export function setRedesign(next: Redesign): void {
   if (next === redesign) return
   redesign = next
@@ -60,9 +102,9 @@ export function setRedesign(next: Redesign): void {
 let mode: ScoreCardDetail = 'compact'
 const listeners = new Set<() => void>()
 
-export const protoState = () => ({ variant, mode, redesign })
+export const protoState = () => ({ variant, mode, redesign, footerStyle, footerRule })
 /** Changes whenever the variant or the mode does, so a card drawn under another is drawn afresh. */
-export const protoKey = () => `${mode}:${variant}:${redesign}`
+export const protoKey = () => `${mode}:${variant}:${redesign}:${footerStyle}:${footerRule}`
 
 export function subscribeProto(listener: () => void): () => void {
   listeners.add(listener)
@@ -188,6 +230,11 @@ function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: Prot
   card.classList.toggle('proto-card--has-detail', !!detail)
   if (!detail) return
   card.classList.add(`proto-card--${variant}`)
+  card.classList.remove(...footerStyles.map((f) => `fs--${f}`), 'fs-rule')
+  if (variant === 'B') {
+    card.classList.add(`fs--${footerStyle}`)
+    if (footerRule) card.classList.add('fs-rule')
+  }
   const header = card.querySelector('.score-card__header')
   const lastRow = rows.at(-1)?.element
   if (variant === 'A') {

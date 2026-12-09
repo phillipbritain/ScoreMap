@@ -254,3 +254,39 @@
   gap: 3px;
   border-left: var(--shape-border-width-thin) solid color-mix(in srgb, var(--card-color) 50%, transparent);
 }
+
+/* ---- Round 3: B's footer, tweaked (see footerStyles in cardDetailsProto.ts) ---- */
+
+/* Like the clock: the header's weight and spacing, not the team rows' bold. */
+.fs--clock .proto-detail--footer {
+  font-weight: var(--typography-subtitle2-font-weight);
+  letter-spacing: 0.06em;
+}
+
+.fs--clock .proto-detail--footer :is(.proto-down, .proto-count) {
+  font-weight: inherit;
+}
+
+/* Muted: the secondary text color, a little lighter in weight. */
+.fs--muted .proto-detail--footer :is(.proto-down, .proto-count),
+.fs--small .proto-detail--footer :is(.proto-down, .proto-count) {
+  color: color-mix(in srgb, var(--palette-text-secondary), var(--card-surface) var(--fade));
+  font-weight: var(--typography-subtitle2-font-weight);
+}
+
+/* Game color: the down in the card's own color, as its outline and header rule. */
+.fs--color .proto-detail--footer :is(.proto-down, .proto-count) {
+  color: var(--card-color);
+}
+
+/* Smaller, muted: a size down from the clock. */
+.fs--small .proto-detail--footer {
+  font-size: 8px;
+}
+
+/* The rule: a line above the footer in the card's color, as under the clock. */
+.fs-rule .proto-detail--footer {
+  margin-top: 1px;
+  padding-top: 2px;
+  border-top: var(--shape-border-width-thin) solid var(--card-color);
+}

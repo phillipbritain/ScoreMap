@@ -350,3 +350,14 @@
 .fl--below2c:not([data-pinned]) > .score-card__header::after {
   display: none;
 }
+
+/* ---- Round 5: the down line's size (see detailSizes) ---- */
+.ds--10 .proto-detail--footer,
+.ds--10both .proto-detail--footer,
+.ds--10both > .score-card__header {
+  font-size: 10px;
+}
+
+.ds--11 .proto-detail--footer {
+  font-size: 11px;
+}

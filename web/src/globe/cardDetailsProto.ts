@@ -88,8 +88,32 @@ export const footerLayoutNames: Record<FooterLayout, string> = {
 const footerLayoutParam = 'footerLayoutProto'
 let footerLayout: FooterLayout = (() => {
   const value = new URLSearchParams(location.search).get(footerLayoutParam)
-  return footerLayouts.includes(value as FooterLayout) ? (value as FooterLayout) : 'below2'
+  return footerLayouts.includes(value as FooterLayout) ? (value as FooterLayout) : 'below2c'
 })()
+
+/**
+ * Round 5: the size of the down-and-distance line (and baseball's count) under the clock, switched with
+ * ?detailSizeProto= (the bar's arrows, [ and ]). The clock stays 9px unless the choice says so.
+ */
+export const detailSizes = ['9', '10', '11', '10both'] as const
+export type DetailSize = (typeof detailSizes)[number]
+export const detailSizeNames: Record<DetailSize, string> = {
+  '9': '9px, as now',
+  '10': '10px, as the team names',
+  '11': '11px',
+  '10both': '10px, the clock too',
+}
+const detailSizeParam = 'detailSizeProto'
+let detailSize: DetailSize = (() => {
+  const value = new URLSearchParams(location.search).get(detailSizeParam)
+  return detailSizes.includes(value as DetailSize) ? (value as DetailSize) : '10'
+})()
+
+export function setDetailSize(next: DetailSize): void {
+  if (next === detailSize) return
+  detailSize = next
+  setParam(detailSizeParam, next)
+}
 
 export function setFooterLayout(next: FooterLayout): void {
   if (next === footerLayout) return
@@ -98,7 +122,7 @@ export function setFooterLayout(next: FooterLayout): void {
 }
 let footerRule = new URLSearchParams(location.search).get(footerRuleParam) === '1'
 
-export const footerState = () => `${footerStyle}:${footerRule}:${footerLayout}`
+export const footerState = () => `${footerStyle}:${footerRule}:${footerLayout}:${detailSize}`
 
 export function setFooterStyle(next: FooterStyle): void {
   if (next === footerStyle) return
@@ -130,9 +154,9 @@ export function setRedesign(next: Redesign): void {
 let mode: ScoreCardDetail = 'compact'
 const listeners = new Set<() => void>()
 
-export const protoState = () => ({ variant, mode, redesign, footerStyle, footerRule, footerLayout })
+export const protoState = () => ({ variant, mode, redesign, footerStyle, footerRule, footerLayout, detailSize })
 /** Changes whenever the variant or the mode does, so a card drawn under another is drawn afresh. */
-export const protoKey = () => `${mode}:${variant}:${redesign}:${footerStyle}:${footerRule}:${footerLayout}`
+export const protoKey = () => `${mode}:${variant}:${redesign}:${footerStyle}:${footerRule}:${footerLayout}:${detailSize}`
 
 export function subscribeProto(listener: () => void): () => void {
   listeners.add(listener)
@@ -256,13 +280,14 @@ function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: Prot
   for (const old of card.querySelectorAll('.proto-detail')) old.remove()
   card.classList.remove(...protoVariants.map((v) => `proto-card--${v}`))
   card.classList.toggle('proto-card--has-detail', !!detail)
-  card.classList.remove(...footerStyles.map((f) => `fs--${f}`), 'fs-rule', ...footerLayouts.map((l) => `fl--${l}`))
+  card.classList.remove(...footerStyles.map((f) => `fs--${f}`), 'fs-rule', ...footerLayouts.map((l) => `fl--${l}`), ...detailSizes.map((d) => `ds--${d}`))
   // Round 4: the clock's place, on every card, Compact (no detail) as well as Detailed.
   if (variant === 'B') {
     card.classList.add(`fs--${footerStyle}`, `fl--${footerLayout}`)
     // Centered is two lines, with its own centering on top.
     if (footerLayout === 'below2c') card.classList.add('fl--below2')
     if (footerRule) card.classList.add('fs-rule')
+    card.classList.add(`ds--${detailSize}`)
   }
   if (!detail) return
   card.classList.add(`proto-card--${variant}`)

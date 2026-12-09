@@ -1,19 +1,19 @@
-// PROTOTYPE (throwaway): the floating bar switching cardDetailsProto's variants ([ and ] cycle them),
+// PROTOTYPE (throwaway): the floating bar switching cardDetailsProto's redesigns ([ and ] cycle them),
 // with the Score card setting beside it so Detailed is one click away.
 import { useEffect, useSyncExternalStore } from 'react'
 import type { ScoreCardDetail } from '../settings/viewerSettings'
-import { protoState, protoVariantNames, protoVariants, setProtoVariant, subscribeProto } from './cardDetailsProto'
+import { protoState, protoVariantNames, redesignNames, redesigns, setRedesign, subscribeProto } from './cardDetailsProto'
 import './cardDetailsProto.css'
 
-const variantNow = () => protoState().variant
+const redesignNow = () => protoState().redesign
 
 function step(by: number) {
-  const i = protoVariants.indexOf(protoState().variant)
-  setProtoVariant(protoVariants[(i + by + protoVariants.length) % protoVariants.length])
+  const i = redesigns.indexOf(protoState().redesign)
+  setRedesign(redesigns[(i + by + redesigns.length) % redesigns.length])
 }
 
 export function CardDetailsProtoSwitcher({ mode, onMode }: { mode: ScoreCardDetail; onMode: (mode: ScoreCardDetail) => void }) {
-  const variant = useSyncExternalStore(subscribeProto, variantNow)
+  const redesign = useSyncExternalStore(subscribeProto, redesignNow)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -29,7 +29,7 @@ export function CardDetailsProtoSwitcher({ mode, onMode }: { mode: ScoreCardDeta
     <div className="proto-switcher" role="toolbar" aria-label="Prototype switcher">
       <button type="button" onClick={() => step(-1)} aria-label="Previous variant">‹</button>
       <span className="proto-switcher__label">
-        {variant} · {protoVariantNames[variant]}
+        {redesign === 'now' ? `Today's card + ${protoState().variant} · ${protoVariantNames[protoState().variant]}` : `${redesign} · ${redesignNames[redesign]}`}
       </span>
       <button type="button" onClick={() => step(1)} aria-label="Next variant">›</button>
       <button

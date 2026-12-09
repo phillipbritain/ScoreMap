@@ -26,16 +26,48 @@ const param = 'cardDetailsProto'
 
 function fromUrl(): ProtoVariant {
   const value = new URLSearchParams(location.search).get(param)
-  return protoVariants.includes(value as ProtoVariant) ? (value as ProtoVariant) : 'A'
+  return protoVariants.includes(value as ProtoVariant) ? (value as ProtoVariant) : 'B'
 }
 
 let variant: ProtoVariant = fromUrl()
+
+/**
+ * Round 2: whole-card redesigns, switched with ?cardRedesignProto= (the bar's arrows, [ and ]). "now" is
+ * today's card with round 1's detail (variant B unless ?cardDetailsProto= says otherwise).
+ *   1  Bottom line: no header strip; the clock and the detail share one small line under the rows.
+ *   2  Logos only: no abbreviations; clock on top, logos and scores, the detail under.
+ *   3  Scoreboard: both sides on one line, logo score - score logo; clock and detail under.
+ *   4  Side clock: today's rows with no header strip; clock over the detail in a column at the right.
+ */
+export const redesigns = ['now', '1', '2', '3', '4'] as const
+export type Redesign = (typeof redesigns)[number]
+export const redesignNames: Record<Redesign, string> = {
+  now: "Today's card",
+  '1': 'Bottom line',
+  '2': 'Logos only',
+  '3': 'Scoreboard',
+  '4': 'Side clock',
+}
+const redesignParam = 'cardRedesignProto'
+let redesign: Redesign = (() => {
+  const value = new URLSearchParams(location.search).get(redesignParam)
+  return redesigns.includes(value as Redesign) ? (value as Redesign) : '1'
+})()
+
+export function setRedesign(next: Redesign): void {
+  if (next === redesign) return
+  redesign = next
+  const url = new URL(location.href)
+  url.searchParams.set(redesignParam, next)
+  history.replaceState(history.state, '', url)
+  for (const listener of listeners) listener()
+}
 let mode: ScoreCardDetail = 'compact'
 const listeners = new Set<() => void>()
 
-export const protoState = () => ({ variant, mode })
+export const protoState = () => ({ variant, mode, redesign })
 /** Changes whenever the variant or the mode does, so a card drawn under another is drawn afresh. */
-export const protoKey = () => `${mode}:${variant}`
+export const protoKey = () => `${mode}:${variant}:${redesign}`
 
 export function subscribeProto(listener: () => void): () => void {
   listeners.add(listener)
@@ -130,11 +162,33 @@ const count = (d: { balls: number; strikes: number }) => el('proto-count', `${d.
  * Puts the detail into a drawn card for the current variant, taking out any drawn before. `rows` are the
  * card's rows, top first, with each one's label (its abbreviation) and possession place.
  */
-export function drawCardDetail(
-  card: HTMLElement,
-  detail: CardDetail | null,
-  rows: ReadonlyArray<{ element: HTMLElement; label: string; possession: HTMLElement | null }>,
-): void {
+type ProtoRows = ReadonlyArray<{ element: HTMLElement; label: string; possession: HTMLElement | null }>
+
+/**
+ * Draws the prototype into a drawn card: a redesign for a two-sided game (see redesigns), or today's card
+ * with round 1's detail. A field or a fight card keeps today's card.
+ */
+export function drawProto(card: HTMLElement, detail: CardDetail | null, rows: ProtoRows, sides: boolean): void {
+  const on = sides && rows.length === 2 && redesign !== 'now'
+  card.classList.remove('rd', ...redesigns.map((r) => `rd--${r}`))
+  for (const old of card.querySelectorAll('.rd-detail')) old.remove()
+  rows.forEach((row, i) => (on ? (row.element.dataset.rdRow = String(i)) : delete row.element.dataset.rdRow))
+  if (!on) {
+    drawCardDetail(card, detail, rows)
+    return
+  }
+  drawCardDetail(card, null, rows)
+  card.classList.add('rd', `rd--${redesign}`)
+  if (!detail) return
+  const box = el('rd-detail')
+  if (detail.kind === 'football') box.append(reserved('proto-down', detail.down, longestDown))
+  else box.append(diamond(detail.bases), count(detail), outs(detail.outs))
+  // In the clock's line (1, 3), its column (4), or a line of its own under the rows (2).
+  if (redesign === '2') rows[1].element.after(box)
+  else card.querySelector('.score-card__header')?.append(box)
+}
+
+function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: ProtoRows): void {
   for (const old of card.querySelectorAll('.proto-detail')) old.remove()
   card.classList.remove(...protoVariants.map((v) => `proto-card--${v}`))
   card.classList.toggle('proto-card--has-detail', !!detail)

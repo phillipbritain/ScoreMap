@@ -8,7 +8,7 @@ import { cardDotAt } from './cardDot'
 import type { ScreenOffset } from './cardLayout'
 import { cardMoveDuration, cardMoveEasing, type CardMove } from './cardMoves'
 import type { PinAnimation } from './pinAnimation'
-import { cardDetail, drawCardDetail, protoKey } from './cardDetailsProto'
+import { cardDetail, drawProto, protoKey } from './cardDetailsProto'
 import { scoreCard } from './scoreCard'
 import { animationClass, ScoreCardDrawing } from './scoreCardDrawing'
 import { selectedStacking, stacking } from './statusLook'
@@ -192,7 +192,7 @@ export class PlacedCard {
     this.drawnRows = this.drawing.draw(card, color, selected, this.playing)
     this.drawing.spotlight(game, scorer)
     // PROTOTYPE: the detail for the variant, and the card measured afresh when it gains or loses it.
-    drawCardDetail(this.element, detail, this.drawing.protoRows())
+    drawProto(this.element, detail, this.drawing.protoRows(), game.contest.kind === 'sides')
     const protoSize = `${protoKey()}:${detail?.kind ?? ''}`
     if (this.protoDrawnKey !== undefined && this.protoSize !== protoSize) {
       this.sizeSet = false

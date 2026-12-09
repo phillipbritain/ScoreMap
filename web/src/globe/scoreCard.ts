@@ -4,6 +4,7 @@ import { progressLine, type Viewer } from '../games/progressLine'
 import { possessionOf } from '../games/possession'
 import { sidesTopFirst } from '../games/sides'
 import { logoMark } from '../games/teamLogo'
+import { situationParts } from '../panel/situationParts'
 
 export interface ScoreCardRow {
   /**
@@ -25,6 +26,24 @@ export interface ScoreCardRow {
   possession?: boolean
 }
 
+/**
+ * A Live football game's Situation on a Detailed score card: its down and distance ("3rd & 8", or "1st & G"
+ * for "1st & Goal") and the spot ("CLEM 11"), each null between plays.
+ */
+export interface FootballCardSituation {
+  kind: 'football'
+  down: string | null
+  spot: string | null
+}
+
+/** A Live baseball game's Situation on a Detailed score card: the count, the outs and the runners on first, second and third; null between at-bats. */
+export interface BaseballCardSituation {
+  kind: 'baseball'
+  count: { balls: number; strikes: number; outs: number; bases: [boolean, boolean, boolean] } | null
+}
+
+export type ScoreCardSituation = FootballCardSituation | BaseballCardSituation
+
 /** The sports whose sides can be in possession (see GLOSSARY.md, "Possession"): their rows keep room for its mark. */
 const possessionSports: ReadonlySet<string> = new Set(['Football', 'Baseball', 'Cricket', 'Tennis'])
 
@@ -45,20 +64,49 @@ export interface ScoreCard {
   clockLine: string
   /** The hot indicator, a glowing outline around its edge, when its game is hot. */
   hotIndicator: boolean
+  /**
+   * On a Detailed card, a Live football or baseball game's Situation, a line under its clock line; kept
+   * while the game is Live, blank between plays, so the card keeps its size. Absent on a Compact card and
+   * for any other game.
+   */
+  situation?: ScoreCardSituation
 }
 
+/** The sports whose Live games a Detailed score card shows the Situation of. */
+const situationSports: ReadonlySet<string> = new Set(['Football', 'Baseball'])
+
 /**
- * A game's score card. Before an Upcoming game starts, its clock line is its start time in the viewer's
- * time ("1:00 PM"; ADR-0029): `viewer` gives the time zone and locale, the browser's unless given.
+ * A game's score card, Compact unless `detailed` (see ScoreCardDetail). Before an Upcoming game starts,
+ * its clock line is its start time in the viewer's time ("1:00 PM"; ADR-0029): `viewer` gives the time
+ * zone and locale, the browser's unless given.
  */
-export function scoreCard(game: Game, viewer: Viewer = {}): ScoreCard {
-  return {
+export function scoreCard(game: Game, viewer: Viewer = {}, detailed = false): ScoreCard {
+  const card: ScoreCard = {
     gameId: game.id,
     status: game.status,
     rows: cardRows(game),
     clockLine: progressLine(game, 'short', viewer) ?? '',
     hotIndicator: game.hot,
   }
+  const situation = detailed ? cardSituation(game) : undefined
+  return situation ? { ...card, situation } : card
+}
+
+/** A Live football or baseball game's Situation as its Detailed card shows it; undefined for any other game. */
+function cardSituation(game: Game): ScoreCardSituation | undefined {
+  if (game.status !== 'Live' || game.contest.kind !== 'sides' || !situationSports.has(game.sport)) return undefined
+  const parts = situationParts(game)
+  if (game.sport === 'Football') {
+    return parts?.kind === 'football' ? { kind: 'football', down: shortDown(parts.down), spot: parts.spot } : { kind: 'football', down: null, spot: null }
+  }
+  if (parts?.kind !== 'baseball') return { kind: 'baseball', count: null }
+  const { balls, strikes, outs, bases } = parts
+  return { kind: 'baseball', count: { balls, strikes, outs, bases } }
+}
+
+/** "3rd & 7" as it is; "1st & Goal" as "1st & G", to fit the room the card keeps for the longest down ("4th & 10"). */
+function shortDown(down: string): string {
+  return down.replace(/&\s*Goal/i, '& G').replace(/\s+/g, ' ').trim()
 }
 
 /** How many of a field its score card shows, top first. */

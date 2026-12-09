@@ -29,6 +29,8 @@ export interface CardDrawnFrom {
   color: string
   /** Whether it shows the hot indicator now. */
   hotIndicator: boolean
+  /** Whether it's Detailed, showing its game's Situation while Live (see ScoreCardDetail). */
+  detailed: boolean
   selected: boolean
   /** The game's last score, its side's score turned over to +N for what's left of its spotlight, if any. */
   scorer: Scorer | undefined
@@ -63,8 +65,11 @@ export class PlacedCard {
   private drawnGame: Game | null = null
   private drawnColor = ''
   private drawnHotIndicator = false
+  private drawnDetailed = false
   private drawnSelected = false
   private drawnScorer: Scorer | undefined = undefined
+  /** Whether it was last drawn with a Situation line (see ScoreCard.situation), its size measured with it or without. */
+  private drawnSituationLine = false
   /** The card last drawn into the element, so a card worked out the same as before isn't redrawn. */
   private drawn = ''
   /** The card's rows as last drawn, top first. */
@@ -168,18 +173,21 @@ export class PlacedCard {
    * Draws the card from these, if any of them has changed since it was last drawn: true if it was
    * redrawn. Live cards are drawn on top, as Live small pins are, and the selected card above all; the
    * side that just scored shows its +N, and a pulse playing carries on. Measured once it's drawn (see
-   * measure). Whether it's pinned is marked on it, though that alone doesn't redraw it.
+   * measure), and measured afresh as it gains or loses a Situation line (its game starting or finishing on
+   * a Detailed card, or the cards turning Detailed or Compact). Whether it's pinned is marked on it, though
+   * that alone doesn't redraw it.
    */
   draw(from: Readonly<CardDrawnFrom>): boolean {
-    const { game, color, hotIndicator, selected, scorer, pinned } = from
+    const { game, color, hotIndicator, detailed, selected, scorer, pinned } = from
     this.markPinned(pinned)
-    if (this.drawnGame === game && this.drawnColor === color && this.drawnHotIndicator === hotIndicator && this.drawnSelected === selected && this.drawnScorer === scorer) return false
+    if (this.drawnGame === game && this.drawnColor === color && this.drawnHotIndicator === hotIndicator && this.drawnDetailed === detailed && this.drawnSelected === selected && this.drawnScorer === scorer) return false
     this.drawnGame = game
     this.drawnColor = color
     this.drawnHotIndicator = hotIndicator
+    this.drawnDetailed = detailed
     this.drawnSelected = selected
     this.drawnScorer = scorer
-    const card = { ...scoreCard(game), hotIndicator }
+    const card = { ...scoreCard(game, {}, detailed), hotIndicator }
     this.element.setAttribute('aria-label', gameLabel(game))
     const drawn = JSON.stringify({ card, color, selected, scorer })
     if (this.drawn === drawn) return false
@@ -187,16 +195,26 @@ export class PlacedCard {
     this.drawnRows = this.drawing.draw(card, color, selected, this.playing)
     this.drawing.spotlight(game, scorer)
     this.drawn = drawn
+    const situationLine = card.situation !== undefined
+    if (situationLine !== this.drawnSituationLine) {
+      this.drawnSituationLine = situationLine
+      this.unsetSize()
+    }
     this.measure()
     return true
   }
 
   /** Measures the card's size afresh after a restyle: set again from what it shows now (see measure). */
   measureAfresh(): void {
+    this.unsetSize()
+    this.measure()
+  }
+
+  /** Lets the card take the size of what it shows again, until it's next measured (see measure). */
+  private unsetSize(): void {
     this.sizeSet = false
     this.element.style.width = ''
     this.element.style.height = ''
-    this.measure()
   }
 
   /** Puts the card where the card layout has it from its venue, moved aside for its neighbors or not. */

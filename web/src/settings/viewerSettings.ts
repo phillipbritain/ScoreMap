@@ -30,6 +30,8 @@ export interface ViewerSettings {
   cardPositionPriority: CardPositionPriority
   /** Whether hot games show their indicator (a holographic rainbow sheen), on their score cards, small pins and clusters: on unless the viewer switched them off in Settings' Display section. */
   hotEventIndicator: boolean
+  /** How much a score card shows (see ScoreCardDetail): Compact unless the viewer picked Detailed in Settings' Display section. */
+  scoreCardDetail: ScoreCardDetail
   /** Split view or globe view (see View): globe view on a first visit, then the one the viewer last used. */
   view: View
 }
@@ -61,6 +63,21 @@ export function isCardCount(value: unknown): value is CardCount {
 /** Each card count's name, as Settings' Display section lists it. */
 export const cardCountNames: Record<CardCount, string> = { fewer: 'Fewer', default: 'Default', more: 'More' }
 
+/**
+ * How much a score card shows: Compact, its sides, scores and clock line, or Detailed, which adds a Live
+ * football or baseball game's Situation under its clock line (see ScoreCard.situation).
+ */
+export const scoreCardDetails = ['compact', 'detailed'] as const
+
+export type ScoreCardDetail = (typeof scoreCardDetails)[number]
+
+export function isScoreCardDetail(value: unknown): value is ScoreCardDetail {
+  return scoreCardDetails.includes(value as ScoreCardDetail)
+}
+
+/** Each score card detail's name, as Settings' Display section lists it. */
+export const scoreCardDetailNames: Record<ScoreCardDetail, string> = { compact: 'Compact', detailed: 'Detailed' }
+
 export type CardPositionPriority = 'venue' | 'fewer-adjustments'
 
 export function isCardPositionPriority(value: unknown): value is CardPositionPriority {
@@ -89,6 +106,7 @@ export const firstVisitSettings: ViewerSettings = {
   cardCount: 'default',
   cardPositionPriority: 'venue',
   hotEventIndicator: true,
+  scoreCardDetail: 'compact',
   view: 'globe',
 }
 

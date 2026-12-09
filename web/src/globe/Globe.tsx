@@ -3,7 +3,7 @@ import type { Game } from '../games/game'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import { panelBox } from '../panel/panelBox'
 import type { JustHappened } from '../games/justHappened'
-import type { CardCount, CardPositionPriority, MapType } from '../settings/viewerSettings'
+import type { CardCount, CardPositionPriority, MapType, ScoreCardDetail } from '../settings/viewerSettings'
 import type { Camera } from './camera'
 import type { CityLabelSettings } from './cityLabels'
 import { GlobeMap, type LoadingStage } from './globeMap'
@@ -29,6 +29,8 @@ interface GlobeProps {
   cardEvents?: readonly string[] | null
   /** Whether hot games show their indicator. A change shows or clears them in place (see GlobeMap.setHotIndicators). */
   hotIndicator: boolean
+  /** How much score cards show, Compact unless given. A change redraws them in place (see GlobeMap.setScoreCardDetail). */
+  scoreCardDetail?: ScoreCardDetail
   /** Whether the games are Past events, so nothing dims by status. A change redraws in place (see GlobeMap.setPastEvents). */
   pastEvents?: boolean
   /** The games to show, or null until the server's first snapshot has arrived (see GlobeMap.stage). */
@@ -79,14 +81,14 @@ export interface GlobeHandle {
 }
 
 /** The globe with the games' pins on it (see GlobeMap), kept in step with the app's state. */
-export function Globe({ cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, pastEvents = false, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
+export function Globe({ cityLabels, zoomSettings, hotIndicator, scoreCardDetail = 'compact', mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, pastEvents = false, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
   const container = useRef<HTMLDivElement>(null)
   const globe = useRef<GlobeMap | null>(null)
-  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins })
+  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, mapType, cardCount, cardPositionPriority, scoreCardPins })
 
   useEffect(() => {
-    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins }
-  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, mapType, cardCount, cardPositionPriority, scoreCardPins])
+    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, mapType, cardCount, cardPositionPriority, scoreCardPins }
+  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, mapType, cardCount, cardPositionPriority, scoreCardPins])
 
   useEffect(() => {
     if (!container.current) return
@@ -101,6 +103,7 @@ export function Globe({ cityLabels, zoomSettings, hotIndicator, mapType, cardCou
         cardPositionPriority: latest.current.cardPositionPriority,
         scoreCardPins: latest.current.scoreCardPins,
         hotIndicator: latest.current.hotIndicator,
+        scoreCardDetail: latest.current.scoreCardDetail,
         startCamera: latest.current.startCamera,
         onSelect: (gameId) => latest.current.onSelectGame(gameId),
         onCameraMove: (camera) => latest.current.onCameraMove(camera),
@@ -145,6 +148,7 @@ export function Globe({ cityLabels, zoomSettings, hotIndicator, mapType, cardCou
   useEffect(() => globe.current?.setCardCount(cardCount), [cardCount])
   useEffect(() => globe.current?.setCardPositionPriority(cardPositionPriority), [cardPositionPriority])
   useEffect(() => globe.current?.setHotIndicators(hotIndicator), [hotIndicator])
+  useEffect(() => globe.current?.setScoreCardDetail(scoreCardDetail), [scoreCardDetail])
   useEffect(() => globe.current?.setPastEvents(pastEvents), [pastEvents])
   // In this order, so a game picked from the events list is among the games shown when the globe centers
   // it clear of the panel. The panel opens in the same render, so it's on the page by now, though only

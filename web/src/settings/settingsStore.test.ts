@@ -28,6 +28,7 @@ describe('settingsStore', () => {
       cardCount: 'fewer' as const,
       cardPositionPriority: 'fewer-adjustments' as const,
       hotEventIndicator: false,
+      scoreCardDetail: 'detailed' as const,
       view: 'globe' as const,
     }
 
@@ -164,6 +165,7 @@ describe('settingsStore', () => {
       cardCount: 'default',
       cardPositionPriority: 'venue',
       hotEventIndicator: true,
+      scoreCardDetail: 'compact',
       view: 'globe',
     })
   })
@@ -254,6 +256,7 @@ describe('settingsStore', () => {
         cardCount: 'default',
         cardPositionPriority: 'venue',
         hotEventIndicator: true,
+        scoreCardDetail: 'compact',
         view: 'globe',
       })
     },

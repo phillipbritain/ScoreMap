@@ -4,7 +4,7 @@ import { sidesTopFirst } from '../games/sides'
 import { logoFailed, shownLogo } from '../games/teamLogo'
 import { statusKey } from '../theme/tokens'
 import type { PinAnimation } from './pinAnimation'
-import type { ScoreCard, ScoreCardRow } from './scoreCard'
+import type { ScoreCard, ScoreCardRow, ScoreCardSituation } from './scoreCard'
 
 /** The class a pulse plays by on a score card (the page's CSS). */
 export const animationClass = (animation: PinAnimation) => `score-card--animate-${animation}`
@@ -15,7 +15,11 @@ export const animationClass = (animation: PinAnimation) => `score-card--animate-
  */
 interface DrawnCard {
   color: string
+  /** The clock line under the rows, and the clock in it. */
+  clockLine: HTMLElement
   clock: HTMLElement
+  /** A Detailed card's Situation line under the clock line, and what it shows, while it has one. */
+  situation: { element: HTMLElement; drawn: string } | null
   rows: DrawnRow[]
   hotIndicator: HTMLElement | null
   trailDot: HTMLElement
@@ -79,6 +83,7 @@ export class ScoreCardDrawing {
       }
     })
     for (const gone of drawn.rows.splice(card.rows.length)) gone.element.remove()
+    drawn.situation = drawSituation(drawn.situation, card.situation, drawn.clockLine)
     if (card.hotIndicator && !drawn.hotIndicator) {
       drawn.hotIndicator = hotIndicatorElement()
       element.insertBefore(drawn.hotIndicator, drawn.trailDot)
@@ -117,21 +122,81 @@ export class ScoreCardDrawing {
     const element = this.element
     // In its game's color, in place of the accent fallback in CSS.
     element.style.setProperty('--game-color', color)
-    // A header strip with the clock (or the status), then the teams.
-    const header = document.createElement('div')
-    header.className = 'score-card__header'
-    const clock = span('score-card__clock', card.clockLine || card.status)
-    header.append(clock)
+    // The teams, then the clock line with the clock (or the status), under a rule.
     const rows = card.rows.map(team)
-    element.replaceChildren(header, ...rows.map((row) => row.element))
+    const clockLine = document.createElement('div')
+    clockLine.className = 'score-card__clock-line'
+    const clock = span('score-card__clock', card.clockLine || card.status)
+    clockLine.append(clock)
+    element.replaceChildren(...rows.map((row) => row.element), clockLine)
+    const situation = drawSituation(null, card.situation, clockLine)
     const hotIndicator = card.hotIndicator ? hotIndicatorElement() : null
     if (hotIndicator) element.append(hotIndicator)
     // Where its trail meets it, put there by its placed card (see showTrailDot).
     const trailDot = span('score-card__trail-dot', '')
     element.append(trailDot)
-    this.drawn = { color, clock, rows, hotIndicator, trailDot }
+    this.drawn = { color, clockLine, clock, situation, rows, hotIndicator, trailDot }
     return rows.map((row) => row.element)
   }
+}
+
+/**
+ * Draws a Detailed card's Situation line after its clock line, or takes it away (see ScoreCard.situation),
+ * rebuilding what's in it only when what it shows has changed. Its down and spot keep room for the longest
+ * of each, so the card, sized when first drawn, holds them all.
+ */
+function drawSituation(
+  drawn: { element: HTMLElement; drawn: string } | null,
+  situation: ScoreCardSituation | undefined,
+  clockLine: HTMLElement,
+): { element: HTMLElement; drawn: string } | null {
+  if (!situation) {
+    drawn?.element.remove()
+    return null
+  }
+  const key = JSON.stringify(situation)
+  if (drawn?.drawn === key) return drawn
+  const element = drawn?.element ?? document.createElement('div')
+  element.className = `score-card__situation score-card__situation--${situation.kind}`
+  element.replaceChildren(...situationParts(situation))
+  if (!drawn) clockLine.after(element)
+  return { element, drawn: key }
+}
+
+/** The longest down and spot a football card keeps room for: "4th & 10", and a four-letter team's yard line. */
+const longestDown = '4th & 10'
+const longestSpot = 'NAVY 44'
+
+function situationParts(situation: ScoreCardSituation): HTMLElement[] {
+  if (situation.kind === 'football') {
+    return [roomFor('score-card__down', situation.down ?? '', longestDown), roomFor('score-card__spot', situation.spot ?? '', longestSpot)]
+  }
+  const { count } = situation
+  if (!count) return []
+  const bases = span('score-card__bases', '')
+  bases.setAttribute('aria-hidden', 'true')
+  // Second at the top, then third at the left and first at the right.
+  for (const [base, on] of [[2, count.bases[1]], [3, count.bases[2]], [1, count.bases[0]]] as const) {
+    const square = span(`score-card__base score-card__base--${base}`, '')
+    if (on) square.dataset.on = ''
+    bases.append(square)
+  }
+  const outs = span('score-card__outs', '')
+  outs.setAttribute('aria-hidden', 'true')
+  for (let out = 0; out < 3; out++) {
+    const dot = span('score-card__out', '')
+    if (out < count.outs) dot.dataset.on = ''
+    outs.append(dot)
+  }
+  return [bases, span('score-card__count', `${count.balls}-${count.strikes}`), outs]
+}
+
+/** Text in a place that keeps room for `longest` (in the page's CSS), whatever it says now. */
+function roomFor(className: string, text: string, longest: string): HTMLElement {
+  const place = span(className, '')
+  place.dataset.room = longest
+  place.append(span('score-card__room-text', text))
+  return place
 }
 
 function hotIndicatorElement(): HTMLElement {

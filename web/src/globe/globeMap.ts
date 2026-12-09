@@ -16,7 +16,7 @@ import type { Game } from '../games/game'
 import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
 import { gameColor } from '../settings/gameColor'
-import type { CardCount, CardPositionPriority, MapType } from '../settings/viewerSettings'
+import type { CardCount, CardPositionPriority, MapType, ScoreCardDetail } from '../settings/viewerSettings'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { addBlankImage } from './blankImage'
 import type { Camera } from './camera'
@@ -75,6 +75,8 @@ export interface GlobeMapOptions {
   cityLabels?: CityLabelSettings
   /** Whether hot games show their indicator, to start with: on unless given. It changes with setHotIndicators. */
   hotIndicator?: boolean
+  /** How much score cards show, to start with: Compact unless given. It changes with setScoreCardDetail. */
+  scoreCardDetail?: ScoreCardDetail
   /**
    * The map type to start with (see globeStyle), when made over from a base style: the plain map
    * unless given. It changes with setMapType.
@@ -162,7 +164,7 @@ export class GlobeMap {
 
   constructor(
     container: HTMLElement,
-    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
+    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, scoreCardDetail = 'compact', mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
   ) {
     this.hotIndicator = hotIndicator
     this.mapType = mapType
@@ -256,6 +258,7 @@ export class GlobeMap {
         scoreCardPins,
         this.keyboard,
       )
+      this.cards.setDetailed(scoreCardDetail === 'detailed')
       if (scoreCardPins) this.stopCardPinMenu = cardPinMenu(container, scoreCardPins, this.zoomToVenue)
       this.moves = new CameraMoves(map, {
         game: (gameId) => this.shown.get(gameId),
@@ -407,6 +410,11 @@ export class GlobeMap {
     if (on === this.hotIndicator) return
     this.hotIndicator = on
     this.cards.restyle()
+  }
+
+  /** Shows score cards Compact or Detailed from now on, each redrawn and measured afresh (see ScoreCardMarkers.setDetailed). */
+  setScoreCardDetail(detail: ScoreCardDetail): void {
+    this.cards.setDetailed(detail === 'detailed')
   }
 
   /** Whether a game shows the hot indicator now: a hot game, while they're on. */

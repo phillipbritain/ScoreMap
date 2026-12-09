@@ -46,7 +46,7 @@ describe('drawing a score card', () => {
     expect(element.className).toBe('score-card score-card--live')
     expect(element.dataset.gameId).toBe('A')
     expect(element.style.getPropertyValue('--game-color')).toBe('#f5a623')
-    expect([...element.children].map((child) => child.className)).toEqual(['score-card__header', 'score-card__team', 'score-card__team', 'score-card__trail-dot'])
+    expect([...element.children].map((child) => child.className)).toEqual(['score-card__team', 'score-card__team', 'score-card__clock-line', 'score-card__trail-dot'])
     expect(rows).toEqual([...element.querySelectorAll('.score-card__team')])
     expect(text('.score-card__clock')).toEqual(['Q3 8:12'])
     expect(text('.score-card__abbreviation')).toEqual(['BUF', 'KC'])
@@ -154,6 +154,32 @@ describe('drawing a score card', () => {
     expect(logos()[1]).toBe(kansasCityLogo)
   })
 
+  it("puts a Detailed card's Situation under its clock line, changing it in place and taking it away when it goes", () => {
+    const detailed: ScoreCard = { ...live, situation: { kind: 'football', down: '3rd & 7', spot: 'KC 34' } }
+    draw(detailed)
+    expect([...element.children].map((child) => child.className)).toEqual([
+      'score-card__team', 'score-card__team', 'score-card__clock-line', 'score-card__situation score-card__situation--football', 'score-card__trail-dot',
+    ])
+    const line = element.querySelector('.score-card__situation')
+    expect(text('.score-card__situation .score-card__room-text')).toEqual(['3rd & 7', 'KC 34'])
+    draw({ ...detailed, situation: { kind: 'football', down: null, spot: null } })
+    expect(element.querySelector('.score-card__situation')).toBe(line)
+    expect(text('.score-card__situation .score-card__room-text')).toEqual(['', ''])
+    draw(live)
+    expect(element.querySelector('.score-card__situation')).toBeNull()
+  })
+
+  it("shows a baseball game's bases, count and outs, lighting the runners' bases and the outs made", () => {
+    draw({ ...live, situation: { kind: 'baseball', count: { balls: 3, strikes: 2, outs: 1, bases: [true, false, true] } } })
+    expect(text('.score-card__count')).toEqual(['3-2'])
+    const lit = (selector: string) => [...element.querySelectorAll<HTMLElement>(selector)].map((node) => node.dataset.on !== undefined)
+    // Second at the top, then third and first.
+    expect(lit('.score-card__base')).toEqual([false, true, true])
+    expect(lit('.score-card__out')).toEqual([true, false, false])
+    draw({ ...live, situation: { kind: 'baseball', count: null } })
+    expect(element.querySelector('.score-card__situation')?.childElementCount).toBe(0)
+  })
+
   it('adds and takes away rows as a field grows and shrinks, ahead of its hot indicator', () => {
     const field = { ...live, hotIndicator: true }
     const [first] = draw(field).rows
@@ -164,7 +190,7 @@ describe('drawing a score card', () => {
     expect(grown.removed).toEqual([])
     expect(grown.added).toEqual([grown.rows[2]])
     expect([...element.children].map((child) => child.className)).toEqual([
-      'score-card__header', 'score-card__team', 'score-card__team', 'score-card__team', 'score-card__hot-indicator', 'score-card__trail-dot',
+      'score-card__team', 'score-card__team', 'score-card__team', 'score-card__clock-line', 'score-card__hot-indicator', 'score-card__trail-dot',
     ])
     const shrunk = draw(field)
     expect(shrunk.removed).toEqual([grown.rows[2]])

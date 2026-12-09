@@ -329,3 +329,24 @@
   border-top: 0;
   letter-spacing: 0.03em;
 }
+
+/* Two lines, centered: the clock, and the down and yard line, each centered across the card. The room
+   kept for the longest down and spot is centered too, so the text sits in the middle of it. */
+.fl--below2c > .score-card__header,
+.fl--below2c > .proto-detail--footer {
+  justify-content: center;
+}
+
+.fl--below2c .proto-reserved,
+.fl--below2c .proto-detail--footer .proto-spot {
+  justify-items: center;
+}
+
+.fl--below2c .proto-detail--footer .proto-spot {
+  margin-left: 0;
+}
+
+/* The pin's place, empty until pinned, would push the clock off center. */
+.fl--below2c:not([data-pinned]) > .score-card__header::after {
+  display: none;
+}

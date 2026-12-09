@@ -74,13 +74,15 @@ let footerStyle: FooterStyle = (() => {
  * arrows, [ and ]); every card in Detailed takes it, so the globe stays alike.
  *   top     The clock in the header strip, as now; the down and yard line under the scores.
  *   below2  No header strip: under the scores, the clock on one line, the down and yard line on the next.
+ *   below2c As below2, both lines centered across the card.
  *   below1  No header strip: under the scores, the clock and the down on one line (no yard line).
  */
-export const footerLayouts = ['top', 'below2', 'below1'] as const
+export const footerLayouts = ['top', 'below2', 'below2c', 'below1'] as const
 export type FooterLayout = (typeof footerLayouts)[number]
 export const footerLayoutNames: Record<FooterLayout, string> = {
   top: 'Clock on top (Muted, set aside)',
   below2: 'Clock below, two lines',
+  below2c: 'Clock below, two lines, centered',
   below1: 'Clock below, one line',
 }
 const footerLayoutParam = 'footerLayoutProto'
@@ -258,6 +260,8 @@ function drawCardDetail(card: HTMLElement, detail: CardDetail | null, rows: Prot
   // Round 4: the clock's place, on every Detailed card.
   if (variant === 'B' && mode === 'detailed') {
     card.classList.add(`fs--${footerStyle}`, `fl--${footerLayout}`)
+    // Centered is two lines, with its own centering on top.
+    if (footerLayout === 'below2c') card.classList.add('fl--below2')
     if (footerRule) card.classList.add('fs-rule')
   }
   if (!detail) return

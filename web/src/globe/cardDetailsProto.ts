@@ -1,7 +1,9 @@
 // PROTOTYPE (throwaway): where a Detailed score card shows football's down and distance and baseball's
-// count, outs and runners on base. Four variants, switched with ?cardDetailsProto=A|B|C|D (or [ and ]):
+// count, outs and runners on base. Six variants, switched with ?cardDetailsProto=A|B|E|F|C|D (or [ and ]):
 //   A  Header: beside the clock in the header strip, adding no height.
-//   B  Footer: one small line under the rows.
+//   B  Footer: one small line under the rows, football's down and the yard line.
+//   E  Footer, football's down alone ("4th & 10"), no yard line.
+//   F  Footer, football's down shortened ("4&10") and the yard line.
 //   C  Side column: a narrow column right of the scores, spanning both rows.
 //   D  On the row: a chip on the side in possession, in place of its possession dot.
 // The setting (Settings > Display > Score card: Compact/Detailed) decides whether any of it shows.
@@ -9,11 +11,13 @@ import { situationParts } from '../panel/situationParts'
 import type { Game } from '../games/game'
 import type { ScoreCardDetail } from '../settings/viewerSettings'
 
-export const protoVariants = ['A', 'B', 'C', 'D'] as const
+export const protoVariants = ['A', 'B', 'E', 'F', 'C', 'D'] as const
 export type ProtoVariant = (typeof protoVariants)[number]
 export const protoVariantNames: Record<ProtoVariant, string> = {
   A: 'Header',
-  B: 'Footer line',
+  B: 'Footer: down & yard line',
+  E: 'Footer: down only',
+  F: 'Footer: short down & yard line',
   C: 'Side column',
   D: 'On the row',
 }
@@ -94,6 +98,11 @@ function reserved(className: string, text: string, reserve: string): HTMLElement
 const longestDown = '4TH & 10'
 const longestSpot = 'NAVY 44'
 
+/** "3rd & 7" as "3&7", "1st & G" as "1&G". */
+function shortestDown(down: string): string {
+  return down.replace(/^(\d)\D*\s*&\s*/, '$1&')
+}
+
 function diamond(bases: [boolean, boolean, boolean]): HTMLElement {
   const box = el('proto-diamond')
   // Second at the top, third at the left, first at the right.
@@ -138,10 +147,12 @@ export function drawCardDetail(
     if (detail.kind === 'football') box.append(reserved('proto-down', detail.down, longestDown))
     else box.append(count(detail), outs(detail.outs), diamond(detail.bases))
     header?.append(box)
-  } else if (variant === 'B') {
+  } else if (variant === 'B' || variant === 'E' || variant === 'F') {
     const box = el('proto-detail proto-detail--footer')
     if (detail.kind === 'football') {
-      box.append(reserved('proto-down', detail.down, longestDown), reserved('proto-spot', detail.spot ?? '', longestSpot))
+      if (variant === 'B') box.append(reserved('proto-down', detail.down, longestDown), reserved('proto-spot', detail.spot ?? '', longestSpot))
+      else if (variant === 'E') box.append(reserved('proto-down', detail.down, longestDown))
+      else box.append(reserved('proto-down', shortestDown(detail.down), '4&10'), reserved('proto-spot', detail.spot ?? '', longestSpot))
     } else {
       box.append(diamond(detail.bases), count(detail), outs(detail.outs))
     }

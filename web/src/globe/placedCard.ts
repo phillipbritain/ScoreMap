@@ -8,6 +8,7 @@ import { cardDotAt } from './cardDot'
 import type { ScreenOffset } from './cardLayout'
 import { cardMoveDuration, cardMoveEasing, type CardMove } from './cardMoves'
 import type { PinAnimation } from './pinAnimation'
+import { cardDetail, drawCardDetail, protoKey } from './cardDetailsProto'
 import { scoreCard } from './scoreCard'
 import { animationClass, ScoreCardDrawing } from './scoreCardDrawing'
 import { selectedStacking, stacking } from './statusLook'
@@ -67,6 +68,9 @@ export class PlacedCard {
   private drawnScorer: Scorer | undefined = undefined
   /** The card last drawn into the element, so a card worked out the same as before isn't redrawn. */
   private drawn = ''
+  /** PROTOTYPE: the cardDetailsProto key and detail it was last drawn and sized with. */
+  private protoDrawnKey: string | undefined
+  private protoSize = ''
   /** The card's rows as last drawn, top first. */
   private drawnRows: Element[] = []
   /** The card's size on screen, as last measured. */
@@ -173,7 +177,7 @@ export class PlacedCard {
   draw(from: Readonly<CardDrawnFrom>): boolean {
     const { game, color, hotIndicator, selected, scorer, pinned } = from
     this.markPinned(pinned)
-    if (this.drawnGame === game && this.drawnColor === color && this.drawnHotIndicator === hotIndicator && this.drawnSelected === selected && this.drawnScorer === scorer) return false
+    if (this.protoDrawnKey === protoKey() && this.drawnGame === game && this.drawnColor === color && this.drawnHotIndicator === hotIndicator && this.drawnSelected === selected && this.drawnScorer === scorer) return false
     this.drawnGame = game
     this.drawnColor = color
     this.drawnHotIndicator = hotIndicator
@@ -181,11 +185,22 @@ export class PlacedCard {
     this.drawnScorer = scorer
     const card = { ...scoreCard(game), hotIndicator }
     this.element.setAttribute('aria-label', gameLabel(game))
-    const drawn = JSON.stringify({ card, color, selected, scorer })
+    const detail = cardDetail(game) // PROTOTYPE
+    const drawn = JSON.stringify({ card, color, selected, scorer, detail, proto: protoKey() })
     if (this.drawn === drawn) return false
     this.markerElement.style.zIndex = String(selected ? selectedStacking : stacking[card.status])
     this.drawnRows = this.drawing.draw(card, color, selected, this.playing)
     this.drawing.spotlight(game, scorer)
+    // PROTOTYPE: the detail for the variant, and the card measured afresh when it gains or loses it.
+    drawCardDetail(this.element, detail, this.drawing.protoRows())
+    const protoSize = `${protoKey()}:${detail?.kind ?? ''}`
+    if (this.protoDrawnKey !== undefined && this.protoSize !== protoSize) {
+      this.sizeSet = false
+      this.element.style.width = ''
+      this.element.style.height = ''
+    }
+    this.protoSize = protoSize
+    this.protoDrawnKey = protoKey()
     this.drawn = drawn
     this.measure()
     return true

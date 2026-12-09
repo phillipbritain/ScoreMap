@@ -20,6 +20,7 @@ import { traceLayout } from './layoutTrace'
 import type { GlobeSettling } from './globeSettling'
 import type { TrailLayer, TrailOnGlobe } from './trailLayer'
 import { scoreCardScene, type CardLaidOut, type CardsOnPage, type ScoreCardScene } from './scoreCardScene'
+import { subscribeProto } from './cardDetailsProto'
 
 /**
  * A score card on the page now that a viewer can see, for pointing at it (Click a score card). Its
@@ -129,6 +130,9 @@ export class ScoreCardMarkers {
       reducedMotion: () => this.reducedMotion.matches,
       laidOut: traceLayout,
     })
+    // PROTOTYPE: a new cardDetailsProto variant or mode redraws every card (see PlacedCard.draw).
+    const unsubscribeProto = subscribeProto(() => this.scene.restyled())
+    map.once('remove', unsubscribeProto)
     if (scoreCardPins) {
       const unsubscribe = scoreCardPins.subscribe(() => this.scene.setPinned(scoreCardPins.games()))
       map.once('remove', unsubscribe)

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { cardCounts, cardCountNames, type CardPositionPriority, type ViewerSettings } from '../settings/viewerSettings'
+import { cardCounts, cardCountNames, scoreCardDetails, scoreCardDetailNames, type CardPositionPriority, type ViewerSettings } from '../settings/viewerSettings'
 import { MapTypes } from './MapTypes'
 
 interface DisplaySettingsProps {
@@ -23,6 +23,7 @@ export function DisplaySettings({ settings, onChange }: DisplaySettingsProps) {
   const mapTypeHeading = useId()
   const countHeading = useId()
   const priorityHeading = useId()
+  const detailHeading = useId()
   return (
     <>
       <Switch
@@ -44,6 +45,24 @@ export function DisplaySettings({ settings, onChange }: DisplaySettingsProps) {
           Map type
         </h4>
         <MapTypes settings={settings} onChange={onChange} labelledBy={mapTypeHeading} />
+      </div>
+      <div className="settings-row">
+        <h4 id={detailHeading} className="settings-row__name">
+          Score card
+        </h4>
+        <div className="display-options" role="group" aria-labelledby={detailHeading}>
+          {scoreCardDetails.map((detail) => (
+            <button
+              key={detail}
+              type="button"
+              className="rail-chip"
+              aria-pressed={settings.scoreCardDetail === detail}
+              onClick={() => onChange({ ...settings, scoreCardDetail: detail })}
+            >
+              {scoreCardDetailNames[detail]}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="settings-row">
         <h4 id={countHeading} className="settings-row__name">

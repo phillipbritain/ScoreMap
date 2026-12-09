@@ -37,6 +37,8 @@ import { celebratedPanelLeaveDuration, usePanelCelebration } from './panel/usePa
 import { useLeaving } from './motion/useLeaving'
 import { usePastEvents } from './pastEvents/usePastEvents'
 import { Rail } from './rail/Rail'
+import { setProtoMode } from './globe/cardDetailsProto'
+import { CardDetailsProtoSwitcher } from './globe/CardDetailsProtoSwitcher'
 import { TopRail } from './rail/TopRail'
 import { usePhoneRail } from './rail/usePhoneRail'
 import { ScenarioClock } from './scenarios/ScenarioClock'
@@ -89,6 +91,8 @@ export default function App({ demo = false }: AppProps) {
   const globe = useRef<GlobeHandle>(null)
   const [orbiting, setOrbiting] = useState(false)
   const [viewerSettings, setViewerSettings] = useState(store.load)
+  // PROTOTYPE: the Score card setting handed to the score cards (see cardDetailsProto).
+  setProtoMode(viewerSettings.scoreCardDetail)
   // Pinned events (see GLOSSARY.md), saved as they change, so they last across reloads.
   const [scoreCardPins] = useState(() => pinnedEvents(store.loadPinnedEvents(), (gameIds) => store.savePinnedEvents(gameIds)))
   const pinned = useSyncExternalStore(scoreCardPins.subscribe, scoreCardPins.games)
@@ -405,6 +409,11 @@ export default function App({ demo = false }: AppProps) {
         hidden={view !== 'split'}
         reveal={reveal}
         past={past.showing}
+      />
+      {/* PROTOTYPE */}
+      <CardDetailsProtoSwitcher
+        mode={viewerSettings.scoreCardDetail}
+        onMode={(scoreCardDetail) => setViewerSettings((settings) => ({ ...settings, scoreCardDetail }))}
       />
     </div>
   )

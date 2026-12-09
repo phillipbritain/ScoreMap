@@ -1,0 +1,156 @@
+// PROTOTYPE (throwaway): where a Detailed score card shows football's down and distance and baseball's
+// count, outs and runners on base. Four variants, switched with ?cardDetailsProto=A|B|C|D (or [ and ]):
+//   A  Header: beside the clock in the header strip, adding no height.
+//   B  Footer: one small line under the rows.
+//   C  Side column: a narrow column right of the scores, spanning both rows.
+//   D  On the row: a chip on the side in possession, in place of its possession dot.
+// The setting (Settings > Display > Score card: Compact/Detailed) decides whether any of it shows.
+import { situationParts } from '../panel/situationParts'
+import type { Game } from '../games/game'
+import type { ScoreCardDetail } from '../settings/viewerSettings'
+
+export const protoVariants = ['A', 'B', 'C', 'D'] as const
+export type ProtoVariant = (typeof protoVariants)[number]
+export const protoVariantNames: Record<ProtoVariant, string> = {
+  A: 'Header',
+  B: 'Footer line',
+  C: 'Side column',
+  D: 'On the row',
+}
+
+const param = 'cardDetailsProto'
+
+function fromUrl(): ProtoVariant {
+  const value = new URLSearchParams(location.search).get(param)
+  return protoVariants.includes(value as ProtoVariant) ? (value as ProtoVariant) : 'A'
+}
+
+let variant: ProtoVariant = fromUrl()
+let mode: ScoreCardDetail = 'compact'
+const listeners = new Set<() => void>()
+
+export const protoState = () => ({ variant, mode })
+/** Changes whenever the variant or the mode does, so a card drawn under another is drawn afresh. */
+export const protoKey = () => `${mode}:${variant}`
+
+export function subscribeProto(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function setProtoVariant(next: ProtoVariant): void {
+  if (next === variant) return
+  variant = next
+  const url = new URL(location.href)
+  url.searchParams.set(param, next)
+  history.replaceState(history.state, '', url)
+  for (const listener of listeners) listener()
+}
+
+export function setProtoMode(next: ScoreCardDetail): void {
+  if (next === mode) return
+  mode = next
+  for (const listener of listeners) listener()
+}
+
+export type CardDetail =
+  | { kind: 'football'; possession: string | null; down: string; spot: string | null }
+  | { kind: 'baseball'; possession: string | null; balls: number; strikes: number; outs: number; bases: [boolean, boolean, boolean] }
+
+/** What a Detailed card adds for this game, or null (Compact, not Live, or a sport with nothing to add). */
+export function cardDetail(game: Game): CardDetail | null {
+  if (mode !== 'detailed') return null
+  const parts = situationParts(game)
+  if (!parts) return null
+  const possession = game.situation?.possession ?? null
+  if (parts.kind === 'football') return { kind: 'football', possession, down: shortDown(parts.down), spot: parts.spot }
+  return { kind: 'baseball', possession, balls: parts.balls, strikes: parts.strikes, outs: parts.outs, bases: parts.bases }
+}
+
+/** "3rd & 7" stays; "1st & Goal" shortens to "1st & G" so it fits the room kept for the longest down. */
+function shortDown(down: string): string {
+  return down.replace(/&\s*Goal/i, '& G').replace(/\s+/g, ' ').trim()
+}
+
+function el(className: string, text = ''): HTMLElement {
+  const element = document.createElement('span')
+  element.className = className
+  element.textContent = text
+  return element
+}
+
+function diamond(bases: [boolean, boolean, boolean]): HTMLElement {
+  const box = el('proto-diamond')
+  // Second at the top, third at the left, first at the right.
+  for (const [base, on] of [[2, bases[1]], [3, bases[2]], [1, bases[0]]] as const) {
+    const square = el(`proto-base proto-base--${base}`)
+    if (on) square.dataset.on = ''
+    box.append(square)
+  }
+  return box
+}
+
+function outs(count: number): HTMLElement {
+  const box = el('proto-outs')
+  for (let i = 0; i < 3; i++) {
+    const dot = el('proto-out')
+    if (i < count) dot.dataset.on = ''
+    box.append(dot)
+  }
+  return box
+}
+
+const count = (d: { balls: number; strikes: number }) => el('proto-count', `${d.balls}-${d.strikes}`)
+
+/**
+ * Puts the detail into a drawn card for the current variant, taking out any drawn before. `rows` are the
+ * card's rows, top first, with each one's label (its abbreviation) and possession place.
+ */
+export function drawCardDetail(
+  card: HTMLElement,
+  detail: CardDetail | null,
+  rows: ReadonlyArray<{ element: HTMLElement; label: string; possession: HTMLElement | null }>,
+): void {
+  for (const old of card.querySelectorAll('.proto-detail')) old.remove()
+  card.classList.remove(...protoVariants.map((v) => `proto-card--${v}`))
+  card.classList.toggle('proto-card--has-detail', !!detail)
+  if (!detail) return
+  card.classList.add(`proto-card--${variant}`)
+  const header = card.querySelector('.score-card__header')
+  const lastRow = rows.at(-1)?.element
+  if (variant === 'A') {
+    const box = el('proto-detail proto-detail--header')
+    if (detail.kind === 'football') box.append(el('proto-down', detail.down))
+    else box.append(count(detail), outs(detail.outs), diamond(detail.bases))
+    header?.append(box)
+  } else if (variant === 'B') {
+    const box = el('proto-detail proto-detail--footer')
+    if (detail.kind === 'football') {
+      box.append(el('proto-down', detail.down))
+      if (detail.spot) box.append(el('proto-spot', detail.spot))
+    } else {
+      box.append(diamond(detail.bases), count(detail), outs(detail.outs))
+    }
+    lastRow?.after(box)
+  } else if (variant === 'C') {
+    const box = el('proto-detail proto-detail--side')
+    if (detail.kind === 'football') {
+      const [down, distance = ''] = detail.down.split(' & ')
+      box.append(el('proto-down', down), el('proto-distance', distance ? `& ${distance}` : ''))
+    } else {
+      const top = el('proto-side-top')
+      top.append(diamond(detail.bases))
+      const bottom = el('proto-side-bottom')
+      bottom.append(count(detail), outs(detail.outs))
+      box.append(top, bottom)
+    }
+    lastRow?.after(box)
+  } else {
+    const row = rows.find((r) => r.label === detail.possession) ?? rows[0]
+    const chip = el('proto-detail proto-detail--chip')
+    if (detail.kind === 'football') chip.append(el('proto-down', detail.down.replace(' & ', '&')))
+    else chip.append(count(detail), outs(detail.outs), diamond(detail.bases))
+    if (row?.possession) row.possession.append(chip)
+    else row?.element.querySelector('.score-card__abbreviation')?.after(chip)
+  }
+}

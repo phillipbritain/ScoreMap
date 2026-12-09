@@ -49,6 +49,11 @@ export class ScoreCardDrawing {
     this.element = element
   }
 
+  /** PROTOTYPE: the rows as drawn, for cardDetailsProto. */
+  protoRows(): Array<{ element: HTMLElement; label: string; possession: HTMLElement | null }> {
+    return (this.drawn?.rows ?? []).map((row) => ({ element: row.element, label: row.label.text, possession: row.possession }))
+  }
+
   /**
    * Draws the score card, giving its rows, top first. The first time it builds the card; after that it
    * changes only the text, classes and nodes that differ from what's there.

@@ -1,3 +1,4 @@
+import { noneJustHappened } from './justHappened'
 import { createElement, act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -62,7 +63,7 @@ function Selection({ games }: { games: Game[] }) {
   return createElement('div', { style: { position: 'relative', height: '400px', display: 'flex' } },
     createElement('button', { type: 'button', 'data-game-navigation': true }, 'Menu'),
     createElement(EventsList, {
-      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: selectedGame?.id ?? null,
+      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', justHappened: noneJustHappened, selectedGameId: selectedGame?.id ?? null,
       clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown', past: false,
     }),
     // Beside the list, as App puts it over the globe's foot.

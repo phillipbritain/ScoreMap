@@ -274,6 +274,7 @@ export class GlobeMap {
       )
       container.addEventListener('pointerdown', this.stopOrbit, true)
       container.addEventListener('wheel', this.stopOrbit, { capture: true, passive: true })
+      container.addEventListener('dragstart', preventDrag, true)
       drawHotIndicatorsOnDemand(map)
 
       map.on('style.load', this.addGameLayers)
@@ -558,6 +559,7 @@ export class GlobeMap {
     this.orbit?.destroy()
     this.map.getContainer().removeEventListener('pointerdown', this.stopOrbit, true)
     this.map.getContainer().removeEventListener('wheel', this.stopOrbit, true)
+    this.map.getContainer().removeEventListener('dragstart', preventDrag, true)
     this.mapTypeFade.destroy()
     this.map.off('error', this.initialStyleError)
     window.removeEventListener('pagehide', this.saveCamera)
@@ -719,4 +721,9 @@ export class GlobeMap {
     const { lng, lat } = this.map.getCenter().wrap()
     this.onCameraMove({ longitude: lng, latitude: lat, zoom: this.map.getZoom() })
   }
+}
+
+/** Stops the browser dragging a logo or a selection on the globe, which would take the press from a pan. */
+function preventDrag(event: DragEvent): void {
+  event.preventDefault()
 }

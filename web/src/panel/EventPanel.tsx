@@ -21,7 +21,7 @@ interface EventPanelProps {
   reference: EventReference
   initialTab?: string
   onTabChange?: (tab: string) => void
-  /** The side that last scored, lit up for a moment (see justHappened.ts); none since the last snapshot. */
+  /** The game's last score, shown as +N for a moment (see justHappened.ts); none since the last snapshot. */
   scorer?: Scorer
   /** The game's color (see gameColor), for the panel's top edge, glow and progress line. */
   color: string
@@ -111,7 +111,7 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLo
         {contest.kind === 'sides'
           ? (
               <MatchupTop game={game} contest={contest} photo={photoImage} venue={venueLines}
-                scoredAt={scorer ? { team: contest[scorer.side], at: scorer.at } : null} />
+                scorer={scorer} />
             )
           : (
               <div className="event-panel__main">

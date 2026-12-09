@@ -1,3 +1,4 @@
+import { noneJustHappened } from '../games/justHappened'
 import { act, createElement, useEffect, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it } from 'vitest'
@@ -56,7 +57,7 @@ function Screen({ storage, games }: { storage: SettingsStorage; games: Game[] })
       createElement(ViewToggle, { view: settings.view, onChange: (view) => setSettings({ ...settings, view }) }),
     ),
     createElement(EventsList, {
-      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', selectedGameId: null, clock: null,
+      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', justHappened: noneJustHappened, selectedGameId: null, clock: null,
       onSelect: () => {}, onPin: pins.toggle, hidden: settings.view !== 'split', reveal: 'shown', past: false,
     }),
   )

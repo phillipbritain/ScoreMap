@@ -660,7 +660,7 @@
 
   /* A fade behind each line in the score block, so it reads over the photo: dark at the left under the
      logo and name, clearing to nothing by the score, out to the panel's edges with a thin gap between
-     lines. It's behind the row and under the scorer's light, so nothing in the row moves. */
+     lines. It's behind the row, so nothing in the row moves. */
   .event-panel__score .event-panel__team {
     position: relative;
     isolation: isolate;

@@ -320,6 +320,7 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  user-select: text;
 }
 
 .list-card__top {
@@ -414,11 +415,20 @@
 }
 
 .list-card__score {
+  /* Holding its side's last score's +N, just before it (see games/ScorePlusTag). */
+  position: relative;
   min-width: 2ch;
   font-size: var(--typography-h6-font-size);
   font-weight: var(--typography-h6-font-weight);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.list-card__score > .score-plus-tag {
+  top: 50%;
+  right: calc(100% + 6px);
+  font-size: 0.7em;
+  translate: 0 -50%;
 }
 
 .list-card__situation {
@@ -439,6 +449,7 @@
   border-top: var(--shape-border-width-thin) solid #ffffff1f;
   color: #949ca8;
   font-size: var(--typography-caption-font-size);
+  cursor: pointer;
 }
 
 /* The venue's city and the TV networks sit together at the left, each after its icon; Details,
@@ -506,6 +517,16 @@
   cursor: pointer;
   /* At the right on its own when an event has no Details link. */
   margin-left: auto;
+}
+
+.list-card__pin:hover {
+  border-color: color-mix(in srgb, var(--palette-text-primary) 30%, transparent);
+  background-color: var(--palette-action-hover);
+  color: var(--palette-text-primary);
+}
+
+.list-card__pin[aria-pressed='true']:hover {
+  filter: brightness(1.15);
 }
 
 .list-card__details + .list-card__pin {

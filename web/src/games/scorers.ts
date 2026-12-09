@@ -3,46 +3,51 @@ import type { Game } from './game'
 /** One of a two-sided game's sides. */
 export type Side = 'home' | 'away'
 
-/**
- * The side that last scored in a game, and when (the clock liveGames reads: performance.now() in the
- * app): what the score card and the event panel light up for a moment (see spotlightMs), kept for each
- * game since the last snapshot in what just happened (see justHappened.ts).
- */
-export interface Scorer {
+/** A score: the side that scored and how many points it added. */
+export interface Score {
   side: Side
+  points: number
+}
+
+/**
+ * The side that last scored in a game, how many points, and when (the clock liveGames reads:
+ * performance.now() in the app): what the score card, the event panel and the list card show as +N
+ * for a moment (see spotlightMs), kept for each game since the last snapshot in what just happened
+ * (see justHappened.ts).
+ */
+export interface Scorer extends Score {
   at: number
 }
 
-/** How long a scorer stays lit, from when it scored. */
+/** How long a scorer's +N shows, from when it scored. */
 export const spotlightMs = 3_000
 
 /**
- * The side that scored between two states of a two-sided game: the one side whose score went up.
- * Null when neither did or both did (a correction, or two scores in one change, can't be told apart),
- * or when the game has no two sides (a field or a fight card).
+ * The score made between two states of a two-sided game: the one side whose score went up, and by how
+ * much. Null when neither did or both did (a correction, or two scores in one change, can't be told
+ * apart), or when the game has no two sides (a field or a fight card).
  */
-export function scoringSide(before: Game, after: Game): Side | null {
+export function scoring(before: Game, after: Game): Score | null {
   if (before.contest.kind !== 'sides' || after.contest.kind !== 'sides') return null
-  const { home: homeBefore, away: awayBefore } = before.contest
-  const { home, away } = after.contest
-  const homeUp = rose(homeBefore.score, home.score)
-  const awayUp = rose(awayBefore.score, away.score)
-  if (homeUp === awayUp) return null
-  return homeUp ? 'home' : 'away'
+  const home = rise(before.contest.home.score, after.contest.home.score)
+  const away = rise(before.contest.away.score, after.contest.away.score)
+  if ((home > 0) === (away > 0)) return null
+  return home > 0 ? { side: 'home', points: home } : { side: 'away', points: away }
 }
 
-const rose = (before: string | null, after: string | null): boolean => {
+/** How far a score went up; 0 when it didn't, or either isn't a number. */
+const rise = (before: string | null, after: string | null): number => {
   const was = Number(before ?? 0)
   const is = Number(after)
-  return after !== null && Number.isFinite(was) && Number.isFinite(is) && is > was
+  return after !== null && Number.isFinite(was) && Number.isFinite(is) && is > was ? is - was : 0
 }
 
 /**
- * How far into its spotlight a scorer is, as of now: what a lit row's animation starts from, so a
- * row drawn again partway through (a card redrawn for its clock, a panel opened) carries on rather
+ * How far into its spotlight a scorer is, as of now: what its +N's animation starts from, so a
+ * score drawn again partway through (a card redrawn for its clock, a panel opened) carries on rather
  * than starting over. Null once the spotlight is over, or with no scorer.
  */
-export function spotlightElapsed(scorer: Scorer | undefined, now: number): number | null {
+export function spotlightElapsed(scorer: Pick<Scorer, 'at'> | undefined, now: number): number | null {
   if (!scorer) return null
   const elapsed = Math.max(0, now - scorer.at)
   return elapsed < spotlightMs ? elapsed : null

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Game } from '../games/game'
+import { scorerOf, type JustHappened } from '../games/justHappened'
 import { boardTime, type BoardClock } from '../live/boardClock'
 import type { RevealPhase } from '../loading/revealPhase'
 import type { ListFilters, Screen, SectionName } from '../settings/screenModel'
@@ -15,6 +16,8 @@ interface EventsListProps {
   /** An event's color (see gameColor), for its card's glow. */
   colorOf: (game: Pick<Game, 'sport'>) => string
   selectedGameId: string | null
+  /** What just happened to each event, for its card's +N when a side scores. */
+  justHappened: JustHappened
   /** The running game board's clock, whose day an Upcoming event's start is told against (see statusLine). */
   clock: BoardClock | null
   onSelect: (gameId: string) => void
@@ -35,7 +38,7 @@ const sectionTitle = (name: SectionName, past: boolean) => (name === 'Final' && 
  * events on the globe, Pinned first and then Live, Upcoming and Final (see screenModel), each section's
  * title collapsing it for the visit.
  */
-export function EventsList({ screen, filters, onFiltersChange, colorOf, selectedGameId, clock, onSelect, onPin, hidden, reveal, past }: EventsListProps) {
+export function EventsList({ screen, filters, onFiltersChange, colorOf, selectedGameId, justHappened, clock, onSelect, onPin, hidden, reveal, past }: EventsListProps) {
   // Looked at again each minute, as Upcoming events' days are told against it.
   const [realNow, setRealNow] = useState(Date.now)
   useEffect(() => {
@@ -97,6 +100,7 @@ export function EventsList({ screen, filters, onFiltersChange, colorOf, selected
                     color={colorOf(game)}
                     pinned={name === 'Pinned'}
                     selected={game.id === selectedGameId}
+                    scorer={scorerOf(justHappened, game.id)}
                     now={now}
                     onSelect={select}
                     onPin={pin}

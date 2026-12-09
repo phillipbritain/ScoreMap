@@ -1,3 +1,4 @@
+import { noneJustHappened } from '../games/justHappened'
 import { act, createElement, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it } from 'vitest'
@@ -44,7 +45,7 @@ function List({ games, past }: { games: Game[]; past: boolean }) {
   const screen = screenModel({ games, pinned: [], view: 'split', filters })
   return createElement('div', { className: 'app app--split', style: { height: '600px' } },
     createElement(EventsList, {
-      screen, filters, onFiltersChange: setFilters, colorOf: () => '#ff7a45', selectedGameId: null, clock: null,
+      screen, filters, onFiltersChange: setFilters, colorOf: () => '#ff7a45', justHappened: noneJustHappened, selectedGameId: null, clock: null,
       onSelect: () => {}, onPin: () => {}, hidden: false, reveal: 'shown', past,
     }),
   )

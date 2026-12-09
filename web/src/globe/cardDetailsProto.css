@@ -361,3 +361,9 @@
 .ds--11 .proto-detail--footer {
   font-size: 11px;
 }
+
+.ds--9\.5 .proto-detail--footer,
+.ds--9\.5both .proto-detail--footer,
+.ds--9\.5both > .score-card__header {
+  font-size: 9.5px;
+}

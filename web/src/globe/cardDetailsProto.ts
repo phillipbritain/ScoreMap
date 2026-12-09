@@ -95,10 +95,12 @@ let footerLayout: FooterLayout = (() => {
  * Round 5: the size of the down-and-distance line (and baseball's count) under the clock, switched with
  * ?detailSizeProto= (the bar's arrows, [ and ]). The clock stays 9px unless the choice says so.
  */
-export const detailSizes = ['9', '10', '11', '10both'] as const
+export const detailSizes = ['9', '9.5', '9.5both', '10', '11', '10both'] as const
 export type DetailSize = (typeof detailSizes)[number]
 export const detailSizeNames: Record<DetailSize, string> = {
   '9': '9px, as now',
+  '9.5': '9.5px',
+  '9.5both': '9.5px, the clock too',
   '10': '10px, as the team names',
   '11': '11px',
   '10both': '10px, the clock too',
@@ -106,7 +108,7 @@ export const detailSizeNames: Record<DetailSize, string> = {
 const detailSizeParam = 'detailSizeProto'
 let detailSize: DetailSize = (() => {
   const value = new URLSearchParams(location.search).get(detailSizeParam)
-  return detailSizes.includes(value as DetailSize) ? (value as DetailSize) : '10'
+  return detailSizes.includes(value as DetailSize) ? (value as DetailSize) : '9.5'
 })()
 
 export function setDetailSize(next: DetailSize): void {

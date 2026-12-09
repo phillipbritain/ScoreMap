@@ -8,6 +8,7 @@ import { cardDotAt } from './cardDot'
 import type { ScreenOffset } from './cardLayout'
 import { cardMoveDuration, cardMoveEasing, type CardMove } from './cardMoves'
 import type { PinAnimation } from './pinAnimation'
+import { splitClock } from './clockLookProto'
 import { scoreCard } from './scoreCard'
 import { animationClass, ScoreCardDrawing } from './scoreCardDrawing'
 import { selectedStacking, stacking } from './statusLook'
@@ -194,6 +195,7 @@ export class PlacedCard {
     this.markerElement.style.zIndex = String(selected ? selectedStacking : stacking[card.status])
     this.drawnRows = this.drawing.draw(card, color, selected, this.playing)
     this.drawing.spotlight(game, scorer)
+    splitClock(this.element) // PROTOTYPE: clockLookProto
     this.drawn = drawn
     const situationLine = card.situation !== undefined
     if (situationLine !== this.drawnSituationLine) {

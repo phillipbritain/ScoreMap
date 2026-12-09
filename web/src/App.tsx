@@ -37,6 +37,7 @@ import { celebratedPanelLeaveDuration, usePanelCelebration } from './panel/usePa
 import { useLeaving } from './motion/useLeaving'
 import { usePastEvents } from './pastEvents/usePastEvents'
 import { Rail } from './rail/Rail'
+import { ClockLookProtoSwitcher } from './globe/ClockLookProtoSwitcher'
 import { TopRail } from './rail/TopRail'
 import { usePhoneRail } from './rail/usePhoneRail'
 import { ScenarioClock } from './scenarios/ScenarioClock'
@@ -407,6 +408,8 @@ export default function App({ demo = false }: AppProps) {
         reveal={reveal}
         past={past.showing}
       />
+      {/* PROTOTYPE */}
+      <ClockLookProtoSwitcher />
     </div>
   )
 }

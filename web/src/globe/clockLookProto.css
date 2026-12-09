@@ -1,0 +1,94 @@
+/* PROTOTYPE (throwaway): looks for a score card's clock line (see clockLookProto.ts), and its switcher. */
+
+/* Live dot: a breathing dot in the event's color before a Live clock; the period muted, the time bold. */
+[data-clock-look='dot'] .score-card--live .score-card__clock::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--card-color);
+  box-shadow: 0 0 4px var(--card-color);
+  vertical-align: middle;
+  translate: 0 -1px;
+  animation: clock-look-breathe 2s ease-in-out infinite;
+}
+
+@keyframes clock-look-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+[data-clock-look='dot'] .score-card__period,
+[data-clock-look='led'] .score-card__period {
+  color: color-mix(in srgb, var(--palette-text-secondary), var(--card-surface) var(--fade));
+}
+
+:is([data-clock-look='dot'], [data-clock-look='chip']) .score-card__time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Period chip: the period, or a break, in a small chip tinted with the event's color. */
+[data-clock-look='chip'] .score-card--live :is(.score-card__period, .score-card__clock-status) {
+  padding: 0 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--card-color) 32%, transparent);
+  font-weight: 700;
+}
+
+/* Tinted band: the clock line lit from its middle in the event's color; a Live time glows. */
+[data-clock-look='band'] .score-card__clock-line {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card-color) 26%, transparent) 50%, transparent);
+}
+
+[data-clock-look='band'] .score-card--live .score-card__time {
+  font-weight: 700;
+  text-shadow: 0 0 6px var(--card-color);
+}
+
+/* Scoreboard glow: a Live time (or break) in the event's color, glowing, spaced like a scoreboard's. */
+[data-clock-look='led'] .score-card--live :is(.score-card__time, .score-card__clock-status) {
+  color: var(--card-color);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--card-color) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-clock-look='dot'] .score-card--live .score-card__clock::before {
+    animation: none;
+  }
+}
+
+/* The switcher: plainly not part of the app, at the top middle, clear of the bottom sheets. */
+.proto-switcher {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: #fde047;
+  color: #111;
+  font: 600 12px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
+}
+
+.proto-switcher button {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: rgb(0 0 0 / 0.12);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

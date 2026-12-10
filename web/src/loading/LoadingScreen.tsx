@@ -31,7 +31,7 @@ export function LoadingScreen({ stage, onRetry, onGone }: LoadingScreenProps) {
   const view = loadingScreenView(stage, msInStage)
   const message = usePhrase(view.message)
   const leaving = !view.shown
-  const failed = stage === 'styleError' || stage === 'constructionError'
+  const failed = stage === 'constructionError'
 
   useEffect(() => {
     if (stage === 'ready' || failed) return

@@ -9,7 +9,6 @@ import type { CityLabelSettings } from './cityLabels'
 import { GlobeMap, type LoadingStage } from './globeMap'
 import type { ShownScoreCard } from './scoreCardMarkers'
 import type { ZoomSettings } from './zoomLevels'
-import { baseStyleUrl } from './globeStyle'
 
 interface GlobeProps {
   /** What decides which cities are labeled. A change relabels them in place (see GlobeMap.setCityLabelSettings). */
@@ -93,7 +92,6 @@ export function Globe({ cityLabels, zoomSettings, hotIndicator, scoreCardDetail 
     let instance: GlobeMap
     try {
       instance = new GlobeMap(container.current, {
-        style: { url: baseStyleUrl },
         cityLabels: latest.current.cityLabels,
         zoomSettings: latest.current.zoomSettings,
         cardCount: latest.current.cardCount,
@@ -105,13 +103,7 @@ export function Globe({ cityLabels, zoomSettings, hotIndicator, scoreCardDetail 
         onSelect: (gameId) => latest.current.onSelectGame(gameId),
         onCameraMove: (camera) => latest.current.onCameraMove(camera),
         onOrbitChange: (active) => latest.current.onOrbitChange?.(active),
-        onStage: (stage) => {
-          if (stage === 'styleError') {
-            globe.current?.destroy()
-            globe.current = null
-          }
-          latest.current.onStage(stage)
-        },
+        onStage: (stage) => latest.current.onStage(stage),
       })
     } catch {
       latest.current.onStage('constructionError')

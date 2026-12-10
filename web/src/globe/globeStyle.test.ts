@@ -4,41 +4,12 @@ import {
   type ExpressionSpecification,
   type FilterSpecification,
 } from '@maplibre/maplibre-gl-style-spec'
-import type { StyleSpecification } from 'maplibre-gl'
 import { describe, expect, it, vi } from 'vitest'
-import { globeFonts } from '../theme/globeFonts'
+import { globeFonts, textFont } from '../theme/globeFonts'
 import { theme as builtInTheme, type Theme } from '../theme/tokens'
 import { globeStyle, showStateLines } from './globeStyle'
 import type { ListedCity } from './cityLabels'
-import { cityDotImage, cityNameFeatures, cityNameSource, firstPlaceNameLayer, stateNameSource } from './placeNames'
-
-function base(layers: StyleSpecification['layers']): StyleSpecification {
-  return { version: 8, glyphs: 'https://example.test/fonts/{fontstack}/{range}.pbf', sources: { openmaptiles: { type: 'vector', url: 'https://example.test' } }, layers }
-}
-
-const tiles = { source: 'openmaptiles' } as const
-const liberty = base([
-  { id: 'background', type: 'background', paint: { 'background-color': '#f8f4f0' } },
-  { id: 'water', type: 'fill', ...tiles, 'source-layer': 'water' },
-  { id: 'road_major', type: 'line', ...tiles, 'source-layer': 'transportation' },
-  { id: 'boundary_3', type: 'line', ...tiles, 'source-layer': 'boundary', minzoom: 5 },
-  { id: 'boundary_2', type: 'line', ...tiles, 'source-layer': 'boundary' },
-  { id: 'boundary_disputed', type: 'line', ...tiles, 'source-layer': 'boundary' },
-  { id: 'poi', type: 'symbol', ...tiles, 'source-layer': 'poi' },
-  { id: 'label_village', type: 'symbol', ...tiles, 'source-layer': 'place' },
-  {
-    id: 'label_city',
-    type: 'symbol',
-    ...tiles,
-    'source-layer': 'place',
-    filter: ['==', ['get', 'class'], 'city'],
-    layout: { 'text-anchor': 'bottom', 'text-offset': [0, -0.1] },
-  },
-  { id: 'label_state', type: 'symbol', ...tiles, 'source-layer': 'place', minzoom: 5, maxzoom: 8 },
-  { id: 'label_town', type: 'symbol', ...tiles, 'source-layer': 'place', filter: ['==', ['get', 'class'], 'town'] },
-  { id: 'label_city_capital', type: 'symbol', ...tiles, 'source-layer': 'place', filter: ['==', ['get', 'capital'], 2] },
-  { id: 'label_country_1', type: 'symbol', ...tiles, 'source-layer': 'place' },
-])
+import { cityDotImage, cityNameFeatures, cityNameSource, countryNameSource, firstPlaceNameLayer, stateFullNameSource, stateNameSource } from './placeNames'
 
 const font = (name: string) => globeFonts.get(name)!
 
@@ -59,12 +30,12 @@ const theme: Theme = {
       ...builtInTheme.placeNames.city,
       color: '#100001',
       outline: outline('#200001', 2.5, 0.25),
-      font: font('Noto Sans Italic'),
+      font: font('Open Sans Variable Bold'),
       letterSpacing: 0.03,
       dot: { radius: 1.75, ring: 0.5 },
     },
-    state: { ...builtInTheme.placeNames.state, color: '#100003', outline: outline('#200003', 1.5, 0), font: font('Noto Sans Regular'), letterSpacing: 0.3 },
-    country: { ...builtInTheme.placeNames.country, color: '#100004', outline: outline('#200004', 1, 1), font: font('Noto Sans Bold'), letterSpacing: 0.2 },
+    state: { ...builtInTheme.placeNames.state, color: '#100003', outline: outline('#200003', 1.5, 0), font: font('Open Sans Variable Regular'), letterSpacing: 0.3 },
+    country: { ...builtInTheme.placeNames.country, color: '#100004', outline: outline('#200004', 1, 1), font: font('Open Sans Variable Bold'), letterSpacing: 0.2 },
   },
 }
 
@@ -72,7 +43,7 @@ function outline(color: string, width: number, blur: number) {
   return { color, width, blur }
 }
 
-const style = (base: StyleSpecification = liberty) => globeStyle(base, theme)
+const style = () => globeStyle(theme)
 const layer = (id: string) => style().layers.find((l) => l.id === id)
 const paint = (id: string) => layer(id)?.paint as Record<string, unknown>
 const layout = (id: string) => layer(id)?.layout as Record<string, unknown>
@@ -85,46 +56,59 @@ function atZoom(value: unknown, zoom: number): number {
 }
 
 describe('globeStyle', () => {
-  it("keeps the borders and regional names, and replaces the base style's local labels", () => {
+  it('draws the land, sea, lines and place names, the city names on top', () => {
     expect(style().layers.map((l) => l.id)).toEqual([
       'background',
       'state-lines',
       'sea',
       'coastline',
-      'boundary_2',
-      'boundary_disputed',
+      'country_borders',
+      'disputed_borders',
       'state_abbreviations',
-      'label_state',
-      'label_country_1',
+      'state_names',
+      'country_names',
       'city_names',
       'city_names_game',
     ])
   })
 
-  it("leaves out the base style's sprite, as every icon the globe draws is its own", () => {
-    expect(globeStyle({ ...liberty, sprite: 'https://example.test/sprites/ofm' }, theme)).not.toHaveProperty('sprite')
+  it('names no tiles, sprite or font server: every source is a GeoJSON file or data of its own', () => {
+    const globe = style()
+    expect(globe).not.toHaveProperty('sprite')
+    expect(globe).not.toHaveProperty('glyphs')
+    for (const [id, source] of Object.entries(globe.sources)) expect(source.type, id).toBe('geojson')
   })
 
-  it("draws the land in the theme's globe surface and the sea in its sea color, with coastlines from the water edges", () => {
+  it("draws the sea, coastlines and country borders from Natural Earth's files", () => {
+    const data = (id: string) => (style().sources[id] as { data: unknown }).data
+    expect(layer('sea')).toMatchObject({ type: 'fill', source: 'sea' })
+    expect(data('sea')).toEqual(expect.stringContaining('naturalEarth/sea'))
+    expect(layer('coastline')).toMatchObject({ type: 'line', source: 'coastlines' })
+    expect(data('coastlines')).toEqual(expect.stringContaining('naturalEarth/coastlines'))
+    expect(layer('country_borders')).toMatchObject({ type: 'line', source: 'borders' })
+    expect(layer('disputed_borders')).toMatchObject({ type: 'line', source: 'borders' })
+    expect(data('borders')).toEqual(expect.stringContaining('naturalEarth/borders'))
+  })
+
+  it('draws disputed borders apart from the others, dashed', () => {
+    const drawnBy = (disputed: boolean) =>
+      ['country_borders', 'disputed_borders'].filter((id) =>
+        featureFilter((layer(id) as { filter: FilterSpecification }).filter, id).filter({ zoom: 4 }, { type: 2, properties: { disputed } } as never),
+      )
+    expect(drawnBy(false)).toEqual(['country_borders'])
+    expect(drawnBy(true)).toEqual(['disputed_borders'])
+  })
+
+  it("draws the land in the theme's globe surface and the sea in its sea color", () => {
     expect(paint('background')['background-color']).toBe('#000001')
-    expect(layer('sea')).toMatchObject({ type: 'fill', 'source-layer': 'water' })
     expect(paint('sea')['fill-color']).toBe('#000006')
-    expect(layer('coastline')).toMatchObject({ type: 'line', 'source-layer': 'water' })
-  })
-
-  it('colors oceans and lakes as the sea, not rivers', () => {
-    const { filter } = featureFilter((layer('sea') as { filter: FilterSpecification }).filter, 'sea.filter')
-    const isSea = (waterClass: string) => filter({ zoom: 6 }, { type: 3, properties: { class: waterClass } } as never)
-    expect(isSea('ocean')).toBe(true)
-    expect(isSea('lake')).toBe(true)
-    expect(isSea('river')).toBe(false)
   })
 
   it("draws coastlines, country borders, state lines and disputed borders in the theme's colors", () => {
     expect(paint('coastline')['line-color']).toBe('#000002')
-    expect(paint('boundary_2')['line-color']).toBe('#000003')
+    expect(paint('country_borders')['line-color']).toBe('#000003')
     expect(paint('state-lines')['line-color']).toBe('#000004')
-    expect(paint('boundary_disputed')['line-color']).toBe('#000005')
+    expect(paint('disputed_borders')['line-color']).toBe('#000005')
   })
 
   it("draws each kind of line at the theme's widths as the map zooms", () => {
@@ -132,19 +116,11 @@ describe('globeStyle', () => {
     expect(width('coastline', 0)).toBeCloseTo(0.5, 6)
     expect(width('coastline', 5)).toBeCloseTo(1.25, 6)
     expect(width('coastline', 12)).toBeCloseTo(2, 6)
-    expect(width('boundary_2', 2)).toBeCloseTo(0.7, 6)
-    expect(width('boundary_2', 6)).toBeCloseTo(1.5, 6)
+    expect(width('country_borders', 2)).toBeCloseTo(0.7, 6)
+    expect(width('country_borders', 6)).toBeCloseTo(1.5, 6)
     expect(width('state-lines', 5.5)).toBeCloseTo(0.75, 6)
-    expect(width('boundary_disputed', 3)).toBeCloseTo(0.9, 6)
-    expect(width('boundary_disputed', 10)).toBeCloseTo(0.9, 6)
-  })
-
-  it('outlines only the sea, not lakes or rivers', () => {
-    const { filter } = featureFilter((layer('coastline') as { filter: FilterSpecification }).filter, 'coastline.filter')
-    const outlined = (waterClass: string) => filter({ zoom: 6 }, { type: 3, properties: { class: waterClass } } as never)
-    expect(outlined('ocean')).toBe(true)
-    expect(outlined('lake')).toBe(false)
-    expect(outlined('river')).toBe(false)
+    expect(width('disputed_borders', 3)).toBeCloseTo(0.9, 6)
+    expect(width('disputed_borders', 10)).toBeCloseTo(0.9, 6)
   })
 
   it('fetches the state lines only when told to, once the globe is ready', () => {
@@ -154,14 +130,11 @@ describe('globeStyle', () => {
     expect(() => showStateLines({ getSource: (() => undefined) as never })).not.toThrow()
   })
 
-  it("draws the globe's own state lines at every zoom, starting with none, in place of the tiles' (under the sea), and state names to zoom 8", () => {
+  it("draws the globe's own state lines at every zoom, starting with none, under the sea", () => {
     expect(layer('state-lines')).toMatchObject({ type: 'line', source: 'state-lines' })
     expect(layer('state-lines')).not.toHaveProperty('minzoom')
     expect(layer('state-lines')).not.toHaveProperty('maxzoom')
     expect(style().sources['state-lines']).toEqual({ type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-    expect(layer('boundary_3')).toBeUndefined()
-    expect(layer('label_state')).toMatchObject({ maxzoom: 8 })
-    expect(paint('label_state')).not.toHaveProperty('text-opacity')
   })
 
   const tokyo: ListedCity = { name: 'Tokyo', country: 'Japan', longitude: 139.75, latitude: 35.69, population: 35_676_000, capital: true }
@@ -264,15 +237,14 @@ describe('globeStyle', () => {
     return zoom >= minzoom && zoom < maxzoom
   }
 
-  it('names no states fully zoomed out, then abbreviates US states and Canadian provinces from zoom 3.25, then writes every state in full from zoom 4.25 to 8', () => {
-    const shown = (zoom: number) => ['state_abbreviations', 'label_state'].filter((id) => showsAt(id, zoom))
+  it('names no states fully zoomed out, then abbreviates US states and Canadian provinces from zoom 3.25, then writes every state in full from zoom 4.25', () => {
+    const shown = (zoom: number) => ['state_abbreviations', 'state_names'].filter((id) => showsAt(id, zoom))
     expect(shown(2)).toEqual([])
     expect(shown(3.2)).toEqual([])
     expect(shown(3.25)).toEqual(['state_abbreviations'])
     expect(shown(4.2)).toEqual(['state_abbreviations'])
-    expect(shown(4.25)).toEqual(['label_state'])
-    expect(shown(7.9)).toEqual(['label_state'])
-    expect(shown(8)).toEqual([])
+    expect(shown(4.25)).toEqual(['state_names'])
+    expect(shown(6)).toEqual(['state_names'])
   })
 
   it('abbreviates US states and Canadian provinces and territories to their postal codes', () => {
@@ -294,14 +266,13 @@ describe('globeStyle', () => {
     expect(beneath.every((l) => l.type !== 'symbol')).toBe(true)
   })
 
-  it("writes each kind of place name in the theme's color, outline (its color, width and blur) and font, from the map's font server", () => {
-    expect(style().glyphs).toBe(liberty.glyphs)
+  it("writes each kind of place name in the theme's color, outline (its color, width and blur) and font", () => {
     const kinds = {
       city_names: 'city',
       city_names_game: 'city',
       state_abbreviations: 'state',
-      label_state: 'state',
-      label_country_1: 'country',
+      state_names: 'state',
+      country_names: 'country',
     } as const
     for (const [id, kind] of Object.entries(kinds)) {
       const look = theme.placeNames[kind]
@@ -309,47 +280,41 @@ describe('globeStyle', () => {
       expect(paint(id)['text-halo-color'], id).toBe(look.outline.color)
       expect(paint(id)['text-halo-width'], id).toBe(look.outline.width)
       expect(paint(id)['text-halo-blur'], id).toBe(look.outline.blur)
-      expect(layout(id)['text-font'], id).toEqual([look.font.name])
+      expect(layout(id)['text-font'], id).toEqual(textFont(look.font))
     }
   })
 
-  it('names each state and country once, in English, falling back to its Latin spelling, then its own name', () => {
-    const named = (id: string, properties: Record<string, string>) => {
-      const parsed = createExpression(layout(id)['text-field'] as ExpressionSpecification, id)
-      if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-      return parsed.value.evaluate({ zoom: 3 }, { type: 'Point', properties } as never)
-    }
-    const russia = { name: 'Россия', 'name:latin': 'Rossiya', 'name:nonlatin': 'Россия', 'name:en': 'Russia', name_en: 'Russia' }
-    for (const id of ['label_state', 'label_country_1']) {
-      expect(named(id, russia), id).toBe('Russia')
-      expect(named(id, { name: 'Монгол улс', name_en: 'Mongolia' }), id).toBe('Mongolia')
-      expect(named(id, { name: 'Ελλάδα', 'name:latin': 'Elláda' }), id).toBe('Elláda')
-      expect(named(id, { name: 'Chile' }), id).toBe('Chile')
+  it("names states and countries from Natural Earth's names, each from its own zoom, the more important placed first", () => {
+    expect(layer('state_names')).toMatchObject({ source: stateFullNameSource })
+    expect(layer('country_names')).toMatchObject({ source: countryNameSource })
+    for (const id of ['state_names', 'country_names']) {
+      expect(layout(id)['text-field'], id).toEqual(['get', 'name'])
+      expect(layout(id)['symbol-sort-key'], id).toEqual(['get', 'rank'])
+      const { filter } = featureFilter((layer(id) as { filter: FilterSpecification }).filter, id)
+      const shownAt = (zoom: number, minZoom: number) => filter({ zoom }, { type: 1, properties: { name: 'X', minZoom, rank: 1 } } as never)
+      expect(shownAt(3, 2), id).toBe(true)
+      expect(shownAt(3, 3), id).toBe(true)
+      expect(shownAt(3, 4), id).toBe(false)
     }
   })
 
   it('writes state and country names in capitals, city names as they are', () => {
-    for (const id of ['state_abbreviations', 'label_state', 'label_country_1']) expect(layout(id)['text-transform'], id).toBe('uppercase')
+    for (const id of ['state_abbreviations', 'state_names', 'country_names']) expect(layout(id)['text-transform'], id).toBe('uppercase')
     for (const id of ['city_names', 'city_names_game']) expect(layout(id)['text-transform'], id).toBe('none')
   })
 
   it("spaces each kind of place's name out as far as the theme says", () => {
     expect(layout('city_names')['text-letter-spacing']).toBe(0.03)
     expect(layout('city_names_game')['text-letter-spacing']).toBe(0.03)
-    expect(layout('label_state')['text-letter-spacing']).toBe(0.3)
-    expect(layout('label_country_1')['text-letter-spacing']).toBe(0.2)
+    expect(layout('state_names')['text-letter-spacing']).toBe(0.3)
+    expect(layout('country_names')['text-letter-spacing']).toBe(0.2)
   })
 
   it("dashes disputed borders in the theme's pattern", () => {
-    expect(paint('boundary_disputed')['line-dasharray']).toEqual([3, 1])
+    expect(paint('disputed_borders')['line-dasharray']).toEqual([3, 1])
   })
 
   it("turns off MapLibre's one-sided atmosphere", () => {
     expect(style().sky).toEqual({ 'atmosphere-blend': 0 })
-  })
-
-  it('fails loudly when the base style lacks a layer the globe needs', () => {
-    const noCountries = base(liberty.layers.filter((l) => l.id !== 'boundary_2'))
-    expect(() => style(noCountries)).toThrow(/boundary_2/)
   })
 })

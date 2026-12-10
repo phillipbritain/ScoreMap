@@ -24,7 +24,7 @@ describe('tokens', () => {
     }
   })
 
-  it('uses supported OpenFreeMap globe fonts everywhere', () => {
+  it("uses the globe's fonts everywhere", () => {
     for (const font of [
       theme.placeNames.city.font,
       theme.placeNames.state.font,

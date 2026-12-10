@@ -115,7 +115,7 @@ export function createBrowserTelemetry(
         connectionString: trimmed,
         autoTrackPageVisitTime: true,
         enableUnhandledPromiseRejectionTracking: true,
-        // Map tiles and SignalR traffic are high-volume; keep browser telemetry to page views, sessions and errors.
+        // Map data and SignalR traffic are high-volume; keep browser telemetry to page views, sessions and errors.
         disableFetchTracking: true,
         disableAjaxTracking: true,
       })

@@ -24,7 +24,7 @@ const slowMessages: Record<'waitingForGames' | 'drawing', PhraseScenario> = {
  * until a stage has lasted 10 seconds, then that stage's message. The LoadingScreen component draws it.
  */
 export function loadingScreenView(stage: LoadingStage, msInStage: number): LoadingScreenView {
-  if (stage === 'styleError' || stage === 'constructionError') return { shown: true, message: stage }
+  if (stage === 'constructionError') return { shown: true, message: stage }
   if (stage === 'ready') return { shown: false, message: null }
   return { shown: true, message: msInStage >= slowAfterMs ? slowMessages[stage] : 'loading' }
 }

@@ -2,7 +2,7 @@
 
 How ScoreMap's look is built and where each visual setting lives: plain CSS custom properties in [`web/src/theme/tokens.css`](../web/src/theme/tokens.css) for the page and DOM surfaces, and a typed TypeScript config in [`web/src/theme/tokens.ts`](../web/src/theme/tokens.ts) for MapLibre, Canvas and layout values. When they and this guide disagree, the code is right and this guide is stale.
 
-The decisions behind it: [ADR-0038](adr/0038-static-css-and-typescript-tokens.md) (static CSS custom properties and typed TypeScript tokens, superseding ADR-0011 and ADR-0014), [ADR-0012](adr/0012-color-for-league-status-by-glow.md) (color stands for sport; status shows by brightness and glow), [ADR-0037](adr/0037-scoremap-picks-a-color-per-sport.md) (ScoreMap picks a color for each sport), [ADR-0006](adr/0006-map-fonts-from-openmaptiles.md) (the globe's fonts come from OpenFreeMap), [ADR-0018](adr/0018-surfaces-are-glass.md) (the original glass treatment, which score cards keep) and [ADR-0023](adr/0023-solid-backgrounds-for-panels.md) (solid backgrounds for everything else, but the rail's glass button groups and glass menus). The words **theme**, **palette**, **event color** and **type style** are the glossary's ([`GLOSSARY.md`](../GLOSSARY.md)).
+The decisions behind it: [ADR-0038](adr/0038-static-css-and-typescript-tokens.md) (static CSS custom properties and typed TypeScript tokens, superseding ADR-0011 and ADR-0014), [ADR-0012](adr/0012-color-for-league-status-by-glow.md) (color stands for sport; status shows by brightness and glow), [ADR-0037](adr/0037-scoremap-picks-a-color-per-sport.md) (ScoreMap picks a color for each sport), [ADR-0041](adr/0041-the-globe-drawn-from-natural-earth-in-the-pages-font.md) (the globe's names are in the page's own font), [ADR-0018](adr/0018-surfaces-are-glass.md) (the original glass treatment, which score cards keep) and [ADR-0023](adr/0023-solid-backgrounds-for-panels.md) (solid backgrounds for everything else, but the rail's glass button groups and glass menus). The words **theme**, **palette**, **event color** and **type style** are the glossary's ([`GLOSSARY.md`](../GLOSSARY.md)).
 
 ## Contents
 
@@ -15,7 +15,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 - [Typography](#typography): the font family and each type style, and which text uses it.
 - [Spacing and shape](#spacing-and-shape): the spacing unit, corner radius and border widths; corners, logos and marks.
 - [Other sizes](#other-sizes): free sizes on the globe (pins, clusters, trails, halo) and on the page.
-- [Text on the globe](#text-on-the-globe): globe fonts from the map's font server, and which it has.
+- [Text on the globe](#text-on-the-globe): the globe's fonts, the page's own Open Sans.
 - [Changing the look](#changing-the-look): editing tokens, trying changes on a local run, and what stays in code.
 
 ## How the theme is organized
@@ -409,14 +409,14 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 
 ## Text on the globe
 
-MapLibre draws place names and cluster counts with glyphs from OpenFreeMap’s Liberty style ([ADR-0006](adr/0006-map-fonts-from-openmaptiles.md)), configured in `theme.placeNames` and `theme.cluster.count` (`web/src/theme/tokens.ts`) using faces from `web/src/theme/globeFonts.ts`:
+MapLibre draws place names and cluster counts itself in the page's own Open Sans, Regular or Bold ([ADR-0041](adr/0041-the-globe-drawn-from-natural-earth-in-the-pages-font.md)), configured in `theme.placeNames` and `theme.cluster.count` (`web/src/theme/tokens.ts`) using faces from `web/src/theme/globeFonts.ts`:
 
 | Setting | Which text | Dark theme |
 | --- | --- | --- |
-| `theme.placeNames.<kind>.font` | A kind of place's name | city `Noto Sans Regular`, state `Noto Sans Regular`, country `Noto Sans Bold` |
-| `theme.placeNames.<kind>.size` | Size by zoom, reading type-style pixel sizes from `tokens.css` | city `caption` at zoom 4, `body2` at 7, `h6` at 11; state `footnote` at 3 to `body2` at 8; country `footnote` at 1 to `body1` at 4 |
+| `theme.placeNames.<kind>.font` | A kind of place's name | city Regular, state Regular, country Bold |
+| `theme.placeNames.<kind>.size` | Size by zoom, reading type-style pixel sizes from `tokens.css` | city `caption` at zoom 4, `body2` at 7, `h6` at 11; state `footnote` at 3 to `body2` at 8 (6, the closest zoom, between them); country `footnote` at 1 to `body1` at 4 |
 | `theme.placeNames.<kind>.letterSpacing` | Letter spacing in ems (state and country names are uppercase) | city 0, state 0.18, country 0.12 |
-| `theme.cluster.count.font` | Count on a card cluster | `Noto Sans Bold` |
+| `theme.cluster.count.font` | Count on a card cluster | Bold |
 | `theme.cluster.count.size` | Count size, reading `--typography-small-font-size` from `tokens.css` | `10` |
 
 ## Changing the look
@@ -435,7 +435,7 @@ Some of the look is in code on purpose, as behavior or layout rather than tokens
 - the event panel's fade behind each line on a phone;
 - the starfield's pattern (where each star sits in its tile, how bright it is, the tile's size) and skew angles;
 - layout: line heights, percentages, and slots sized in lines (`lh`, such as the event panel's room for two lines of a venue);
-- score card and pin footprints, card layout distances (`cardLayout.ts`), how far the selected pin's ring reaches, and where a city's name sits from its dot (`cityNameOffset` in `placeNames.ts`) and where it wraps (as the base map style has them);
+- score card and pin footprints, card layout distances (`cardLayout.ts`), how far the selected pin's ring reaches, and where a city's name sits from its dot (`cityNameOffset` in `placeNames.ts`) and where it wraps (as OpenFreeMap's style had them, ADR-0041);
 - that a glow on the globe (a small pin's or a card cluster's) fades out all the way to its edge (`circle-blur: 1`): how far it reaches and how strongly it glows are in `tokens.ts`;
 - the hot indicator's drawing: its gradients, and its highlights' pace (see [The hot event indicator](#the-hot-event-indicator));
 - icons' drawings: their shapes and line widths, in the units of their own `viewBox`, which the CSS sizes to the tokens' sizes;

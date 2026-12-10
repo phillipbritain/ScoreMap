@@ -125,8 +125,6 @@ export interface GlobeSettling {
   wentIdle(): void
   /** The server's first snapshot of games has arrived (or a later one). */
   gamesArrived(): void
-  /** The initial style failed to load. */
-  styleFailed(): void
   /**
    * Whether the globe is still right now: the map idle with the card layout loaded, and the score cards
    * steady. False again after any change or frame drawn. Not a synonym for Ready (see stage).
@@ -134,7 +132,7 @@ export interface GlobeSettling {
   settled(): boolean
   /**
    * How far the initial load has got: waiting for games until they first arrive, drawing until first
-   * Ready, then ready for good. A failed initial style stays at styleError.
+   * Ready, then ready for good.
    */
   stage(): SettlingStage
   /**
@@ -176,7 +174,6 @@ export function globeSettling({ onStage, onReady, syncCards, askForFrame, layout
   /** Whether the map has gone idle since it last drew a frame or the globe was given anything to show. */
   let idle = false
   let hasGames = false
-  let failed = false
   /** Whether the globe has been Ready: once true, it stays true. */
   let wasReady = false
   let toldStage: SettlingStage = 'waitingForGames'
@@ -196,7 +193,6 @@ export function globeSettling({ onStage, onReady, syncCards, askForFrame, layout
     sync()
   }
   const stage = (): SettlingStage => {
-    if (failed) return 'styleError'
     if (wasReady) return 'ready'
     return hasGames ? 'drawing' : 'waitingForGames'
   }
@@ -250,10 +246,6 @@ export function globeSettling({ onStage, onReady, syncCards, askForFrame, layout
     },
     gamesArrived() {
       hasGames = true
-      tellStage()
-    },
-    styleFailed() {
-      failed = true
       tellStage()
     },
     settled: () => still() && !cardsChanged,

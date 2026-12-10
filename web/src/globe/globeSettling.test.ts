@@ -280,15 +280,6 @@ describe('globeSettling', () => {
       expect(readies()).toBe(1)
     })
 
-    it('tells a style error before games, and stays at it', () => {
-      const { settling, stages } = settlingTold()
-      settling.styleFailed()
-      expect(settling.stage()).toBe('styleError')
-      settling.gamesArrived()
-      expect(settling.stage()).toBe('styleError')
-      expect(stages).toEqual(['styleError'])
-    })
-
     it('tells games arriving once, however many arrive', () => {
       const { settling, stages } = settlingTold()
       settling.gamesArrived()

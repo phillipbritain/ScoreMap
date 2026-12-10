@@ -58,14 +58,9 @@ setWorkerUrl(workerUrl)
 
 const venueFlightDuration = 700
 
-/**
- * The map style the globe draws its pins over: a base style to load from a URL and make over in the
- * globe's theme as it loads (the app's, see globeStyle), or a finished style (the tests' plain one).
- */
-export type GlobeMapStyle = StyleSpecification | { url: string }
-
 export interface GlobeMapOptions {
-  style: GlobeMapStyle
+  /** The map style the globe draws its pins over: the app's in the theme (see globeStyle) unless given, as the tests give a plain one. */
+  style?: StyleSpecification
   /** Optional theme override for tests; defaults to the built-in static theme tokens. */
   theme?: Theme
   /** What decides which cities are labeled, to start with: the app's own unless given. It changes with setCityLabelSettings. */
@@ -100,10 +95,10 @@ export interface GlobeMapOptions {
 /**
  * How far the globe's initial load has got: waiting for the server's first snapshot of games, then
  * drawing them until it first settles (or would but for score cards that have given up settling), then
- * ready (see GLOSSARY.md) for as long as the globe exists. Initialization errors replace loading
- * with a retry action; a construction error is reported by Globe when no GlobeMap could be created.
+ * ready (see GLOSSARY.md) for as long as the globe exists. A construction error, reported by Globe when
+ * no GlobeMap could be created, replaces loading with a retry action.
  */
-export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'styleError' | 'constructionError'
+export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'constructionError'
 
 /**
  * MapLibre globe with a pin at each game's venue. At every zoom, each game whose venue is on screen
@@ -194,10 +189,7 @@ export class GlobeMap {
       // The loading screen's dim takes pointer and touch input until the globe is ready, but not keys.
       map.keyboard.disable()
       traceLayouts(map, { stage: () => this.stage(), settled: () => this.settled() })
-      const transformStyle = (_previous: unknown, base: StyleSpecification) => globeStyle(base, this.theme)
-      map.on('error', this.initialStyleError)
-      if ('url' in style) map.setStyle(style.url, { transformStyle })
-      else map.setStyle(style)
+      map.setStyle(style ?? globeStyle(theme))
       this.glow = addGlobeGlow(map, this.theme)
       // The city list arrives after the globe's first frames on a cold load: its names then come
       // in, and the score cards, laid out around them, settle afresh.
@@ -415,7 +407,7 @@ export class GlobeMap {
    * drawing until it first settles, or would but for score cards that have given up settling (see
    * GlobeSettling.wentIdle), then ready for good, through pans, changes of games, fresh snapshots and
    * reconnections. Everything that waits for the globe to load reads this; settled
-   * says whether it's still right now. A failed initial style stays at styleError until destroyed.
+   * says whether it's still right now.
    */
   stage(): LoadingStage {
     return this.settling.stage()
@@ -499,7 +491,6 @@ export class GlobeMap {
     this.map.getContainer().removeEventListener('pointerdown', this.stopOrbit, true)
     this.map.getContainer().removeEventListener('wheel', this.stopOrbit, true)
     this.map.getContainer().removeEventListener('dragstart', preventDrag, true)
-    this.map.off('error', this.initialStyleError)
     window.removeEventListener('pagehide', this.saveCamera)
     this.cards?.clear()
     this.keyboard?.destroy()
@@ -507,13 +498,6 @@ export class GlobeMap {
     this.names?.remove()
     this.stopHorizonFade?.()
     this.map.remove()
-  }
-
-  // A style request/validation failure leaves no style. Tiles, glyphs and sprites fail after
-  // the style exists, and must not replace a usable globe with the initialization error.
-  private readonly initialStyleError = () => {
-    if (this.destroyed || this.map.getStyle()) return
-    this.settling.styleFailed()
   }
 
   /**

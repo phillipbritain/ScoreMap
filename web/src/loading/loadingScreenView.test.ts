@@ -37,13 +37,6 @@ describe('loadingScreenView', () => {
     expect(loadingScreenView('drawing', 0)).toEqual({ shown: true, message: 'loading' })
   })
 
-  it('offers immediate recovery guidance when the initial style fails', () => {
-    expect(loadingScreenView('styleError', 0)).toEqual({
-      shown: true,
-      message: 'styleError',
-    })
-  })
-
   it('explains how to recover when the browser cannot create the globe', () => {
     expect(loadingScreenView('constructionError', 0)).toEqual({
       shown: true,

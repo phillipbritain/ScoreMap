@@ -1,7 +1,7 @@
 import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
 import type { LayerSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import { describe, expect, it } from 'vitest'
-import { notoSansRegular } from '../theme/globeFonts'
+import { openSansRegular } from '../theme/globeFonts'
 import { themeWith } from '../theme/testTheme'
 import type { Theme } from '../theme/tokens'
 import type { GameStatus } from '../games/game'
@@ -16,7 +16,7 @@ const pins: PinSet = { source: 'pins', prefix: '', only: ['==', ['get', 'kind'],
 /** The built-in theme, with cluster counts in another font and size. */
 function testTheme(): Theme {
   return themeWith((draft) => {
-    draft.cluster.count = { font: notoSansRegular, size: 16, color: draft.cluster.count.color }
+    draft.cluster.count = { font: openSansRegular, size: 16, color: draft.cluster.count.color }
   })
 }
 
@@ -200,6 +200,6 @@ describe('the selected pin', () => {
 
 describe('card cluster counts', () => {
   it("are written in the theme's font and size", () => {
-    expect(countLayout(cardLayoutLayers(testTheme()), 'card-cluster-counts')).toMatchObject({ 'text-font': ['Noto Sans Regular'], 'text-size': 16 })
+    expect(countLayout(cardLayoutLayers(testTheme()), 'card-cluster-counts')).toMatchObject({ 'text-font': ['Open Sans Variable Regular', 'Open Sans Variable'], 'text-size': 16 })
   })
 })

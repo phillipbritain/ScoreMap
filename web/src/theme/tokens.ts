@@ -1,5 +1,5 @@
 import type { GameStatus } from '../games/game'
-import { notoSansBold, notoSansRegular, type GlobeFont } from './globeFonts'
+import { openSansBold, openSansRegular, type GlobeFont } from './globeFonts'
 import tokensCss from './tokens.css?raw'
 
 /**
@@ -243,7 +243,7 @@ export const theme: Theme = {
     city: {
       color: '#dbe5f2',
       outline: { color: '#06101f', width: 2, blur: 0.5 },
-      font: notoSansRegular,
+      font: openSansRegular,
       size: {
         '4': cssPx('--typography-caption-font-size'),
         '7': cssPx('--typography-body2-font-size'),
@@ -255,7 +255,7 @@ export const theme: Theme = {
     state: {
       color: '#dbe5f2',
       outline: { color: '#06101f', width: 1.5, blur: 0.5 },
-      font: notoSansRegular,
+      font: openSansRegular,
       size: {
         '3': cssPx('--typography-footnote-font-size'),
         '8': cssPx('--typography-body2-font-size'),
@@ -265,7 +265,7 @@ export const theme: Theme = {
     country: {
       color: '#dbe5f2',
       outline: { color: '#06101f', width: 2, blur: 0.5 },
-      font: notoSansBold,
+      font: openSansBold,
       size: {
         '1': cssPx('--typography-footnote-font-size'),
         '4': cssPx('--typography-body1-font-size'),
@@ -296,7 +296,7 @@ export const theme: Theme = {
     outlineWidth: 1.5,
     glowOpacity: 0.85,
     count: {
-      font: notoSansBold,
+      font: openSansBold,
       size: cssPx('--typography-small-font-size'),
       color: '#030812',
     },

@@ -84,9 +84,8 @@ vi.mock('./cityLabels', async (importOriginal) => {
 })
 
 /**
- * A plain style with nothing to fetch: no tiles, no place names, and no glyphs, so the counts of pin
- * clusters and card clusters aren't drawn (the tests look for the clusters themselves). The
- * place-name test adds a stand-in.
+ * A plain style with nothing to fetch: no map and no place names (the tests look for the clusters
+ * themselves, not their counts). The place-name test adds a stand-in.
  */
 const plainStyle: StyleSpecification = {
   version: 8,
@@ -1340,7 +1339,7 @@ describe('settling', () => {
 })
 
 describe('place names', () => {
-  // The test style has no glyphs, so a layer of plain squares stands in for the place names: MapLibre
+  // The test style has no place names, so a layer of plain squares stands in for them: MapLibre
   // places both the same way. Unlike the other tests, this one adds to the map itself, as GlobeMap
   // has no place names of its own to show here.
   it('stops writing a name the moment the globe turns it over the horizon', async () => {

@@ -1,3 +1,4 @@
+import { PhoneRailPrototypeSwitcher } from './rail/phoneRailPrototype/PhoneRailPrototypeSwitcher'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { EventsList } from './eventsList/EventsList'
 import { ViewToggle } from './eventsList/ViewToggle'
@@ -245,6 +246,7 @@ export default function App({ demo = false }: AppProps) {
   return (
     <div className={`app app--${view}`}>
       <Tooltips />
+      <PhoneRailPrototypeSwitcher />
       <div
         ref={globeArea}
         className={[

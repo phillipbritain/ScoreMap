@@ -22,6 +22,7 @@ import {
   isPhoneSubPanel,
   menuPress,
   nextPopover,
+  phoneRailQuery,
   phoneSlideDuration,
   settingsPress,
   popoverForLayout,
@@ -35,6 +36,7 @@ import { Settings } from './Settings'
 import { TopEventsChoice } from './TopEventsChoice'
 import { useGlassMenu } from './useGlassMenu'
 import { usePhoneRail } from './usePhoneRail'
+import { phoneShowsRail } from './phoneRailPrototype/phoneRailVariant'
 
 interface RailProps {
   leagues: readonly League[]
@@ -105,7 +107,9 @@ export function Rail({
 }: RailProps) {
   const phone = usePhoneRail()
   // A touchscreen pinches to zoom, so the camera group only needs Home.
-  const [touch] = useState(() => window.matchMedia(touchPointer).matches)
+  const [realTouch] = useState(() => window.matchMedia(touchPointer).matches)
+  // PROTOTYPE: a phone shown the rail (?phoneRailProto=B, C) leaves zoom out as a phone's touchscreen would, in a desktop browser at phone size too.
+  const touch = realTouch || (phoneShowsRail() && window.matchMedia(phoneRailQuery).matches)
   const zoom = camera ? canZoom(camera, zoomSettings) : { in: false, out: false }
   const phoneTourControls = phone && tourControls
   const [rawOpen, setRawOpen] = useState<RailPopover | null>(() => (phoneTourControls ? 'menu' : null))

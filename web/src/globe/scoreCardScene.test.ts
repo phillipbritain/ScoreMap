@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PlacedGame } from '../games/placedGames'
 import { cardComingDuration } from './cardComings'
+import { defaultScoreCardDisplay, scoreCardDisplay, type ScoreCardDisplaySettings } from './globeDisplay'
 import { globeSettling, maxSettlingFrames, type GlobeSettling } from './globeSettling'
 import type { ScreenOffset } from './cardLayout'
 import { scoreCardScene, type CardEntrance, type CardsOnPage, type SceneFrame, type ScoreCardScene } from './scoreCardScene'
@@ -92,14 +93,14 @@ function fakePage() {
   return { cardsOnPage, page, cardsShown, goingOut, trailsShown: () => trailsShown }
 }
 
-function sceneOnPage(syncCards = () => false) {
+function sceneOnPage(syncCards = () => false, display: ScoreCardDisplaySettings = defaultScoreCardDisplay) {
   const page = fakePage()
   /** Whether the map's card layout source has loaded the layout, as the settling asks on going idle. */
   const layout = { loaded: true }
   // By default the tests draw the scene's frames themselves (see framesUntilSettled).
   const settling = globeSettling({ onStage: () => {}, onReady: () => {}, syncCards, askForFrame: () => {}, layoutLoaded: () => layout.loaded })
   const clock = { now: 0 }
-  const scene = scoreCardScene({ page: page.cardsOnPage, settling, cardCount: 'default', reducedMotion: () => false, now: () => clock.now })
+  const scene = scoreCardScene({ page: page.cardsOnPage, settling, display, reducedMotion: () => false, now: () => clock.now })
   return { scene, settling, layout, clock, ...page }
 }
 
@@ -199,9 +200,10 @@ describe('scoreCardScene', () => {
       ['the camera moving', (scene) => scene.cameraMoved()],
       ['the camera stopping', (scene) => scene.cameraStopped()],
       ['a selection', (scene) => scene.select('A')],
-      ['a restyle', (scene) => scene.restyled()],
+      ['a restyle', (scene) => scene.setDisplay(scoreCardDisplay({ hotIndicator: false }))],
       ['new games', (scene) => scene.showGames([game('A'), game('B')])],
-      ['a change of card count', (scene) => scene.setCardCount('more')],
+      ['a change of card count', (scene) => scene.setDisplay(scoreCardDisplay({ cardCount: 'more' }))],
+      ['a change of card events', (scene) => scene.setDisplay(scoreCardDisplay({ cardEvents: ['A'] }))],
     ]
 
     it.each(changesFromOutside)('holds the layout as last drawn, frame after frame, until %s', (_change, change) => {
@@ -249,6 +251,112 @@ describe('scoreCardScene', () => {
       expect(scene.frame(frame())).toBe('askForFrame')
       expect(cardsShown.get('C')?.placed).toBeDefined()
       expect(page.layoutsDrawn).toBe(layoutsDrawn + 1)
+    })
+  })
+
+  describe('display settings', () => {
+    it('applies display settings given at construction on the first frame', () => {
+      const { scene } = sceneOnPage(() => false, scoreCardDisplay({ cardEvents: ['A'], pastEvents: true }))
+      scene.showGames([game('A'), game('B')])
+      framesUntilSettled(scene)
+      expect(scene.shows('A').as).toBe('card')
+      expect(scene.shows('B').as).toBe('smallPin')
+      expect(scene.display.pastEvents).toBe(true)
+    })
+
+    it('settles a combined display change in one layout pass', () => {
+      let syncs = 0
+      const page = fakePage()
+      let scene!: ScoreCardScene
+      const askForFrame = vi.fn()
+      const settling = globeSettling({
+        onStage: () => {},
+        onReady: () => {},
+        syncCards: () => {
+          syncs++
+          scene.frame(frame())
+          return true
+        },
+        askForFrame,
+        layoutLoaded: () => true,
+      })
+      scene = scoreCardScene({ page: page.cardsOnPage, settling, display: defaultScoreCardDisplay, reducedMotion: () => false })
+      scene.showGames([game('A'), game('B'), game('C')])
+      settling.frameDrawn()
+      settling.wentIdle()
+      syncs = 0
+      askForFrame.mockClear()
+      const changed = vi.spyOn(settling, 'changed')
+      const beforeLayouts = page.page.layoutsDrawn
+
+      scene.setDisplay(
+        scoreCardDisplay({
+          cardCount: 'fewer',
+          cardPositionPriority: 'fewer-adjustments',
+          cardEvents: ['A'],
+          hotIndicator: false,
+          scoreCardDetail: 'detailed',
+          pastEvents: true,
+        }),
+      )
+
+      expect(changed).toHaveBeenCalledTimes(1)
+      expect(changed).toHaveBeenCalledWith('cardCount', 'cardPositionPriority', 'cardEvents', 'restyle')
+      expect(syncs).toBe(1)
+      expect(page.page.layoutsDrawn).toBe(beforeLayouts + 1)
+      expect(askForFrame).toHaveBeenCalled()
+      expect(scene.shows('A').as).toBe('card')
+      expect(scene.shows('B').as).toBe('smallPin')
+      expect(scene.shows('C').as).toBe('smallPin')
+    })
+
+    it('does nothing when display settings have not changed', () => {
+      const { scene, page } = sceneOnPage(() => {
+        scene.frame(frame())
+        return true
+      }, scoreCardDisplay({ cardEvents: ['A'] }))
+      scene.showGames([game('A'), game('B')])
+      page.redraws = true
+      framesUntilSettled(scene)
+      expect(scene.frame(frame())).toBe('held')
+      const layoutsDrawn = page.layoutsDrawn
+
+      scene.setDisplay(scoreCardDisplay({ cardEvents: ['A'] }))
+
+      expect(page.layoutsDrawn).toBe(layoutsDrawn)
+      expect(scene.frame(frame())).toBe('held')
+    })
+
+    it('applies card placement priority on the next layout without syncing immediately', () => {
+      let syncs = 0
+      const page = fakePage()
+      const askForFrame = vi.fn()
+      const settling = globeSettling({
+        onStage: () => {},
+        onReady: () => {},
+        syncCards: () => {
+          syncs++
+          return true
+        },
+        askForFrame,
+        layoutLoaded: () => true,
+      })
+      const scene = scoreCardScene({ page: page.cardsOnPage, settling, display: defaultScoreCardDisplay, reducedMotion: () => false })
+      scene.showGames([game('A', [0, 0]), game('B', [0, 0])])
+      framesUntilSettled(scene)
+      expect(scene.shows('B')).toMatchObject({ as: 'card', moved: true })
+      syncs = 0
+      askForFrame.mockClear()
+
+      scene.setDisplay(scoreCardDisplay({ cardPositionPriority: 'fewer-adjustments' }))
+
+      expect(syncs).toBe(0)
+      expect(askForFrame).not.toHaveBeenCalled()
+      // When A leaves and the camera moves, B keeps its displaced offset under fewer-adjustments.
+      scene.showGames([game('B', [0, 0])])
+      scene.cameraMoved()
+      framesUntilSettled(scene, 0.1)
+      expect(scene.shows('B')).toMatchObject({ as: 'card', moved: true })
     })
   })
 

@@ -4,8 +4,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { Map as MapLibreMap } from 'maplibre-gl'
 import { noneJustHappened } from '../games/justHappened'
 import { Globe } from './Globe'
+import { globeDisplay } from './globeDisplay'
 import { type LoadingStage } from './globeMap'
-import { cityLabelSettings } from './cityLabels'
 import { zoomSettings } from './zoomLevels'
 import { LoadingScreen } from '../loading/LoadingScreen'
 import { loadingPhrases } from '../loading/loadingPhrases'
@@ -30,10 +30,7 @@ function LoadingGlobe({ startZoom }: { startZoom: number }) {
   return createElement('div', null,
     createElement(Globe, {
       key: `globe-${attempt}`,
-      cityLabels: cityLabelSettings,
-      zoomSettings: { ...zoomSettings, minZoom: 2 },
-      hotIndicator: true, cardCount: 'default',
-      cardPositionPriority: 'venue',
+      display: globeDisplay({ zoomSettings: { ...zoomSettings, minZoom: 2 } }),
       games: [], justHappened: noneJustHappened, selectedGameId: null,
       panel: { current: null }, onSelectGame: () => {},
       startCamera: { longitude: 0, latitude: 0, zoom: startZoom },

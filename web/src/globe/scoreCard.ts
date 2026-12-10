@@ -39,10 +39,15 @@ export interface FootballCardSituation {
   centered: boolean
 }
 
-/** A Live baseball game's Situation on a Detailed score card: the count, the outs and the runners on first, second and third; null between at-bats. */
+/**
+ * A Live baseball game's Situation on a Detailed score card: the count, the outs and the runners on first,
+ * second and third; null between at-bats, and between innings ("Mid 7th", "End 7th"), when nobody's at bat
+ * whatever the feed still says, and the clock line is `centered` as football's at halftime.
+ */
 export interface BaseballCardSituation {
   kind: 'baseball'
   count: { balls: number; strikes: number; outs: number; bases: [boolean, boolean, boolean] } | null
+  centered: boolean
 }
 
 export type ScoreCardSituation = FootballCardSituation | BaseballCardSituation
@@ -104,9 +109,10 @@ function cardSituation(game: Game): ScoreCardSituation | undefined {
     // Between plays the clock runs on, and stays where it is; in a break (Halftime) it's the state alone.
     return { kind: 'football', down: null, spot: null, centered: !/\d:\d{2}/.test(game.clock ?? '') }
   }
-  if (parts?.kind !== 'baseball') return { kind: 'baseball', count: null }
+  if (/^(Mid|End) /.test(game.clock ?? '')) return { kind: 'baseball', count: null, centered: true }
+  if (parts?.kind !== 'baseball') return { kind: 'baseball', count: null, centered: false }
   const { balls, strikes, outs, bases } = parts
-  return { kind: 'baseball', count: { balls, strikes, outs, bases } }
+  return { kind: 'baseball', count: { balls, strikes, outs, bases }, centered: false }
 }
 
 /** "3rd & 7" as it is; "1st & Goal" as "1st & G", to fit the room the card keeps for the longest down ("4th & 10"). */

@@ -163,7 +163,7 @@
   letter-spacing: 0.06em;
 }
 
-/* A football card's state alone (Halftime; see FootballCardSituation.centered), centered in the room
+/* A card's state alone (football's Halftime, baseball's "Mid 7th"; see ScoreCardSituation's centered), centered in the room
    the clock line and the blank Situation line under it take: that line's height (its padding and its 1em)
    put either side of the clock instead, and the line kept no taller than nothing, still holding its width
    for the longest down, so the card keeps its size. */

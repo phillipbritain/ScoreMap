@@ -24,8 +24,11 @@ internal sealed class BaseballScenario(League league) : SportScenario(league)
     protected override ProviderPeriodPhase ScorePhase(ProviderGame game) => game.Phase;
     protected override string? ScoreClock(ProviderGame game) => null;
 
+    /// <summary>The at-bat under way; none between innings ("Mid 7th", "End 7th"), when nobody's at bat.</summary>
     internal override ProviderSituation? Situation(ProviderGame game)
     {
+        if (game.Phase is ProviderPeriodPhase.InningMiddle or ProviderPeriodPhase.InningEnd)
+            return null;
         var random = SituationRandom(game);
         var (batting, fielding) = (game.Contest, game.Phase) switch
         {

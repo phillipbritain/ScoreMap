@@ -159,7 +159,7 @@ function drawSituation(
   if (drawn?.drawn === key) return drawn
   const element = drawn?.element ?? document.createElement('div')
   element.className = `score-card__situation score-card__situation--${situation.kind}`
-  clockLine.classList.toggle('score-card__clock-line--centered', situation.kind === 'football' && situation.centered)
+  clockLine.classList.toggle('score-card__clock-line--centered', situation.centered)
   element.replaceChildren(...situationParts(situation))
   if (!drawn) clockLine.after(element)
   return { element, drawn: key }

@@ -109,7 +109,7 @@ The rail's panel of the viewer's settings, in two sections, and on desktops and 
 _Avoid_: Display Settings, Leagues panel, preferences
 
 **Feed**:
-The rail's button and its menu for what the globe shows: live (the running game board) or a day of Past events. On a phone its Menu entry names what shows instead ("● Live" or the day). Not ESPN's feed, the data ScoreMap reads (see `docs/espn-data.md`).
+The rail's button and its menu for what the globe shows: live (the running game board) or a day of Past events. Its icon says what shows: broadcast waves round Live's blinking red dot while live, a clock turning back while a day of Past events shows. On a phone its Menu entry names what shows instead ("Live" or the day). Not ESPN's feed, the data ScoreMap reads (see `docs/espn-data.md`).
 _Avoid_: Past events (for the button), history
 
 **Split view**:
@@ -259,7 +259,7 @@ An event that has finished, with its final score. On the running game board it k
 _Avoid_: Finished, completed, over, ended
 
 **Past events**:
-The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. The viewer picks them from the rail's Feed (on a phone, the Menu's entry naming what shows: "● Live" or the day). Each has Live now, today and the six days before it, and any earlier day from a calendar. While a day shows, the Feed button is lit, the phone Menu's entry names the day (it reads "● Live" otherwise), and the phone Menu button has a dot; nothing over the globe says so. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
+The globe showing the Final events of one day the viewer picks, today or earlier, in place of the running game board, until they go back to live. A day is the viewer's own: an event belongs to the day it started on in their time zone. Today's past events are its events Final so far, joined by each as it finishes; its Live and Upcoming ones stay on the running game board. The viewer picks them from the rail's Feed (on a phone, the Menu's entry naming what shows: "Live" or the day). Each has Live now, today and the six days before it, and any earlier day from a calendar. While a day shows, the Feed button is lit with Past events' icon, the phone Menu's entry names the day (it reads "Live" otherwise), and the phone Menu button has a dot; nothing over the globe says so. They show only the leagues and conferences the viewer shows live, and an event's panel is as it is for any event. In a scenario or a demo, today's are its events Final since it started, and earlier days have none.
 Live is an event status too, so "live" for the running game board appears only in the phone Menu's entry and among the Feed's choices ("Live", "Live now"); anywhere else it's the running game board.
 _Avoid_: Results, history, archive, finished events
 

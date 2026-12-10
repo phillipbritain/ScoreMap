@@ -30,7 +30,7 @@ import {
   type PopoverEvent,
   type RailPopover,
 } from './railControls'
-import { RailIcon } from './railIcons'
+import { FeedIcon, RailIcon } from './railIcons'
 import { Settings } from './Settings'
 import { TopEventsChoice } from './TopEventsChoice'
 import { useGlassMenu } from './useGlassMenu'
@@ -552,8 +552,8 @@ export function RailButton({
   /** Why its corner shows a dot, as words for its name and tooltip; no dot without one. */
   note?: string
   /**
-   * The day of Past events the globe shows, if it isn't live, part of its name and tooltip: Past events'
-   * button is lit in the on gradient, and the phone Menu button's dot (its note) is in it.
+   * The day of Past events the globe shows, if it isn't live, part of its name and tooltip: Feed is lit
+   * in the on gradient with Past events' icon, and the phone Menu button's dot (its note) is in it.
    */
   past?: string
   /** Whether its glass menu lies over it, sharing its group with others: gone, as the menu grew out of it (see useGlassMenu). */
@@ -583,7 +583,7 @@ export function RailButton({
       data-game-navigation={popover === 'menu' || undefined}
       onClick={onClick}
     >
-      <RailIcon className="rail__icon">{railIcon(label)}</RailIcon>
+      <RailIcon className="rail__icon">{label === 'Feed' ? <FeedIcon past={Boolean(past)} /> : railIcon(label)}</RailIcon>
       {badge !== undefined && <span className="rail__badge" aria-hidden="true">{badge}</span>}
       {note && <span className={past ? 'rail__dot rail__dot--past' : 'rail__dot'} aria-hidden="true" />}
     </button>

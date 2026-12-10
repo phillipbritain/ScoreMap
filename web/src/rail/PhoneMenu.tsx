@@ -1,10 +1,10 @@
 import {
   ChevronRightIcon,
   FeedbackIcon,
+  FeedIcon,
   HomeIcon,
   InstallIcon,
   OrbitIcon,
-  PastEventsIcon,
   RailIcon,
   SettingsIcon,
   WelcomeTourIcon,
@@ -29,8 +29,8 @@ interface PhoneMenuProps {
 }
 
 /**
- * The phone rail's Menu list: Home, Settings (with its leagues' filter dot), what shows ("● Live", or the day of
- * Past events lit in the on gradient, opening the When choices), the Top Events / My leagues slider (see TopEventsChoice), then a divider, then Extra's entries (Orbit, Send feedback, Install app when offered,
+ * The phone rail's Menu list: Home, Settings (with its leagues' filter dot), what shows ("Live" by Live's icon, or the day of
+ * Past events lit in the on gradient by Past events' icon, opening the When choices), the Top Events / My leagues slider (see TopEventsChoice), then a divider, then Extra's entries (Orbit, Send feedback, Install app when offered,
  * Welcome tour). During the welcome tour the full list shows, with only Send feedback, Install app
  * and Welcome tour enabled.
  */
@@ -82,15 +82,10 @@ export function PhoneMenu({
             disabled={touring || !pastEvents.ready}
             onClick={(event) => onOpen('past', event.detail === 0)}
           >
-            <RailIcon className="phone-menu__icon"><PastEventsIcon /></RailIcon>
-            {/* What shows: "● Live", or the day of Past events, lit in the on gradient. */}
+            <RailIcon className="phone-menu__icon"><FeedIcon past={pastEvents.day !== null} /></RailIcon>
+            {/* What shows: "Live" (the icon's dot blinking), or the day of Past events, lit in the on gradient. */}
             <span className="phone-menu__label phone-menu__label--when">
-              {pastEvents.day ? <span className="phone-menu__past-day">{pastEvents.day}</span> : (
-                <>
-                  <span className="live-dot" aria-hidden="true" />
-                  Live
-                </>
-              )}
+              {pastEvents.day ? <span className="phone-menu__past-day">{pastEvents.day}</span> : 'Live'}
             </span>
             <RailIcon className="phone-menu__chevron"><ChevronRightIcon /></RailIcon>
           </button>

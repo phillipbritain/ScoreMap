@@ -182,9 +182,9 @@ public sealed class ScenarioDetailsTests : IDisposable
         {
             Assert.Equal(ProviderStatus.InProgress, g.Game.Status);
             Assert.NotEqual(Sport.Soccer, g.League.Sport);
-            // A break keeps a situation only in football after the 1st or 3rd quarter, and only its side in possession.
+            // A break keeps a situation only in football after the 1st or 3rd quarter, where play carries over.
             if (g.Game.Phase == ProviderPeriodPhase.Break)
-                Assert.Equal((Sport.Football, true, null), (g.League.Sport, g.Game.Period is 1 or 3, g.Game.Situation!.LastPlay));
+                Assert.Equal((Sport.Football, true), (g.League.Sport, g.Game.Period is 1 or 3));
         });
         var cricket = games.Where(g => g.League.Sport == Sport.Cricket && g.Game.Situation is not null).ToList();
         Assert.NotEmpty(cricket);

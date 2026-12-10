@@ -171,7 +171,9 @@ const longestSpot = 'NAVY 44'
 
 function situationParts(situation: ScoreCardSituation): HTMLElement[] {
   if (situation.kind === 'football') {
-    return [roomFor('score-card__down', situation.down ?? '', longestDown), roomFor('score-card__spot', situation.spot ?? '', longestSpot)]
+    const rooms = [roomFor('score-card__down', situation.down ?? '', longestDown), roomFor('score-card__spot', situation.spot ?? '', longestSpot)]
+    // Across the line, over the down's and spot's rooms, kept so the card keeps its width.
+    return situation.kickoff ? [...rooms, span('score-card__kickoff', 'Kickoff')] : rooms
   }
   const { count } = situation
   if (!count) return []

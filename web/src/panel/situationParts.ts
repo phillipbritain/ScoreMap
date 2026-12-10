@@ -25,6 +25,24 @@ export function situationParts(game: Game): FootballSituation | BaseballSituatio
   return null
 }
 
+/** The plays a kickoff follows: an extra point or two-point try (made or not), a field goal made, a safety. */
+const beforeKickoff = /extra point|two-point|field goal is good|\bsafety\b/i
+
+/** A half's or overtime's first snap still to come: the clock at its full length. */
+const periodStart = /^(Q1|Q3|OT)\s+(15|10):00$/
+
+/**
+ * Whether a Live football game is waiting on a kickoff: no down, the clock not stopped for a break, and either
+ * a half or overtime about to start or its last play the try, field goal or safety a kickoff follows. ESPN
+ * gives no down for a kickoff.
+ */
+export function awaitingKickoff(game: Game): boolean {
+  if (game.status !== 'Live' || game.sport !== 'Football' || game.situation?.downAndDistance) return false
+  const clock = game.clock ?? ''
+  if (!/\d:\d{2}$/.test(clock)) return false
+  return periodStart.test(clock) || beforeKickoff.test(game.situation?.lastPlay ?? '')
+}
+
 /** A Live football game's drive under way, the last of its details' drives; null between drives. */
 export function currentDrive(game: Game, details: GameDetails | null): GameDrive | null {
   if (game.status !== 'Live' || game.sport !== 'Football' || game.contest.kind !== 'sides' || !details) return null

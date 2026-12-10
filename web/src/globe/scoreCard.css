@@ -205,6 +205,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A football game waiting on a kickoff (see FootballCardSituation.kickoff): "KICKOFF" in the down's type,
+   centered across the line, over the down's and spot's rooms, blank. */
+.score-card__situation--football {
+  position: relative;
+}
+
+.score-card__kickoff {
+  position: absolute;
+  inset: calc(0.25 * var(--spacing)) 0 0;
+  text-align: center;
+}
+
 /* A down or a spot keeps room for the longest of its kind (data-room, laid under its text unseen, in the
    same type), so the card, sized when first drawn, holds any that comes after; centered in that room. */
 :is(.score-card__down, .score-card__spot) {

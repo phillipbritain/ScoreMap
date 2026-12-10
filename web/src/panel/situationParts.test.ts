@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Game, GameSituation, GameTeam } from '../games/game'
 import type { GameDetails, GameDrive } from './gameDetails'
-import { currentDrive, downAfter, situationParts, toGo, yardsFromOwnGoal } from './situationParts'
+import { awaitingKickoff, currentDrive, downAfter, situationParts, toGo, yardsFromOwnGoal } from './situationParts'
 
 const team = (abbreviation: string) => ({ abbreviation }) as GameTeam
 
@@ -33,6 +33,30 @@ describe('situationParts', () => {
 
   it('has none once the game is over', () => {
     expect(situationParts(game({ status: 'Final', situation: situation({ downAndDistance: '1st & 10 at KC 25' }) }))).toBeNull()
+  })
+})
+
+describe('awaitingKickoff', () => {
+  it('is waiting at the start of each half and of overtime', () => {
+    for (const clock of ['Q1 15:00', 'Q3 15:00', 'OT 10:00']) expect(awaitingKickoff(game({ clock }))).toBe(true)
+  })
+
+  it('is waiting after a try, a field goal made or a safety', () => {
+    for (const lastPlay of ['J.Tucker extra point is GOOD, Center-N.Moore, Holder-J.Stout.', 'TWO-POINT CONVERSION ATTEMPT. J.Allen pass to S.Diggs is complete. ATTEMPT SUCCEEDS.', 'H.Butker 45 yard field goal is GOOD, Center-J.Winchester.', 'P.Mahomes sacked in End Zone for -8 yards, SAFETY.']) {
+      expect(awaitingKickoff(game({ clock: 'Q2 6:12', situation: situation({ lastPlay }) }))).toBe(true)
+    }
+  })
+
+  it('is not waiting with a down to play, after a touchdown (the try comes first), a field goal missed, or in a break', () => {
+    expect(awaitingKickoff(game({ clock: 'Q3 15:00', situation: situation({ downAndDistance: '1st & 10 at KC 25' }) }))).toBe(false)
+    expect(awaitingKickoff(game({ clock: 'Q2 6:12', situation: situation({ lastPlay: 'P.Mahomes pass short right to T.Kelce for 12 yards, TOUCHDOWN.' }) }))).toBe(false)
+    expect(awaitingKickoff(game({ clock: 'Q2 6:12', situation: situation({ lastPlay: 'H.Butker 52 yard field goal is No Good, Wide Left.' }) }))).toBe(false)
+    expect(awaitingKickoff(game({ clock: 'Halftime', situation: situation({ lastPlay: 'H.Butker extra point is GOOD.' }) }))).toBe(false)
+  })
+
+  it('is not waiting in another sport or once the game is over', () => {
+    expect(awaitingKickoff(game({ sport: 'Soccer', clock: 'Q1 15:00' }))).toBe(false)
+    expect(awaitingKickoff(game({ status: 'Final', clock: 'Q1 15:00' }))).toBe(false)
   })
 })
 

@@ -82,7 +82,7 @@ internal abstract partial class SportScenario
     /// </summary>
     internal virtual string? Possession(ProviderGame game) => null;
 
-    /// <summary>Whether the side in possession keeps the ball through this break, so its situation keeps that alone.</summary>
+    /// <summary>Whether the side in possession keeps the ball through this break, so its situation carries on through it.</summary>
     internal virtual bool KeepsPossessionThroughBreak(ProviderGame game) => false;
 
     protected static Random SituationRandom(ProviderGame game)

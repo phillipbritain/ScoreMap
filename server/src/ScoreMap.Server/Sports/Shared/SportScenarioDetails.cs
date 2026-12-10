@@ -45,12 +45,11 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
         var (lastScore, keyEvents) = sport.Events(game, seen, minute);
         var situation = game.Status != ProviderStatus.InProgress ? null
             : game.Phase is not ProviderPeriodPhase.Break ? sport.Situation(game)
-            // A break the side in possession keeps the ball through: the side play stopped with.
-            : sport.KeepsPossessionThroughBreak(game)
-                && (seen?.Possession ?? sport.Situation(game)?.Possession) is { } held ? new ProviderSituation(null, Possession: held)
+            // A break the ball carries over: where play stopped, down, distance and side in possession alike.
+            : sport.KeepsPossessionThroughBreak(game) ? seen?.Situation ?? sport.Situation(game)
             : null;
         _seen[key] = new ScenarioSeen(sides.Home.Score, sides.Away.Score, lastScore, keyEvents, Math.Max(minute, seen?.Minute ?? 0),
-            situation?.Possession ?? seen?.Possession);
+            situation ?? seen?.Situation);
 
         return game with
         {
@@ -62,4 +61,4 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
 }
 
 internal sealed record ScenarioSeen(int? Home, int? Away, ProviderScoringPlay? LastScore,
-    IReadOnlyList<ProviderKeyEvent> KeyEvents, int Minute, string? Possession = null);
+    IReadOnlyList<ProviderKeyEvent> KeyEvents, int Minute, ProviderSituation? Situation = null);

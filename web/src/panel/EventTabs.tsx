@@ -153,7 +153,7 @@ function Gamecast(shared: Shared) {
   const { game, details, message } = shared
   if (game.status === 'Upcoming') return details.predictor ? <Predictor {...shared} /> : message('No preview available yet.')
   return (
-    <>
+    <div className="event-tabs-gamecast">
       <ScoreBoard {...shared} />
       <BaseballLastPlay {...shared} />
       <AtBat {...shared} />
@@ -162,7 +162,7 @@ function Gamecast(shared: Shared) {
       <CurrentDrive game={game} details={details} />
       {game.sport !== 'Baseball' && <Leaders {...shared} />}
       {game.sport === 'Soccer' && <Timeline {...shared} />}
-    </>
+    </div>
   )
 }
 
@@ -214,7 +214,7 @@ function AtBat({ game, sides, details }: Shared) {
 /** A Live baseball game's last play, as the feed describes it ("Judge singled to left, Soto scored."), in football's box. */
 function BaseballLastPlay({ game }: Shared) {
   const text = game.status === 'Live' && game.sport === 'Baseball' ? game.situation?.lastPlay : null
-  return text ? <LastPlay className="event-tabs-last-play" text={text} /> : null
+  return text ? <LastPlay text={text} /> : null
 }
 
 /** Hockey's goalies in net, each side's under it, with their saves, shots against and save percentage. */

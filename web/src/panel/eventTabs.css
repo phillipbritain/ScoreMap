@@ -160,9 +160,6 @@
 }
 
 /* Baseball's last play, in football's box (see LastPlay), between the board and the batter and pitcher. */
-.event-tabs-last-play {
-  margin-bottom: var(--spacing);
-}
 
 /* Hockey's Scoring Summary: a goal a row, its time, the scorer's headshot, the scorer over who assisted, and
    the score after it at the right. */
@@ -500,12 +497,28 @@
   }
 }
 
+/* Gamecast's parts one even gap apart (none sets a margin of its own), a section's rule halfway
+   between it and the next. */
+.event-tabs-gamecast {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spacing));
+  padding-top: var(--spacing);
+}
+
+.event-tabs-gamecast > .event-tabs-section {
+  padding-block: 0 calc(2 * var(--spacing));
+}
+
+.event-tabs-gamecast > .event-tabs-section:last-child {
+  padding-bottom: 0;
+}
+
 /* The score by period at the top of the Gamecast, as ESPN's board: full width, a rule under the
    headings, the periods quiet and the total bold. */
 /* In a box with a thin edge and rounded corners, as today's line score card has. */
 .event-tabs-board {
   box-sizing: border-box;
-  margin-block: var(--spacing) calc(2 * var(--spacing));
   padding: var(--spacing) calc(3 * var(--spacing));
   border: 1px solid color-mix(in srgb, var(--palette-text-primary) 15%, transparent);
   border-radius: calc(3 * var(--shape-border-radius));

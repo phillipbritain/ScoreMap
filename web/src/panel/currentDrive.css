@@ -1,7 +1,6 @@
 /* A Live football game's drive under way, on Gamecast (see CurrentDrive.tsx). */
 .drive-card {
   box-sizing: border-box;
-  margin-block: 0 calc(3 * var(--spacing));
   padding: calc(3 * var(--spacing));
   border: 1px solid color-mix(in srgb, var(--palette-text-primary) 15%, transparent);
   border-radius: calc(3 * var(--shape-border-radius));

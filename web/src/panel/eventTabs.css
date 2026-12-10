@@ -194,18 +194,20 @@
   color: var(--palette-text-secondary);
 }
 
-/* A player's headshot with their team's logo on its lower right corner, on a disc of the panel's own
+/* A player's headshot with their team's logo off its lower right corner, on a disc of the panel's own
    color so it reads over the photo. */
 .event-tabs-photo {
   position: relative;
   flex-shrink: 0;
+  margin-inline-end: 6px;
   line-height: 0;
 }
 
+/* Mostly off the photo, clear of the face, the room it takes to the right kept by the photo's margin. */
 .event-tabs-photo-team {
   position: absolute;
-  right: -4px;
-  bottom: -2px;
+  right: -10px;
+  bottom: -6px;
   display: grid;
   place-items: center;
   width: 20px;

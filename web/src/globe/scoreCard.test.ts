@@ -264,13 +264,13 @@ describe('scoreCard for a fight card', () => {
     const stadium: Game = { ...arrowhead, sport: 'Baseball', league: 'MLB', situation: batting }
 
     it("shows a Live football game's down and distance and spot", () => {
-      expect(scoreCard({ ...arrowhead, situation: playing }, eastern, true).situation).toEqual({ kind: 'football', down: '3rd & 7', spot: 'KC 34', kickoff: false, centered: false })
+      expect(scoreCard({ ...arrowhead, situation: playing }, eastern, true).situation).toEqual({ kind: 'football', down: '3rd & 7', spot: 'KC 34', centered: false })
     })
 
     it('shortens "& Goal" to fit the room kept for the longest down', () => {
       const goal = { ...playing, downAndDistance: '1st & Goal at KC 4' }
 
-      expect(scoreCard({ ...arrowhead, situation: goal }, eastern, true).situation).toEqual({ kind: 'football', down: '1st & G', spot: 'KC 4', kickoff: false, centered: false })
+      expect(scoreCard({ ...arrowhead, situation: goal }, eastern, true).situation).toEqual({ kind: 'football', down: '1st & G', spot: 'KC 4', centered: false })
     })
 
     it("shows a Live baseball game's count, outs and runners", () => {
@@ -278,16 +278,14 @@ describe('scoreCard for a fight card', () => {
     })
 
     it('keeps the line, blank, while a Live game is between plays, so the card keeps its size', () => {
-      expect(scoreCard({ ...arrowhead, clock: 'Q2 4:12', situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null, kickoff: false, centered: false })
+      expect(scoreCard({ ...arrowhead, clock: 'Q2 4:12', situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null, centered: true })
       expect(scoreCard({ ...stadium, situation: { ...batting, balls: null, strikes: null } }, eastern, true).situation).toEqual({ kind: 'baseball', count: null, centered: false })
     })
 
-    it('says a football game is waiting on a kickoff, with no down', () => {
-      expect(scoreCard({ ...arrowhead, clock: 'Q3 15:00', situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null, kickoff: true, centered: false })
-    })
-
-    it("centers a football game's state alone at halftime, the card keeping the Situation's room", () => {
-      expect(scoreCard({ ...arrowhead, clock: 'Halftime', situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null, kickoff: false, centered: true })
+    it("centers a football game's clock line alone wherever it has no down, at halftime too, the card keeping the Situation's room", () => {
+      for (const clock of ['Q2 4:12', 'Halftime']) {
+        expect(scoreCard({ ...arrowhead, clock, situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null, centered: true })
+      }
     })
 
     it("centers a baseball game's inning alone between innings, the count left off whatever the feed still says", () => {

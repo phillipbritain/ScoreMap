@@ -4,7 +4,7 @@ import { progressLine, type Viewer } from '../games/progressLine'
 import { possessionOf } from '../games/possession'
 import { sidesTopFirst } from '../games/sides'
 import { logoMark } from '../games/teamLogo'
-import { awaitingKickoff, situationParts } from '../panel/situationParts'
+import { situationParts } from '../panel/situationParts'
 
 export interface ScoreCardRow {
   /**
@@ -28,16 +28,14 @@ export interface ScoreCardRow {
 
 /**
  * A Live football game's Situation on a Detailed score card: its down and distance ("3rd & 8", or "1st & G"
- * for "1st & Goal") and the spot ("CLEM 11"), each null between plays; `kickoff` while it waits on one,
- * with no down (see awaitingKickoff). `centered` when the clock line is
- * the game's state alone, with no time and no down to show (Halftime): centered then in the room the clock
- * line and the Situation take between them.
+ * for "1st & Goal") and the spot ("CLEM 11"), each null when the feed gives no down. `centered` then: the
+ * clock line ("Q2 6:12", "Halftime") alone, centered in the room the clock line and the Situation take
+ * between them.
  */
 export interface FootballCardSituation {
   kind: 'football'
   down: string | null
   spot: string | null
-  kickoff: boolean
   centered: boolean
 }
 
@@ -107,9 +105,9 @@ function cardSituation(game: Game): ScoreCardSituation | undefined {
   if (game.status !== 'Live' || game.contest.kind !== 'sides' || !situationSports.has(game.sport)) return undefined
   const parts = situationParts(game)
   if (game.sport === 'Football') {
-    if (parts?.kind === 'football') return { kind: 'football', down: shortDown(parts.down), spot: parts.spot, kickoff: false, centered: false }
-    // Between plays the clock runs on, and stays where it is; in a break (Halftime) it's the state alone.
-    return { kind: 'football', down: null, spot: null, kickoff: awaitingKickoff(game), centered: !/\d:\d{2}/.test(game.clock ?? '') }
+    if (parts?.kind === 'football') return { kind: 'football', down: shortDown(parts.down), spot: parts.spot, centered: false }
+    // No down to show, whether between plays or in a break (Halftime): the clock line alone, centered.
+    return { kind: 'football', down: null, spot: null, centered: true }
   }
   if (/^(Mid|End) /.test(game.clock ?? '')) return { kind: 'baseball', count: null, centered: true }
   if (parts?.kind !== 'baseball') return { kind: 'baseball', count: null, centered: false }

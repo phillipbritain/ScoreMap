@@ -2,6 +2,7 @@ import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { Game } from '../games/game'
+import { globeDisplay } from './globeDisplay'
 import { GlobeMap } from './globeMap'
 import { zoomSettings } from './zoomLevels'
 import '../index.css'
@@ -62,7 +63,7 @@ function openGlobe(
   const onSelect = vi.fn()
   globe = new GlobeMap(container, {
     style: plainStyle,
-    zoomSettings,
+    display: globeDisplay({ zoomSettings }),
     startCamera,
     onSelect,
     onCameraMove: () => {},
@@ -203,7 +204,7 @@ it('moves focus to the card cluster when a focused score card joins one, and to 
 it('gives a lone small pin a focusable control and reveals its score card on Enter', async () => {
   // With cardCount='fewer' (20 on a wider screen) and 21 spaced games, the 21st (Final) shows as a small pin.
   const { globe, map, container } = openGlobe({ longitude: 0, latitude: 0, zoom: 3 }, { width: 800, height: 500 })
-  globe.setCardCount('fewer')
+  globe.setDisplay(globeDisplay({ zoomSettings, cardCount: 'fewer' }))
   const games = Array.from({ length: 21 }, (_, index) => {
     const { lng: longitude, lat: latitude } = map.unproject([90 + (index % 7) * 100, 115 + Math.floor(index / 7) * 120])
     return {

@@ -20,12 +20,12 @@ vi.mock('../live/useLiveGames', () => ({
 }))
 
 vi.mock('../globe/Globe', () => ({
-  Globe: ({ ref, games, onSelectGame, onStage, cardEvents }: ComponentProps<typeof Globe>) => {
+  Globe: ({ ref, games, onSelectGame, onStage, display }: ComponentProps<typeof Globe>) => {
     useEffect(() => onStage('ready'), [onStage])
     useImperativeHandle(ref, () => ({
       pickGame: (id: string) => {
         if (!games?.some((game) => game.id === id)) throw new Error('The linked event must be on the globe before it is picked')
-        centered(id, cardEvents)
+        centered(id, display.cardEvents)
         onSelectGame(id)
       },
       zoomIn() {}, zoomOut() {}, flyTo() {}, startOrbit() {}, stopOrbit() {},

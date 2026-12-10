@@ -5,9 +5,9 @@ import type { PlacedGame } from '../games/placedGames'
 import { noneJustHappened, scorerOf, type JustHappened } from '../games/justHappened'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import type { Theme } from '../theme/tokens'
-import type { CardCount, CardPositionPriority } from '../settings/viewerSettings'
 import type { CardLayout, Showing, VenueSizes } from './cardLayout'
 import { CardLayoutSubmitter, cardClusterReach, cardLayoutDrawing, cardLayoutSource, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
+import { cardDisplayRestyled, type ScoreCardDisplaySettings } from './globeDisplay'
 import type { GlobeKeyboard } from './globeKeyboard'
 import type { PinAnimation } from './pinAnimation'
 import { PlacedCard, type CardDrawnFrom } from './placedCard'
@@ -37,6 +37,26 @@ export interface ShownScoreCard {
   rows: readonly Element[]
 }
 
+export interface ScoreCardMarkersOptions {
+  map: MapLibreMap
+  /** The theme as it is now, for how far above its venue a card sits. */
+  theme: Theme
+  /** Gives a game's color as it is now (see gameColor), for its card, its trail and its pulses over card clusters. */
+  colorOf: (game: Game) => string
+  /** Gives the names cards keep clear of. */
+  placeNames: PlaceNames
+  /** Draws the moved cards' trails. */
+  trails: TrailLayer
+  /** Called with a game's id when its card is selected. */
+  onSelect: (gameId: string) => void
+  /** The globe's settling, which the cards report to and which syncs them (see sync). */
+  settling: GlobeSettling
+  /** The score cards' display settings to start with, until setDisplay. */
+  display: ScoreCardDisplaySettings
+  scoreCardPins?: PinnedEvents
+  keyboard?: GlobeKeyboard
+}
+
 /**
  * At every zoom, shows each pin near the center of the view as an HTML score card (logos,
  * abbreviations, score, clock line). Cards that would overlap are moved apart with a trail back to
@@ -59,13 +79,7 @@ export class ScoreCardMarkers {
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly map: MapLibreMap
   private readonly theme: Theme
-  /** Whether the games are Past events (see setPastEvents). */
-  private pastEvents = false
-  /** Whether score cards are Detailed, showing a Live football or baseball game's Situation (see ScoreCardDetail). */
-  private detailed = false
   private readonly colorOf: (game: Game) => string
-  /** Whether a game's card shows the hot indicator now (see GlobeMap.setHotIndicators). */
-  private readonly hotIndicatorOf: (game: Game) => boolean
   private readonly placeNames: PlaceNames
   private readonly trails: TrailLayer
   private readonly onSelect: (gameId: string) => void
@@ -89,32 +103,10 @@ export class ScoreCardMarkers {
    */
   private mapSize: { width: number; height: number } | null = null
 
-  /**
-   * `theme` gives the theme as it is now, for how far above its venue a card sits; `colorOf` gives a
-   * game's color as it is now (see gameColor), for its card, its trail and its pulses over card
-   * clusters; `hotIndicatorOf` whether a game shows the hot indicator now, on its card and the clusters it's in; `placeNames` gives the names cards keep clear of; `trails` draws the moved cards'
-   * trails; `onSelect` is called with a game's id when its card is selected; `settling` is the
-   * globe's settling, which the cards report to and which syncs them (see sync); `cardCount`
-   * says how many cards show at once where it's busy, until setCardCount.
-   */
-  constructor(
-    map: MapLibreMap,
-    theme: Theme,
-    colorOf: (game: Game) => string,
-    hotIndicatorOf: (game: Game) => boolean,
-    placeNames: PlaceNames,
-    trails: TrailLayer,
-    onSelect: (gameId: string) => void,
-    settling: GlobeSettling,
-    cardCount: CardCount,
-    cardPositionPriority: CardPositionPriority,
-    scoreCardPins?: PinnedEvents,
-    keyboard?: GlobeKeyboard,
-  ) {
+  constructor({ map, theme, colorOf, placeNames, trails, onSelect, settling, display, scoreCardPins, keyboard }: ScoreCardMarkersOptions) {
     this.map = map
     this.theme = theme
     this.colorOf = colorOf
-    this.hotIndicatorOf = hotIndicatorOf
     this.placeNames = placeNames
     this.trails = trails
     this.onSelect = onSelect
@@ -125,8 +117,7 @@ export class ScoreCardMarkers {
     this.scene = scoreCardScene({
       page: this.page,
       settling,
-      cardCount,
-      cardPositionPriority,
+      display,
       pinned: scoreCardPins?.games(),
       reducedMotion: () => this.reducedMotion.matches,
       laidOut: traceLayout,
@@ -143,53 +134,20 @@ export class ScoreCardMarkers {
   }
 
   /**
-   * Whether the games are Past events: their trails, small pins and clusters don't dim then, as every
-   * game is Final (see cardLayoutDrawing). Drawn afresh.
+   * Applies the score cards' display settings whole: measures placed cards afresh when their look
+   * changed, then hands the settings to the scene to update and settle once.
    */
-  setPastEvents(on: boolean): void {
-    if (on === this.pastEvents) return
-    this.pastEvents = on
-    this.restyle()
-  }
-
-  /**
-   * Shows the cards Detailed or Compact (see ScoreCardDetail): each redrawn, and measured afresh as it
-   * gains or loses its Situation line (see PlacedCard.draw).
-   */
-  setDetailed(on: boolean): void {
-    if (on === this.detailed) return
-    this.detailed = on
-    if (this.placed.size > 0) this.restyle()
-  }
-
-  /** Shows as many cards at once as this card count allows (see mostCards), laid out afresh. */
-  setCardCount(count: CardCount): void {
-    this.scene.setCardCount(count)
-  }
-
-  /** Which placement strategy to use the next time the cards are laid out (see ScoreCardScene.setCardPositionPriority). */
-  setCardPositionPriority(priority: CardPositionPriority): void {
-    this.scene.setCardPositionPriority(priority)
-  }
-
-  /** Which events may have a score card: only these, or any (null) (see ScoreCardScene.setCardEvents). */
-  setCardEvents(gameIds: readonly string[] | null): void {
-    this.scene.setCardEvents(gameIds)
+  setDisplay(display: ScoreCardDisplaySettings): void {
+    if (cardDisplayRestyled(this.scene.display, display)) {
+      for (const placed of this.placed.values()) placed.measureAfresh()
+    }
+    this.scene.setDisplay(display)
   }
 
   /** Highlights the selected game's card and its trail, if it has them. */
   setSelected(gameId: string | null): void {
     this.trails.select(gameId)
     this.scene.select(gameId)
-  }
-
-  /**
-   * After a change of theme, with the page's CSS already in it, or of the games' colors: each card redrawn in its game's color, measured afresh, as its text, spacing
-   * and sizes may have changed, and laid out afresh, as the cards held where they were would overlap.
-   */
-  restyle(): void {
-    for (const placed of this.placed.values()) placed.measureAfresh()
-    this.scene.restyled()
   }
 
   /**
@@ -324,11 +282,12 @@ export class ScoreCardMarkers {
    */
   private drawnFrom(gameId: string): CardDrawnFrom {
     const game = this.scene.game(gameId)!
+    const { hotIndicator, scoreCardDetail } = this.scene.display
     const from = (this.drawingFrom ??= { game, color: '', hotIndicator: false, detailed: false, selected: false, scorer: undefined, pinned: undefined })
     from.game = game
     from.color = this.colorOf(game)
-    from.hotIndicator = this.hotIndicatorOf(game)
-    from.detailed = this.detailed
+    from.hotIndicator = hotIndicator && game.hot
+    from.detailed = scoreCardDetail === 'detailed'
     from.selected = gameId === this.scene.selected
     from.scorer = scorerOf(this.justHappened, gameId)
     from.pinned = this.scoreCardPins?.games().includes(gameId)
@@ -342,11 +301,12 @@ export class ScoreCardMarkers {
    * back the moved cards' trails, or null if the map has no source for the layout yet.
    */
   private drawLayout(laidOut: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null {
+    const { hotIndicator, pastEvents } = this.scene.display
     const cards = laidOut.map((card): CardOnGlobe => {
       const game = this.scene.game(card.gameId)!
-      return { ...card, color: this.colorOf(game), hotIndicator: this.hotIndicatorOf(game) }
+      return { ...card, color: this.colorOf(game), hotIndicator: hotIndicator && game.hot }
     })
-    const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme, this.pastEvents)
+    const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme, pastEvents)
     const { trails, cardClusters, smallPins } = drawing
     this.cardClustersDrawn = cardClusters
     this.smallPinsDrawn = smallPins

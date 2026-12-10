@@ -548,68 +548,79 @@
   --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
 }
 
-.game-details-tiles {
+/* The watch line: the TV icon a list card has by its networks and the networks in quiet text, then a pill
+   for each way to watch, on the right. */
+.game-details-watch {
   display: flex;
   flex-shrink: 0;
-  gap: calc(2 * var(--spacing));
-}
-
-.game-details-tile {
-  display: flex;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: calc(12 * var(--spacing));
   align-items: center;
-  justify-content: center;
-  padding: var(--spacing) calc(2 * var(--spacing));
-  border-radius: calc(2 * var(--shape-border-radius));
-  background: color-mix(in srgb, var(--palette-text-primary) calc(0.06 * 100%), transparent);
-  box-shadow: inset 0 0 0 var(--shape-border-width-thin) color-mix(in srgb, var(--palette-text-primary) calc(0.1 * 100%), transparent);
-  color: var(--palette-text-primary);
-  text-decoration: none;
-}
-
-.game-details-tile--networks {
-  max-width: calc(2 * 88px);
-  gap: calc(1.5 * var(--spacing));
-}
-
-.game-details-tile-icon {
-  flex-shrink: 0;
-  width: var(--rail-size-icon);
-  height: var(--rail-size-icon);
-  color: var(--game-color);
-}
-
-.game-details-networks {
-  display: flex;
-  flex-wrap: wrap;
+  gap: calc(2 * var(--spacing));
   min-width: 0;
-  max-height: 2lh;
-  column-gap: calc(1.5 * var(--spacing));
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-  overflow-wrap: anywhere;
+}
+
+.game-details-on-air {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
+  color: var(--palette-text-secondary);
   font-size: var(--typography-caption-font-size);
   font-weight: var(--typography-subtitle1-font-weight);
 }
 
-/* Networks read as a list: "NBC, Peacock". */
+.game-details-on-air-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--game-color);
+}
+
+/* Networks on one line, "ESPN · Prime Video", cut short with an ellipsis when the pills need the room. */
+.game-details-networks {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-details-networks li {
+  display: inline;
+}
+
 .game-details-networks li:not(:last-child)::after {
-  content: ',';
+  content: ' · ';
 }
 
-.game-details-tile--link {
-  width: 88px;
+.game-details-watch-links {
+  display: flex;
+  flex: none;
+  gap: calc(1.5 * var(--spacing));
+  margin-inline-start: auto;
 }
 
-.game-details-tile--link img {
-  width: 100%;
-  max-width: 72px;
-  height: 20px;
+.game-details-watch-link {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  padding-inline: calc(2.5 * var(--spacing));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--palette-text-primary) 7%, transparent);
+  box-shadow: inset 0 0 0 var(--shape-border-width-thin) color-mix(in srgb, var(--palette-text-primary) 10%, transparent);
+}
+
+.game-details-watch-link:hover {
+  background: color-mix(in srgb, var(--palette-text-primary) 12%, transparent);
+}
+
+.game-details-watch-link img {
+  width: auto;
+  max-width: 64px;
+  height: 15px;
   object-fit: contain;
 }
 
@@ -617,13 +628,36 @@
   border-radius: var(--shape-border-radius);
 }
 
-/* Lift the red in the supplied ESPN wordmark for a dark tile. */
+/* Lift the red in the supplied ESPN wordmark for a dark pill. */
 .game-details-espn-logo {
   filter: saturate(.68) brightness(1.45);
 }
 
-.game-details-tile--link:hover {
-  filter: brightness(1.08);
+/* Slim highlight rows: a smaller picture, the title on one line. */
+.game-details-highlights .game-details-list {
+  gap: 2px;
+}
+
+.game-details-highlights .game-details-video {
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: calc(2.5 * var(--spacing));
+  row-gap: 2px;
+  padding: calc(1.25 * var(--spacing)) calc(1.5 * var(--spacing));
+  border-radius: calc(2 * var(--shape-border-radius));
+}
+
+.game-details-highlights .game-details-video-thumb {
+  height: 36px;
+}
+
+.game-details-highlights .game-details-video strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-details-highlights .game-videos__row-meta {
+  align-self: start;
 }
 
 @container event-panel (max-width: 640px) or ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px)) {
@@ -656,27 +690,9 @@
     padding: calc(1.5 * var(--spacing)) calc(2 * var(--spacing));
   }
 
-  /* Smaller watch tiles, leaving the highlights below them more of the pane. */
-  .game-details-tiles {
-    gap: calc(1.5 * var(--spacing));
-  }
-
-  .game-details-tile {
-    min-height: calc(8 * var(--spacing));
-    padding-block: calc(0.5 * var(--spacing));
-  }
-
-  .game-details-tile--link {
-    width: calc(0.8 * 88px);
-  }
-
-  .game-details-tile--link img {
-    height: calc(0.8 * 20px);
-  }
-
-  .game-details-tile-icon {
-    width: calc(0.85 * var(--rail-size-icon));
-    height: calc(0.85 * var(--rail-size-icon));
+  .game-details-watch-link {
+    height: 28px;
+    padding-inline: calc(2 * var(--spacing));
   }
 
   /* Tight enough for nine innings and the total on a phone; longer games scroll inside the card. */

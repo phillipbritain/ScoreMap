@@ -75,3 +75,17 @@ it('uses the floating player for direct ESPN media and retains the original page
   expect(panel.querySelector('dialog[open]')).toBeNull()
   expect(links()).toEqual([clip.url])
 })
+
+it('focuses the floating player itself on opening, not its close button, and Shift+Tab from there wraps to its last control', async () => {
+  const clip: GameVideo = { ...later, playback: { kind: 'mp4', url: 'data:video/mp4,' } }
+  const { panel } = await showVideos([clip])
+
+  await act(() => {
+    flushSync(() => panel.querySelector<HTMLButtonElement>(`button[aria-label="Play ${clip.title}"]`)!.click())
+  })
+  const player = panel.querySelector<HTMLDialogElement>('dialog[open]')!
+  expect(document.activeElement).toBe(player)
+
+  player.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }))
+  expect(document.activeElement).toBe(player.querySelector('video'))
+})

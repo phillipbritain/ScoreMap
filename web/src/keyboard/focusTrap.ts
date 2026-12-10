@@ -36,7 +36,8 @@ type TabKeyEvent = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'altKey' | 'ctrlKey'
 
 /**
  * Keeps Tab and Shift+Tab inside a modal dialog (the video player and Feedback):
- * wraps from the last tabbable control to the first and vice versa.
+ * wraps from the last tabbable control to the first and vice versa, and from the dialog itself (where the player
+ * puts focus on opening) back to the last.
  */
 export function trapTab(event: TabKeyEvent, container: HTMLElement): void {
   if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return
@@ -50,7 +51,7 @@ export function trapTab(event: TabKeyEvent, container: HTMLElement): void {
   const last = tabbables[tabbables.length - 1]
   const active = document.activeElement
   if (event.shiftKey) {
-    if (active === first || !container.contains(active)) {
+    if (active === first || active === container || !container.contains(active)) {
       event.preventDefault()
       last.focus({ preventScroll: true })
     }

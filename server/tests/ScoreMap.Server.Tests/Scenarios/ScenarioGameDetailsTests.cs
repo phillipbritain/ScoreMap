@@ -349,6 +349,74 @@ public class ScenarioGameDetailsTests
     }
 
     [Fact]
+    public async Task An_upcoming_rugby_event_has_its_lineups_table_and_predictor_before_kickoff_and_gains_play_stats_after()
+    {
+        await using var server = new ScoreMapServer { Scenario = "details" };
+        server.WriteScenario("details", """
+            {
+              "games": [
+                {
+                  "id": "the-game",
+                  "league": "Six Nations",
+                  "home": { "name": "Ireland", "abbreviation": "IRE" },
+                  "away": { "name": "France", "abbreviation": "FRA" },
+                  "venue": { "name": "Test Ground", "city": "Somewhere", "notInVenueList": true },
+                  "startsIn": "1m", "status": "upcoming"
+                }
+              ],
+              "timeline": {
+                "length": "1h",
+                "changes": [
+                  { "at": "1m", "game": "the-game", "status": "live", "score": { "home": 7, "away": 3 }, "clock": "18'", "period": 1 }
+                ]
+              }
+            }
+            """);
+        await using var viewer = await server.ConnectClientAsync();
+        Assert.Contains(await viewer.NextSnapshotAsync(), game => game.Id == "the-game");
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        const string url = "/api/game-details?id=the-game&league=Six%20Nations";
+
+        var before = (await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))!;
+
+        Assert.Equal(["FRA", "IRE"], before.Lineups.Select(lineup => lineup.Team));
+        Assert.All(before.Lineups, lineup =>
+        {
+            Assert.Equal(23, lineup.Players.Count);
+            Assert.Equal(15, lineup.Players.Count(player => player.Starter));
+            Assert.All(lineup.Players, player => Assert.False(string.IsNullOrWhiteSpace(player.Name)));
+        });
+        var tableBefore = Assert.Single(before.Standings);
+        Assert.Equal(6, tableBefore.Rows.Count);
+        Assert.NotNull(before.Predictor);
+        Assert.Equal(100, before.Predictor.Away + before.Predictor.Home, 1);
+        HasVideosAndBroadcasts(before);
+        Assert.Empty(before.Stats);
+        Assert.Empty(before.Scoring);
+        Assert.Empty(before.TeamStats);
+        Assert.Empty(before.PlayGroups);
+
+        server.Clock.Advance(TimeSpan.FromMinutes(1));
+        var after = (await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))!;
+
+        Assert.Equal(before.Lineups.Select(lineup => lineup.Team), after.Lineups.Select(lineup => lineup.Team));
+        foreach (var (pre, post) in before.Lineups.Zip(after.Lineups))
+            Assert.Equal(pre.Players, post.Players);
+        var tableAfter = Assert.Single(after.Standings);
+        Assert.Equal(tableBefore.Title, tableAfter.Title);
+        Assert.Equal(tableBefore.Columns, tableAfter.Columns);
+        Assert.Equal(tableBefore.Rows.Select(row => row.Team), tableAfter.Rows.Select(row => row.Team));
+        Assert.Equal(["FRA", "IRE"], after.Stats.Select(team => team.Team).Order());
+        foreach (var lineup in after.Lineups)
+            Assert.Equal(lineup.Players.Select(player => player.Name),
+                after.Stats.Single(team => team.Team == lineup.Team).Sections[0].Players.Select(player => player.Name));
+        Assert.NotEmpty(after.Scoring);
+        Assert.NotEmpty(after.TeamStats);
+        Assert.Null(after.Predictor);
+    }
+
+    [Fact]
     public async Task A_game_not_yet_started_has_each_sides_chance_of_winning_summing_to_a_hundred()
     {
         var details = await DetailsAsync(OneGame("NFL",
@@ -359,6 +427,8 @@ public class ScenarioGameDetailsTests
         Assert.NotNull(details.Predictor);
         Assert.Equal(100, details.Predictor.Away + details.Predictor.Home, 1);
         Assert.Empty(details.Leaders);
+        Assert.Empty(details.Lineups);
+        Assert.Empty(details.Standings);
     }
 
     [Fact]

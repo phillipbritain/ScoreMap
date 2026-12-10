@@ -4,7 +4,7 @@ import type { Game } from '../games/game'
 import type { Scorer } from '../games/scorers'
 import { ScorePlusTag } from '../games/ScorePlusTag'
 import { TeamLogoImage } from '../games/TeamLogoImage'
-import { ExternalLinkIcon, RailIcon } from '../rail/railIcons'
+import { ExternalLinkIcon, RailIcon, TvIcon } from '../rail/railIcons'
 import { listCardRows, situationLine, statusLine } from './listCardLines'
 
 interface ListCardProps {
@@ -112,10 +112,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
         </span>
         {game.tv && (
           <span className="list-card__tv" aria-label={`On ${game.tv}`} data-tooltip={game.tv} data-tooltip-when-clipped=".list-card__foot-text">
-            <RailIcon className="list-card__foot-icon">
-              <rect x="2" y="7" width="20" height="15" rx="2" />
-              <path d="m17 2-5 5-5-5" />
-            </RailIcon>
+            <RailIcon className="list-card__foot-icon"><TvIcon /></RailIcon>
             <span className="list-card__foot-text">{game.tv}</span>
           </span>
         )}

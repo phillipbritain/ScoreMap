@@ -3,7 +3,7 @@ import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { useSlidingThumb } from '../motion/useSlidingThumb'
-import { RailIcon } from '../rail/railIcons'
+import { RailIcon, TvIcon } from '../rail/railIcons'
 import { detailTabs, hasEspnTabs, type DetailTab } from './detailTabs'
 import { EventTab } from './EventTabs'
 import type { GameDetails, GameScoringPlay, GameStatTeam } from './gameDetails'
@@ -287,7 +287,7 @@ function Watch({ game, details, failed }: { game: Game; details: GameDetails | n
         <div className="game-details-tiles">
           {networks.length > 0 && (
             <div className="game-details-tile game-details-tile--networks">
-              <RailIcon className="game-details-tile-icon"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></RailIcon>
+              <RailIcon className="game-details-tile-icon"><TvIcon /></RailIcon>
               <ul className="game-details-networks" aria-label="Broadcast networks">
                 {networks.map((network) => <li key={network}>{network}</li>)}
               </ul>

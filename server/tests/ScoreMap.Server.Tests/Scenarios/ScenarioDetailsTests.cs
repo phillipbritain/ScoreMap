@@ -196,7 +196,7 @@ public sealed class ScenarioDetailsTests : IDisposable
     }
 
     [Fact]
-    public void Baseball_situation_names_a_batter_from_the_batting_side_and_a_pitcher_from_the_other()
+    public void Baseball_situation_names_a_hitter_from_the_batting_side_and_a_pitcher_from_the_other_each_in_their_box_score()
     {
         var baseball = Every(Watched(TimeSpan.FromMinutes(2)))
             .Where(g => g.League.Sport == Sport.Baseball && g.Game.Situation?.Batter is not null).ToList();
@@ -204,12 +204,14 @@ public sealed class ScenarioDetailsTests : IDisposable
         Assert.NotEmpty(baseball);
         Assert.All(baseball, g =>
         {
-            var (home, away) = (g.Game.Sides().Home.Abbreviation, g.Game.Sides().Away.Abbreviation);
+            var (home, away) = (g.Game.Sides().Home, g.Game.Sides().Away);
             var (batting, fielding) = g.Game.Phase == ProviderPeriodPhase.InningBottom ? (home, away) : (away, home);
-            var situation = g.Game.Situation!;
-            Assert.Equal((batting, fielding), (situation.Batter!.Team, situation.Pitcher?.Team));
-            Assert.Matches(@"^\d-\d", situation.Batter.Summary);
-            Assert.Matches(@"^\d\.\d IP, \d ER, \d H, \d BB$", situation.Pitcher!.Summary);
+            var (batter, pitcher) = (g.Game.Situation!.Batter!, g.Game.Situation.Pitcher!);
+            Assert.Equal((batting.Abbreviation, fielding.Abbreviation), (batter.Team, pitcher.Team));
+            Assert.Contains((batter.Name, batter.Position!), ScenarioGameDetails.Players(g.League, batting, "Hitting"));
+            Assert.Contains((pitcher.Name, pitcher.Position!), ScenarioGameDetails.Players(g.League, fielding, "Pitching"));
+            Assert.Equal((batter.Name, pitcher.Name), (batter.ShortName, pitcher.ShortName));
+            Assert.NotNull(batter.Season?.HomeRuns);
         });
     }
 

@@ -262,8 +262,17 @@ public static partial class ScenarioGameDetails
         /// <summary>Made of attempted ("7/12"), growing through the game; "-" between them unless the label has "/".</summary>
         Made,
 
+        /// <summary>Thrown and of them good, as baseball's pitches and strikes ("87-56"), growing through the game.</summary>
+        Thrown,
+
+        /// <summary>Innings pitched, whole and thirds as baseball writes them ("5.1", "6.2"), growing through the game.</summary>
+        Innings,
+
         /// <summary>A rate with one decimal ("142.5"), not growing.</summary>
         Rate,
+
+        /// <summary>An earned run average, to two decimals ("3.45"), not growing.</summary>
+        EarnedRunAverage,
 
         Percent,
 
@@ -302,8 +311,8 @@ public static partial class ScenarioGameDetails
         [
             new("Hitting", ["CF", "SS", "1B", "DH", "3B", "RF", "LF", "C", "2B"], new("AB", 3, 5), new("R", 0, 2), new("H", 0, 2.9), new("RBI", 0, 3),
                 new("HR", 0, 1.2), new("BB", 0, 2), new("K", 0, 3), new("AVG", 0.18, 0.33, Shape.Fraction)),
-            new("Pitching", ["SP", "RP", "RP"], new("IP", 1, 7), new("H", 0, 8), new("R", 0, 5), new("ER", 0, 5), new("BB", 0, 4), new("K", 0, 10),
-                new("ERA", 1.8, 5.5, Shape.Rate)),
+            new("Pitching", ["SP", "RP", "RP"], new("IP", 1, 7, Shape.Innings), new("H", 0, 8), new("R", 0, 5), new("ER", 0, 5), new("BB", 0, 4), new("K", 0, 10),
+                new("PC-ST", 15, 105, Shape.Thrown), new("ERA", 1.8, 5.5, Shape.EarnedRunAverage)),
         ],
         Sport.Hockey =>
         [
@@ -356,6 +365,24 @@ public static partial class ScenarioGameDetails
         }).ToList());
     }
 
+    /// <summary>
+    /// The players in one of a team's box score tables ("Hitting"), each with their position, as its box score
+    /// lists them in every game: so a scenario's situation can name the batter and pitcher it shows.
+    /// </summary>
+    internal static List<(string Name, string Position)> Players(League league, ProviderTeam team, string section)
+    {
+        var sections = Sections(league.Sport);
+        var roster = Roster(league, team.FullName, sections.Sum(s => s.Players));
+        var skip = 0;
+        foreach (var each in sections)
+        {
+            if (each.Name == section)
+                return roster.Skip(skip).Take(each.Players).Zip(each.Positions).ToList();
+            skip += each.Players;
+        }
+        return [];
+    }
+
     internal static List<string> Roster(League league, string team, int count)
     {
         var random = Seeded(league.Key, $"{team} roster");
@@ -378,8 +405,16 @@ public static partial class ScenarioGameDetails
                 var attempted = (int)Math.Round(value * progress);
                 var made = (int)Math.Round(attempted * (0.4 + random.NextDouble() * 0.35));
                 return $"{made}{(column.Label.Contains('/') ? "/" : "-")}{attempted}";
+            case Shape.Thrown:
+                var thrown = (int)Math.Round(value * progress);
+                return $"{thrown}-{(int)Math.Round(thrown * (0.58 + random.NextDouble() * 0.1))}";
+            case Shape.Innings:
+                var outs = (int)Math.Round(value * progress * 3);
+                return $"{outs / 3}.{outs % 3}";
             case Shape.Rate:
                 return value.ToString("0.0", CultureInfo.InvariantCulture);
+            case Shape.EarnedRunAverage:
+                return value.ToString("0.00", CultureInfo.InvariantCulture);
             case Shape.Count when column.Min < 0:
                 // A plus-minus, which isn't a count, so doesn't grow.
                 var plusMinus = (int)Math.Floor(value);

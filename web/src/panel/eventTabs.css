@@ -107,6 +107,63 @@
   white-space: nowrap;
 }
 
+/* Baseball's batter and pitcher under the board, side by side, the batter first: each card its side's edge,
+   the player over a row of figures, label over value, as a stadium's board has them. */
+.event-tabs-atbat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing);
+}
+
+.event-tabs-atbat-card {
+  display: grid;
+  gap: var(--spacing);
+  min-width: 0;
+  padding: var(--spacing) calc(1.5 * var(--spacing));
+  border-left: 3px solid var(--team, var(--palette-divider));
+  border-radius: var(--shape-border-radius);
+  background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
+}
+
+.event-tabs-atbat-head {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
+}
+
+.event-tabs-atbat-head .event-tabs-headshot {
+  width: 32px;
+  height: 32px;
+}
+
+.event-tabs-atbat-role {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.event-tabs-atbat-stats {
+  display: flex;
+  gap: calc(2 * var(--spacing));
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-tabs-atbat-stats dt {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.event-tabs-atbat-stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* Game Leaders: the category over its two leaders side by side. */
 .event-tabs-leaders {
   display: grid;

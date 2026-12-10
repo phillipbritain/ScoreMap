@@ -492,17 +492,17 @@ public static partial class ScenarioGameDetails
     {
         var networks = league.Sport switch
         {
-            Sport.Football => new[] { "ESPN", "ABC", "FOX", "CBS", "NBC", "ESPN2", "NFL Network" },
-            Sport.Basketball => ["ESPN", "ABC", "TNT", "NBA TV", "ESPN2", "CBS"],
-            Sport.Baseball => ["FOX", "FS1", "TBS", "ESPN", "MLB Network", "Apple TV"],
-            Sport.Hockey => ["ESPN", "TNT", "NHL Network", "ESPN+", "Sportsnet"],
-            Sport.Soccer => ["Peacock", "USA Network", "Paramount+", "FOX", "FS1", "Apple TV"],
+            Sport.Football => new[] { "ESPN", "ABC", "FOX", "CBS", "NBC", "ESPN2", "NFL Network", "Prime Video", "Netflix", "YouTube" },
+            Sport.Basketball => ["ESPN", "ABC", "TNT", "NBA TV", "ESPN2", "CBS", "NBC", "Peacock", "Prime Video"],
+            Sport.Baseball => ["FOX", "FS1", "TBS", "ESPN", "MLB Network", "Apple TV", "NBC", "Netflix"],
+            Sport.Hockey => ["ESPN", "TNT", "truTV", "NHL Network", "ESPN+", "Sportsnet", "Prime Video"],
+            Sport.Soccer => ["Peacock", "USA Network", "Paramount+", "FOX", "FS1", "Apple TV", "DAZN", "CBS"],
             Sport.Cricket => ["Willow", "ESPN+"],
             Sport.Rugby => ["Peacock", "CNBC", "ESPN+"],
             Sport.Tennis => ["Tennis Channel", "ESPN", "ESPN2", "ESPN+"],
-            Sport.Racing => ["FOX", "FS1", "NBC", "USA Network", "Prime Video"],
-            Sport.Golf => ["CBS", "NBC", "Golf Channel", "ESPN+"],
-            _ => ["ESPN+", "ESPN", "Paramount+"],
+            Sport.Racing => ["FOX", "FS1", "NBC", "USA Network", "Prime Video", "TNT"],
+            Sport.Golf => ["CBS", "NBC", "Golf Channel", "ESPN+", "Peacock", "Paramount+"],
+            _ => ["ESPN+", "ESPN", "Paramount+", "Netflix", "DAZN", "Prime Video"],
         };
         var random = Seeded(game.Id, "broadcasts");
         return networks.OrderBy(_ => random.Next()).Take(1 + random.Next(2)).ToList();

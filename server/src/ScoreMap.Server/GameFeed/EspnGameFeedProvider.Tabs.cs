@@ -11,18 +11,45 @@ namespace ScoreMap.Server.GameFeed;
 /// </summary>
 public sealed partial class EspnGameFeedProvider
 {
-    private static readonly Sport[] TabSports = [Sport.Football, Sport.Basketball, Sport.Hockey, Sport.Baseball, Sport.Soccer, Sport.Rugby];
+    private static bool HasLineScore(Sport sport) =>
+        sport is Sport.Football or Sport.Basketball or Sport.Hockey or Sport.Baseball;
+
+    private static IReadOnlyList<GameDetailTab> TabsFor(Sport sport, bool upcoming) => sport switch
+    {
+        Sport.Football => upcoming
+            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.Drives, GameDetailTab.TeamStats, GameDetailTab.Watch],
+        Sport.Basketball or Sport.Hockey => upcoming
+            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.PeriodPlays, GameDetailTab.TeamStats, GameDetailTab.Watch],
+        Sport.Baseball => upcoming
+            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.HalfInnings, GameDetailTab.Watch],
+        Sport.Soccer => upcoming
+            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+            : [GameDetailTab.Gamecast, GameDetailTab.TeamStats, GameDetailTab.PlayerStats, GameDetailTab.Commentary, GameDetailTab.Watch],
+        Sport.Rugby => upcoming
+            ? [GameDetailTab.Summary, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch]
+            : [GameDetailTab.Summary, GameDetailTab.MatchStats, GameDetailTab.PlayerStats, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch],
+        Sport.Cricket => [GameDetailTab.Scoring, GameDetailTab.Stats, GameDetailTab.Watch],
+        _ => [GameDetailTab.Stats, GameDetailTab.Watch],
+    };
 
     private static GameDetails WithTabs(GameDetails details, Summary summary, League league)
     {
-        if (!TabSports.Contains(league.Sport))
-            return details;
-        var competitors = summary.Header?.Competitions?.FirstOrDefault()?.Competitors ?? [];
+        var competition = summary.Header?.Competitions?.FirstOrDefault();
+        var upcoming = competition?.Status?.Type?.State == "pre";
+        var tabs = TabsFor(league.Sport, upcoming);
+        if (league.Sport is not (Sport.Football or Sport.Basketball or Sport.Hockey or Sport.Baseball or Sport.Soccer or Sport.Rugby))
+            return details with { Tabs = tabs };
+        var competitors = competition?.Competitors ?? [];
         var sides = new Sides(competitors);
         return details with
         {
+            Tabs = tabs,
+            Regulation = HasLineScore(league.Sport) ? league.Regulation : null,
             Stats = league.Sport is Sport.Soccer or Sport.Rugby ? RosterStats(summary.Rosters, league.Sport) : BoxScore(summary.Boxscore, league.Sport),
-            Leaders = Leaders(summary.Leaders, sides),
+            Leaders = league.Sport == Sport.Baseball ? [] : Leaders(summary.Leaders, sides),
             Goalies = league.Sport == Sport.Hockey ? Goalies(summary.Boxscore, summary.OnIce, sides) : [],
             TeamStats = TeamStats(summary.Boxscore, league.Sport, sides),
             PlayGroups = league.Sport switch

@@ -1,4 +1,47 @@
+using System.Text.Json.Serialization;
+
 namespace ScoreMap.Server.Games;
+
+/// <summary>A kind of tab in the event panel's details (see GLOSSARY.md, "Event details"). Sent to browsers by name.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DetailTabKind>))]
+public enum DetailTabKind
+{
+    Gamecast,
+    Summary,
+    BoxScore,
+    Drives,
+    PeriodPlays,
+    HalfInnings,
+    TeamStats,
+    Commentary,
+    Lineups,
+    Table,
+    Score,
+    Scoring,
+    Stats,
+    Watch,
+}
+
+/// <summary>One tab of an event's details: its <see cref="Kind"/> (which renderer draws it) and its <see cref="Label"/> on the tab bar.</summary>
+public sealed record GameDetailTab(DetailTabKind Kind, string Label)
+{
+    public static GameDetailTab Gamecast { get; } = new(DetailTabKind.Gamecast, "Gamecast");
+    public static GameDetailTab Summary { get; } = new(DetailTabKind.Summary, "Summary");
+    public static GameDetailTab BoxScore { get; } = new(DetailTabKind.BoxScore, "Box Score");
+    public static GameDetailTab PlayerStats { get; } = new(DetailTabKind.BoxScore, "Player Stats");
+    public static GameDetailTab Drives { get; } = new(DetailTabKind.Drives, "Play-by-Play");
+    public static GameDetailTab PeriodPlays { get; } = new(DetailTabKind.PeriodPlays, "Play-by-Play");
+    public static GameDetailTab HalfInnings { get; } = new(DetailTabKind.HalfInnings, "Play-by-Play");
+    public static GameDetailTab TeamStats { get; } = new(DetailTabKind.TeamStats, "Team Stats");
+    public static GameDetailTab MatchStats { get; } = new(DetailTabKind.TeamStats, "Match Stats");
+    public static GameDetailTab Commentary { get; } = new(DetailTabKind.Commentary, "Commentary");
+    public static GameDetailTab Lineups { get; } = new(DetailTabKind.Lineups, "Lineups");
+    public static GameDetailTab Table { get; } = new(DetailTabKind.Table, "Table");
+    public static GameDetailTab Score { get; } = new(DetailTabKind.Score, "Score");
+    public static GameDetailTab Scoring { get; } = new(DetailTabKind.Scoring, "Scoring");
+    public static GameDetailTab Stats { get; } = new(DetailTabKind.Stats, "Stats");
+    public static GameDetailTab Watch { get; } = new(DetailTabKind.Watch, "Watch");
+}
 
 /// <summary>Details for one selected game, served separately from the live scoreboard.</summary>
 public sealed record GameDetails(
@@ -12,6 +55,12 @@ public sealed record GameDetails(
     IReadOnlyList<string> Broadcasts)
 {
     public static GameDetails Empty { get; } = new([], null, null, [], [], [], [], []);
+
+    /// <summary>The tabs the event panel shows, in order, decided on the server (see GLOSSARY.md, "Event details").</summary>
+    public IReadOnlyList<GameDetailTab> Tabs { get; init; } = [];
+
+    /// <summary>How many periods make up regulation for the line score (<see cref="League.Regulation"/>); null where the event has no line score.</summary>
+    public int? Regulation { get; init; }
 
     // The event panel's tabs for football, basketball, hockey, baseball, soccer and rugby (see GLOSSARY.md, "Event details").
 

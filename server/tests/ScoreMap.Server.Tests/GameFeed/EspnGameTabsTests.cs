@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.Extensions.Time.Testing;
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
@@ -59,6 +60,7 @@ public class EspnGameTabsTests
         Assert.Equal("Bottom 1st", details.PlayGroups[1].Label);
         Assert.Equal(["Hitting", "Pitching"], details.Stats[0].Sections.Select(section => section.Name));
         Assert.Equal(["AB", "R", "H", "RBI", "HR", "BB", "K", "AVG", "OBP", "SLG"], details.Stats[0].Sections[0].Columns);
+        Assert.Empty(details.Leaders);
     }
 
     [Fact]
@@ -126,12 +128,114 @@ public class EspnGameTabsTests
         Assert.Empty(details.Goalies);
     }
 
-    private static async Task<GameDetails> Details(string fixture, string key, Sport sport)
+    [Theory]
+    [InlineData("nfl-drive-plays.json", "football/nfl", Sport.Football, 4, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("nba-tabs.json", "basketball/nba", Sport.Basketball, 4, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("nhl-tabs.json", "hockey/nhl", Sport.Hockey, 3, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("mlb-tabs.json", "baseball/mlb", Sport.Baseball, 9, new[] { "Gamecast", "Box Score", "Play-by-Play", "Watch" })]
+    [InlineData("soccer-tabs.json", "soccer/eng.1", Sport.Soccer, null, new[] { "Gamecast", "Team Stats", "Player Stats", "Commentary", "Watch" })]
+    [InlineData("rugby-tabs.json", "rugby/180659", Sport.Rugby, null, new[] { "Summary", "Match Stats", "Player Stats", "Lineups", "Table", "Watch" })]
+    public async Task Each_game_page_sport_sends_its_trimmed_tabs_and_regulation_once_started(
+        string fixture, string key, Sport sport, int? regulation, string[] expectedTabs)
     {
-        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Espn", fixture));
+        var details = await Details(fixture, key, sport);
+
+        Assert.Equal(expectedTabs, details.Tabs.Select(tab => tab.Label));
+        Assert.Equal(regulation, details.Regulation);
+    }
+
+    [Fact]
+    public async Task Play_by_play_tabs_carry_their_sport_specific_renderer_kind()
+    {
+        Assert.Contains(GameDetailTab.Drives, (await Details("nfl-drive-plays.json", "football/nfl", Sport.Football)).Tabs);
+        Assert.Contains(GameDetailTab.PeriodPlays, (await Details("nba-tabs.json", "basketball/nba", Sport.Basketball)).Tabs);
+        Assert.Contains(GameDetailTab.PeriodPlays, (await Details("nhl-tabs.json", "hockey/nhl", Sport.Hockey)).Tabs);
+        Assert.Contains(GameDetailTab.HalfInnings, (await Details("mlb-tabs.json", "baseball/mlb", Sport.Baseball)).Tabs);
+    }
+
+    [Theory]
+    [InlineData(Sport.Football, "football/nfl", 4, new[] { "Gamecast", "Watch" })]
+    [InlineData(Sport.Basketball, "basketball/nba", 4, new[] { "Gamecast", "Watch" })]
+    [InlineData(Sport.Hockey, "hockey/nhl", 3, new[] { "Gamecast", "Watch" })]
+    [InlineData(Sport.Baseball, "baseball/mlb", 9, new[] { "Gamecast", "Watch" })]
+    [InlineData(Sport.Soccer, "soccer/eng.1", null, new[] { "Gamecast", "Watch" })]
+    [InlineData(Sport.Rugby, "rugby/180659", null, new[] { "Summary", "Lineups", "Table", "Watch" })]
+    public async Task An_upcoming_game_sends_only_gamecast_and_watch_and_rugby_its_lineups_and_table_too(
+        Sport sport, string key, int? regulation, string[] expectedTabs)
+    {
+        const string upcomingSummary = """{"header":{"competitions":[{"status":{"type":{"state":"pre","name":"STATUS_SCHEDULED","completed":false}}}]}}""";
+        var details = await DetailsJson(upcomingSummary, new League { Key = key, Name = key, Sport = sport });
+
+        Assert.Equal(expectedTabs, details.Tabs.Select(tab => tab.Label));
+        Assert.Equal(regulation, details.Regulation);
+    }
+
+    [Fact]
+    public async Task Upcoming_basketball_fixture_sends_gamecast_and_watch_tabs()
+    {
+        var details = await Details("nba-predictor.json", "basketball/nba", Sport.Basketball);
+
+        Assert.Equal([GameDetailTab.Gamecast, GameDetailTab.Watch], details.Tabs);
+        Assert.Equal(4, details.Regulation);
+    }
+
+    [Fact]
+    public async Task League_specific_regulation_periods_are_sent_for_halves_and_softball()
+    {
+        var collegeBasketball = new League { Key = "basketball/mens-college-basketball", Name = "NCAA Men's Basketball", Sport = Sport.Basketball, RegulationPeriods = 2 };
+        var softball = new League { Key = "baseball/college-softball", Name = "NCAA Softball", Sport = Sport.Baseball, RegulationPeriods = 7 };
+
+        Assert.Equal(2, (await DetailsJson("{}", collegeBasketball)).Regulation);
+        Assert.Equal(7, (await DetailsJson("{}", softball)).Regulation);
+    }
+
+    [Theory]
+    [InlineData(Sport.Cricket, "cricket/8048", new[] { "Scoring", "Stats", "Watch" })]
+    [InlineData(Sport.Golf, "golf/pga", new[] { "Stats", "Watch" })]
+    [InlineData(Sport.Racing, "racing/f1", new[] { "Stats", "Watch" })]
+    [InlineData(Sport.Mma, "mma/ufc", new[] { "Stats", "Watch" })]
+    [InlineData(Sport.Tennis, "tennis/atp", new[] { "Stats", "Watch" })]
+    public async Task Other_sports_keep_scoremaps_own_tabs_and_no_regulation(Sport sport, string key, string[] expectedTabs)
+    {
+        var details = await DetailsJson("{}", new League { Key = key, Name = key, Sport = sport });
+
+        Assert.Equal(expectedTabs, details.Tabs.Select(tab => tab.Label));
+        Assert.Null(details.Regulation);
+    }
+
+    [Fact]
+    public async Task Real_tennis_match_on_the_board_gains_its_score_tab_once_it_has_a_scoreline()
+    {
+        var atp = new League { Key = "tennis/atp", Name = "ATP", Sport = Sport.Tennis };
+        await using var server = new ScoreMapServer();
+        var live = TestGames.Game("101", atp.Key, server.Clock.GetUtcNow().AddMinutes(-30), ProviderStatus.InProgress, 1, 0, null, 2) with
+        {
+            Sets = [new ProviderSet(6, 4, HomeWon: true), new ProviderSet(3, 2)],
+        };
+        var upcoming = TestGames.Game("102", atp.Key, server.Clock.GetUtcNow().AddMinutes(15), ProviderStatus.Scheduled, null, null, null, null);
+        server.Feed.SetScoreboard(atp.Key, live, upcoming);
+        server.Feed.SetDetails("101", GameDetails.Empty with { Tabs = [GameDetailTab.Stats, GameDetailTab.Watch] });
+        server.Feed.SetDetails("102", GameDetails.Empty with { Tabs = [GameDetailTab.Stats, GameDetailTab.Watch] });
+        await using var viewer = await server.ConnectClientAsync();
+        await viewer.NextSnapshotAsync();
+        using var http = server.CreateClient();
+
+        var liveDetails = await http.GetFromJsonAsync<GameDetails>("/api/game-details?id=101&league=ATP", TestContext.Current.CancellationToken);
+        var upcomingDetails = await http.GetFromJsonAsync<GameDetails>("/api/game-details?id=102&league=ATP", TestContext.Current.CancellationToken);
+
+        Assert.Equal([GameDetailTab.Score, GameDetailTab.Stats, GameDetailTab.Watch], liveDetails!.Tabs);
+        Assert.Equal([GameDetailTab.Stats, GameDetailTab.Watch], upcomingDetails!.Tabs);
+    }
+
+    private static Task<GameDetails> Details(string fixture, string key, Sport sport) =>
+        DetailsJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Espn", fixture)),
+            new League { Key = key, Name = key, Sport = sport });
+
+    private static async Task<GameDetails> DetailsJson(string json, League league)
+    {
         var provider = new EspnGameFeedProvider(
             new HttpClient(StubHttpHandler.Returning(json)) { BaseAddress = new Uri("https://espn.test/sports/") }, new FakeTimeProvider());
-        var details = await provider.FetchGameDetailsAsync(new League { Key = key, Name = key, Sport = sport }, "1", TestContext.Current.CancellationToken);
+        var details = await provider.FetchGameDetailsAsync(league, "1", TestContext.Current.CancellationToken);
         return details!;
     }
 }

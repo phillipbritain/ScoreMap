@@ -1,15 +1,8 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
-import { sidesTopFirst } from '../games/sides'
-import { TeamLogoImage } from '../games/TeamLogoImage'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import type { Game } from '../games/game'
 import { useSlidingThumb } from '../motion/useSlidingThumb'
-import { RailIcon, TvIcon } from '../rail/railIcons'
-import { detailTabs, hasEspnTabs, type DetailTab } from './detailTabs'
-import { EventTab } from './EventTabs'
-import type { GameDetails, GameScoringPlay, GameStatTeam } from './gameDetails'
-import { GameVideos } from './GameVideos'
-import { streamLinks } from './streamLinks'
-import { watchServices } from './watchServices'
+import { DetailsMessage, EventTab } from './EventTabs'
+import { watchTab, type GameDetails, type GameDetailTab } from './gameDetails'
 import './gameDetailsPanel.css'
 
 export function GameDetailsPanel({ game, details, failed, locked = false, onVideosVisibility, initialTab, onTabChange }: {
@@ -23,23 +16,23 @@ export function GameDetailsPanel({ game, details, failed, locked = false, onVide
   /** Whether the Watch tab is showing, so its highlights can be refreshed. */
   onVideosVisibility?: (visible: boolean) => void
 }) {
-  const contest = game.contest.kind === 'sides' ? game.contest : null
-  const scoreline = game.sport === 'Tennis' ? game.scoreline : null
-  const tabs = detailTabs(game)
-  const espn = hasEspnTabs(game)
+  const tabs = details?.tabs.length ? details.tabs : [watchTab]
+  const gamePage = tabs.some((tab) => tab.kind === 'Gamecast' || tab.kind === 'Summary')
 
-  const [selected, setSelected] = useState(() => tabs.find((tab) => tab === initialTab) ?? tabs[0])
+  const [selected, setSelected] = useState<string | null>(() => initialTab ?? null)
   const tabList = useRef<HTMLDivElement>(null)
   const id = useId()
-  const active = tabs.includes(selected) ? selected : tabs[0]
+  const active: GameDetailTab | null = details
+    ? (tabs.find((tab) => tab.label === selected) ?? tabs[0])
+    : (selected === watchTab.label ? watchTab : null)
   // The open tab's line, sliding from tab to tab.
-  const thumb = useSlidingThumb(tabList, 'button[aria-selected="true"]', `${active} ${tabs.join()}`)
-  const showingWatch = active === 'Watch' && !locked
+  const thumb = useSlidingThumb(tabList, 'button[aria-selected="true"]', `${active?.label ?? ''} ${tabs.map((tab) => tab.label).join()}`)
+  const showingWatch = active?.kind === 'Watch' && !locked
   useEffect(() => onVideosVisibility?.(showingWatch), [onVideosVisibility, showingWatch])
 
-  function selectTab(tab: DetailTab) {
-    setSelected(tab)
-    onTabChange?.(tab)
+  function selectTab(tab: GameDetailTab) {
+    setSelected(tab.label)
+    onTabChange?.(tab.label)
   }
 
   function moveFocus(event: KeyboardEvent, index: number) {
@@ -60,289 +53,39 @@ export function GameDetailsPanel({ game, details, failed, locked = false, onVide
   return (
     <div className="game-details">
       <div className="game-details-tab-bar" inert={locked}>
-        <div ref={tabList} className={espn ? 'game-details-tabs event-tabs-tabs' : 'game-details-tabs'} role="tablist" aria-label="Event details"
+        <div ref={tabList} className={gamePage ? 'game-details-tabs event-tabs-tabs' : 'game-details-tabs'} role="tablist" aria-label="Event details"
           data-thumb={thumb ? '' : undefined}>
           {thumb && (
             <span className="game-details-tab-thumb" aria-hidden="true"
               style={{ '--thumb-left': `${thumb.left}px`, '--thumb-width': `${thumb.width}px` } as CSSProperties} />
           )}
-          {tabs.map((tab, index) => (
-            <button key={tab} id={`${id}-tab-${tab}`} type="button" role="tab"
-              aria-selected={tab === active} aria-controls={`${id}-pane`} tabIndex={tab === active ? 0 : -1}
-              onClick={(event) => {
-                selectTab(tab)
-                // A bar of many tabs scrolls: the one picked comes into view.
-                event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-              }} onKeyDown={(event) => moveFocus(event, index)}>
-              {tab}
-            </button>
-          ))}
+          {tabs.map((tab, index) => {
+            const isSelected = tab.label === active?.label
+            return (
+              <button key={tab.label} id={`${id}-tab-${tab.label}`} type="button" role="tab"
+                aria-selected={isSelected} aria-controls={`${id}-pane`} tabIndex={isSelected || (!active && index === 0) ? 0 : -1}
+                onClick={(event) => {
+                  selectTab(tab)
+                  // A bar of many tabs scrolls: the one picked comes into view.
+                  event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                }} onKeyDown={(event) => moveFocus(event, index)}>
+                {tab.label}
+              </button>
+            )
+          })}
         </div>
       </div>
       <div className="game-details-reveal">
         <div className="game-details-reveal-inner">
-          <div key={active} className={espn ? 'game-details-pane event-tabs-pane' : 'game-details-pane'} data-panel-scroll data-tab={active} role="tabpanel"
-            tabIndex={0}
-            id={`${id}-pane`} aria-labelledby={`${id}-tab-${active}`}>
-            {active === 'Score' && (contest && scoreline
-              ? <SetScores game={game} contest={contest} scoreline={scoreline} />
-              : <DetailsMessage details={details} failed={failed}>No set scores available.</DetailsMessage>)}
-            {active === 'Scoring' && <Scoring game={game} details={details} failed={failed} />}
-            {active === 'Stats' && (details?.stats.length
-              ? <PlayerStats game={game} teams={details.stats} />
-              : <DetailsMessage details={details} failed={failed}>No player stats available.</DetailsMessage>)}
-            {active !== 'Score' && active !== 'Scoring' && active !== 'Stats' && active !== 'Watch' && contest && (details
-              ? <EventTab tab={active} game={game} contest={contest} details={details}
-                message={(text) => <DetailsMessage details={details} failed={failed}>{text}</DetailsMessage>} />
-              : <DetailsMessage details={details} failed={failed}>No details available.</DetailsMessage>)}
-            {active === 'Watch' && <Watch game={game} details={details} failed={failed} />}
+          <div key={active?.label ?? 'loading'} className={gamePage ? 'game-details-pane event-tabs-pane' : 'game-details-pane'}
+            data-panel-scroll data-tab={active?.label} role="tabpanel" tabIndex={0}
+            id={`${id}-pane`} aria-labelledby={active ? `${id}-tab-${active.label}` : undefined}>
+            {active
+              ? <EventTab tab={active} game={game} details={details} failed={failed} />
+              : <DetailsMessage details={details} failed={failed}>No details available.</DetailsMessage>}
           </div>
         </div>
       </div>
     </div>
   )
-}
-
-/** A period's column in a line score: its heading and each side's score in it, none yet shown as a dash. */
-interface LinePeriod {
-  label: string
-  home: ReactNode
-  away: ReactNode
-}
-
-/**
- * The score by period on its own card, in the middle of the pane: the period being played (the last with a
- * score, while Live) and the leading side's total picked out.
- */
-function LineScore({ game, contest, periods, totals, label, totalLabel }: {
-  game: Game
-  contest: GameSides
-  periods: LinePeriod[]
-  totals: { home: string | null; away: string | null }
-  /** What the chart is, for a screen reader. */
-  label: string
-  /** The total's heading: "T", or "Final" once the game is over. */
-  totalLabel?: string
-}) {
-  const sides = sidesTopFirst(game.sport, contest)
-  const total = (team: GameTeam) => (team === contest.home ? totals.home : totals.away)
-  const [first, second] = sides.map((team) => Number(total(team) ?? NaN))
-  const leading = first > second ? sides[0] : second > first ? sides[1] : null
-  const current = game.status === 'Live' ? periods.findLastIndex((period) => period.home != null || period.away != null) : -1
-  return (
-    <div className="game-details-table-scroll game-details-line-score-card">
-      {/* No caption on screen: the chart is plainly the score by period. Named for a screen reader. */}
-      <table className="game-details-line-score-table" aria-label={label}>
-        {/* The team column needs no heading on screen; it keeps its name for a screen reader. */}
-        <thead><tr><th scope="col" aria-label="Team" />
-          {periods.map((period, i) => <th key={period.label} scope="col" data-current={i === current || undefined}>{period.label}</th>)}
-          <th scope="col">{totalLabel ?? (game.status === 'Final' ? 'Final' : 'T')}</th>
-        </tr></thead>
-        <tbody>
-          {sides.map((team) => {
-            const home = team === contest.home
-            return <tr key={team.abbreviation} data-leading={team === leading || undefined}><th scope="row">{team.abbreviation}</th>
-              {periods.map((period) => <td key={period.label}>{(home ? period.home : period.away) ?? '–'}</td>)}
-              <td>{total(team) ?? '–'}</td>
-            </tr>
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** A line score's card in the middle of the pane both ways, with a note under it when there is one. */
-function LineScoreCenter({ note, children }: { note?: string | null; children?: ReactNode }) {
-  return (
-    <div className="game-details-line-score">
-      {children}
-      {note && <p className="game-details-muted game-details-line-score-note">{note}</p>}
-    </div>
-  )
-}
-
-/**
- * A tennis match's line score: a column a set, each side's games in it, the losing side's tiebreak points
- * raised after its games (7–6⁵), and the sets each side won as the total. A match ended early says how,
- * and who advanced, under it; a walkover, with no sets, says just that.
- */
-function SetScores({ game, contest, scoreline }: { game: Game; contest: GameSides; scoreline: GameScoreline }) {
-  const games = (count: number, tiebreak: number | null) => (
-    <>{count}{tiebreak !== null && <sup className="game-details-tiebreak">{tiebreak}</sup>}</>
-  )
-  const periods = scoreline.sets.map((set, i) => ({
-    label: String(i + 1),
-    home: games(set.home, set.homeTiebreak),
-    away: games(set.away, set.awayTiebreak),
-  }))
-  const note = [scoreline.ending === 'ret.' ? 'Retired' : scoreline.ending === 'W/O' ? 'Walkover' : scoreline.ending,
-    scoreline.advanced && `${scoreline.advanced} advances`].filter(Boolean).join(' · ')
-  return (
-    <LineScoreCenter note={note}>
-      {periods.length > 0 && (
-        <LineScore game={game} contest={contest} periods={periods} label="Score by set" totalLabel="Sets"
-          totals={{ home: contest.home.score, away: contest.away.score }} />
-      )}
-    </LineScoreCenter>
-  )
-}
-
-/** A team of the game by its abbreviation, for its logo; none for one the game doesn't have. */
-function teamOf(game: Game, abbreviation: string): GameTeam | null {
-  if (game.contest.kind !== 'sides') return null
-  return [game.contest.away, game.contest.home].find((team) => team.abbreviation === abbreviation) ?? null
-}
-
-/** A team's abbreviation (or its full name, `full`) after its logo, when the game has the team. */
-function TeamLabel({ game, abbreviation, full = false }: { game: Game; abbreviation: string; full?: boolean }) {
-  const team = teamOf(game, abbreviation)
-  return (
-    <strong className="game-details-team">
-      {team && <TeamLogoImage team={team} className="game-details-logo" markClassName="game-details-logo game-details-logo--mark" />}
-      {full ? team?.fullName ?? abbreviation : abbreviation}
-    </strong>
-  )
-}
-
-function Scoring({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
-  const keyEvents: GameScoringPlay[] = game.keyEvents
-    .filter(({ kind }) => kind !== 'YellowCard' && kind !== 'RedCard')
-    .map(({ kind, clock, team, player }) => ({
-      when: clock,
-      team,
-      text: [player, kind.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()].filter(Boolean).join(' · '),
-      awayScore: null,
-      homeScore: null,
-    }))
-  const plays = keyEvents.length ? keyEvents : details?.scoring ?? []
-  if (!plays.length) return <DetailsMessage details={details} failed={failed}>No scoring plays available.</DetailsMessage>
-  return (
-    <ol className="game-details-list">
-      {plays.map(({ when, team, text, homeScore, awayScore }, index) => (
-        <li key={index} className="game-details-play">
-          <span className="game-details-muted">{when}</span><TeamLabel game={game} abbreviation={team} /><span>{text}</span>
-          {homeScore !== null && awayScore !== null && <strong className="game-details-running-score">{awayScore}–{homeScore}</strong>}
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-/**
- * Each category of player stats once, its teams side by side under their names (one over the other on a
- * narrow panel), in the order the game's sides show.
- */
-function PlayerStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
-  const order = game.contest.kind === 'sides' ? sidesTopFirst(game.sport, game.contest).map((team) => team.abbreviation) : []
-  const sorted = [...teams].sort((a, b) => order.indexOf(a.team) - order.indexOf(b.team))
-  const categories = [...new Set(sorted.flatMap((team) => team.sections.map((section) => section.name)))]
-  return (
-    <div className="game-details-stats">
-      {categories.map((category) => (
-        <section key={category} className="game-details-stats-category">
-          <h3 className="game-details-section-title">{category}</h3>
-          <div className="game-details-stats-teams">
-            {sorted.map(({ team, sections }) => {
-              const section = sections.find((entry) => entry.name === category)
-              return (
-                <div key={team}>
-                  <div className="game-details-stats-team"><TeamLabel game={game} abbreviation={team} full /></div>
-                  {section
-                    ? <StatTable name={`${category}, ${teamOf(game, team)?.fullName ?? team}`} columns={section.columns} players={section.players} />
-                    : <p className="game-details-muted">None</p>}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-}
-
-function StatTable({ name, columns, players }: { name: string; columns: string[]; players: { name: string; values: string[] }[] }) {
-  return (
-    <div className="game-details-table-scroll">
-      <table className="game-details-table" aria-label={name}>
-        <thead><tr><th scope="col">Player</th>{columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
-        <tbody>
-          {players.map(({ name: player, values }, index) => (
-            <tr key={index}><th scope="row">{player}</th>{values.map((value, at) => <td key={at}>{value}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** One line of the broadcast networks, then a pill for each streaming service and other way to watch, then the ESPN highlights, scrolling together in the pane. */
-function Watch({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
-  const networks = details?.broadcasts ?? []
-  const services = watchServices(networks)
-  const links = streamLinks(game.streamLinks)
-  return (
-    <>
-      {(networks.length > 0 || services.length > 0 || links.length > 0 || game.espnUrl) && (
-        <div className="game-details-watch">
-          {networks.length > 0 && (
-            <div className="game-details-on-air">
-              <RailIcon className="game-details-on-air-icon"><TvIcon /></RailIcon>
-              <ul className="game-details-networks" aria-label="Broadcast networks" data-tooltip={networks.join(', ')}
-                data-tooltip-when-clipped>
-                {networks.map((network) => <li key={network}>{network}</li>)}
-              </ul>
-            </div>
-          )}
-          <div className="game-details-watch-links">
-            {services.map((service) => (
-              <a key={service.name} className="game-details-watch-link" href={service.url} target="_blank"
-                rel="noopener noreferrer" aria-label={`Watch on ${service.name}`}>
-                <img src={service.logo} alt="" />
-              </a>
-            ))}
-            {links.map((link) => (
-              <a key={link.url} className="game-details-watch-link" href={link.url} target="_blank"
-                rel="noopener noreferrer nofollow" aria-label={`${link.site} (unofficial stream)`}>
-                <img className="game-details-stream-logo" src="/streameast-logo.png" alt="" />
-              </a>
-            ))}
-            {game.espnUrl && (
-              <a className="game-details-watch-link" href={game.espnUrl} target="_blank"
-                rel="noopener noreferrer" aria-label="The event on ESPN">
-                <img className="game-details-espn-logo" src="https://a.espncdn.com/redesign/assets/img/logos/espn-404@2x.png" alt="" />
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-      <div className="game-details-highlights">
-        {details?.videos.length
-          ? <GameVideos videos={details.videos} />
-          : details || failed
-            ? <DetailsMessage details={details} failed={failed}>No highlights yet.</DetailsMessage>
-            : <VideoRowsPlaceholder />}
-      </div>
-    </>
-  )
-}
-
-function VideoRowsPlaceholder() {
-  return (
-    <div className="game-details-list" role="status" aria-label="Loading videos">
-      {[0, 1].map((row) => (
-        <div className="game-details-video game-details-video-placeholder" key={row} aria-hidden="true">
-          <span className="game-details-video-thumb" />
-          <span className="game-details-video-placeholder-title" />
-          <span className="game-details-video-placeholder-source" />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** What a pane shows with nothing to list: why, or a spinner while the event's details are still loading. */
-function DetailsMessage({ details, failed, children }: { details: GameDetails | null; failed: boolean; children: string }) {
-  if (!details && !failed) return <div className="game-details-loading" role="status" aria-label="Loading event details" />
-  return <p className="game-details-muted" role="status">{details ? children : 'Event details are temporarily unavailable.'}</p>
 }

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { EventPanel } from '../panel/EventPanel'
 import { eventReference } from '../panel/eventReference'
+import { emptyGameDetails, type GameDetails } from '../panel/gameDetails'
 import { siteEscapeStack } from '../keyboard/escapeStack'
 import { zoomSettings } from '../globe/zoomLevels'
 import { Rail } from '../rail/Rail'
@@ -297,7 +298,18 @@ it('leaves Escape to a layer opened on top of the tour first, then closes the to
 })
 
 it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab opens with %s and advances with Next', async (activation) => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })))
+  const nflDetails: GameDetails = {
+    ...emptyGameDetails,
+    tabs: [
+      { kind: 'Gamecast', label: 'Gamecast' },
+      { kind: 'BoxScore', label: 'Box Score' },
+      { kind: 'Drives', label: 'Play-by-Play' },
+      { kind: 'TeamStats', label: 'Team Stats' },
+      { kind: 'Watch', label: 'Watch' },
+    ],
+    regulation: 4,
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(nflDetails)))
   const tour = startWelcomeTour('scoreCard', Date.now(), 'wide')
   const { gameToTry } = readWelcomeTour(tour, true)
   const opened = welcomeTourAfter(tour, { kind: 'gameOpened', gameId: gameToTry })

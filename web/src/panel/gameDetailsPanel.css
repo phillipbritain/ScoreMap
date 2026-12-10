@@ -177,29 +177,11 @@
   text-transform: uppercase;
 }
 
-/* A team's abbreviation after its logo, on its plate (see .event-panel__team img). */
+/* A team's abbreviation or name after its logo. */
 .game-details-team {
   display: inline-flex;
   align-items: center;
   gap: calc(1.5 * var(--spacing));
-}
-
-.game-details-logo {
-  box-sizing: border-box;
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  padding: 2px;
-  border-radius: var(--shape-border-radius);
-  object-fit: contain;
-}
-
-.game-details-logo--mark {
-  display: inline-grid;
-  background: var(--event-panel-logo-plate-fill);
-  place-items: center;
-  color: var(--event-panel-score-block-top);
-  font-size: var(--typography-small-font-size);
 }
 
 .game-details-table-scroll {

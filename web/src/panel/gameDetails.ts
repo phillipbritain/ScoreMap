@@ -1,5 +1,23 @@
+/** A kind of tab in the event panel's details (see GLOSSARY.md, "Event details"). */
+export type DetailTabKind =
+  | 'Gamecast' | 'Summary' | 'BoxScore' | 'Drives' | 'PeriodPlays' | 'HalfInnings'
+  | 'TeamStats' | 'Commentary' | 'Lineups' | 'Table'
+  | 'Score' | 'Scoring' | 'Stats' | 'Watch'
+
+/** One tab of an event's details, decided on the server: its kind (which renderer draws it) and its label on the tab bar. */
+export interface GameDetailTab {
+  kind: DetailTabKind
+  label: string
+}
+
+export const watchTab: GameDetailTab = { kind: 'Watch', label: 'Watch' }
+
 /** The selected game's details, separate from the small live scoreboard messages. */
 export interface GameDetails {
+  /** The tabs the event panel shows, in order, decided on the server. */
+  tabs: GameDetailTab[]
+  /** How many periods make up regulation for the line score; null where the event has no line score. */
+  regulation: number | null
   periodScores: { label: string; home: string | null; away: string | null }[]
   homeTotal: string | null
   awayTotal: string | null
@@ -29,6 +47,7 @@ export interface GameDetails {
 
 /** Details with nothing in them, as a base to build on. */
 export const emptyGameDetails: GameDetails = {
+  tabs: [], regulation: null,
   periodScores: [], homeTotal: null, awayTotal: null, scoring: [], drives: [], stats: [], videos: [], broadcasts: [],
   leaders: [], goalies: [], teamStats: [], playGroups: [], commentary: [], lineups: [], predictor: null, standings: [],
 }

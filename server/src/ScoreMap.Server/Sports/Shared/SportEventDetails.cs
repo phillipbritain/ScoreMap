@@ -201,6 +201,12 @@ internal abstract partial class SportScenario
 
     /* ───────── ESPN's game-page tabs ───────── */
 
+    /// <summary>The tabs of the event panel's details for <paramref name="game"/>, in order.</summary>
+    internal virtual IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) =>
+        game.Contest is ProviderSides
+            ? [GameDetailTab.Scoring, GameDetailTab.Stats, GameDetailTab.Watch]
+            : [GameDetailTab.Stats, GameDetailTab.Watch];
+
     /// <summary>
     /// Whether a game of two sides has ESPN's game-page tabs (see <see cref="GameDetails"/>): the Matchup
     /// Predictor before it starts, then Game Leaders, Team Stats and the rest of what the sport has.

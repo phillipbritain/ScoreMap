@@ -36,6 +36,11 @@ internal sealed class HockeyScenario(League league) : SportScenario(league)
     protected override string[] Moments => ["buries a one-timer", "robs a sure goal", "dangles through the defense"];
     internal override bool HasLineScore => true;
     internal override bool HasGamePageTabs => true;
+    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) => game.Contest is ProviderSides
+        ? (upcoming
+            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.PeriodPlays, GameDetailTab.TeamStats, GameDetailTab.Watch])
+        : base.Tabs(game, upcoming);
 
     /// <summary>A goal, with its scorer and who assisted from the team's box score, as ESPN's feed writes it.</summary>
     protected override (string Text, GameScorer? Scorer) ScoringPlay(ProviderTeam team, int points, Random random)

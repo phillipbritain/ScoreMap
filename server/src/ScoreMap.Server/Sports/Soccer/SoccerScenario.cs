@@ -52,6 +52,11 @@ internal sealed class SoccerScenario(League league) : SportScenario(league)
     protected override string[] Networks => ["Peacock", "USA Network", "Paramount+", "FOX", "FS1", "Apple TV", "DAZN", "CBS"];
     protected override string[] Moments => ["curls one into the top corner", "makes a stunning save", "slots home a penalty"];
     internal override bool HasGamePageTabs => true;
+    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) => game.Contest is ProviderSides
+        ? (upcoming
+            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+            : [GameDetailTab.Gamecast, GameDetailTab.TeamStats, GameDetailTab.PlayerStats, GameDetailTab.Commentary, GameDetailTab.Watch])
+        : base.Tabs(game, upcoming);
     internal override double? ElapsedNow(ProviderGame game) => ElapsedInHalf(game, Half);
 
     protected override (string? Clock, ProviderPeriodPhase Phase) ScoringClock(int period, double elapsed, bool home, Random random) =>

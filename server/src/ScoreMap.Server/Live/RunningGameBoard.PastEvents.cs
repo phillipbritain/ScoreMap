@@ -1,5 +1,6 @@
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Sports;
 using ScoreMap.Server.Venues;
 
 namespace ScoreMap.Server.Live;
@@ -54,10 +55,10 @@ public sealed partial class RunningGameBoard
             _logger.LogWarning(e, "Could not fetch {League}'s past events to find event {Id}", league.Name, id);
             return (DetailsLookup.FeedFailed, null);
         }
-        if (!games.Any(game => game.Id == id))
+        if (games.FirstOrDefault(game => game.Id == id) is not { } found)
             return (DetailsLookup.NotOnBoard, null);
         var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
-        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, details);
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithTennisScoreTab(league, details, HasScoreline(league, found)));
     }
 
     /// <summary>Finds an event on the board or in its feed for an event link.</summary>
@@ -92,8 +93,11 @@ public sealed partial class RunningGameBoard
         if (past is { } day && (game.Status != ProviderStatus.Final || game.StartTime < day.From || game.StartTime >= day.To))
             return (DetailsLookup.NotOnBoard, null);
         var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
-        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, details);
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithTennisScoreTab(league, details, HasScoreline(league, game)));
     }
+
+    private static bool HasScoreline(League league, ProviderGame game) =>
+        league.Sport == Sport.Tennis && SportRules.For(Sport.Tennis).Scoreline(game) is not null;
 
     private async Task<(DetailsLookup Lookup, ProviderGame? Game)> FindProviderEventAsync(
         (League League, string Id, string? ParentId) target, CancellationToken cancellationToken)

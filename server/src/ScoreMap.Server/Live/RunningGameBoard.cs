@@ -98,11 +98,17 @@ public sealed partial class RunningGameBoard : BackgroundService
     private async Task<(DetailsLookup Lookup, GameDetails? Details)> FetchGameDetailsAsync(
         League league, string id, CancellationToken cancellationToken)
     {
-        if (!Games.Any(game => game.Id == id && game.League == league.Name))
+        if (Games.FirstOrDefault(game => game.Id == id && game.League == league.Name) is not { } game)
             return (DetailsLookup.NotOnBoard, null);
         var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
-        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, details);
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithTennisScoreTab(league, details, game.Scoreline is not null));
     }
+
+    // ESPN serves no per-match summary for tennis, so the scoreboard's scoreline decides whether the Score tab shows.
+    private static GameDetails WithTennisScoreTab(League league, GameDetails details, bool hasScoreline) =>
+        league.Sport == Sport.Tennis && hasScoreline && !details.Tabs.Contains(GameDetailTab.Score)
+            ? details with { Tabs = [GameDetailTab.Score, .. details.Tabs] }
+            : details;
 
     /// <summary>How long each viewer waits before joining, in real time.</summary>
     public TimeSpan SlowStart => _switcher?.SlowStart ?? TimeSpan.Zero;

@@ -10,6 +10,8 @@ import type { GameDetails, GameScoringPlay, GameStatTeam } from './gameDetails'
 import { GameVideos } from './GameVideos'
 import { streamLinks } from './streamLinks'
 import { watchServices } from './watchServices'
+import { WatchPrototype } from './watchTabPrototype/WatchPrototype'
+import { useWatchVariant } from './watchTabPrototype/watchVariant'
 import './gameDetailsPanel.css'
 
 export function GameDetailsPanel({ game, details, failed, locked = false, onVideosVisibility, initialTab, onTabChange }: {
@@ -281,6 +283,17 @@ function Watch({ game, details, failed }: { game: Game; details: GameDetails | n
   const networks = details?.broadcasts ?? []
   const services = watchServices(networks)
   const links = streamLinks(game.streamLinks)
+  const variant = useWatchVariant()
+  if (variant && variant !== 'A') {
+    return <WatchPrototype variant={variant} networks={networks} services={services} links={links} espnUrl={game.espnUrl}
+      highlights={<div className="game-details-highlights">
+        {details?.videos.length
+          ? <GameVideos videos={details.videos} />
+          : details || failed
+            ? <DetailsMessage details={details} failed={failed}>No highlights yet.</DetailsMessage>
+            : <VideoRowsPlaceholder />}
+      </div>} />
+  }
   return (
     <>
       {(networks.length > 0 || links.length > 0 || game.espnUrl) && (

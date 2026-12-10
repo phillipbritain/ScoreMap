@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { WatchPrototypeSwitcher } from './panel/watchTabPrototype/WatchPrototypeSwitcher'
 import { EventsList } from './eventsList/EventsList'
 import { ViewToggle } from './eventsList/ViewToggle'
 import { gameColor } from './settings/gameColor'
@@ -245,6 +246,7 @@ export default function App({ demo = false }: AppProps) {
   return (
     <div className={`app app--${view}`}>
       <Tooltips />
+      <WatchPrototypeSwitcher />
       <div
         ref={globeArea}
         className={[

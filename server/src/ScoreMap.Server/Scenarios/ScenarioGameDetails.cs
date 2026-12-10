@@ -14,7 +14,8 @@ namespace ScoreMap.Server.Scenarios;
 /// the same details every time it's asked about, and they grow as it goes on: a period's score once it
 /// has begun, scoring plays as its scores rise, drives and players' stats in step with how far through
 /// it is. Nothing need add up (a line score needn't sum to the score), but nothing is below zero, and
-/// only football has drives. A game not yet started has only a preview video and its networks. Videos
+/// only football has drives. An event not yet started has only a preview video, its networks, each side's
+/// chance of winning, and rugby's lineups and table. Videos
 /// go to ESPN's home page, as a scenario game's ESPN link does (see <see cref="ScenarioLinks"/>), and play
 /// a public sample stream in the in-app player, so it can be tried on a local run; demos and the welcome
 /// tour leave that out (see <see cref="GameDetailsEndpoint"/>).
@@ -32,7 +33,7 @@ public static partial class ScenarioGameDetails
             game = TennisScenario.Written(game);
         var broadcasts = Broadcasts(league, game);
         if (!Started(game))
-            return GameDetails.Empty with { Videos = Videos(league, game, progress: 0), Broadcasts = broadcasts, Predictor = Predictor(league, game) };
+            return WithBeforeStartTabs(GameDetails.Empty with { Videos = Videos(league, game, progress: 0), Broadcasts = broadcasts }, league, game);
 
         var progress = Progress(league, game);
         var videos = Videos(league, game, progress);

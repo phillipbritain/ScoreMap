@@ -36,6 +36,19 @@ public static partial class ScenarioGameDetails
         };
     }
 
+    /// <summary>The tab parts known before play begins: the Matchup Predictor, and rugby's lineups and table.</summary>
+    private static GameDetails WithBeforeStartTabs(GameDetails details, League league, ProviderGame game)
+    {
+        if (game.Contest is not ProviderSides sides)
+            return details;
+        return details with
+        {
+            Predictor = Predictor(league, game),
+            Lineups = league.Sport == Sport.Rugby ? [Lineup(league, sides.Away), Lineup(league, sides.Home)] : [],
+            Standings = league.Sport == Sport.Rugby ? [Table(league, game, sides)] : [],
+        };
+    }
+
     /// <summary>Each side's chance of winning, for a game of the six sports with their own tabs not yet started.</summary>
     private static GamePredictor? Predictor(League league, ProviderGame game)
     {

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import type { Game, VenuePhoto } from '../games/game'
-import type { JustHappened } from '../games/justHappened'
+import type { VenuePhoto } from '../games/game'
 import type { Camera } from '../globe/camera'
 import type { SettingsStore } from '../settings/settingsStore'
 import type { TourGame } from './tourGame'
@@ -71,21 +70,19 @@ export function welcomeTourAfter(tour: WelcomeTour, event: WelcomeTourEvent): We
   return { ...tour, progress }
 }
 
-interface RunningGames {
-  games: readonly Game[] | null
-  justHappened: JustHappened
-}
-
-/** What App should show over the running game board. A null game list still means no snapshot. */
-export function readWelcomeTour(tour: WelcomeTour, running: RunningGames, revealed: boolean) {
+/**
+ * What App shows of the welcome tour: its own events and their changes while it runs (null once it's
+ * finished, handing the globe back to the Feed), the step showing once the globe is revealed, and more.
+ */
+export function readWelcomeTour(tour: WelcomeTour, revealed: boolean) {
   const active = tour.progress !== 'finished'
   const step = revealed && tour.progress !== 'finished' ? tour.progress : null
   return {
     step,
     railHidden: tour.progress === 'welcome',
     camera: active ? tour.camera : null,
-    games: active ? tour.play.games : running.games,
-    justHappened: active ? tour.play.changes : running.justHappened,
+    games: active ? tour.play.games : null,
+    justHappened: active ? tour.play.changes : null,
     tabsLocked: step === 'eventPanel',
     gameToTry: tourGameToTry,
     openGameId: tour.openGameId,
@@ -98,13 +95,9 @@ function tourScreen(): TourScreen {
 }
 
 /** The React connection for the lifecycle. The settings store still interprets and saves progress. */
-export function useWelcomeTour(
-  store: Pick<SettingsStore, 'loadTourProgress' | 'saveTourProgress'>,
-  running: RunningGames,
-  revealed: boolean,
-) {
+export function useWelcomeTour(store: Pick<SettingsStore, 'loadTourProgress' | 'saveTourProgress'>, revealed: boolean) {
   const [tour, send] = useReducer(welcomeTourAfter, store, (store) => startWelcomeTour(store.loadTourProgress(), Date.now(), tourScreen()))
-  const { openGameId, ...view } = readWelcomeTour(tour, running, revealed)
+  const { openGameId, ...view } = readWelcomeTour(tour, revealed)
   const active = tour.progress !== 'finished'
   useEffect(() => store.saveTourProgress(tour.progress), [store, tour.progress])
   const playing = view.step !== null && tour.play.games.length > 0

@@ -1,24 +1,23 @@
-import { noneJustHappened } from './justHappened'
-import { createElement, act, useState, useSyncExternalStore } from 'react'
+import { createElement, act, useEffect, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { globeDisplay } from '../globe/globeDisplay'
 import { GlobeMap } from '../globe/globeMap'
 import { cardClusterLayer } from '../globe/cardLayoutLayers'
 import { zoomSettings } from '../globe/zoomLevels'
 import { userEvent } from 'vitest/browser'
-import type { Game } from './game'
+import type { Game } from '../games/game'
+import { noneJustHappened } from '../games/justHappened'
+import { pinnedEvents } from '../games/pinnedEvents'
 import { emptyGameDetails, type GameDetails } from '../panel/gameDetails'
 import { EventsList } from '../eventsList/EventsList'
-import { noListFilters, screenModel } from '../settings/screenModel'
-import { pinnedEvents } from './pinnedEvents'
-import { useGameSelection } from './useGameSelection'
+import { noListFilters } from '../screen/globeScreen'
+import { useGlobeScreen } from '../screen/useGlobeScreen'
+import { firstVisitSettings } from '../settings/viewerSettings'
 import { EventPanel } from '../panel/EventPanel'
-import { eventReference } from '../panel/eventReference'
+import { celebrationLength } from './useOpenEvent'
 import '../index.css'
-
-const onBoard = { demo: false, pastDay: null, outsideBoard: false }
 
 function game(id: string): Game {
   const longitude = 0, latitude = 0, status = 'Live', home = '0', away = '0', clock = null
@@ -52,25 +51,35 @@ function game(id: string): Game {
 
 let root: Root
 let container: HTMLElement
+const noTour = { step: null, games: null, justHappened: null }
+const splitView = { ...firstVisitSettings, view: 'split' as const }
+
 /**
- * The events list in split view, the event panel over it as App has it, beside a stand-in for the phone
- * rail's Menu button, where keyboard focus goes when nothing else is left (see focusGameNavigation).
+ * The events list in split view, from the globe screen of a running game board of `games`, and the open
+ * event's panel beside it, as the globe screen gives it, beside a stand-in for the phone rail's Menu
+ * button, where keyboard focus goes when nothing else is left (see focusGameNavigation). The globe's
+ * part, centering an event it's asked to and opening it, is a stand-in too.
  */
 function Selection({ games }: { games: Game[] }) {
-  const { selectedGame, panel, selectGame, closeGame } = useGameSelection(games)
   const [pins] = useState(() => pinnedEvents())
-  const pinned = useSyncExternalStore(pins.subscribe, pins.games)
-  const screen = screenModel({ games, pinned, view: 'split', filters: noListFilters })
+  const open = useRef<(gameId: string) => void>(() => {})
+  const screen = useGlobeScreen({
+    demo: false, board: games, changes: noneJustHappened, clock: null, tour: noTour, settings: splitView, pins,
+    filters: noListFilters, waitingForGames: false, revealed: true, center: (gameId) => open.current(gameId),
+  })
+  const { openEvent } = screen
+  useEffect(() => {
+    open.current = openEvent.open
+  })
+  const shown = openEvent.panel
   return createElement('div', { style: { position: 'relative', height: '400px', display: 'flex' } },
     createElement('button', { type: 'button', 'data-game-navigation': true }, 'Menu'),
     createElement(EventsList, {
-      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', justHappened: noneJustHappened, selectedGameId: selectedGame?.id ?? null,
-      clock: null, onSelect: selectGame, onPin: pins.toggle, hidden: false, reveal: 'shown', past: false,
+      screen, filters: noListFilters, onFiltersChange: () => {}, colorOf: () => '#ff7a45', justHappened: noneJustHappened, selectedGameId: openEvent.game?.id ?? null,
+      clock: null, onSelect: openEvent.open, onPin: pins.toggle, hidden: false, reveal: 'shown', past: false,
     }),
     // Beside the list, as App puts it over the globe's foot.
-    selectedGame && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { ref: panel, game: selectedGame, reference: eventReference(selectedGame, onBoard),
-      color: '#d4ac63', textOnColor: '#000e28',
-      onClose: closeGame })),
+    shown && createElement('div', { className: 'event-panel-host' }, createElement(EventPanel, { key: shown.key, ...shown.props, color: '#d4ac63', textOnColor: '#000e28' })),
   )
 }
 async function show(games: Game[]) {
@@ -93,11 +102,16 @@ async function focusCard(id: string) {
   expect(document.activeElement).toBe(choice(id))
 }
 
+beforeEach(() => {
+  sessionStorage.clear()
+})
+
 afterEach(async () => {
   await act(async () => root?.unmount())
   container?.remove()
   container = null!
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 it('marks the side in possession of a Live event on its list card and in its event panel', async () => {
@@ -180,7 +194,8 @@ it('recovers focus when a removal detaches a list card or its open panel', async
   await userEvent.keyboard('{Enter}')
   expect(document.activeElement).toBe(close())
   await show([])
-  expect(container.querySelector('.event-panel')).toBeNull()
+  // Once it has played its way out.
+  await vi.waitFor(() => expect(container.querySelector('.event-panel')).toBeNull())
   expect(document.activeElement).toBe(menu())
   await show([game('B')])
   expect(container.querySelector('.event-panel')).toBeNull()
@@ -430,4 +445,65 @@ it('opens with its details showing on the first tab, loaded once for every tab',
 
   await open('B')
   expect(tab('Gamecast').getAttribute('aria-selected')).toBe('true')
+})
+
+const cardIds = () => [...container.querySelectorAll('.list-card__main')].map((card) => card.getAttribute('data-game-id'))
+const saved = () => JSON.parse(sessionStorage.getItem('scoremap.openEvent') ?? 'null')
+
+it('closes the panel of an event that finishes while it is open after its celebration, the event leaving the globe as a fill-in event takes its place', async () => {
+  const noon = new Date(2026, 11, 10, 12).getTime()
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(noon)
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(details)))
+  const onNow = Array.from({ length: 11 }, (_, i) => game(`G${i}`))
+  const kickoff: Game = { ...game('kickoff'), status: 'Upcoming', startTime: new Date(noon + 3 * 60 * 60_000).toISOString() }
+  await show([...onNow, game('A'), kickoff])
+  expect(cardIds()).not.toContain('kickoff')
+  await open('A')
+
+  await show([...onNow, { ...game('A'), status: 'Final' }, kickoff])
+  expect(cardIds()).toContain('A')
+  await act(() => vi.advanceTimersByTimeAsync(celebrationLength))
+
+  // The panel on its way out, in the same update as the list changed.
+  const leaving = container.querySelector<HTMLElement>('.event-panel')!
+  expect(leaving.dataset.leave).toBe('celebrated')
+  expect(leaving.classList).toContain('event-panel--leaving')
+  expect(cardIds()).not.toContain('A')
+  expect(cardIds()).toContain('kickoff')
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(container.querySelector('.event-panel')).toBeNull()
+})
+
+it('brings back the event open before a reload on its tab, and keeps what is open saved for the next', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(details)))
+  sessionStorage.setItem('scoremap.openEvent', JSON.stringify({ id: 'B', status: 'Live', tab: 'Box Score' }))
+  const brought = game('B')
+  if (brought.contest.kind === 'sides') brought.contest.home.fullName = 'Brought back Chiefs'
+
+  await show([game('A'), brought])
+
+  await vi.waitFor(() => expect(panelText()).toContain('Brought back Chiefs'))
+  await vi.waitFor(() => expect(tab('Box Score').getAttribute('aria-selected')).toBe('true'))
+  expect(saved()).toMatchObject({ id: 'B', tab: 'Box Score' })
+  await open('A')
+  expect(saved()).toEqual({ id: 'A', status: 'Live' })
+  await act(async () => close().click())
+  expect(saved()).toBeNull()
+})
+
+it("doesn't bring back an event the viewer has moved on from, picking another first", async () => {
+  sessionStorage.setItem('scoremap.openEvent', JSON.stringify({ id: 'gone', status: 'Live' }))
+  let answer!: (response: Response) => void
+  vi.stubGlobal('fetch', vi.fn((input: string) => input.startsWith('/api/event-link?')
+    ? new Promise<Response>((done) => { answer = done })
+    : Promise.resolve(Response.json(details))))
+  await show([game('A')])
+  await vi.waitFor(() => expect(answer).toBeDefined())
+
+  await open('A')
+  await act(async () => answer(Response.json({ ...game('gone'), status: 'Live' })))
+
+  expect(panelText()).toContain('Kansas City Chiefs')
+  expect(cardIds()).toEqual(['A'])
 })

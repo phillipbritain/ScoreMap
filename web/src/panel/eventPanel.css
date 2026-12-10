@@ -818,7 +818,7 @@
   animation: none;
 }
 
-/* A panel closing itself after its game's celebration (see usePanelCelebration) slides down off the
+/* A panel closing itself after its game's celebration (see useOpenEvent) slides down off the
    screen as a close does, but slower, over 550 ms (celebratedPanelLeaveDuration keeps it on the page
    that long), easing in. */
 .event-panel--leaving[data-leave='celebrated'] {

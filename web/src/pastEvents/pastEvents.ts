@@ -1,6 +1,4 @@
 import type { Game } from '../games/game'
-import { pickedLeagueGames } from '../settings/visibleGames'
-import type { ViewerSettings } from '../settings/viewerSettings'
 
 /** The link's query parameter holding the day Past events show, as "2026-11-28" (see linkedPastDay). */
 export const pastQuery = 'past'
@@ -53,14 +51,6 @@ export function withBoardFinals(fetched: readonly Game[], board: readonly Game[]
   return [...fetched.filter((game) => !joined.has(key(game))), ...finals]
 }
 
-/**
- * The Past events the globe shows under the viewer's settings: those in their leagues and conferences,
- * the same picks as on the running game board. Top Events and "Show upcoming and recently finished events" are about the running game board, so
- * they don't apply.
- */
-export function shownPastEvents(games: readonly Game[], settings: ViewerSettings): Game[] {
-  return pickedLeagueGames(games, settings)
-}
 
 /** A day as the viewer reads it, in their language: "Sat, Nov 28". */
 export function dayName(day: string, locale?: string): string {

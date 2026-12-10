@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { Game } from '../games/game'
 import { noneJustHappened } from '../games/justHappened'
-import { useGameSelection } from '../games/useGameSelection'
+import { pinnedEvents } from '../games/pinnedEvents'
 import { zoomSettings } from '../globe/zoomLevels'
 import { emptyGameDetails, type GameDetails } from '../panel/gameDetails'
 import { EventPanel } from '../panel/EventPanel'
@@ -13,6 +13,8 @@ import { Rail } from '../rail/Rail'
 import { TopRail } from '../rail/TopRail'
 import { ScenarioPill } from '../scenarios/ScenarioPill'
 import type { ScenarioListing } from '../scenarios/scenarioPicker'
+import { noListFilters } from '../screen/globeScreen'
+import { useGlobeScreen } from '../screen/useGlobeScreen'
 import { firstVisitSettings } from '../settings/viewerSettings'
 import { Tooltips } from '../tooltip/Tooltips'
 import { WelcomeTourScreen } from '../welcomeTour/WelcomeTourScreen'
@@ -114,7 +116,14 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
 
   function Harness() {
     const [settings, setSettings] = useState(firstVisitSettings)
-    const { selectedGame, panel, selectGame, closeGame, opener } = useGameSelection([game])
+    const [pins] = useState(() => pinnedEvents())
+    // The same board from render to render, as the running game board is.
+    const [board] = useState(() => [game])
+    const { openEvent } = useGlobeScreen({
+      demo: false, board, changes: noneJustHappened, clock: null, tour: { step: null, games: null, justHappened: null }, settings, pins,
+      filters: noListFilters, waitingForGames: false, revealed: true, center: () => {},
+    })
+    const shown = openEvent.panel
     return createElement('div', null,
       createElement(Tooltips),
       createElement('div', { className: 'globe-standin', tabIndex: -1, 'data-testid': 'globe' }),
@@ -122,17 +131,9 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
         type: 'button',
         className: 'score-card',
         'data-game-id': game.id,
-        onClick: () => selectGame(game.id),
+        onClick: () => openEvent.open(game.id),
       }, 'BUF 10 KC 14'),
-      selectedGame && createElement(EventPanel, {
-        ref: panel,
-        reference: eventReference(selectedGame, onBoard),
-        game: selectedGame,
-        color: '#d4ac63',
-        textOnColor: '#000e28',
-        opener,
-        onClose: closeGame,
-      }),
+      shown && createElement(EventPanel, { key: shown.key, ...shown.props, color: '#d4ac63', textOnColor: '#000e28' }),
       createElement(Rail, {
         leagues: [{ name: 'NFL', sport: 'Football', conferences: [] }],
         settings,
@@ -256,14 +257,13 @@ it('closes a rail popover on the first Escape, and keeps the Feedback draft', as
 
 it('treats the welcome tour and its event panel as one Escape layer, closing layers opened on top first', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(sampleDetails)))
-  const running = { games: null, justHappened: noneJustHappened }
   const start = startWelcomeTour('scoreCard', Date.now(), 'wide')
-  const { gameToTry } = readWelcomeTour(start, running, true)
+  const { gameToTry } = readWelcomeTour(start, true)
   const onEventPanelStep = welcomeTourAfter(start, { kind: 'gameOpened', gameId: gameToTry })
 
   function TourHarness() {
     const [state, send] = useReducer(welcomeTourAfter, onEventPanelStep)
-    const { step, games, openGameId, tabsLocked } = readWelcomeTour(state, running, true)
+    const { step, games, openGameId, tabsLocked } = readWelcomeTour(state, true)
     const touring = step !== null
     const game = games?.find(({ id }) => id === openGameId)
     return createElement('div', null,

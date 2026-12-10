@@ -10,7 +10,6 @@ import { Rail } from '../rail/Rail'
 import { firstVisitSettings, type ViewerSettings } from '../settings/viewerSettings'
 import { useLeagues } from '../settings/leagues'
 import { WelcomeTourScreen } from './WelcomeTourScreen'
-import { noneJustHappened } from '../games/justHappened'
 import type { TourProgress } from './welcomeTour'
 import { readWelcomeTour, startWelcomeTour, welcomeTourAfter } from './welcomeTourLifecycle'
 
@@ -299,14 +298,13 @@ it('leaves Escape to a layer opened on top of the tour first, then closes the to
 
 it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab opens with %s and advances with Next', async (activation) => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })))
-  const running = { games: null, justHappened: noneJustHappened }
   const tour = startWelcomeTour('scoreCard', Date.now(), 'wide')
-  const { gameToTry } = readWelcomeTour(tour, running, true)
+  const { gameToTry } = readWelcomeTour(tour, true)
   const opened = welcomeTourAfter(tour, { kind: 'gameOpened', gameId: gameToTry })
   const atTabs = welcomeTourAfter(opened, { kind: 'next' })
   function TourWithEventPanel() {
     const [state, send] = useReducer(welcomeTourAfter, atTabs)
-    const { step, games, openGameId, tabsLocked } = readWelcomeTour(state, running, true)
+    const { step, games, openGameId, tabsLocked } = readWelcomeTour(state, true)
     const game = games?.find(({ id }) => id === openGameId)
     return createElement('div', null,
       game && createElement(EventPanel, {

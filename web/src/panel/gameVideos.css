@@ -110,6 +110,11 @@
   box-shadow: 0 12px 36px #0009;
 }
 
+/* The player holds focus when it opens (see PlayableVideo), with no ring: its controls show theirs. */
+.game-videos__viewer:focus-visible {
+  outline: none;
+}
+
 .game-videos__viewer::backdrop {
   background: #0005;
 }

@@ -276,41 +276,44 @@ function StatTable({ name, columns, players }: { name: string; columns: string[]
   )
 }
 
-/** Broadcast networks, their streaming services and other ways to watch, then the ESPN highlights, scrolling together in the pane. */
+/** One line of the broadcast networks, then a pill for each streaming service and other way to watch, then the ESPN highlights, scrolling together in the pane. */
 function Watch({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
   const networks = details?.broadcasts ?? []
   const services = watchServices(networks)
   const links = streamLinks(game.streamLinks)
   return (
     <>
-      {(networks.length > 0 || links.length > 0 || game.espnUrl) && (
-        <div className="game-details-tiles">
+      {(networks.length > 0 || services.length > 0 || links.length > 0 || game.espnUrl) && (
+        <div className="game-details-watch">
           {networks.length > 0 && (
-            <div className="game-details-tile game-details-tile--networks">
-              <RailIcon className="game-details-tile-icon"><TvIcon /></RailIcon>
-              <ul className="game-details-networks" aria-label="Broadcast networks">
+            <div className="game-details-on-air">
+              <RailIcon className="game-details-on-air-icon"><TvIcon /></RailIcon>
+              <ul className="game-details-networks" aria-label="Broadcast networks" data-tooltip={networks.join(', ')}
+                data-tooltip-when-clipped>
                 {networks.map((network) => <li key={network}>{network}</li>)}
               </ul>
             </div>
           )}
-          {services.map((service) => (
-            <a key={service.name} className="game-details-tile game-details-tile--link" href={service.url} target="_blank"
-              rel="noopener noreferrer" aria-label={`Watch on ${service.name}`}>
-              <img src={service.logo} alt="" />
-            </a>
-          ))}
-          {links.map((link) => (
-            <a key={link.url} className="game-details-tile game-details-tile--link" href={link.url} target="_blank"
-              rel="noopener noreferrer nofollow" aria-label={`${link.site} (unofficial stream)`}>
-              <img className="game-details-stream-logo" src="/streameast-logo.png" alt="" />
-            </a>
-          ))}
-          {game.espnUrl && (
-            <a className="game-details-tile game-details-tile--link" href={game.espnUrl} target="_blank"
-              rel="noopener noreferrer" aria-label="The event on ESPN">
-              <img className="game-details-espn-logo" src="https://a.espncdn.com/redesign/assets/img/logos/espn-404@2x.png" alt="" />
-            </a>
-          )}
+          <div className="game-details-watch-links">
+            {services.map((service) => (
+              <a key={service.name} className="game-details-watch-link" href={service.url} target="_blank"
+                rel="noopener noreferrer" aria-label={`Watch on ${service.name}`}>
+                <img src={service.logo} alt="" />
+              </a>
+            ))}
+            {links.map((link) => (
+              <a key={link.url} className="game-details-watch-link" href={link.url} target="_blank"
+                rel="noopener noreferrer nofollow" aria-label={`${link.site} (unofficial stream)`}>
+                <img className="game-details-stream-logo" src="/streameast-logo.png" alt="" />
+              </a>
+            ))}
+            {game.espnUrl && (
+              <a className="game-details-watch-link" href={game.espnUrl} target="_blank"
+                rel="noopener noreferrer" aria-label="The event on ESPN">
+                <img className="game-details-espn-logo" src="https://a.espncdn.com/redesign/assets/img/logos/espn-404@2x.png" alt="" />
+              </a>
+            )}
+          </div>
         </div>
       )}
       <div className="game-details-highlights">

@@ -113,6 +113,8 @@ function PlayableVideo({ video, playback }: { video: GameVideo; playback: VideoP
   function open() {
     if (!dialog.current) return
     dialog.current.showModal()
+    // Focus on the player itself, not its first control: the × would otherwise open looking picked.
+    dialog.current.focus({ preventScroll: true })
     leaveEscapeStack.current = siteEscapeStack.push({
       id: layerId,
       close: () => dialog.current?.close(),
@@ -133,7 +135,7 @@ function PlayableVideo({ video, playback }: { video: GameVideo; playback: VideoP
         <PublisherLink ref={publisherLink} url={video.url} />
       </div>
     </div>
-    <dialog ref={dialog} className="game-videos__viewer" aria-label={video.title}
+    <dialog ref={dialog} className="game-videos__viewer" aria-label={video.title} tabIndex={-1}
       onCancel={(event) => {
         event.preventDefault()
         dialog.current?.close()

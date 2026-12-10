@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react'
  * Each thing the loading screen or cut-off note can say under its rocket (see GLOSSARY.md "Loading
  * screen"), as a playful space phrase picked at random each time it's shown.
  */
-export type PhraseScenario = 'loading' | 'cutOff' | 'slowDrawing' | 'waking' | 'styleError' | 'constructionError'
+export type PhraseScenario = 'loading' | 'cutOff' | 'slowDrawing' | 'waking' | 'constructionError'
 
 interface ScenarioPhrases {
   /** One of these is shown, picked at random. Each must still say what's happening. */
@@ -54,16 +54,6 @@ export const loadingPhrases: Record<PhraseScenario, ScenarioPhrases> = {
       'Back from hypersleep…',
       'Powering up the cockpit…',
     ],
-  },
-  // The map's style failed to load; a Try again button follows.
-  styleError: {
-    phrases: [
-      'Houston, we have a problem: the map didn’t make it.',
-      'Mission control lost the map.',
-      'Launch scrubbed: the map couldn’t load.',
-      'The map drifted off into deep space.',
-    ],
-    hint: 'Check your connection and try again.',
   },
   // The browser couldn't create the globe (no WebGL); a Try again button follows.
   constructionError: {

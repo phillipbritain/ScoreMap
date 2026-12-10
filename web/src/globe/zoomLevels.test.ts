@@ -11,7 +11,6 @@ import {
   wholeGlobeZoom,
   zoomAt,
   zoomAtEquator,
-  zoomForMapType,
   zoomSettings,
 } from './zoomLevels'
 
@@ -134,17 +133,5 @@ describe('fittedZoomSettings', () => {
 
   it('fits a view with no size yet as a laptop’s', () => {
     expect(fittedZoomSettings(zoomSettings, { width: 0, height: 0 })).toEqual(zoomSettings)
-  })
-})
-
-describe('zoomForMapType', () => {
-  const limits = { minZoom: 2, startZoom: 4, maxZoom: 11, satelliteMaxZoom: 15 }
-
-  it('zooms in as far as the plain map goes on the plain map', () => {
-    expect(zoomForMapType(limits, 'plain')).toEqual(limits)
-  })
-
-  it('zooms further in on the satellite map, the rest as on the plain map', () => {
-    expect(zoomForMapType(limits, 'satellite')).toEqual({ ...limits, maxZoom: 15 })
   })
 })

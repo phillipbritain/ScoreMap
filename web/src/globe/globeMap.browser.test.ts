@@ -19,7 +19,6 @@ import { hotIndicatorImage } from './hotIndicator'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
 import type { PlaceNames } from './placeNames'
-import { fullBuildingHeightZoom } from './streetZoom'
 import { fieldOfView, fittedZoomSettings, zoomAtEquator, zoomSettings } from './zoomLevels'
 
 // About one country on screen: a zoom the tests look closer at the cards from.
@@ -85,9 +84,8 @@ vi.mock('./cityLabels', async (importOriginal) => {
 })
 
 /**
- * A plain style with nothing to fetch: no tiles, no place names, and no glyphs, so the counts of pin
- * clusters and card clusters aren't drawn (the tests look for the clusters themselves). The
- * place-name test adds a stand-in.
+ * A plain style with nothing to fetch: no map and no place names (the tests look for the clusters
+ * themselves, not their counts). The place-name test adds a stand-in.
  */
 const plainStyle: StyleSpecification = {
   version: 8,
@@ -292,37 +290,6 @@ describe('score cards', () => {
     expect(channels(getComputedStyle(live).color).slice(0, 3).map(Math.round)).toEqual(hexChannels(look.text))
     expect(between(getComputedStyle(final).color, look.text, look.fill)).toBe(true)
     expect(between(getComputedStyle(final).borderTopColor, palette.accent, look.fill)).toBe(true)
-  })
-
-  it.each(['right-click', 'long press'])('zooms to the card’s venue from its %s menu', async (gesture) => {
-    const pins = pinnedEvents()
-    const { globe, map, onSelect } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom }, { scoreCardPins: pins })
-    const longitude = 12
-    const latitude = 8
-    globe.show([game('A', { longitude, latitude })])
-    const scoreCard = await cardShown('A')
-
-    if (gesture === 'right-click') {
-      scoreCard.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
-    } else {
-      scoreCard.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 1 }))
-    }
-    const menu = document.querySelector<HTMLElement>('.card-pin-menu')!
-    await vi.waitFor(() => expect(menu.hidden).toBe(false))
-    if (gesture === 'long press') {
-      scoreCard.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 1 }))
-    }
-    const zoomAction = [...menu.querySelectorAll('button')].find(button => button.textContent === 'Zoom to venue')!
-    const end = map.once('moveend')
-    await userEvent.click(zoomAction)
-    await end
-
-    expect(map.getZoom()).toBeCloseTo(fullBuildingHeightZoom)
-    expect(map.getCenter().lng).toBeCloseTo(longitude)
-    expect(map.getCenter().lat).toBeCloseTo(latitude)
-    expect(menu.hidden).toBe(true)
-    expect(pins.games()).toEqual([])
-    expect(onSelect).not.toHaveBeenCalled()
   })
 })
 
@@ -1372,7 +1339,7 @@ describe('settling', () => {
 })
 
 describe('place names', () => {
-  // The test style has no glyphs, so a layer of plain squares stands in for the place names: MapLibre
+  // The test style has no place names, so a layer of plain squares stands in for them: MapLibre
   // places both the same way. Unlike the other tests, this one adds to the map itself, as GlobeMap
   // has no place names of its own to show here.
   it('stops writing a name the moment the globe turns it over the horizon', async () => {

@@ -2,6 +2,7 @@ import type { CircleLayerSpecification, ExpressionSpecification, GeoJSONSourceSp
 import type { Feature, FeatureCollection } from 'geojson'
 import type { GameStatus } from '../games/game'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
+import { textFont } from '../theme/globeFonts'
 import { onCardOutline } from './cardDot'
 import type { CardLayout, ScreenCard } from './cardLayout'
 import { accentColor } from '../settings/gameColor'
@@ -345,7 +346,7 @@ export function cardLayoutLayers(
       filter: kindIs('cardCluster'),
       layout: {
         'text-field': ['to-string', ['get', 'count']],
-        'text-font': [cluster.count.font.name],
+        'text-font': textFont(cluster.count.font),
         'text-size': cluster.count.size,
         'text-allow-overlap': true,
       },

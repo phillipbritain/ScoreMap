@@ -1,4 +1,3 @@
-import type { MapType } from '../settings/viewerSettings'
 import settingsFile from './zoomSettings.json'
 
 /** How far out and in the globe zooms, and where it starts. */
@@ -15,13 +14,8 @@ export interface ZoomSettings {
    * Never further out than minZoom.
    */
   startZoom: number
-  /** The furthest in on the plain map, where buildings are shown in 3D. */
+  /** The furthest in: a region, short of a city. */
   maxZoom: number
-  /**
-   * The furthest in on the satellite map, where buildings are shown over imagery. Past about 14
-   * the imagery's pixels (10 m) only grow.
-   */
-  satelliteMaxZoom: number
 }
 
 /**
@@ -82,14 +76,6 @@ const tileSize = 512
 export const zoomSettings: ZoomSettings = fittedZoomSettings(limits, laptopView)
 
 export const { minZoom, maxZoom } = zoomSettings
-
-/**
- * The zoom settings for a map type: the furthest in is the satellite map's on satellite
- * (satelliteMaxZoom), else the plain map's (maxZoom), and the rest are the same on both.
- */
-export function zoomForMapType<Z extends ZoomSettings>(settings: Z, mapType: MapType): Z {
-  return mapType === 'satellite' ? { ...settings, maxZoom: settings.satelliteMaxZoom } : settings
-}
 
 /**
  * MapLibre's zoom with the view centered at this latitude for a zoom measured at the equator: the same

@@ -14,7 +14,7 @@ interface SettingsProps {
 }
 
 /**
- * The rail's Settings popover, in one panel: Display (the map type, the card count and the like), then
+ * The rail's Settings popover, in one panel: Display (the card count and the like), then
  * Leagues (the leagues My Leagues shows, always to pick, whichever of Top Events or My Leagues shows),
  * then Extra (Orbit, Install app, Welcome tour, Send feedback): each its heading, then a card
  * of its rows.

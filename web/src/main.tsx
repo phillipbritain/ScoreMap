@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// The app's font for every text on the page, bundled with the app (the globe's comes from
-// OpenFreeMap, ADR-0006).
+// The app's font for every text on the page and the globe's names (ADR-0041), bundled with the app.
 import '@fontsource-variable/open-sans'
 import './index.css'
 import App from './App.tsx'

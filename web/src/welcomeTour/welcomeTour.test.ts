@@ -23,11 +23,11 @@ const mls = { name: 'MLS', sport: 'Soccer', conferences: [] }
 const ncaaf = { name: 'NCAA Football', sport: 'Football', conferences: ['SEC', 'ACC', 'Big Ten'] }
 const leagues = [nfl, nba, mls, ncaaf]
 
-/** Settings a viewer might have before choosing: some leagues off, the satellite map, globe view. */
+/** Settings a viewer might have before choosing: some leagues off, fewer score cards, globe view. */
 const before: ViewerSettings = {
   ...firstVisitSettings,
   hiddenLeagues: ['NBA'],
-  mapType: 'satellite',
+  cardCount: 'fewer',
   view: 'globe',
 }
 
@@ -55,7 +55,7 @@ describe('what each Welcome choice does to the viewer settings', () => {
     (choice) => {
       const after = settingsForChoice(before, choice, leagues)
 
-      expect(after.mapType).toBe('satellite')
+      expect(after.cardCount).toBe('fewer')
       expect(after.view).toBe('globe')
     },
   )
@@ -105,7 +105,7 @@ describe("My Leagues' picks", () => {
         .chosenConferences,
     )
     expect(applied.topEventsOnly).toBe(false)
-    expect(applied.mapType).toBe('satellite')
+    expect(applied.cardCount).toBe('fewer')
   })
 
   it('in place of conferences chosen before the tour', () => {

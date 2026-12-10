@@ -1,5 +1,5 @@
 import type { GameStatus } from '../games/game'
-import { notoSansBold, notoSansRegular, type GlobeFont } from './globeFonts'
+import { openSansBold, openSansRegular, type GlobeFont } from './globeFonts'
 import tokensCss from './tokens.css?raw'
 
 /**
@@ -92,12 +92,6 @@ export interface Theme {
   readonly globe: {
     readonly surface: string
     readonly sea: string
-    readonly streetDetail: {
-      readonly builtUpAreas: string
-      readonly buildingFootprints: string
-      readonly mainRoads: string
-      readonly localStreets: string
-    }
     readonly coastlines: GlobeLine
     readonly countryBorders: GlobeLine
     readonly stateLines: GlobeLine
@@ -236,15 +230,9 @@ export const theme: Theme = {
   globe: {
     surface: cssToken('--globe-surface'),
     sea: cssToken('--globe-sea'),
-    streetDetail: {
-      builtUpAreas: '#33445c',
-      buildingFootprints: '#7489a3',
-      mainRoads: '#9bb0c8',
-      localStreets: '#566b85',
-    },
-    coastlines: { color: cssToken('--globe-coastlines-color'), width: { '2': 0.7, '8': 1.2 } },
-    countryBorders: { color: cssToken('--globe-country-borders-color'), width: { '2': 0.75, '8': 1.4 } },
-    stateLines: { color: '#4a5f7a', width: { '3': 0.55, '8': 1.0 } },
+    coastlines: { color: cssToken('--globe-coastlines-color'), width: { '2': 0.7, '6': 1.03 } },
+    countryBorders: { color: cssToken('--globe-country-borders-color'), width: { '2': 0.75, '6': 1.18 } },
+    stateLines: { color: '#4a5f7a', width: { '3': 0.55, '6': 0.82 } },
     disputedBorders: { color: '#6a83a0', width: { '0': 0.8 }, dash: [2, 2] },
     halo: {
       inner: { color: 'rgba(115, 175, 245, 0.5)', blur: { share: 0.065, max: 24 }, spread: { share: 0.007, max: 3 } },
@@ -255,11 +243,10 @@ export const theme: Theme = {
     city: {
       color: '#dbe5f2',
       outline: { color: '#06101f', width: 2, blur: 0.5 },
-      font: notoSansRegular,
+      font: openSansRegular,
       size: {
         '4': cssPx('--typography-caption-font-size'),
-        '7': cssPx('--typography-body2-font-size'),
-        '11': cssPx('--typography-h6-font-size'),
+        '6': 13.33,
       },
       letterSpacing: 0,
       dot: { radius: 2.25, ring: 0.75 },
@@ -267,17 +254,17 @@ export const theme: Theme = {
     state: {
       color: '#dbe5f2',
       outline: { color: '#06101f', width: 1.5, blur: 0.5 },
-      font: notoSansRegular,
+      font: openSansRegular,
       size: {
         '3': cssPx('--typography-footnote-font-size'),
-        '8': cssPx('--typography-body2-font-size'),
+        '6': 12.8,
       },
       letterSpacing: 0.18,
     },
     country: {
       color: '#dbe5f2',
       outline: { color: '#06101f', width: 2, blur: 0.5 },
-      font: notoSansBold,
+      font: openSansBold,
       size: {
         '1': cssPx('--typography-footnote-font-size'),
         '4': cssPx('--typography-body1-font-size'),
@@ -308,7 +295,7 @@ export const theme: Theme = {
     outlineWidth: 1.5,
     glowOpacity: 0.85,
     count: {
-      font: notoSansBold,
+      font: openSansBold,
       size: cssPx('--typography-small-font-size'),
       color: '#030812',
     },

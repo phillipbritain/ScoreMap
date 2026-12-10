@@ -3,21 +3,18 @@ import type { Game } from '../games/game'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import { panelBox } from '../panel/panelBox'
 import type { JustHappened } from '../games/justHappened'
-import type { CardCount, CardPositionPriority, MapType, ScoreCardDetail } from '../settings/viewerSettings'
+import type { CardCount, CardPositionPriority, ScoreCardDetail } from '../settings/viewerSettings'
 import type { Camera } from './camera'
 import type { CityLabelSettings } from './cityLabels'
 import { GlobeMap, type LoadingStage } from './globeMap'
 import type { ShownScoreCard } from './scoreCardMarkers'
 import type { ZoomSettings } from './zoomLevels'
-import { baseStyleUrl } from './globeStyle'
 
 interface GlobeProps {
   /** What decides which cities are labeled. A change relabels them in place (see GlobeMap.setCityLabelSettings). */
   cityLabels: CityLabelSettings
   /** How far out and in the globe zooms. A change applies at once (see GlobeMap.setZoomLimits). */
   zoomSettings: ZoomSettings
-  /** What the globe is drawn as (see globeStyle). A change restyles it in place (see GlobeMap.setMapType). */
-  mapType: MapType
   /** How many score cards show at once where it's busy (see mostCards). A change lays them out afresh (see GlobeMap.setCardCount). */
   cardCount: CardCount
   cardPositionPriority: CardPositionPriority
@@ -81,24 +78,22 @@ export interface GlobeHandle {
 }
 
 /** The globe with the games' pins on it (see GlobeMap), kept in step with the app's state. */
-export function Globe({ cityLabels, zoomSettings, hotIndicator, scoreCardDetail = 'compact', mapType, cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, pastEvents = false, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
+export function Globe({ cityLabels, zoomSettings, hotIndicator, scoreCardDetail = 'compact', cardCount, cardPositionPriority, scoreCardPins, cardEvents = null, pastEvents = false, games, justHappened, selectedGameId, panel, onSelectGame, startCamera, onCameraMove, onOrbitChange, onStage, inert = false, ref }: GlobeProps) {
   const container = useRef<HTMLDivElement>(null)
   const globe = useRef<GlobeMap | null>(null)
-  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, mapType, cardCount, cardPositionPriority, scoreCardPins })
+  const latest = useRef({ onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, cardCount, cardPositionPriority, scoreCardPins })
 
   useEffect(() => {
-    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, mapType, cardCount, cardPositionPriority, scoreCardPins }
-  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, mapType, cardCount, cardPositionPriority, scoreCardPins])
+    latest.current = { onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, cardCount, cardPositionPriority, scoreCardPins }
+  }, [onSelectGame, onCameraMove, onOrbitChange, onStage, startCamera, cityLabels, zoomSettings, hotIndicator, scoreCardDetail, cardCount, cardPositionPriority, scoreCardPins])
 
   useEffect(() => {
     if (!container.current) return
     let instance: GlobeMap
     try {
       instance = new GlobeMap(container.current, {
-        style: { url: baseStyleUrl },
         cityLabels: latest.current.cityLabels,
         zoomSettings: latest.current.zoomSettings,
-        mapType: latest.current.mapType,
         cardCount: latest.current.cardCount,
         cardPositionPriority: latest.current.cardPositionPriority,
         scoreCardPins: latest.current.scoreCardPins,
@@ -108,13 +103,7 @@ export function Globe({ cityLabels, zoomSettings, hotIndicator, scoreCardDetail 
         onSelect: (gameId) => latest.current.onSelectGame(gameId),
         onCameraMove: (camera) => latest.current.onCameraMove(camera),
         onOrbitChange: (active) => latest.current.onOrbitChange?.(active),
-        onStage: (stage) => {
-          if (stage === 'styleError') {
-            globe.current?.destroy()
-            globe.current = null
-          }
-          latest.current.onStage(stage)
-        },
+        onStage: (stage) => latest.current.onStage(stage),
       })
     } catch {
       latest.current.onStage('constructionError')
@@ -144,7 +133,6 @@ export function Globe({ cityLabels, zoomSettings, hotIndicator, scoreCardDetail 
   useEffect(() => globe.current?.setCityLabelSettings(cityLabels), [cityLabels])
   useEffect(() => globe.current?.setZoomLimits(zoomSettings), [zoomSettings])
   useEffect(() => globe.current?.setCardEvents(cardEvents), [cardEvents])
-  useEffect(() => globe.current?.setMapType(mapType), [mapType])
   useEffect(() => globe.current?.setCardCount(cardCount), [cardCount])
   useEffect(() => globe.current?.setCardPositionPriority(cardPositionPriority), [cardPositionPriority])
   useEffect(() => globe.current?.setHotIndicators(hotIndicator), [hotIndicator])

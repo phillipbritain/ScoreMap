@@ -1,26 +1,24 @@
 import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
-import type { GeoJSONSource, Map as MapLibreMap, StyleSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import type { GeoJSONSource, Map as MapLibreMap, SymbolLayerSpecification } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PlacedGame } from '../games/placedGames'
 import { globeFonts } from '../theme/globeFonts'
 import { theme as builtInTheme, type Theme } from '../theme/tokens'
 import { cityLabelSettings, type ListedCity } from './cityLabels'
 import cityList from './cityList.json'
-import { addPlaceNames, cityDotImage, cityDotImageData, cityNameLook, placeNameLayers } from './placeNames'
-
-const place = { type: 'symbol', source: 'openmaptiles', 'source-layer': 'place' } as const
-const base: StyleSpecification = {
-  version: 8,
-  sources: { openmaptiles: { type: 'vector', url: 'https://example.test' } },
-  layers: [
-    { id: 'label_city', ...place, filter: ['==', ['get', 'class'], 'city'] },
-    { id: 'label_state', ...place },
-  ],
-}
+import {
+  addPlaceNames,
+  cityDotImage,
+  cityDotImageData,
+  cityNameLook,
+  placeNameLayers,
+  showStateNames,
+  stateFullNameSourceSpec,
+} from './placeNames'
 
 const layout = (id: string, theme: Theme = builtInTheme) =>
-  (placeNameLayers(base, theme).find((l) => l.id === id) as SymbolLayerSpecification).layout as Record<string, unknown>
+  (placeNameLayers(theme).find((l) => l.id === id) as SymbolLayerSpecification).layout as Record<string, unknown>
 
 /** What a layer's zoom-dependent layout value is at a zoom level, as MapLibre works it out. */
 function atZoom(value: unknown, zoom: number): number {
@@ -48,8 +46,9 @@ describe('cityNameLook', () => {
     }
   })
 
-  it('wraps a name wider than 8 ems, as the base style does', () => {
-    expect(cityNameLook(7, builtInTheme)).toMatchObject({ size: 14, maxWidth: 112 })
+  it('wraps a name wider than 8 ems', () => {
+    const { size, maxWidth } = cityNameLook(6, builtInTheme)
+    expect(maxWidth).toBeCloseTo(8 * size, 6)
   })
 
   it("writes each kind of place's name at the theme's text sizes as the map zooms", () => {
@@ -69,8 +68,8 @@ describe('cityNameLook', () => {
     expect(size('city_names', 6)).toBeCloseTo(20, 6)
     expect(size('city_names', 9)).toBeCloseTo(20, 6)
     expect(cityNameLook(9, theme).size).toBeCloseTo(20, 6)
-    expect(size('label_state', 3)).toBe(14)
-    expect(size('label_state', 7)).toBe(14)
+    expect(size('state_names', 3)).toBe(14)
+    expect(size('state_names', 7)).toBe(14)
   })
 
   it("measures a name in the family, weight and style of the theme's font the map writes it in", () => {
@@ -79,12 +78,22 @@ describe('cityNameLook', () => {
       ...builtInTheme,
       placeNames: {
         ...builtInTheme.placeNames,
-        city: { ...builtInTheme.placeNames.city, font: font('Noto Sans Bold') },
+        city: { ...builtInTheme.placeNames.city, font: font('Open Sans Variable Bold') },
       },
     }
-    expect(layout('city_names', theme)['text-font']).toEqual(['Noto Sans Bold'])
-    expect(layout('city_names_game', theme)['text-font']).toEqual(['Noto Sans Bold'])
-    expect(cityNameLook(5, theme).font).toMatch(/^normal 700 [\d.]+px "Noto Sans", sans-serif$/)
+    expect(layout('city_names', theme)['text-font']).toEqual(['Open Sans Variable Bold', 'Open Sans Variable'])
+    expect(layout('city_names_game', theme)['text-font']).toEqual(['Open Sans Variable Bold', 'Open Sans Variable'])
+    expect(cityNameLook(5, theme).font).toMatch(/^normal 700 [\d.]+px "Open Sans Variable", sans-serif$/)
+  })
+})
+
+describe('showStateNames', () => {
+  it("fetches the states' full names only when told to, once the globe is ready, the style starting with none", () => {
+    expect(stateFullNameSourceSpec).toEqual({ type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    const setData = vi.fn()
+    showStateNames({ getSource: ((id: string) => (id === 'stateFullNames' ? { setData } : undefined)) as never })
+    expect(setData).toHaveBeenCalledWith(expect.stringContaining('naturalEarth/states'))
+    expect(() => showStateNames({ getSource: (() => undefined) as never })).not.toThrow()
   })
 })
 
@@ -249,7 +258,7 @@ describe('addPlaceNames', () => {
   })
 
   it('names cities at every zoom, as score cards show at every zoom', () => {
-    for (const layer of placeNameLayers(base, builtInTheme).filter((l) => l.id.startsWith('city_names'))) {
+    for (const layer of placeNameLayers(builtInTheme).filter((l) => l.id.startsWith('city_names'))) {
       expect(layer.minzoom, layer.id).toBeUndefined()
       expect(layer.maxzoom, layer.id).toBeUndefined()
     }

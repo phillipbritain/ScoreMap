@@ -5,7 +5,7 @@ import { moveByArrows } from '../menus/arrowKeys'
 let nextMenuId = 0
 
 /** Right-click, long-press, and keyboard access to this globe's score-card actions. */
-export function cardPinMenu(container: HTMLElement, pins: PinnedEvents, zoomToVenue: (gameId: string) => void): () => void {
+export function cardPinMenu(container: HTMLElement, pins: PinnedEvents): () => void {
   const menu = document.createElement('div')
   menu.className = 'card-pin-menu'
   menu.hidden = true
@@ -51,7 +51,6 @@ export function cardPinMenu(container: HTMLElement, pins: PinnedEvents, zoomToVe
     return button
   }
   const pinAction = addAction('Pin Card', gameId => pins.toggle(gameId))
-  addAction('Zoom to venue', zoomToVenue)
   menu.addEventListener('keydown', (event) => moveByArrows(event, menu), { signal: controller.signal })
   menu.addEventListener('focusout', (event) => {
     const next = event.relatedTarget

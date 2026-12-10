@@ -1,6 +1,6 @@
 import type { Camera } from '../globe/camera'
 import { isTourProgress, progressAfterReload, type TourProgress } from '../welcomeTour/welcomeTour'
-import { firstVisitSettings, isCardCount, isCardPositionPriority, isMapType, isScoreCardDetail, isView, type ViewerSettings } from './viewerSettings'
+import { firstVisitSettings, isCardCount, isCardPositionPriority, isScoreCardDetail, isView, type ViewerSettings } from './viewerSettings'
 
 /** The part of the browser's localStorage the store uses. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -157,19 +157,19 @@ function cameraFromSaved(saved: unknown): Camera | null {
  * app no longer has, such as the old "Card style" or the rail's old "Live games only" (liveOnly, not
  * Settings' Display section's "Show upcoming and recently finished events"), "Show Disrupted games" switch, the
  * "Display venue photo on Event Panel" switch (venuePhotos: the photo always shows now), and the sport and league
- * colors viewers once picked (sportColors, leagueColors: ScoreMap picks the colors now, ADR-0037), are ignored, as
+ * colors viewers once picked (sportColors, leagueColors: ScoreMap picks the colors now, ADR-0037), and the map type
+ * (mapType: the satellite map went, ADR-0040), are ignored, as
  * is the view saved with them before it was kept apart (see viewKey).
  */
 function fromSaved(saved: unknown): ViewerSettings {
   const fields = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {}
-  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, mapType, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator, scoreCardDetail } = fields
+  const { hiddenLeagues, topEventsOnly, onlyLiveEvents, chosenConferences, cardCount, cardPositionPriority, hotEventIndicator, scoreCardDetail } = fields
   return {
     hiddenLeagues: Array.isArray(hiddenLeagues)
       ? hiddenLeagues.filter((league): league is string => typeof league === 'string')
       : firstVisitSettings.hiddenLeagues,
     topEventsOnly: typeof topEventsOnly === 'boolean' ? topEventsOnly : firstVisitSettings.topEventsOnly,
     onlyLiveEvents: typeof onlyLiveEvents === 'boolean' ? onlyLiveEvents : firstVisitSettings.onlyLiveEvents,
-    mapType: isMapType(mapType) ? mapType : firstVisitSettings.mapType,
     chosenConferences: conferencesFromSaved(chosenConferences),
     cardCount: isCardCount(cardCount) ? cardCount : firstVisitSettings.cardCount,
     cardPositionPriority: isCardPositionPriority(cardPositionPriority) ? cardPositionPriority : firstVisitSettings.cardPositionPriority,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import stateLines from './stateLines.json'
+import land from './naturalEarth/land.json'
+import stateLines from './naturalEarth/stateLines.json'
 
 type Position = [number, number]
 const lines = stateLines.features[0].geometry.coordinates as Position[][]
@@ -20,5 +21,20 @@ describe('the state lines', () => {
     // Mexico's states, south of the border (Chihuahua and Durango's line runs through 26°N, 106°W).
     const inMexico = lines.some((line) => line.some(([x, y]) => x > -110 && x < -98 && y > 19 && y < 28))
     expect(inMexico).toBe(false)
+  })
+})
+
+describe('the land', () => {
+  const outlines = land.features
+    .filter(({ properties }) => properties.kind === 'land' && !('cut' in properties))
+    .map(({ geometry }) => geometry.coordinates[0] as Position[])
+
+  it('is joined up where Natural Earth cuts it at the antimeridian, so no coastline runs along it', () => {
+    const alongMeridian = outlines.flatMap((ring) =>
+      ring.slice(1).filter(([x, y], i) => Math.abs(Math.abs(x) - 180) < 0.001 && x === ring[i][0] && y !== ring[i][1]),
+    )
+    expect(alongMeridian).toEqual([])
+    // Russia's far east goes on past 180° to the Bering Strait.
+    expect(outlines.some((ring) => ring.some(([x, y]) => x > 189 && y > 65))).toBe(true)
   })
 })

@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0040
+---
+
 # A satellite map from EOX's cloudless imagery
 
 Viewers can now switch the globe from its plain navy map to a satellite map, which ADR-0004 left for later. MapLibre ships no map data of its own, so the imagery has to come from a third party, and ScoreMap is a hobby site with no budget, no sign-in and nowhere safe to keep a key. We compared four sources in November 2026:
@@ -13,6 +17,6 @@ We chose EOX's 2024 map. ScoreMap is non-commercial (no ads, no charges), which 
 
 - The satellite map is a viewer setting (`mapType`, saved with the rest, the plain map unless switched), picked in Map Type on the rail (Plain or Satellite), not a theme: the theme still colors the borders, place names, halo and everything over the globe on either map.
 - On the satellite map the imagery takes the place of the plain map's surface; the borders, state lines and place names stay, and the coastlines go, as the imagery shows the coast. The halo and starry background stay; MapLibre's own atmosphere and any night side stay off, as on the plain map. Pins, score cards, trails and clusters look as on the plain map.
-- The satellite map originally zoomed to 13 and the plain map to 11. Both now zoom to street level for 3D buildings (see [the style guide](../style-guide.md#what-a-theme-is)). The imagery's 10 m pixels grow past about zoom 14.
+- The satellite map originally zoomed to 13 and the plain map to 11. Both later went to street level for 3D buildings.
 - Both map types' layers are always in the globe's style (`globeStyle`), the other type's hidden, so switching is a restyle in place, as a theme change is, and the plain map fetches no imagery. A newer year's mosaic is a change of the year in the tile address.
 - With no credit shown, ScoreMap doesn't meet the license's attribution term, so EOX could ask it to stop using the imagery or block its requests; showing the credit again (a line, or a button that opens it) would put that right. If ScoreMap ever earns money, the imagery needs EOX's commercial license or another source. If EOX's service goes away or changes its terms, only the satellite map is lost; the plain map doesn't depend on it.

@@ -89,7 +89,7 @@ Where each event's score card goes on screen, and which events gather into card 
 _Avoid_: Card placement (for the whole of it: placing is only where the cards go), arrangement
 
 **Settling**:
-How the globe comes to rest after a change from outside the score cards: the events shown, the selection, the card count, pinned or revealed events, the camera, the theme, the city list or labels, or the map type. Each kind of change has its own effect: most lay the cards out afresh, frame after frame, each starting from the last, until they stop moving or, after about a second, give up and hold where they are; a change to the map alone (the map type) only waits for the map to draw again. The globe is settled while it's still; Ready is the first time it is, with events on it, or would be but for score cards that gave up.
+How the globe comes to rest after a change from outside the score cards: the events shown, the selection, the card count, pinned or revealed events, the camera, the theme, or the city list or labels. Each kind of change has its own effect: most lay the cards out afresh, frame after frame, each starting from the last, until they stop moving or, after about a second, give up and hold where they are. The globe is settled while it's still; Ready is the first time it is, with events on it, or would be but for score cards that gave up.
 _Avoid_: Ready (for any later settling), loaded
 
 **Event panel**:
@@ -105,7 +105,7 @@ The column of buttons down the right of the globe, at its top right in both view
 _Avoid_: quick settings, toolbar, hamburger
 
 **Settings**:
-The rail's panel of the viewer's settings, in three sections. Display: how ScoreMap shows things: whether upcoming and recently finished events show (on unless switched off; off, only Live events show), whether hot events show their indicator, the globe as its Plain map or as satellite imagery (ADR-0022), the card count, and card placement priority. ScoreMap picks the colors (see Event color), so there's nothing to pick there. Leagues: the leagues to pick for My Leagues (to pick even while Top Events shows), each sport's chips lit in its color. Extra: what's rarely needed (Orbit, Install app, Welcome tour, Send feedback), at its foot, on a phone too.
+The rail's panel of the viewer's settings, in three sections. Display: how ScoreMap shows things: whether upcoming and recently finished events show (on unless switched off; off, only Live events show), whether hot events show their indicator, the score card's detail, the card count, and card placement priority. ScoreMap picks the colors (see Event color), so there's nothing to pick there. Leagues: the leagues to pick for My Leagues (to pick even while Top Events shows), each sport's chips lit in its color. Extra: what's rarely needed (Orbit, Install app, Welcome tour, Send feedback), at its foot, on a phone too.
 _Avoid_: Display Settings, Leagues panel, preferences
 
 **Feed**:

@@ -16,7 +16,7 @@ import type { Game } from '../games/game'
 import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
 import { gameColor } from '../settings/gameColor'
-import type { CardCount, CardPositionPriority, MapType, ScoreCardDetail } from '../settings/viewerSettings'
+import type { CardCount, CardPositionPriority, ScoreCardDetail } from '../settings/viewerSettings'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { addBlankImage } from './blankImage'
 import type { Camera } from './camera'
@@ -25,10 +25,9 @@ import { cityLabelSettings, loadCityList, type CityLabelSettings } from './cityL
 import { gameLayers } from './gameLayers'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
 import { GlobeKeyboard } from './globeKeyboard'
-import { globeStyle, satelliteLayer, showStateLines } from './globeStyle'
+import { globeStyle, showStateLines } from './globeStyle'
 import { fadeNearHorizon, globeProjection } from './horizon'
 import { traceLayouts } from './layoutTrace'
-import { mapTypeFade } from './mapTypeFade'
 import { globeSettling, type GlobeSettling } from './globeSettling'
 import { clearCenter, type ScreenBox } from './panelClearance'
 import { Orbit } from './orbit'
@@ -46,13 +45,11 @@ import {
   overTrails,
 } from './cardLayoutLayers'
 import { clusterFootprint, pinFootprint, selectedPin } from './pinLayers'
-import { applyLayerChanges, layerChanges, type LayerChange } from './restyle'
-import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, type PlaceNames } from './placeNames'
+import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, showStateNames, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
 import { splitZoom } from './clusterZoom'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
-import { fullBuildingHeightZoom, pitchAtZoom } from './streetZoom'
 import { widenZoomRates, zoomOnDoubleGestures, zoomStep, type ZoomDirection } from './zoomGestures'
 import { zoomSettings as appZoomSettings, type ZoomSettings } from './zoomLevels'
 
@@ -61,14 +58,9 @@ setWorkerUrl(workerUrl)
 
 const venueFlightDuration = 700
 
-/**
- * The map style the globe draws its pins over: a base style to load from a URL and make over in the
- * globe's theme as it loads (the app's, see globeStyle), or a finished style (the tests' plain one).
- */
-export type GlobeMapStyle = StyleSpecification | { url: string }
-
 export interface GlobeMapOptions {
-  style: GlobeMapStyle
+  /** The map style the globe draws its pins over: the app's in the theme (see globeStyle) unless given, as the tests give a plain one. */
+  style?: StyleSpecification
   /** Optional theme override for tests; defaults to the built-in static theme tokens. */
   theme?: Theme
   /** What decides which cities are labeled, to start with: the app's own unless given. It changes with setCityLabelSettings. */
@@ -77,11 +69,6 @@ export interface GlobeMapOptions {
   hotIndicator?: boolean
   /** How much score cards show, to start with: Compact unless given. It changes with setScoreCardDetail. */
   scoreCardDetail?: ScoreCardDetail
-  /**
-   * The map type to start with (see globeStyle), when made over from a base style: the plain map
-   * unless given. It changes with setMapType.
-   */
-  mapType?: MapType
   /** How many score cards show at once where it's busy, to start with (see mostCards): Default unless given. It changes with setCardCount. */
   cardCount?: CardCount
   cardPositionPriority?: CardPositionPriority
@@ -108,10 +95,10 @@ export interface GlobeMapOptions {
 /**
  * How far the globe's initial load has got: waiting for the server's first snapshot of games, then
  * drawing them until it first settles (or would but for score cards that have given up settling), then
- * ready (see GLOSSARY.md) for as long as the globe exists. Initialization errors replace loading
- * with a retry action; a construction error is reported by Globe when no GlobeMap could be created.
+ * ready (see GLOSSARY.md) for as long as the globe exists. A construction error, reported by Globe when
+ * no GlobeMap could be created, replaces loading with a retry action.
  */
-export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'styleError' | 'constructionError'
+export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'constructionError'
 
 /**
  * MapLibre globe with a pin at each game's venue. At every zoom, each game whose venue is on screen
@@ -124,10 +111,6 @@ export class GlobeMap {
   private readonly theme: Theme
   /** Whether hot games show their indicator (see hotIndicatorOf). */
   private hotIndicator: boolean
-  /** The map type the globe's style is made in (see globeStyle). */
-  private mapType: MapType
-  /** The base style the globe's style was made over from, once it has loaded (none for a finished style). */
-  private base: StyleSpecification | null = null
   private readonly cards: ScoreCardMarkers
   private readonly keyboard: GlobeKeyboard
   /** The moved cards' trails, drawn on the map (see trailLayer). */
@@ -153,25 +136,19 @@ export class GlobeMap {
   private selectedGameId: string | null = null
   private readonly moves: CameraMoves
   private readonly orbit: Orbit
-  /** The furthest in the globe zooms (see fittedZoomSettings), which changes with setZoomLimits. */
-  private maxZoom: number
   private destroyed = false
   /** When the globe is still, and when it's Ready (see GlobeSettling): the score cards report to it too. */
   private readonly settling: GlobeSettling
-  /** A change of map type under way, the new map fading in over the old (see setMapType). */
-  private readonly mapTypeFade = mapTypeFade()
   private stopDoubleZooms?: () => void
 
   constructor(
     container: HTMLElement,
-    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, scoreCardDetail = 'compact', mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
+    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, scoreCardDetail = 'compact', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
   ) {
     this.hotIndicator = hotIndicator
-    this.mapType = mapType
     this.onSelect = onSelect
     this.onCameraMove = onCameraMove
     this.cityLabels = cityLabels
-    this.maxZoom = zoomSettings.maxZoom
     const map = new MapLibreMap({
       container,
       center: [startCamera.longitude, startCamera.latitude],
@@ -183,12 +160,11 @@ export class GlobeMap {
       // they turn with the globe, so names gone over the horizon were still written at its edge.
       // They pop in and out (score cards fade).
       fadeDuration: 0,
-      // North stays up, and zoom sets the tilt on the app's map.
+      // North stays up, and the globe never tilts.
       dragRotate: false,
       touchPitch: false,
       // The globe's own zoom gestures go a whole zoom step (see zoomOnDoubleGestures).
       doubleClickZoom: false,
-      transformCameraUpdate: 'url' in style ? ({ zoom }) => ({ pitch: pitchAtZoom(zoom) }) : undefined,
     })
     this.map = map
     this.theme = theme
@@ -198,6 +174,7 @@ export class GlobeMap {
       onReady: () => {
         map.keyboard.enable()
         showStateLines(map)
+        showStateNames(map)
       },
       // The score cards are made below, before anything can change or the map draw a frame.
       syncCards: () => this.cards.sync(),
@@ -210,15 +187,7 @@ export class GlobeMap {
       // The loading screen's dim takes pointer and touch input until the globe is ready, but not keys.
       map.keyboard.disable()
       traceLayouts(map, { stage: () => this.stage(), settled: () => this.settled() })
-      // Made over in the map type as it is when the base style loads, which setMapType may have
-      // changed by then.
-      const transformStyle = (_previous: unknown, base: StyleSpecification) => {
-        this.base = base
-        return globeStyle(base, this.theme, this.mapType)
-      }
-      map.on('error', this.initialStyleError)
-      if ('url' in style) map.setStyle(style.url, { transformStyle })
-      else map.setStyle(style)
+      map.setStyle(style ?? globeStyle(theme))
       this.glow = addGlobeGlow(map, this.theme)
       // The city list arrives after the globe's first frames on a cold load: its names then come
       // in, and the score cards, laid out around them, settle afresh.
@@ -259,7 +228,7 @@ export class GlobeMap {
         this.keyboard,
       )
       this.cards.setDetailed(scoreCardDetail === 'detailed')
-      if (scoreCardPins) this.stopCardPinMenu = cardPinMenu(container, scoreCardPins, this.zoomToVenue)
+      if (scoreCardPins) this.stopCardPinMenu = cardPinMenu(container, scoreCardPins)
       this.moves = new CameraMoves(map, {
         game: (gameId) => this.shown.get(gameId),
         cards: this.cards,
@@ -343,44 +312,6 @@ export class GlobeMap {
     this.moves.pickGame(gameId, panel)
   }
 
-  /**
-   * Draws the globe as this map type from now on (see globeStyle), in place: the plain map's and
-   * the satellite map's layers are shown or hidden. The change cross-fades (see mapTypeFade): the
-   * new map's layers show alongside the old one's while its tiles load, then the satellite imagery
-   * fades in or out over the plain map, and the old map's layers are hidden. Pins, score cards and
-   * place names are left as they are.
-   */
-  setMapType(mapType: MapType): void {
-    if (mapType === this.mapType) return
-    const was = this.mapType
-    this.mapType = mapType
-    this.settling.changed('mapType')
-    const changes = this.mapStyleChanges(was)
-    const hiding = (change: LayerChange) => change.kind === 'layout' && change.property === 'visibility' && change.value === 'none'
-    const map = this.map
-    this.mapTypeFade.start(mapType, {
-      showBoth: () => applyLayerChanges(map, changes.filter((change) => !hiding(change))),
-      hideOld: () => {
-        this.settling.changed('mapType')
-        applyLayerChanges(map, changes.filter(hiding))
-      },
-      fadeImagery: (opacity, ms) => {
-        map.setPaintProperty(satelliteLayer, 'raster-opacity-transition', { duration: ms, delay: 0 })
-        map.setPaintProperty(satelliteLayer, 'raster-opacity', opacity)
-      },
-      onceLoaded: (then) => {
-        map.once('idle', then)
-        return () => map.off('idle', then)
-      },
-    })
-  }
-
-  /** What to set on the map style's layers to switch from `mapType` to the map type the globe has now. */
-  private mapStyleChanges(mapType: MapType): LayerChange[] {
-    if (!this.base) return []
-    return layerChanges(globeStyle(this.base, this.theme, mapType).layers, globeStyle(this.base, this.theme, this.mapType).layers)
-  }
-
   /** Shows as many score cards at once as this card count allows from now on (see mostCards). */
   setCardCount(count: CardCount): void {
     this.cards.setCardCount(count)
@@ -435,30 +366,23 @@ export class GlobeMap {
 
   /**
    * Zooms no further out or in than these from now on (as the window is resized, see
-   * fittedZoomSettings, and as the map type changes).
+   * fittedZoomSettings).
    */
   setZoomLimits({ minZoom, maxZoom }: ZoomSettings): void {
     this.moves.cancel()
     this.map.setMinZoom(minZoom)
-    this.maxZoom = maxZoom
-    // Zoomed in past the new limit (on the satellite map, switching back to the plain map's): eases
-    // out to it, then holds there. MapLibre would jump there at once.
-    if (this.map.getZoom() > maxZoom) {
-      // The ease first: it ends any move going, whose end isn't this ease's.
-      this.map.easeTo({ zoom: maxZoom })
-      this.map.once('moveend', () => this.map.setMaxZoom(this.maxZoom))
-    } else this.map.setMaxZoom(maxZoom)
+    this.map.setMaxZoom(maxZoom)
   }
 
   /**
    * Whether everything the globe was last given is on screen and still: the card layout source has
    * loaded the cards' last layout, the map has drawn them and gone idle (tiles loaded, the camera
-   * still, every place name placed), the score cards have settled, and no change of map type is still fading in. Still right
+   * still, every place name placed), the score cards have settled. Still right
    * now: false again after any change or move, so tests and scripts wait on it after one. For the
    * initial load, see stage.
    */
   settled(): boolean {
-    return this.settling.settled() && !this.mapTypeFade.running()
+    return this.settling.settled()
   }
 
   /**
@@ -475,7 +399,7 @@ export class GlobeMap {
    * drawing until it first settles, or would but for score cards that have given up settling (see
    * GlobeSettling.wentIdle), then ready for good, through pans, changes of games, fresh snapshots and
    * reconnections. Everything that waits for the globe to load reads this; settled
-   * says whether it's still right now. A failed initial style stays at styleError until destroyed.
+   * says whether it's still right now.
    */
   stage(): LoadingStage {
     return this.settling.stage()
@@ -538,16 +462,7 @@ export class GlobeMap {
       zoom,
       duration,
       offset: [x - (view.left + view.width / 2), y - (view.top + view.height / 2)],
-      pitch: pitchAtZoom(zoom),
     })
-  }
-
-  readonly zoomToVenue = (gameId: string, panel?: ScreenBox): void => {
-    const venue = this.shown.get(gameId)?.venue
-    if (!venue) return
-    const { latitude, longitude } = venue
-    const zoom = panel ? this.map.getMaxZoom() : Math.max(this.map.getZoom(), fullBuildingHeightZoom)
-    this.flyTo({ latitude, longitude, zoom }, { panel, duration: venueFlightDuration })
   }
 
   startOrbit(): void {
@@ -568,8 +483,6 @@ export class GlobeMap {
     this.map.getContainer().removeEventListener('pointerdown', this.stopOrbit, true)
     this.map.getContainer().removeEventListener('wheel', this.stopOrbit, true)
     this.map.getContainer().removeEventListener('dragstart', preventDrag, true)
-    this.mapTypeFade.destroy()
-    this.map.off('error', this.initialStyleError)
     window.removeEventListener('pagehide', this.saveCamera)
     this.cards?.clear()
     this.keyboard?.destroy()
@@ -577,13 +490,6 @@ export class GlobeMap {
     this.names?.remove()
     this.stopHorizonFade?.()
     this.map.remove()
-  }
-
-  // A style request/validation failure leaves no style. Tiles, glyphs and sprites fail after
-  // the style exists, and must not replace a usable globe with the initialization error.
-  private readonly initialStyleError = () => {
-    if (this.destroyed || this.map.getStyle()) return
-    this.settling.styleFailed()
   }
 
   /**
@@ -685,8 +591,7 @@ export class GlobeMap {
 
   /**
    * Zooms in on a card cluster's venues until it splits (see splitZoom), with them all in view: fitted,
-   * centered, inside a margin of the globe's size, at the tilt the camera takes at that zoom (see
-   * pitchAtZoom), as MapLibre fits them. A cluster all at one venue zooms in on it all the way.
+   * centered, inside a margin of the globe's size, as MapLibre fits them. A cluster all at one venue zooms in on it all the way.
    */
   private zoomIntoCluster(gameIds: readonly string[]): void {
     const venues = gameIds.flatMap((gameId) => {
@@ -706,15 +611,11 @@ export class GlobeMap {
     const bounds = venues.reduce((all, venue) => all.extend(venue), new LngLatBounds(venues[0], venues[0]))
     const { clientWidth: width, clientHeight: height } = this.map.getContainer()
     const padding = { top: 0.15 * height, bottom: 0.15 * height, left: 0.15 * width, right: 0.15 * width }
-    const fit = (atZoom: number) =>
-      this.map.cameraForBounds(bounds, { padding, pitch: pitchAtZoom(atZoom), bearing: this.map.getBearing(), maxZoom: atZoom })
-    // Tilting less, a little further out, can fit more: fit again at the tilt of where the first fit lands.
-    let camera = fit(zoom)
-    if (camera?.zoom !== undefined && camera.zoom < zoom) camera = fit(camera.zoom) ?? camera
+    const camera = this.map.cameraForBounds(bounds, { padding, bearing: this.map.getBearing(), maxZoom: zoom })
     if (camera?.zoom === undefined || !camera.center) return
     this.stopOrbit()
     this.moves.cancel()
-    this.map.flyTo({ center: camera.center, zoom: camera.zoom, pitch: pitchAtZoom(camera.zoom), bearing: this.map.getBearing(), duration: venueFlightDuration })
+    this.map.flyTo({ center: camera.center, zoom: camera.zoom, bearing: this.map.getBearing(), duration: venueFlightDuration })
   }
 
   /**

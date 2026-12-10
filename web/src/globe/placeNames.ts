@@ -11,7 +11,7 @@ import type {
 } from 'maplibre-gl'
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { PlacedGame } from '../games/placedGames'
-import type { GlobeFont } from '../theme/globeFonts'
+import { textFont, type GlobeFont } from '../theme/globeFonts'
 import { theme as defaultTheme, zoomStops, type Theme } from '../theme/tokens'
 import { cityLabels, type CityLabelSettings, type CityLabels, type LabeledVenue, type ListedCity } from './cityLabels'
 import { cityNameBox, type ScreenBox } from './cityNameBox'
@@ -19,13 +19,8 @@ import type { GlobePoint } from './geo'
 import { fadedByHorizon, isBehindGlobe } from './horizon'
 import { writtenNames, type NameOnScreen } from './writtenNames'
 import stateNames from './stateNames.json'
-
-// Place names of the base style the globe drops: its cities and capitals (city names are all the
-// globe's own, from the city list: see cityNameLayers), towns, villages and other small places.
-const droppedNames = new Set(['label_city', 'label_city_capital', 'label_town', 'label_village', 'label_other'])
-
-/** The tiles' source layer of places: the base style's place names, such as states and countries. */
-const placeTiles = 'place'
+import countryNamesUrl from './naturalEarth/countries.json?url'
+import stateFullNamesUrl from './naturalEarth/states.json?url'
 
 /** The source of the cities the globe names, from the city list (see cityLabels). */
 export const cityNameSource = 'cityNames'
@@ -53,20 +48,64 @@ export const stateNameSourceSpec: GeoJSONSourceSpecification = {
 }
 
 /**
- * The globe's place names: the base style's states and countries, the US states' and Canadian
- * provinces' abbreviations zoomed out, and the city names from the city list (see cityNameLayers),
- * each in the theme's look for its kind of place, a city's name with its dot. MapLibre places the top
- * layer's names first, and each name after gives way to those placed before it: so the cities come
- * first, written whatever's there (the app picks which, see PlaceNames.layOutCityNames), then
- * countries, and states last, giving way to everything. Goes after the globe's lines.
+ * The source of every country's name, from Natural Earth (made by `npm run natural-earth`): each with
+ * where it's written, the zoom it starts showing at and its rank, the lower the more it matters.
  */
-export function placeNameLayers(base: StyleSpecification, theme: Theme = defaultTheme): LayerSpecification[] {
-  const names = base.layers.filter((l) => l.type === 'symbol' && l['source-layer'] === placeTiles && !droppedNames.has(l.id))
-  const isCountry = (l: LayerSpecification) => l.id.startsWith('label_country')
-  const states = names.filter((l) => !isCountry(l)).map((l) => placeName(l.id === 'label_state' ? { ...l, minzoom: stateNamesFrom } : l, 'state', theme))
-  const countries = names.filter(isCountry).map((l) => placeName(l, 'country', theme))
+export const countryNameSource = 'countryNames'
+
+export const countryNameSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: countryNamesUrl }
+
+/**
+ * The source of every country's states' and provinces' full names, from Natural Earth as the countries'
+ * are. They show only from zoom 4.25, so the style starts with none and they're fetched once the globe
+ * is ready (see showStateNames), so they never hold up the first view.
+ */
+export const stateFullNameSource = 'stateFullNames'
+
+export const stateFullNameSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+
+/** Fetches the states' and provinces' full names into the globe's style (see stateFullNameSource). */
+export function showStateNames(map: Pick<MapLibreMap, 'getSource'>): void {
+  map.getSource<GeoJSONSource>(stateFullNameSource)?.setData(stateFullNamesUrl)
+}
+
+/**
+ * The globe's place names: the countries' and every country's states' names, the US states' and
+ * Canadian provinces' abbreviations zoomed out, and the city names from the city list (see
+ * cityNameLayers), each in the theme's look for its kind of place, a city's name with its dot. MapLibre
+ * places the top layer's names first, and each name after gives way to those placed before it: so the
+ * cities come first, written whatever's there (the app picks which, see PlaceNames.layOutCityNames),
+ * then countries, and states last, giving way to everything. Goes after the globe's lines.
+ */
+export function placeNameLayers(theme: Theme = defaultTheme): LayerSpecification[] {
+  const states = rankedNames({ id: 'state_names', source: stateFullNameSource, minzoom: stateNamesFrom, maxWidth: 9 }, 'state', theme)
+  const countries = rankedNames({ id: 'country_names', source: countryNameSource, maxWidth: 6.25 }, 'country', theme)
   const { big, game } = cityNameLayers(theme)
-  return [stateNameLayer(theme), ...states, ...countries, big, game]
+  return [stateNameLayer(theme), states, countries, big, game]
+}
+
+/**
+ * Names from Natural Earth (see countryNameSource): each from its own zoom, which MapLibre reads at
+ * whole zooms, the more important placed first, wrapped at `maxWidth` ems.
+ */
+function rankedNames(
+  { id, source, minzoom, maxWidth }: { id: string; source: string; minzoom?: number; maxWidth: number },
+  kind: PlaceKind,
+  theme: Theme,
+): LayerSpecification {
+  const layer = placeName(
+    {
+      id,
+      type: 'symbol',
+      source,
+      ...(minzoom === undefined ? {} : { minzoom }),
+      filter: ['>=', ['zoom'], ['get', 'minZoom']],
+      layout: { 'symbol-sort-key': ['get', 'rank'], 'text-max-width': maxWidth },
+    },
+    kind,
+    theme,
+  )
+  return layer.type === 'symbol' ? { ...layer, layout: { ...layer.layout, 'text-field': ['get', 'name'] } } : layer
 }
 
 /**
@@ -75,8 +114,7 @@ export function placeNameLayers(base: StyleSpecification, theme: Theme = default
 export const stateAbbreviationsFrom = 3.25
 
 /**
- * The zoom states' full names (the base style's label_state, every country's) show from, in place of
- * the abbreviations, up to the base style's zoom 8. The base style starts them at 5.
+ * The zoom states' full names (every country's) show from, in place of the abbreviations.
  */
 export const stateNamesFrom = 4.25
 
@@ -98,8 +136,8 @@ function stateNameLayer(theme: Theme): LayerSpecification {
  * them and stay readable.
  */
 export function firstPlaceNameLayer(style: StyleSpecification): string | undefined {
-  const placeSources = new Set([cityNameSource, stateNameSource])
-  return style.layers.find((l) => l.type === 'symbol' && (placeSources.has(l.source) || l['source-layer'] === placeTiles))?.id
+  const placeSources = new Set([cityNameSource, stateNameSource, stateFullNameSource, countryNameSource])
+  return style.layers.find((l) => l.type === 'symbol' && placeSources.has(l.source))?.id
 }
 
 const zoomBase = 1.2
@@ -120,13 +158,6 @@ type PlaceKind = keyof Theme['placeNames']
  */
 const capitals: ReadonlySet<PlaceKind> = new Set(['state', 'country'])
 
-/**
- * A state's or country's name, once, in English: the base style writes it in its Latin spelling and
- * again in its own script (Russia, Mongolia, China). Where the tiles have no English name, its Latin
- * spelling, then its own name.
- */
-export const englishName: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]
-
 /** A kind of place's text sizes in the theme, as zoom, size stops (see zoomed), by zoom. */
 const sizeStops = (kind: PlaceKind, theme: Theme): number[] => zoomStops(theme.placeNames[kind].size).flat()
 
@@ -137,8 +168,7 @@ function placeName(layer: LayerSpecification, kind: PlaceKind, theme: Theme): La
     ...layer,
     layout: {
       ...(layer.type === 'symbol' ? layer.layout : {}),
-      ...(kind === 'city' ? {} : { 'text-field': englishName }),
-      'text-font': [look.font.name],
+      'text-font': textFont(look.font),
       'text-size': zoomed(...sizeStops(kind, theme)),
       'text-transform': capitals.has(kind) ? 'uppercase' : 'none',
       'text-letter-spacing': look.letterSpacing,
@@ -495,9 +525,8 @@ export function cityNameFeatures({ gameCities, otherBigCities }: CityLabels, wri
 let measuring: CanvasRenderingContext2D | null | undefined
 
 /**
- * A line's width in a CSS font of `size` pixels, in pixels (see MeasureText). The map writes its fonts
- * from its own glyphs, which the page doesn't have; the browser measures with a fallback sans-serif if that
- * font isn’t installed locally. A line is as wide as its font is big, so it's
+ * A line's width in a CSS font of `size` pixels, in pixels (see MeasureText): the page's own font, which
+ * the map draws its names in (see GlobeFont). A line is as wide as its font is big, so it's
  * measured at one size and kept, as the same names are measured every frame while the globe moves:
  * on the globe the zoom, and so the size, shifts a little with every move.
  */

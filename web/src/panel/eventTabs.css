@@ -107,8 +107,8 @@
   white-space: nowrap;
 }
 
-/* Baseball's batter and pitcher under the board, side by side, the batter first: each card its side's edge,
-   the headshot (Game Leaders' size) beside the player over a row of figures, label over value, as a
+/* Baseball's batter and pitcher under the board, side by side, the batter first: each card the headshot
+   (Game Leaders' size) beside the player over a row of figures, label over value, as a
    stadium's board has them. */
 .event-tabs-atbat {
   display: grid;
@@ -122,7 +122,6 @@
   gap: calc(1.5 * var(--spacing));
   min-width: 0;
   padding: var(--spacing) calc(1.5 * var(--spacing));
-  border-left: 3px solid var(--team, var(--palette-divider));
   border-radius: var(--shape-border-radius);
   background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
 }
@@ -186,7 +185,6 @@
   gap: calc(1.5 * var(--spacing));
   min-width: 0;
   padding: var(--spacing);
-  border-left: 3px solid var(--team);
   border-radius: var(--shape-border-radius);
   background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
 }
@@ -194,6 +192,26 @@
 .event-tabs-leader--none {
   justify-content: center;
   color: var(--palette-text-secondary);
+}
+
+/* A player's headshot with their team's logo on its lower right corner, on a disc of the panel's own
+   color so it reads over the photo. */
+.event-tabs-photo {
+  position: relative;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.event-tabs-photo-team {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--palette-background-paper);
 }
 
 .event-tabs-headshot {

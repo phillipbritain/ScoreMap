@@ -69,6 +69,20 @@ function Logo({ team, size = 20 }: { team: GameTeam | undefined; size?: 16 | 20 
   return <TeamLogoImage team={team} className={className} markClassName="event-tabs-logo--mark" />
 }
 
+/**
+ * A player's headshot with their team's logo on its corner, so it's plain whose they are; their team's
+ * logo alone when there's no headshot.
+ */
+function PlayerPhoto({ headshot, team }: { headshot: string | null | undefined; team: GameTeam | undefined }) {
+  if (!headshot) return <Logo team={team} size={32} />
+  return (
+    <span className="event-tabs-photo">
+      <img className="event-tabs-headshot" src={headshot} alt="" />
+      {team && <span className="event-tabs-photo-team"><Logo team={team} size={16} /></span>}
+    </span>
+  )
+}
+
 const nameOf = (team: GameTeam) => team.nickname ?? team.fullName
 
 /** A side by its abbreviation, as the details name it. */
@@ -150,8 +164,8 @@ function Gamecast(shared: Shared) {
 }
 
 /**
- * A Live baseball game's batter and pitcher (see atBat), the batter first, each with their side's color:
- * the headshot beside the player and the figures a stadium's board shows, label over value, as on the board. None when the feed names neither.
+ * A Live baseball game's batter and pitcher (see atBat), the batter first: the headshot, with their team's
+ * logo on it, beside the player and the figures a stadium's board shows, label over value, as on the board. None when the feed names neither.
  */
 function AtBat({ game, contest, details }: Shared) {
   const lines = atBat(game, details)
@@ -161,8 +175,8 @@ function AtBat({ game, contest, details }: Shared) {
       {lines.map(({ role, player, team: abbreviation, stats }) => {
         const team = abbreviation === contest.home.abbreviation ? contest.home : abbreviation === contest.away.abbreviation ? contest.away : undefined
         return (
-          <div key={role} className="event-tabs-atbat-card" style={{ '--team': team ? sideColor(contest, team) : undefined } as CSSProperties}>
-            {player.headshot ? <img className="event-tabs-headshot" src={player.headshot} alt="" /> : <Logo team={team} size={32} />}
+          <div key={role} className="event-tabs-atbat-card">
+            <PlayerPhoto headshot={player.headshot} team={team} />
             <div className="event-tabs-atbat-text">
               <div className="event-tabs-atbat-role">{role}</div>
               <div className="event-tabs-leader-name">{player.name} <span className="game-details-muted">{player.position}</span></div>
@@ -238,8 +252,8 @@ function Leaders({ game, contest, sides, details }: Shared) {
               const leader = team === contest.home ? category.home : category.away
               if (!leader) return <div key={team.abbreviation} className="event-tabs-leader event-tabs-leader--none">–</div>
               return (
-                <div key={team.abbreviation} className="event-tabs-leader" style={{ '--team': sideColor(contest, team) } as CSSProperties}>
-                  {leader.headshot ? <img className="event-tabs-headshot" src={leader.headshot} alt="" /> : <Logo team={team} size={32} />}
+                <div key={team.abbreviation} className="event-tabs-leader">
+                  <PlayerPhoto headshot={leader.headshot} team={team} />
                   <div className="event-tabs-leader-text">
                     <div className="event-tabs-leader-name">{leader.name} <span className="game-details-muted">{leader.position}</span></div>
                     <div><strong className="event-tabs-leader-value">{leader.value}</strong> <span className="game-details-muted">{leader.label}</span></div>
@@ -267,7 +281,7 @@ function Stars({ contest, sides, details }: Shared) {
             return (
               <li key={i} style={{ '--team': team ? sideColor(contest, team) : undefined } as CSSProperties}>
                 <span className="event-tabs-star-rank">{i + 1}</span>
-                {star.headshot ? <img className="event-tabs-headshot" src={star.headshot} alt="" /> : <Logo team={team} size={32} />}
+                <PlayerPhoto headshot={star.headshot} team={team} />
                 <div>
                   <div className="event-tabs-leader-name">{star.name} <span className="game-details-muted">{star.position}</span></div>
                   <div className="game-details-muted">{star.team} · {star.goals} G, {star.assists} A</div>

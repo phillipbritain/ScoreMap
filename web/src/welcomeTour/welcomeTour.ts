@@ -14,7 +14,7 @@ export type TourProgress = 'welcome' | 'controls' | 'scoreCard' | 'eventPanel' |
 export type TourChoice = 'topEvents' | 'everything' | 'myLeagues'
 
 export type TourEvent =
-  /** Welcome → Your controls. My leagues fires it from its picker's "Show these". */
+  /** Welcome → Your controls. My Leagues fires it from its picker's "Show these". */
   | { kind: 'chose'; choice: TourChoice }
   /** Your controls → Click a score card, and through the event panel's steps to All set. */
   | { kind: 'next' }
@@ -66,7 +66,7 @@ export function tourProgressAfter(progress: TourProgress, event: TourEvent): Tou
 
 /**
  * The viewer settings after a choice on Welcome, as Leagues on the rail would set them: Top Events
- * turns "Top Events" on; Everything turns it off with every league on; My leagues turns it off with
+ * turns "Top Events" on; Everything turns it off with every league on; My Leagues turns it off with
  * every league off, for its picker (the rail's own LeaguePicker) to switch on (see settingsForPicks).
  * Settings' Display section are left as they were.
  */
@@ -125,13 +125,13 @@ function grown(box: ScreenBox, by: number): ScreenBox {
   return { left: box.left - by, top: box.top - by, right: box.right + by, bottom: box.bottom + by }
 }
 
-/** Whether My leagues' "Show these" can be pressed: only once a league is on, so the globe isn't left empty. */
+/** Whether My Leagues' "Show these" can be pressed: only once a league is on, so the globe isn't left empty. */
 export function canShowPicks(settings: ViewerSettings, leagues: readonly League[]): boolean {
   return leagues.some((league) => isLeagueOn(settings, league.name))
 }
 
 /**
- * What My leagues' picker holds until "Show these" applies it: the leagues switched on, by name, and the
+ * What My Leagues' picker holds until "Show these" applies it: the leagues switched on, by name, and the
  * conferences chosen in each league, as ViewerSettings.chosenConferences holds them. It starts with none
  * (noPicks), every league off and showing all its conferences.
  */
@@ -143,7 +143,7 @@ export interface TourPicks {
 export const noPicks: TourPicks = { leagues: [], conferences: {} }
 
 /**
- * The viewer settings My leagues' picker shows, and "Show these" applies: My leagues (settingsForChoice),
+ * The viewer settings My Leagues' picker shows, and "Show these" applies: My Leagues (settingsForChoice),
  * with only the picked leagues on and the picked conferences chosen, in place of any chosen before, so
  * they're saved just as conferences chosen in Leagues on the rail are.
  */
@@ -155,7 +155,7 @@ export function settingsForPicks(settings: ViewerSettings, picks: TourPicks, lea
   return { ...picked, chosenConferences: picks.conferences }
 }
 
-/** The picks a change in My leagues' picker leaves, read back from the settings it changed. */
+/** The picks a change in My Leagues' picker leaves, read back from the settings it changed. */
 export function picksFrom(settings: ViewerSettings, leagues: readonly League[]): TourPicks {
   return {
     leagues: leagues.filter((league) => isLeagueOn(settings, league.name)).map((league) => league.name),

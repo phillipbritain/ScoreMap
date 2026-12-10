@@ -39,8 +39,6 @@ interface WelcomeTourScreenProps {
   scoreCards: () => ShownScoreCard[]
   /** The game whose card Click a score card points at, whatever else is on screen (see tourGameToTry). */
   gameToTry: string
-  /** Whether the browser offered Install app, so Your controls on a phone explains it only when shown. */
-  canInstall?: boolean
   /** The control that started the tour (e.g. Settings or Menu on the rail when restarted), for returning focus on Escape. */
   opener?: () => HTMLElement | null
 }
@@ -51,11 +49,11 @@ interface WelcomeTourScreenProps {
  * choice or button; its panel's ×, Welcome's Skip tour, or Escape closes the tour, which finishes it.
  * There are no dots. What each step does is welcomeTour's; this only draws it.
  */
-export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onChange, scoreCards, gameToTry, canInstall = false, opener }: WelcomeTourScreenProps) {
+export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onChange, scoreCards, gameToTry, opener }: WelcomeTourScreenProps) {
   const { leagues } = leagueList
   const phone = usePhoneRail()
   const choose = (choice: TourChoice) => {
-    // My leagues applies its completed picks before making the choice.
+    // My Leagues applies its completed picks before making the choice.
     if (choice !== 'myLeagues') onChange(settingsForChoice(settings, choice, leagues))
     onEvent({ kind: 'chose', choice })
   }
@@ -79,7 +77,7 @@ export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onC
         {progress === 'welcome' && (
           <WelcomeStep onChoose={choose} leagueList={leagueList} settings={settings} onChange={onChange} />
         )}
-        {progress === 'controls' && <ControlsStep phone={phone} canInstall={canInstall} onNext={() => onEvent({ kind: 'next' })} />}
+        {progress === 'controls' && <ControlsStep phone={phone} onNext={() => onEvent({ kind: 'next' })} />}
         {progress === 'scoreCard' && (
           <ScoreCardStep
             scoreCards={scoreCards}
@@ -108,7 +106,7 @@ interface WelcomeStepProps {
 }
 
 /**
- * Welcome: what ScoreMap is, and what to see first. My leagues opens the rail's own LeaguePicker,
+ * Welcome: what ScoreMap is, and what to see first. My Leagues opens the rail's own LeaguePicker,
  * conferences and all, starting with nothing picked; only "Show these" applies the picks, so Back can
  * leave them without changing the viewer settings. "Show these" pressed with nothing picked says why it
  * can't go on, in a note over the picker that fades out.
@@ -202,7 +200,7 @@ function WelcomeStep({ onChoose, leagueList, settings, onChange }: WelcomeStepPr
               <span>The biggest events right now, in every sport</span>
             </button>
             <button type="button" className="welcome-tour__choice welcome-tour__choice--my-leagues" onClick={pickMyLeagues}>
-              <strong>My leagues</strong>
+              <strong>My Leagues</strong>
               <span>Pick the sports and leagues you follow</span>
             </button>
             <button type="button" className="welcome-tour__choice welcome-tour__choice--everything" onClick={() => onChoose('everything')}>
@@ -224,7 +222,7 @@ const railButtonWords: Record<LiveRailButtonName, string> = {
   'Zoom in': 'Zoom in',
   'Zoom out': 'Zoom out',
   Home: 'Home: back to your part of the world',
-  'Top Events': "Top Events or My leagues: ESPN's top events right now in every sport, or your own leagues",
+  'Top Events': "Top Events or My Leagues: ESPN's top events right now in every sport, or your own leagues",
   Settings: 'Settings: the map, how many score cards show, the sports, leagues and conferences you want to see, then Orbit, sending feedback and this tour again',
   Feed: "Feed: live events, or a day's finished events, today or earlier",
 }
@@ -235,10 +233,6 @@ const phoneMenuWords: Record<PhoneMenuItemName, string> = {
   'Top Events': railButtonWords['Top Events'],
   Settings: railButtonWords.Settings,
   Feed: railButtonWords.Feed,
-  Orbit: 'Orbit: a hands-free view moving between regions with events',
-  'Send feedback': "Send feedback: share what's working or what you'd like",
-  'Install app': 'Install app: add ScoreMap to your home screen',
-  'Welcome tour': 'Welcome tour: see this tour again',
 }
 
 /** The rail's groups of buttons, which Your controls lights on desktop and tablets. */
@@ -252,7 +246,7 @@ const phoneMenuTarget = () => document.querySelectorAll('.rail__group--menu, #ra
  * each of the rail's buttons (on desktop and tablets) or Menu entries (on phones) and what it's for,
  * with the rail or open Menu list lit (solid while it is, see .globe-area:has(> .welcome-tour--controls)).
  */
-function ControlsStep({ phone, canInstall, onNext }: { phone: boolean; canInstall: boolean; onNext: () => void }) {
+function ControlsStep({ phone, onNext }: { phone: boolean; onNext: () => void }) {
   const panel = useRef<HTMLElement>(null)
   const [touch] = useState(() => window.matchMedia(touchPointer).matches)
   return (
@@ -265,7 +259,7 @@ function ControlsStep({ phone, canInstall, onNext }: { phone: boolean; canInstal
         </p>
         <ul className="welcome-tour__controls">
           {phone
-            ? phoneMenuTourItems(canInstall).map(({ name, icon }) => (
+            ? phoneMenuTourItems.map(({ name, icon }) => (
                 <li key={name} className="welcome-tour__control">
                   <RailIcon className="welcome-tour__control-icon">{icon}</RailIcon>
                   {phoneMenuWords[name]}

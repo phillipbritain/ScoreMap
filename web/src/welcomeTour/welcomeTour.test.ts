@@ -43,7 +43,7 @@ describe('what each Welcome choice does to the viewer settings', () => {
     expect(leagues.every((league) => isLeagueOn(after, league.name))).toBe(true)
   })
 
-  it('My leagues turns "Top Events" off with every league off, for its picker to switch on', () => {
+  it('My Leagues turns "Top Events" off with every league off, for its picker to switch on', () => {
     const after = settingsForChoice({ ...before, topEventsOnly: true }, 'myLeagues', leagues)
 
     expect(after.topEventsOnly).toBe(false)
@@ -65,7 +65,7 @@ describe('what each Welcome choice does to the viewer settings', () => {
   })
 })
 
-describe('"Show these" on the My leagues picker', () => {
+describe('"Show these" on the My Leagues picker', () => {
   const nothingOn = settingsForChoice(before, 'myLeagues', leagues)
 
   it("can't be pressed with nothing picked", () => {
@@ -81,7 +81,7 @@ describe('"Show these" on the My leagues picker', () => {
   })
 })
 
-describe("My leagues' picks", () => {
+describe("My Leagues' picks", () => {
   /** A change made in the picker, as LeaguePicker hands it back, read into the picks. */
   const change = (picks: typeof noPicks, edit: (settings: ViewerSettings) => ViewerSettings) =>
     picksFrom(edit(settingsForPicks(before, picks, leagues)), leagues)

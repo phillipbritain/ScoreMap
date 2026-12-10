@@ -32,7 +32,7 @@
   right: 0;
 }
 
-/* Settings' group holds Feed and Top Events or My leagues too: until the rest of the rail comes in, they
+/* Settings' group holds Feed and Top Events or My Leagues too: until the rest of the rail comes in, they
    wait out of sight with it, leaving Settings alone. */
 .globe-area--rail-hidden > .rail .rail__group--settings > .rail__button:not([data-popover-button='settings']) {
   display: none;
@@ -52,7 +52,7 @@
   z-index: 3;
 }
 
-/* Feed and Top Events or My leagues, lifted with Settings in its group, but out of use. */
+/* Feed and Top Events or My Leagues, lifted with Settings in its group, but out of use. */
 .rail--touring .rail__group--settings > [inert] {
   opacity: var(--controls-off-opacity);
 }
@@ -429,13 +429,6 @@
   list-style: none;
 }
 
-/* A faint line between the Menu's groups of entries, inset as its rows' text is. */
-.phone-menu__divider {
-  height: 0;
-  margin: 6px 14px;
-  border-top: var(--shape-border-width-thin) solid rgb(255 255 255 / 0.12);
-}
-
 /* A row of a glass menu, as iOS has them: large, rounded, its icon first, its chevron (if it drills in)
    at its end. */
 .phone-menu__item {
@@ -516,15 +509,20 @@
   height: 10px;
 }
 
-/* Top Events or My leagues (see TopEventsChoice). On the rail, one square cut corner to corner by a
+/* Top Events or My Leagues (see TopEventsChoice). On the rail, one square cut corner to corner by a
    faint slash, each half a triangle (its hit area too) with its icon in its corner: the one showing lit,
-   Top Events' flame stroked in fire's colors and My leagues' bookmark in the on gradient (see
+   Top Events' flame stroked in fire's colors and My Leagues' bookmark in the on gradient (see
    .rail__button--on), each glowing in its color; the other dimmed, lit white with a glow under the
    pointer or keyboard focus. Nothing changes size. The square takes the focus ring, as a triangle would cut it. */
-.top-events-split {
+/* Fire's colors, for Top Events' flame on the rail and in the phone Menu. */
+.top-events-split,
+.top-events-choice {
   --top-events-split-fire-base: #ffd23f;
   --top-events-split-fire-middle: #ff7a18;
   --top-events-split-fire-tip: #ff2d1a;
+}
+
+.top-events-split {
   cursor: default;
 }
 
@@ -637,85 +635,52 @@
   pointer-events: none;
 }
 
-/* In the phone Menu, a slider: a pill across the row holding
-   both names, its thumb in the on gradient sliding under the one showing, the other dimmed. */
+/* In the phone Menu, two rows under a Show heading (see TopEventsChoice's MenuChoice): the one showing
+   tinted, its icon lit as the rail's (see .top-events-split__icon) and checked at its end; the other
+   dimmed. Safari's gray flash on a tap is left out: a pick shows at once in the rows themselves. */
 .top-events-choice {
-  position: relative;
   display: flex;
+  flex-direction: column;
 }
 
-.top-events-choice__thumb {
-  position: absolute;
-  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
+.top-events-choice__heading {
+  padding: 6px 14px 4px;
+  color: var(--palette-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .top-events-choice__option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--palette-text-primary);
-  font-family: var(--typography-font-family);
-  cursor: pointer;
-  transition: opacity 220ms ease-out;
-  --focus-ring-offset: calc(-1 * var(--shape-border-width-medium));
-}
-
-.top-events-choice__option[aria-pressed='false'] {
-  opacity: 0.55;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .top-events-choice__option[aria-pressed='true'] {
-  cursor: default;
-}
-
-.phone-menu__row {
-  padding: 4px 6px;
-}
-
-.top-events-choice--menu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 4px;
-  border-radius: 999px;
   background: rgb(255 255 255 / 0.08);
-}
-
-.top-events-choice--menu .top-events-choice__option {
-  padding: 8px 6px;
-  border-radius: 999px;
-  font-size: var(--typography-body1-font-size);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.top-events-choice--menu .top-events-choice__option:disabled {
   cursor: default;
 }
 
-.top-events-choice--menu:has(:disabled) {
-  opacity: var(--controls-off-opacity);
+.top-events-choice__option[aria-pressed='false'] {
+  color: color-mix(in srgb, var(--palette-text-primary) 70%, transparent);
 }
 
-.top-events-choice--menu .top-events-choice__thumb {
-  inset: 4px auto 4px 4px;
-  width: calc(50% - 4px);
-  border-radius: 999px;
+.top-events-choice__option--top-events[aria-pressed='true'] .top-events-choice__icon {
+  stroke: var(--top-events-split-fire);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--top-events-split-fire-middle) 70%, transparent));
 }
 
-.top-events-choice--menu[data-top-events='false'] .top-events-choice__thumb {
-  transform: translateX(100%);
+.top-events-choice__option--my-leagues[aria-pressed='true'] .top-events-choice__icon {
+  stroke: var(--top-events-split-on);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, #8b5cf6 70%, transparent));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .top-events-choice__thumb,
-  .top-events-choice__option {
-    transition: none;
-  }
+.top-events-choice__check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--palette-secondary-main);
+  stroke-width: 2.5;
 }
 
 .phone-menu__dot {

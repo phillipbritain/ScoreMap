@@ -1,0 +1,31 @@
+/* The last play's box: its label (and when) over the play. Its margin is the place it's in's to give. */
+.last-play {
+  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing));
+  border: 1px solid var(--palette-divider);
+  border-radius: calc(2 * var(--shape-border-radius));
+}
+
+.last-play-head {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(2 * var(--spacing));
+}
+
+.last-play-when {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-footnote-font-size);
+  white-space: nowrap;
+}
+
+.last-play-text {
+  margin: var(--spacing) 0 0;
+  font-size: var(--typography-body2-font-size);
+}
+
+.last-play-label {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-footnote-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}

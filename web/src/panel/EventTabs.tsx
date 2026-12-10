@@ -4,6 +4,7 @@ import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { atBat } from './atBat'
 import { CurrentDrive } from './CurrentDrive'
+import { LastPlay } from './LastPlay'
 import type { DetailTab } from './detailTabs'
 import type { GameDetails, GameDrive, GamePlayGroup, GameStatSection, GameTeamStat } from './gameDetails'
 import { TeamSelector } from './TeamSelector'
@@ -154,7 +155,7 @@ function Gamecast(shared: Shared) {
   return (
     <>
       <ScoreBoard {...shared} />
-      <LastPlay {...shared} />
+      <BaseballLastPlay {...shared} />
       <AtBat {...shared} />
       {game.sport === 'Hockey' && <Goalies {...shared} />}
       <ScoringSummary {...shared} />
@@ -210,16 +211,10 @@ function AtBat({ game, sides, details }: Shared) {
   )
 }
 
-/** A Live baseball game's last play, as the feed describes it ("Judge singled to left, Soto scored."). */
-function LastPlay({ game }: Shared) {
+/** A Live baseball game's last play, as the feed describes it ("Judge singled to left, Soto scored."), in football's box. */
+function BaseballLastPlay({ game }: Shared) {
   const text = game.status === 'Live' && game.sport === 'Baseball' ? game.situation?.lastPlay : null
-  if (!text) return null
-  return (
-    <p className="event-tabs-last-play">
-      <span className="event-tabs-card-role">Last play</span>
-      <span>{text}</span>
-    </p>
-  )
+  return text ? <LastPlay className="event-tabs-last-play" text={text} /> : null
 }
 
 /** Hockey's goalies in net, each side's under it, with their saves, shots against and save percentage. */

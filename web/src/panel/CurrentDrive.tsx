@@ -2,6 +2,7 @@ import type { Game, GameTeam } from '../games/game'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import type { GameDetails } from './gameDetails'
 import { currentDrive, downAfter, situationParts, toGo, yardsFromOwnGoal } from './situationParts'
+import { LastPlay } from './LastPlay'
 import './currentDrive.css'
 
 const pct = (yards: number) => `${Math.min(100, Math.max(0, yards))}%`
@@ -66,15 +67,7 @@ export function CurrentDrive({ game, details }: { game: Game; details: GameDetai
         <span />
         <span>{other.abbreviation}</span>
       </div>
-      {last && (
-        <div className="drive-last">
-          <div className="drive-last-head">
-            <span className="drive-last-label">Last play</span>
-            <span className="drive-last-when">{[last.when, last.down].filter(Boolean).join(' · ')}</span>
-          </div>
-          <p className="drive-last-text">{last.text}</p>
-        </div>
-      )}
+      {last && <LastPlay className="drive-last" text={last.text} when={[last.when, last.down].filter(Boolean).join(' · ')} />}
     </section>
   )
 }

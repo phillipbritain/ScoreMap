@@ -26,7 +26,10 @@ it('refreshes a Final event as long as its Watch tab is open', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const { tourPlay: _tourPlay, ...example } = tourGames(Date.now())[0]
   const game: Game = { ...example, status: 'Final' }
-  const fetchDetails = vi.fn(async () => Response.json(emptyGameDetails satisfies GameDetails))
+  const fetchDetails = vi.fn(async () => Response.json({
+    ...emptyGameDetails,
+    tabs: [{ kind: 'Gamecast', label: 'Gamecast' }, { kind: 'Watch', label: 'Watch' }],
+  } satisfies GameDetails))
   vi.stubGlobal('fetch', fetchDetails)
   const container = document.createElement('div')
   document.body.append(container)

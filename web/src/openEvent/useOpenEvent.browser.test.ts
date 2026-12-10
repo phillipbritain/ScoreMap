@@ -347,6 +347,14 @@ it('keeps the highlights loading placeholder and shows only the empty message wh
 
 const details: GameDetails = {
   ...emptyGameDetails,
+  tabs: [
+    { kind: 'Gamecast', label: 'Gamecast' },
+    { kind: 'BoxScore', label: 'Box Score' },
+    { kind: 'Drives', label: 'Play-by-Play' },
+    { kind: 'TeamStats', label: 'Team Stats' },
+    { kind: 'Watch', label: 'Watch' },
+  ],
+  regulation: 4,
   periodScores: [{ label: 'Q1', home: '7', away: '0' }],
   homeTotal: '7',
   awayTotal: '0',
@@ -506,4 +514,27 @@ it("doesn't bring back an event the viewer has moved on from, picking another fi
 
   expect(panelText()).toContain('Kansas City Chiefs')
   expect(cardIds()).toEqual(['A'])
+})
+
+it('renders the tab list and line-score regulation sent by the server', async () => {
+  const halves: GameDetails = {
+    ...emptyGameDetails,
+    tabs: [
+      { kind: 'Gamecast', label: 'Gamecast' },
+      { kind: 'PeriodPlays', label: 'Play-by-Play' },
+      { kind: 'Watch', label: 'Watch' },
+    ],
+    regulation: 2,
+    playGroups: [{ label: '1st', team: null, note: null, plays: [{ when: '18:00', text: 'Tip-off won', team: 'KC', awayScore: 0, homeScore: 0, scoring: false, kind: null }] }],
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(halves)))
+  await show([game('H')])
+  await open('H')
+
+  expect(tabs().map((button) => button.textContent)).toEqual(['Gamecast', 'Play-by-Play', 'Watch'])
+  const headings = [...pane().querySelectorAll('[aria-label="Score by period"] thead th')].map((th) => th.textContent)
+  expect(headings).toEqual(['', '1', '2', 'T'])
+
+  await clickTab('Play-by-Play')
+  expect(pane().textContent).toContain('Tip-off won')
 })

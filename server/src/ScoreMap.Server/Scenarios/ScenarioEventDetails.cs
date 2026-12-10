@@ -34,9 +34,17 @@ public static class ScenarioEventDetails
         var sport = ScenarioSports.For(league);
         game = sport.WithWrittenScore(game);
         var broadcasts = sport.Broadcasts(game);
+        var upcoming = game.Status == ProviderStatus.Scheduled;
+        var tabs = sport.Tabs(game, upcoming);
+        var regulation = game.Contest is ProviderSides && sport.HasLineScore ? league.Regulation : (int?)null;
         if (!Started(game))
-            return WithBeforeStartTabs(GameDetails.Empty with { Videos = Videos(league, sport, game, progress: 0), Broadcasts = broadcasts },
-                sport, game);
+            return WithBeforeStartTabs(GameDetails.Empty with
+            {
+                Tabs = tabs,
+                Regulation = regulation,
+                Videos = Videos(league, sport, game, progress: 0),
+                Broadcasts = broadcasts,
+            }, sport, game);
 
         var progress = Progress(sport, game);
         var videos = Videos(league, sport, game, progress);
@@ -51,12 +59,17 @@ public static class ScenarioEventDetails
                     sides.Away.Score?.ToString(CultureInfo.InvariantCulture), Scoring(league, sport, scored),
                     drives,
                     [TeamStats(sport, game, sides.Home, progress), TeamStats(sport, game, sides.Away, progress)],
-                    videos, broadcasts);
+                    videos, broadcasts)
+                {
+                    Tabs = tabs,
+                    Regulation = regulation,
+                };
                 return WithTabs(details, sport, game, sides, progress, periods, scored);
             case ProviderField field:
                 var leaders = sport.FieldStats(game, field);
                 return GameDetails.Empty with
                 {
+                    Tabs = tabs,
                     Stats = leaders.Players.Count > 0 ? [new GameStatTeam(league.Name, [leaders])] : [],
                     Videos = videos,
                     Broadcasts = broadcasts,
@@ -65,12 +78,13 @@ public static class ScenarioEventDetails
                 var bouts = SportScenario.BoutStats(game, card);
                 return GameDetails.Empty with
                 {
+                    Tabs = tabs,
                     Stats = bouts.Count > 0 ? [new GameStatTeam(league.Name, bouts)] : [],
                     Videos = videos,
                     Broadcasts = broadcasts,
                 };
             default:
-                return GameDetails.Empty with { Videos = videos, Broadcasts = broadcasts };
+                return GameDetails.Empty with { Tabs = tabs, Videos = videos, Broadcasts = broadcasts };
         }
     }
 

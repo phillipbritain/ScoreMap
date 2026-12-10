@@ -74,6 +74,11 @@ internal sealed class BaseballScenario(League league) : SportScenario(league)
     protected override string[] Moments => ["crushes a home run", "makes a diving stop", "strikes out the side"];
     internal override bool HasLineScore => true;
     internal override bool HasGamePageTabs => true;
+    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) => game.Contest is ProviderSides
+        ? (upcoming
+            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.HalfInnings, GameDetailTab.Watch])
+        : base.Tabs(game, upcoming);
     protected override int NextScore(Random random) => OneOf(random, 1, 1, 1, 1, 2, 2, 3, 4);
     protected override bool HomeScoresLast => true;
 

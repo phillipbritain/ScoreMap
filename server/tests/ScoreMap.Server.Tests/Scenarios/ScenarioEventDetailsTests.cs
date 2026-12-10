@@ -381,6 +381,8 @@ public class ScenarioEventDetailsTests
         var before = (await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))!;
 
         Assert.Equal(["FRA", "IRE"], before.Lineups.Select(lineup => lineup.Team));
+        Assert.Equal([GameDetailTab.Summary, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch], before.Tabs);
+        Assert.Null(before.Regulation);
         Assert.All(before.Lineups, lineup =>
         {
             Assert.Equal(23, lineup.Players.Count);
@@ -414,6 +416,8 @@ public class ScenarioEventDetailsTests
         Assert.NotEmpty(after.Scoring);
         Assert.NotEmpty(after.TeamStats);
         Assert.Null(after.Predictor);
+        Assert.Equal([GameDetailTab.Summary, GameDetailTab.MatchStats, GameDetailTab.PlayerStats, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch], after.Tabs);
+        Assert.Null(after.Regulation);
     }
 
     [Fact]
@@ -756,5 +760,72 @@ public class ScenarioEventDetailsTests
         Assert.Equal(homeHasBatted, details.PeriodScores[5].Home is not null);
         Assert.Equal(("17", "10"), (details.HomeTotal, details.AwayTotal));
         Assert.Equal((17, 10), (details.Scoring[^1].HomeScore, details.Scoring[^1].AwayScore));
+    }
+
+    [Theory]
+    [InlineData("NFL", "live", 4, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("NFL", "final", 4, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("NFL", "upcoming", 4, new[] { "Gamecast", "Watch" })]
+    [InlineData("NBA", "live", 4, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("NBA", "upcoming", 4, new[] { "Gamecast", "Watch" })]
+    [InlineData("NCAA Men's Basketball", "live", 2, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("NHL", "live", 3, new[] { "Gamecast", "Box Score", "Play-by-Play", "Team Stats", "Watch" })]
+    [InlineData("NHL", "upcoming", 3, new[] { "Gamecast", "Watch" })]
+    [InlineData("MLB", "live", 9, new[] { "Gamecast", "Box Score", "Play-by-Play", "Watch" })]
+    [InlineData("MLB", "upcoming", 9, new[] { "Gamecast", "Watch" })]
+    [InlineData("NCAA Softball", "live", 7, new[] { "Gamecast", "Box Score", "Play-by-Play", "Watch" })]
+    [InlineData("Premier League", "live", null, new[] { "Gamecast", "Team Stats", "Player Stats", "Commentary", "Watch" })]
+    [InlineData("Premier League", "upcoming", null, new[] { "Gamecast", "Watch" })]
+    [InlineData("Six Nations", "live", null, new[] { "Summary", "Match Stats", "Player Stats", "Lineups", "Table", "Watch" })]
+    [InlineData("Six Nations", "upcoming", null, new[] { "Summary", "Lineups", "Table", "Watch" })]
+    [InlineData("IPL", "live", null, new[] { "Scoring", "Stats", "Watch" })]
+    [InlineData("IPL", "upcoming", null, new[] { "Scoring", "Stats", "Watch" })]
+    public async Task Each_two_sided_scenario_event_carries_its_sports_tabs_and_regulation(
+        string league, string status, int? regulation, string[] expectedTabs)
+    {
+        var state = status == "upcoming"
+            ? """ "startsIn": "2h", "status": "upcoming" """
+            : $$""" "startsIn": "-1h", "status": "{{status}}", "period": 2 """;
+        var home = status == "upcoming"
+            ? """{ "name": "Home Team", "abbreviation": "HOM" }"""
+            : """{ "name": "Home Team", "abbreviation": "HOM", "score": 3 }""";
+        var away = status == "upcoming"
+            ? """{ "name": "Away Team", "abbreviation": "AWY" }"""
+            : """{ "name": "Away Team", "abbreviation": "AWY", "score": 2 }""";
+
+        var details = await DetailsAsync(OneGame(league, home, away, state), league);
+
+        Assert.Equal(expectedTabs, details.Tabs.Select(tab => tab.Label));
+        Assert.Equal(regulation, details.Regulation);
+    }
+
+    [Fact]
+    public async Task Tennis_and_field_and_fight_card_scenario_events_carry_scoremaps_own_tabs()
+    {
+        var liveTennis = await DetailsAsync("""
+            {
+              "games": [{
+                "id": "the-game", "league": "ATP",
+                "home": { "name": "Jannik Sinner", "abbreviation": "J. Sinner" },
+                "away": { "name": "Carlos Alcaraz", "abbreviation": "C. Alcaraz" },
+                "venue": { "name": "Centre Court", "city": "Somewhere", "notInVenueList": true },
+                "startsIn": "-1h", "status": "live", "sets": [{ "home": 6, "away": 4, "homeWon": true }, { "home": 3, "away": 2 }]
+              }]
+            }
+            """, "ATP");
+        var upcomingTennis = await DetailsAsync(OneGame("ATP",
+            """{ "name": "Jannik Sinner", "abbreviation": "J. Sinner" }""",
+            """{ "name": "Carlos Alcaraz", "abbreviation": "C. Alcaraz" }""",
+            """ "startsIn": "2h", "status": "upcoming" """), "ATP");
+        var golf = await EdgeCaseDetailsAsync("edge-golf-final-round", "PGA Tour");
+        var race = await EdgeCaseDetailsAsync("edge-f1-under-way", "Formula 1");
+        var fightCard = await EdgeCaseDetailsAsync("edge-ufc-under-way", "UFC");
+
+        Assert.Equal([GameDetailTab.Score, GameDetailTab.Stats, GameDetailTab.Watch], liveTennis.Tabs);
+        Assert.Equal([GameDetailTab.Stats, GameDetailTab.Watch], upcomingTennis.Tabs);
+        Assert.Equal([GameDetailTab.Stats, GameDetailTab.Watch], golf.Tabs);
+        Assert.Equal([GameDetailTab.Stats, GameDetailTab.Watch], race.Tabs);
+        Assert.Equal([GameDetailTab.Stats, GameDetailTab.Watch], fightCard.Tabs);
+        Assert.All(new[] { liveTennis, upcomingTennis, golf, race, fightCard }, details => Assert.Null(details.Regulation));
     }
 }

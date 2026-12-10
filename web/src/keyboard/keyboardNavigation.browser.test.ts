@@ -70,6 +70,14 @@ function sampleGame(id: string): Game {
 
 const sampleDetails: GameDetails = {
   ...emptyGameDetails,
+  tabs: [
+    { kind: 'Gamecast', label: 'Gamecast' },
+    { kind: 'BoxScore', label: 'Box Score' },
+    { kind: 'Drives', label: 'Play-by-Play' },
+    { kind: 'TeamStats', label: 'Team Stats' },
+    { kind: 'Watch', label: 'Watch' },
+  ],
+  regulation: 4,
   periodScores: [{ label: 'Q1', home: '7', away: '3' }],
   homeTotal: '14',
   awayTotal: '10',

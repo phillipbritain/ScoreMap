@@ -1,46 +1,61 @@
 import { useState, type ReactNode } from 'react'
-import type { Game, GameSides, GameTeam } from '../games/game'
+import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
+import { RailIcon, TvIcon } from '../rail/railIcons'
 import { atBat } from './atBat'
 import { CurrentDrive } from './CurrentDrive'
+import type { GameDetails, GameDetailTab, GameDrive, GamePlayGroup, GameScoringPlay, GameStatSection, GameStatTeam, GameTeamStat } from './gameDetails'
+import { GameVideos } from './GameVideos'
 import { LastPlay } from './LastPlay'
-import type { DetailTab } from './detailTabs'
-import type { GameDetails, GameDrive, GamePlayGroup, GameStatSection, GameTeamStat } from './gameDetails'
+import { streamLinks } from './streamLinks'
 import { TeamSelector } from './TeamSelector'
+import { watchServices } from './watchServices'
 import './eventTabs.css'
 
 /**
- * The content of one of ESPN's tabs (see detailTabs) for a game of two sides in football, basketball,
- * hockey, baseball, soccer or rugby, from its details: `message` stands in for what isn't there, saying why
- * (still loading, or the details unavailable).
+ * The content of one tab of the event panel's details (see GLOSSARY.md, "Event details"), dispatched by the
+ * tab kind the server sent.
  */
-export function EventTab({ tab, game, contest, details, message }: {
-  tab: Exclude<DetailTab, 'Score' | 'Scoring' | 'Stats' | 'Watch'>
+export function EventTab({ tab, game, details, failed }: {
+  tab: GameDetailTab
   game: Game
-  contest: GameSides
-  details: GameDetails
-  message: (text: string) => ReactNode
+  details: GameDetails | null
+  failed: boolean
 }) {
-  const sides = sidesTopFirst(game.sport, contest)
-  const shared = { game, contest, sides, details, message }
-  switch (tab) {
+  const message = (text: string) => <DetailsMessage details={details} failed={failed}>{text}</DetailsMessage>
+  switch (tab.kind) {
+    case 'Watch': return <Watch game={game} details={details} failed={failed} />
+    case 'Score':
+      return game.contest.kind === 'sides' && game.scoreline
+        ? <SetScores game={game} contest={game.contest} scoreline={game.scoreline} />
+        : message('No set scores available.')
+    case 'Scoring': return <Scoring game={game} details={details} failed={failed} />
+    case 'Stats':
+      return details?.stats.length
+        ? <PlayerStats game={game} teams={details.stats} />
+        : message('No player stats available.')
+  }
+  if (game.contest.kind !== 'sides' || !details) return message('No details available.')
+  const shared: Shared = { game, contest: game.contest, sides: sidesTopFirst(game.sport, game.contest), details, message }
+  switch (tab.kind) {
     case 'Gamecast': return <Gamecast {...shared} />
     case 'Summary': return <RugbySummary {...shared} />
-    case 'Box Score':
-    case 'Player Stats':
-      return <BoxScore {...shared} />
-    case 'Play-by-Play':
-      return game.sport === 'Football' ? <Drives {...shared} />
-        : game.sport === 'Baseball' ? <HalfInnings {...shared} />
-          : <PeriodPlays {...shared} />
-    case 'Team Stats':
-    case 'Match Stats':
-      return <TeamStats {...shared} />
+    case 'BoxScore': return <BoxScore {...shared} />
+    case 'Drives': return <Drives {...shared} />
+    case 'PeriodPlays': return <PeriodPlays {...shared} />
+    case 'HalfInnings': return <HalfInnings {...shared} />
+    case 'TeamStats': return <TeamStats {...shared} />
     case 'Commentary': return <Commentary {...shared} />
     case 'Lineups': return <Lineups {...shared} />
     case 'Table': return <Standings {...shared} />
   }
+}
+
+/** What a pane shows with nothing to list: why, or a spinner while the event's details are still loading. */
+export function DetailsMessage({ details, failed, children }: { details: GameDetails | null; failed: boolean; children: string }) {
+  if (!details && !failed) return <div className="game-details-loading" role="status" aria-label="Loading event details" />
+  return <p className="game-details-muted" role="status">{details ? children : 'Event details are temporarily unavailable.'}</p>
 }
 
 interface Shared {
@@ -87,7 +102,30 @@ function PlayerPhoto({ headshot, team }: { headshot: string | null | undefined; 
 const nameOf = (team: GameTeam) => team.nickname ?? team.fullName
 
 /** A side by its abbreviation, as the details name it. */
-const sideOf = (sides: GameTeam[], abbreviation: string | null) => sides.find((team) => team.abbreviation === abbreviation)
+const sideOf = (sides: readonly GameTeam[], abbreviation: string | null) =>
+  sides.find((team) => team.abbreviation === abbreviation)
+
+/** A team of the game by its abbreviation, for its logo and name; none for one the game doesn't have. */
+const teamOf = (game: Game, abbreviation: string): GameTeam | undefined =>
+  game.contest.kind === 'sides' ? sideOf([game.contest.away, game.contest.home], abbreviation) : undefined
+
+/** A team's logo and name inline: nickname for game-page headers, abbreviation or full name elsewhere. */
+function TeamLabel({ team, fallback, format = 'nickname', className = 'event-tabs-board-team', strong = false }: {
+  team: GameTeam | undefined
+  fallback?: string
+  format?: 'nickname' | 'full' | 'abbreviation'
+  className?: string
+  strong?: boolean
+}) {
+  const text = !team ? fallback : format === 'full' ? team.fullName : format === 'abbreviation' ? team.abbreviation : nameOf(team)
+  const content = (
+    <>
+      {team && <Logo team={team} />}
+      {text}
+    </>
+  )
+  return strong ? <strong className={className}>{content}</strong> : <span className={className}>{content}</span>
+}
 
 /**
  * A side's color, for its share of a Team Stats bar: the home side's is the game's
@@ -119,23 +157,59 @@ function Filters<T extends string>({ options, value, onChange }: { options: T[];
   )
 }
 
-function Table({ head, rows, total, label, firstHead = '', rowClass }: {
+function Table({ head, rows, total, label, firstHead = '', className = 'game-details-table event-tabs-table', rowClass }: {
   head: string[]
   rows: ReactNode[][]
   total?: ReactNode[] | null
   label: string
   firstHead?: string
+  className?: string
   rowClass?: (index: number) => string | undefined
 }) {
   return (
     <div className="game-details-table-scroll">
-      <table className="game-details-table event-tabs-table" aria-label={label}>
+      <table className={className} aria-label={label}>
         <thead><tr><th scope="col">{firstHead}</th>{head.map((heading, i) => <th key={i} scope="col">{heading}</th>)}</tr></thead>
         <tbody>
           {rows.map(([first, ...rest], i) => (
             <tr key={i} className={rowClass?.(i)}><th scope="row">{first}</th>{rest.map((cell, at) => <td key={at}>{cell}</td>)}</tr>
           ))}
           {total && <tr className="event-tabs-total"><th scope="row">{total[0]}</th>{total.slice(1).map((cell, at) => <td key={at}>{cell}</td>)}</tr>}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** A score-by-period table shared by Gamecast's board and tennis's Score tab. */
+function LineScore({ cardClass, tableClass, label, headings, current, totalLabel, totalCellClass, extraHead, rows }: {
+  cardClass: string
+  tableClass?: string
+  label: string
+  headings: string[]
+  current: number
+  totalLabel: string
+  totalCellClass?: string
+  extraHead?: ReactNode
+  rows: { key: string; team: ReactNode; cells: ReactNode[]; total: ReactNode; extra?: ReactNode; leading?: boolean }[]
+}) {
+  return (
+    <div className={`game-details-table-scroll ${cardClass}`}>
+      <table className={tableClass} aria-label={label}>
+        <thead><tr><th scope="col" aria-label="Team" />
+          {headings.map((heading, i) => <th key={i} scope="col" data-current={i === current || undefined}>{heading}</th>)}
+          <th scope="col">{totalLabel}</th>
+          {extraHead}
+        </tr></thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key} data-leading={row.leading || undefined}>
+              <th scope="row">{row.team}</th>
+              {row.cells.map((cell, i) => <td key={i}>{cell}</td>)}
+              <td className={totalCellClass}>{row.total}</td>
+              {row.extra}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -157,11 +231,11 @@ function Gamecast(shared: Shared) {
       <ScoreBoard {...shared} />
       <BaseballLastPlay {...shared} />
       <AtBat {...shared} />
-      {game.sport === 'Hockey' && <Goalies {...shared} />}
+      <Goalies {...shared} />
       <ScoringSummary {...shared} />
       <CurrentDrive game={game} details={details} />
-      {game.sport !== 'Baseball' && <Leaders {...shared} />}
-      {game.sport === 'Soccer' && <Timeline {...shared} />}
+      <Leaders {...shared} title={details.regulation === null ? 'Match Leaders' : 'Game Leaders'} />
+      <Timeline {...shared} />
     </div>
   )
 }
@@ -268,60 +342,49 @@ function ScoringSummary({ game, sides, details }: Shared) {
   )
 }
 
-/** How many periods a board shows before any are played: a game's regulation (halves where the labels say so). */
-function regulationOf(sport: string, labels: string[]) {
-  if (sport === 'Baseball') return 9
-  if (sport === 'Hockey') return 3
-  if (sport === 'Basketball' && labels.some((label) => label.startsWith('H'))) return 2
-  return ['Football', 'Basketball'].includes(sport) ? 4 : 0
-}
-
 /** A period's heading on the board: its number ("Q3" as "3"), "OT" and the rest as they are. */
 const boardLabel = (label: string) => /^[QPH](\d)$/.exec(label)?.[1] ?? label
 
 /**
  * The score by quarter, period or inning, as ESPN's board has it: each team by its logo and nickname, the
  * periods quiet and the total bold, the period being played lit while Live, and hockey's shots on goal
- * after the total. None in soccer and rugby.
+ * after the total. Shown whenever the server supplies a line score's regulation or period scores.
  */
 function ScoreBoard({ game, contest, sides, details }: Shared) {
-  if (!['Football', 'Basketball', 'Hockey', 'Baseball'].includes(game.sport)) return null
   const periods = details.periodScores
-  const count = Math.max(regulationOf(game.sport, periods.map((period) => period.label)), periods.length)
+  if (details.regulation === null && !periods.length) return null
+  const count = Math.max(details.regulation ?? 0, periods.length)
   const label = (i: number) => (periods[i] ? boardLabel(periods[i].label) : String(i + 1))
   const current = game.status === 'Live' ? periods.findLastIndex((period) => period.home != null || period.away != null) : -1
   const score = (team: GameTeam, i: number) => (team === contest.home ? periods[i]?.home : periods[i]?.away) ?? ''
   const total = (team: GameTeam) => (team === contest.home ? details.homeTotal : details.awayTotal) ?? team.score ?? ''
   // Hockey's shots on goal, from Team Stats, after the total as on an arena's board.
-  const shots = game.sport === 'Hockey' ? details.teamStats.find((stat) => stat.label === 'Shots') : undefined
+  const shots = details.teamStats.find((stat) => stat.label === 'Shots')
   return (
-    <div className="game-details-table-scroll event-tabs-board">
-      <table aria-label="Score by period">
-        <thead><tr><th scope="col" aria-label="Team" />
-          {Array.from({ length: count }, (_, i) => <th key={i} scope="col" data-current={i === current || undefined}>{label(i)}</th>)}
-          <th scope="col">{game.sport === 'Baseball' ? 'R' : 'T'}</th>
-          {shots && <th scope="col" aria-label="Shots on goal">SOG</th>}
-        </tr></thead>
-        <tbody>
-          {sides.map((team) => (
-            <tr key={team.abbreviation}>
-              <th scope="row"><span className="event-tabs-board-team"><Logo team={team} />{nameOf(team)}</span></th>
-              {Array.from({ length: count }, (_, i) => <td key={i}>{score(team, i)}</td>)}
-              <td className="event-tabs-board-total">{total(team)}</td>
-              {shots && <td>{(team === contest.home ? shots.home : shots.away) ?? ''}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <LineScore
+      cardClass="event-tabs-board"
+      label="Score by period"
+      headings={Array.from({ length: count }, (_, i) => label(i))}
+      current={current}
+      totalLabel={game.sport === 'Baseball' ? 'R' : 'T'}
+      totalCellClass="event-tabs-board-total"
+      extraHead={shots && <th scope="col" aria-label="Shots on goal">SOG</th>}
+      rows={sides.map((team) => ({
+        key: team.abbreviation,
+        team: <TeamLabel team={team} />,
+        cells: Array.from({ length: count }, (_, i) => score(team, i)),
+        total: total(team),
+        extra: shots && <td>{(team === contest.home ? shots.home : shots.away) ?? ''}</td>,
+      }))}
+    />
   )
 }
 
 /** Game Leaders (Match Leaders in soccer and rugby): a category a row, each side's leader in it. */
-function Leaders({ game, contest, sides, details }: Shared) {
+function Leaders({ contest, sides, details, title }: Shared & { title: string }) {
   if (!details.leaders.length) return null
   return (
-    <Section title={['Soccer', 'Rugby'].includes(game.sport) ? 'Match Leaders' : 'Game Leaders'}>
+    <Section title={title}>
       <div className="event-tabs-leaders">
         {details.leaders.map((category) => (
           <div key={category.name} className="event-tabs-leader-row">
@@ -644,7 +707,7 @@ function RugbySummary(shared: Shared) {
               <div className="event-tabs-two-col">
                 {sides.map((team) => (
                   <div key={team.abbreviation}>
-                    <div className="event-tabs-subhead"><Logo team={team} />{nameOf(team)}</div>
+                    <div className="event-tabs-subhead"><TeamLabel team={team} /></div>
                     <ul>
                       {scorers(team).map((event, i) => (
                         <li key={i}>{event.player ?? words(event.kind)} <span className="game-details-muted">{words(event.kind)} {event.clock}</span></li>
@@ -656,7 +719,7 @@ function RugbySummary(shared: Shared) {
             </Section>
           )
         : message('No scores yet.')}
-      <Leaders {...shared} />
+      <Leaders {...shared} title="Match Leaders" />
     </>
   )
 }
@@ -672,7 +735,7 @@ function Lineups({ sides, details, message }: Shared) {
           const bench = players.findIndex((player) => !player.starter)
           return (
             <div key={team.abbreviation}>
-              <div className="event-tabs-subhead"><Logo team={team} />{nameOf(team)}</div>
+              <div className="event-tabs-subhead"><TeamLabel team={team} /></div>
               <div className="event-tabs-lineup">
                 <Table label={`${team.fullName} lineup`} firstHead="No." head={['Name', 'Pos']}
                   rowClass={(i) => (i === bench && bench > 0 ? 'event-tabs-replacements' : undefined)}
@@ -697,5 +760,176 @@ function Standings({ details, message }: Shared) {
         </Section>
       ))}
     </>
+  )
+}
+
+/* ───────── Score (tennis), Scoring (cricket), Stats (other sports) and Watch ───────── */
+
+/**
+ * A tennis match's line score: a column a set, each side's games in it, the losing side's tiebreak points
+ * raised after its games (7–6⁵), and the sets each side won as the total. A match ended early says how,
+ * and who advanced, under it; a walkover, with no sets, says just that.
+ */
+function SetScores({ game, contest, scoreline }: { game: Game; contest: GameSides; scoreline: GameScoreline }) {
+  const sides = sidesTopFirst(game.sport, contest)
+  const games = (count: number, tiebreak: number | null) => (
+    <>{count}{tiebreak !== null && <sup className="game-details-tiebreak">{tiebreak}</sup>}</>
+  )
+  const [first, second] = sides.map((team) => Number(team.score ?? NaN))
+  const leading = first > second ? sides[0] : second > first ? sides[1] : null
+  const current = game.status === 'Live' ? scoreline.sets.length - 1 : -1
+  const note = [scoreline.ending === 'ret.' ? 'Retired' : scoreline.ending === 'W/O' ? 'Walkover' : scoreline.ending,
+    scoreline.advanced && `${scoreline.advanced} advances`].filter(Boolean).join(' · ')
+  return (
+    <div className="game-details-line-score">
+      {scoreline.sets.length > 0 && (
+        <LineScore
+          cardClass="game-details-line-score-card"
+          tableClass="game-details-line-score-table"
+          label="Score by set"
+          headings={scoreline.sets.map((_, i) => String(i + 1))}
+          current={current}
+          totalLabel="Sets"
+          rows={sides.map((team) => {
+            const home = team === contest.home
+            return {
+              key: team.abbreviation,
+              team: team.abbreviation,
+              cells: scoreline.sets.map((set) => (home ? games(set.home, set.homeTiebreak) : games(set.away, set.awayTiebreak))),
+              total: team.score ?? '–',
+              leading: team === leading,
+            }
+          })}
+        />
+      )}
+      {note && <p className="game-details-muted game-details-line-score-note">{note}</p>}
+    </div>
+  )
+}
+
+function Scoring({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
+  const keyEvents: GameScoringPlay[] = game.keyEvents
+    .filter(({ kind }) => kind !== 'YellowCard' && kind !== 'RedCard')
+    .map(({ kind, clock, team, player }) => ({
+      when: clock,
+      team,
+      text: [player, kind.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()].filter(Boolean).join(' · '),
+      awayScore: null,
+      homeScore: null,
+    }))
+  const plays = keyEvents.length ? keyEvents : details?.scoring ?? []
+  if (!plays.length) return <DetailsMessage details={details} failed={failed}>No scoring plays available.</DetailsMessage>
+  return (
+    <ol className="game-details-list">
+      {plays.map(({ when, team, text, homeScore, awayScore }, index) => (
+        <li key={index} className="game-details-play">
+          <span className="game-details-muted">{when}</span>
+          <TeamLabel team={teamOf(game, team)} fallback={team} format="abbreviation" className="game-details-team" strong />
+          <span>{text}</span>
+          {homeScore !== null && awayScore !== null && <strong className="game-details-running-score">{awayScore}–{homeScore}</strong>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/**
+ * Each category of player stats once, its teams side by side under their names (one over the other on a
+ * narrow panel), in the order the game's sides show.
+ */
+function PlayerStats({ game, teams }: { game: Game; teams: GameStatTeam[] }) {
+  const order = game.contest.kind === 'sides' ? sidesTopFirst(game.sport, game.contest).map((team) => team.abbreviation) : []
+  const sorted = [...teams].sort((a, b) => order.indexOf(a.team) - order.indexOf(b.team))
+  const categories = [...new Set(sorted.flatMap((team) => team.sections.map((section) => section.name)))]
+  return (
+    <div className="game-details-stats">
+      {categories.map((category) => (
+        <section key={category} className="game-details-stats-category">
+          <h3 className="game-details-section-title">{category}</h3>
+          <div className="game-details-stats-teams">
+            {sorted.map(({ team, sections }) => {
+              const section = sections.find((entry) => entry.name === category)
+              const resolved = teamOf(game, team)
+              return (
+                <div key={team}>
+                  <div className="game-details-stats-team">
+                    <TeamLabel team={resolved} fallback={team} format="full" className="game-details-team" strong />
+                  </div>
+                  {section
+                    ? <Table className="game-details-table" label={`${category}, ${resolved?.fullName ?? team}`} firstHead="Player"
+                        head={section.columns} rows={section.players.map(({ name, values }) => [name, ...values])} />
+                    : <p className="game-details-muted">None</p>}
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** One line of the broadcast networks, then a pill for each streaming service and other way to watch, then the ESPN highlights, scrolling together in the pane. */
+function Watch({ game, details, failed }: { game: Game; details: GameDetails | null; failed: boolean }) {
+  const networks = details?.broadcasts ?? []
+  const services = watchServices(networks)
+  const links = streamLinks(game.streamLinks)
+  return (
+    <>
+      {(networks.length > 0 || services.length > 0 || links.length > 0 || game.espnUrl) && (
+        <div className="game-details-watch">
+          {networks.length > 0 && (
+            <div className="game-details-on-air">
+              <RailIcon className="game-details-on-air-icon"><TvIcon /></RailIcon>
+              <ul className="game-details-networks" aria-label="Broadcast networks" data-tooltip={networks.join(', ')}
+                data-tooltip-when-clipped>
+                {networks.map((network) => <li key={network}>{network}</li>)}
+              </ul>
+            </div>
+          )}
+          <div className="game-details-watch-links">
+            {services.map((service) => (
+              <a key={service.name} className="game-details-watch-link" href={service.url} target="_blank"
+                rel="noopener noreferrer" aria-label={`Watch on ${service.name}`}>
+                <img src={service.logo} alt="" />
+              </a>
+            ))}
+            {links.map((link) => (
+              <a key={link.url} className="game-details-watch-link" href={link.url} target="_blank"
+                rel="noopener noreferrer nofollow" aria-label={`${link.site} (unofficial stream)`}>
+                <img className="game-details-stream-logo" src="/streameast-logo.png" alt="" />
+              </a>
+            ))}
+            {game.espnUrl && (
+              <a className="game-details-watch-link" href={game.espnUrl} target="_blank"
+                rel="noopener noreferrer" aria-label="The event on ESPN">
+                <img className="game-details-espn-logo" src="https://a.espncdn.com/redesign/assets/img/logos/espn-404@2x.png" alt="" />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+      <div className="game-details-highlights">
+        {details?.videos.length
+          ? <GameVideos videos={details.videos} />
+          : details || failed
+            ? <DetailsMessage details={details} failed={failed}>No highlights yet.</DetailsMessage>
+            : <VideoRowsPlaceholder />}
+      </div>
+    </>
+  )
+}
+
+function VideoRowsPlaceholder() {
+  return (
+    <div className="game-details-list" role="status" aria-label="Loading videos">
+      {[0, 1].map((row) => (
+        <div className="game-details-video game-details-video-placeholder" key={row} aria-hidden="true">
+          <span className="game-details-video-thumb" />
+          <span className="game-details-video-placeholder-title" />
+          <span className="game-details-video-placeholder-source" />
+        </div>
+      ))}
+    </div>
   )
 }

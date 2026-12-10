@@ -1,4 +1,4 @@
-// Unofficial stream links (ADR-0002: hobby v1 only). Remove this file, the stream link rendering in GameDetailsPanel.tsx
+// Unofficial stream links (ADR-0002: hobby v1 only). Remove this file, the stream link rendering in EventTabs.tsx
 // and Game.streamLinks together with the server's stream finder before any public launch.
 import type { StreamLink } from '../games/game'
 

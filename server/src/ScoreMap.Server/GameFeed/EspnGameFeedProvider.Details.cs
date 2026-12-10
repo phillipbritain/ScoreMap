@@ -19,9 +19,11 @@ public sealed partial class EspnGameFeedProvider
     public async Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        // ESPN gives tennis match IDs inside tournament summaries. They are not summary event IDs.
-        if (league.Sport == Sport.Tennis || !id.All(char.IsAsciiDigit) || id.Length == 0)
+        if (!id.All(char.IsAsciiDigit) || id.Length == 0)
             return GameDetails.Empty;
+        // ESPN gives tennis match IDs inside tournament summaries. They are not summary event IDs.
+        if (league.Sport == Sport.Tennis)
+            return GameDetails.Empty with { Tabs = [GameDetailTab.Stats, GameDetailTab.Watch] };
         var key = (league.Key.Split('?')[0], id);
         if (_detailsCache.TryGetValue<GameDetails?>(key, out var cached))
             return cached;
@@ -120,7 +122,7 @@ public sealed partial class EspnGameFeedProvider
     private static List<GamePeriodScore> PeriodScores(League league, List<SummaryLinescore> home, List<SummaryLinescore> away)
     {
         var periodCount = Math.Max(home.Count, away.Count);
-        if (periodCount == 0 || league.Sport is not (Sport.Football or Sport.Basketball or Sport.Hockey or Sport.Baseball))
+        if (periodCount == 0 || !HasLineScore(league.Sport))
             return [];
 
         return Enumerable.Range(1, Math.Max(periodCount, league.Regulation)).Select(period => new GamePeriodScore(

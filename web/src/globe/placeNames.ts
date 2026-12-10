@@ -55,10 +55,19 @@ export const countryNameSource = 'countryNames'
 
 export const countryNameSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: countryNamesUrl }
 
-/** The source of every country's states' and provinces' full names, from Natural Earth as the countries' are. */
+/**
+ * The source of every country's states' and provinces' full names, from Natural Earth as the countries'
+ * are. They show only from zoom 4.25, so the style starts with none and they're fetched once the globe
+ * is ready (see showStateNames), so they never hold up the first view.
+ */
 export const stateFullNameSource = 'stateFullNames'
 
-export const stateFullNameSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: stateFullNamesUrl }
+export const stateFullNameSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+
+/** Fetches the states' and provinces' full names into the globe's style (see stateFullNameSource). */
+export function showStateNames(map: Pick<MapLibreMap, 'getSource'>): void {
+  map.getSource<GeoJSONSource>(stateFullNameSource)?.setData(stateFullNamesUrl)
+}
 
 /**
  * The globe's place names: the countries' and every country's states' names, the US states' and

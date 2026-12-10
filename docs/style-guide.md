@@ -342,7 +342,7 @@ Sizes that aren't a type style's, a number of spacing units or of corner radii a
 
 | Setting | What it is | Dark theme |
 | --- | --- | --- |
-| `components.Globe.<line>.width` | A line's width by zoom, for `coastlines`, `countryBorders`, `stateLines` and `disputedBorders`: a width at each of some zoom levels (`{ "2": 0.7, "8": 1.2 }`), growing evenly between them; one zoom level is a fixed width | coastlines 0.7 to 1.2 (zoom 2 to 8), country borders 0.75 to 1.4 (2 to 8), state lines 0.55 to 1.0 (3 to 8), disputed borders 0.8 |
+| `components.Globe.<line>.width` | A line's width by zoom, for `coastlines`, `countryBorders`, `stateLines` and `disputedBorders`: a width at each of some zoom levels (`{ "2": 0.7, "6": 1.03 }`), growing evenly between them; one zoom level is a fixed width | coastlines 0.7 to 1.03 (zoom 2 to 6), country borders 0.75 to 1.18 (2 to 6), state lines 0.55 to 0.82 (3 to 6), disputed borders 0.8 |
 | `components.Globe.disputedBorders.dash` | The disputed borders' dash pattern: the lengths of the dashes and the gaps between them, in line widths, at least two | `[2, 2]` |
 | `components.Globe.halo.inner.blur`, `.spread`, and `outer`'s | How far each of the halo's glows blurs and spreads, growing with the globe on screen: `{ share, max }`, that share of the globe's radius on screen, but never more than `max` pixels | inner blur 0.065 up to 24, spread 0.007 up to 3; outer blur 0.22 up to 84, spread 0.025 up to 12 |
 | `components.PlaceNames.<kind>.outline.width`, `.blur` | The outline around a place name's letters | 2 and 0.5; state names 1.5 and 0.5 |
@@ -414,7 +414,7 @@ MapLibre draws place names and cluster counts itself in the page's own Open Sans
 | Setting | Which text | Dark theme |
 | --- | --- | --- |
 | `theme.placeNames.<kind>.font` | A kind of place's name | city Regular, state Regular, country Bold |
-| `theme.placeNames.<kind>.size` | Size by zoom, reading type-style pixel sizes from `tokens.css` | city `caption` at zoom 4, `body2` at 7, `h6` at 11; state `footnote` at 3 to `body2` at 8 (6, the closest zoom, between them); country `footnote` at 1 to `body1` at 4 |
+| `theme.placeNames.<kind>.size` | Size by zoom, reading type-style pixel sizes from `tokens.css`, up to the globe's closest zoom, 6 | city `caption` at zoom 4 to 13.33 px at 6; state `footnote` at 3 to 12.8 px at 6; country `footnote` at 1 to `body1` at 4 |
 | `theme.placeNames.<kind>.letterSpacing` | Letter spacing in ems (state and country names are uppercase) | city 0, state 0.18, country 0.12 |
 | `theme.cluster.count.font` | Count on a card cluster | Bold |
 | `theme.cluster.count.size` | Count size, reading `--typography-small-font-size` from `tokens.css` | `10` |

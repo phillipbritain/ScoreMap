@@ -34,8 +34,8 @@ const fetched = (data: string): GeoJSONSourceSpecification => ({ type: 'geojson'
 /**
  * State and province lines: the United States' and Canada's only, at every zoom (ADR-0026). These are
  * Natural Earth's, made with the map by `npm run natural-earth` and cut where they leave the land, a
- * file of their own rather than built into the page, and fetched only once the globe is ready (see showStateLines), so they never
- * hold up the first view.
+ * file of their own rather than built into the page, and fetched only once the globe is ready (see
+ * showStateLines), so they never hold up the first view.
  */
 export const stateLinesSource = 'state-lines'
 export const stateLinesLayer = 'state-lines'

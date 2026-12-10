@@ -45,7 +45,7 @@ import {
   overTrails,
 } from './cardLayoutLayers'
 import { clusterFootprint, pinFootprint, selectedPin } from './pinLayers'
-import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, type PlaceNames } from './placeNames'
+import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, showStateNames, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
 import { splitZoom } from './clusterZoom'
@@ -136,8 +136,6 @@ export class GlobeMap {
   private selectedGameId: string | null = null
   private readonly moves: CameraMoves
   private readonly orbit: Orbit
-  /** The furthest in the globe zooms (see fittedZoomSettings), which changes with setZoomLimits. */
-  private maxZoom: number
   private destroyed = false
   /** When the globe is still, and when it's Ready (see GlobeSettling): the score cards report to it too. */
   private readonly settling: GlobeSettling
@@ -151,7 +149,6 @@ export class GlobeMap {
     this.onSelect = onSelect
     this.onCameraMove = onCameraMove
     this.cityLabels = cityLabels
-    this.maxZoom = zoomSettings.maxZoom
     const map = new MapLibreMap({
       container,
       center: [startCamera.longitude, startCamera.latitude],
@@ -177,6 +174,7 @@ export class GlobeMap {
       onReady: () => {
         map.keyboard.enable()
         showStateLines(map)
+        showStateNames(map)
       },
       // The score cards are made below, before anything can change or the map draw a frame.
       syncCards: () => this.cards.sync(),
@@ -373,13 +371,7 @@ export class GlobeMap {
   setZoomLimits({ minZoom, maxZoom }: ZoomSettings): void {
     this.moves.cancel()
     this.map.setMinZoom(minZoom)
-    this.maxZoom = maxZoom
-    // Zoomed in past the new limit: eases out to it, then holds there. MapLibre would jump there at once.
-    if (this.map.getZoom() > maxZoom) {
-      // The ease first: it ends any move going, whose end isn't this ease's.
-      this.map.easeTo({ zoom: maxZoom })
-      this.map.once('moveend', () => this.map.setMaxZoom(this.maxZoom))
-    } else this.map.setMaxZoom(maxZoom)
+    this.map.setMaxZoom(maxZoom)
   }
 
   /**

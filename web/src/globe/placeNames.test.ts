@@ -1,13 +1,21 @@
 import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
 import type { GeoJSONSource, Map as MapLibreMap, SymbolLayerSpecification } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PlacedGame } from '../games/placedGames'
 import { globeFonts } from '../theme/globeFonts'
 import { theme as builtInTheme, type Theme } from '../theme/tokens'
 import { cityLabelSettings, type ListedCity } from './cityLabels'
 import cityList from './cityList.json'
-import { addPlaceNames, cityDotImage, cityDotImageData, cityNameLook, placeNameLayers } from './placeNames'
+import {
+  addPlaceNames,
+  cityDotImage,
+  cityDotImageData,
+  cityNameLook,
+  placeNameLayers,
+  showStateNames,
+  stateFullNameSourceSpec,
+} from './placeNames'
 
 const layout = (id: string, theme: Theme = builtInTheme) =>
   (placeNameLayers(theme).find((l) => l.id === id) as SymbolLayerSpecification).layout as Record<string, unknown>
@@ -38,8 +46,9 @@ describe('cityNameLook', () => {
     }
   })
 
-  it('wraps a name wider than 8 ems, as the base style does', () => {
-    expect(cityNameLook(7, builtInTheme)).toMatchObject({ size: 14, maxWidth: 112 })
+  it('wraps a name wider than 8 ems', () => {
+    const { size, maxWidth } = cityNameLook(6, builtInTheme)
+    expect(maxWidth).toBeCloseTo(8 * size, 6)
   })
 
   it("writes each kind of place's name at the theme's text sizes as the map zooms", () => {
@@ -75,6 +84,16 @@ describe('cityNameLook', () => {
     expect(layout('city_names', theme)['text-font']).toEqual(['Open Sans Variable Bold', 'Open Sans Variable'])
     expect(layout('city_names_game', theme)['text-font']).toEqual(['Open Sans Variable Bold', 'Open Sans Variable'])
     expect(cityNameLook(5, theme).font).toMatch(/^normal 700 [\d.]+px "Open Sans Variable", sans-serif$/)
+  })
+})
+
+describe('showStateNames', () => {
+  it("fetches the states' full names only when told to, once the globe is ready, the style starting with none", () => {
+    expect(stateFullNameSourceSpec).toEqual({ type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    const setData = vi.fn()
+    showStateNames({ getSource: ((id: string) => (id === 'stateFullNames' ? { setData } : undefined)) as never })
+    expect(setData).toHaveBeenCalledWith(expect.stringContaining('naturalEarth/states'))
+    expect(() => showStateNames({ getSource: (() => undefined) as never })).not.toThrow()
   })
 })
 

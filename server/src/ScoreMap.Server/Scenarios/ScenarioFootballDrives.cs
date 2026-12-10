@@ -43,7 +43,8 @@ internal static class ScenarioFootballDrives
             var clock = new PlayClock(league, playsPerPeriod, played);
             var drive = Drive(league, game.Id, drives.Count, sides, homeOnOffense, available, closingResult, clock);
             drives.Add(drive);
-            played += drive.Plays!.Value;
+            // A play that ends a drive shares its slot with the next drive's first, so a Live game is never between drives.
+            played += drive.Plays!.Value - (drive.Outcome is not null && drive.Outcome != closingResult ? 1 : 0);
             homeOnOffense = !homeOnOffense;
         }
 

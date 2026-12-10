@@ -11,7 +11,7 @@ namespace ScoreMap.Server.Tests.Scenarios;
 /// The event panel's tabs for a scenario's games: made up from each game, as the selected game's
 /// details are for real games from ESPN's summary.
 /// </summary>
-public class ScenarioGameDetailsTests
+public class ScenarioEventDetailsTests
 {
     private const string Venue = """{ "name": "Test Ground", "city": "Somewhere", "notInVenueList": true }""";
 

@@ -2,6 +2,7 @@ using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
 using ScoreMap.Server.Scenarios;
 using ScoreMap.Server.Sports.Shared;
+using static ScoreMap.Server.Sports.Shared.ScenarioFabrication;
 
 namespace ScoreMap.Server.Sports;
 
@@ -55,6 +56,21 @@ internal sealed class FightCardPlay : GamePlay
         var updated = new ProviderBouts(bouts);
         return game with { Contest = updated, Status = updated.Status(), Period = null, DisplayClock = null };
     }
+
+    private static readonly BoxScoreColumn[] BoutColumns =
+        [new("SIG STR", 5, 90), new("TD", 0, 4), new("KD", 0, 1.4), new("SUB", 0, 2)];
+
+    /// <summary>Each bout's strikes and takedowns so far, from the card's opener up to the bout on now.</summary>
+    internal List<GameStatSection> Stats(ProviderGame game, ProviderBouts card) =>
+        card.Bouts.Where(bout => bout.Status != ProviderStatus.Scheduled).Reverse().Select(bout =>
+        {
+            var progress = bout.Status == ProviderStatus.Final
+                ? 1
+                : Math.Clamp(((bout.Round ?? 1) - 0.5) / Math.Max(1, bout.ScheduledRounds), 0.1, 1);
+            return new GameStatSection($"{bout.First.Name} vs. {bout.Second.Name}", BoutColumns.Select(column => column.Label).ToList(),
+                new[] { bout.First, bout.Second }.Select(fighter => new GameStatPlayer(fighter.Name, BoutColumns.Select(column =>
+                    column.Value(Seeded(game.Id, $"{bout.Id} {fighter.Name} {column.Label}"), progress)).ToList())).ToList());
+        }).DistinctBy(section => section.Name).ToList();
 
     /// <summary>The card to be fought again, as a new game with id <paramref name="replacementId"/>.</summary>
     internal ProviderBouts Reset(ProviderBouts card, string replacementId) =>

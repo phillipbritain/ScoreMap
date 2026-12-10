@@ -2,7 +2,6 @@ using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
 using ScoreMap.Server.Scenarios;
 using ScoreMap.Server.Sports.Shared;
-using static ScoreMap.Server.Sports.Shared.ScenarioFabrication;
 
 namespace ScoreMap.Server.Sports;
 
@@ -13,7 +12,6 @@ internal sealed class GolfScenario(League league) : SportScenario(league)
     // Preserve the existing two-sided fill behavior; this does not add specialized fill support.
     internal override SportPlay CreatePlay() => new CountdownPlay(League, new(1.4, [(1, 1.0)], 6, null));
 
-    protected override int UsualScore => 1;
-    protected override string NoteText(Random random) => LegacyScenarioDetails.QualifierNote(random);
-    protected override string ScoreText(int points, Random random) => LegacyScenarioDetails.HockeyScore(points, random);
+    protected override string[] Networks => ["CBS", "NBC", "Golf Channel", "ESPN+", "Peacock", "Paramount+"];
+    protected override string[] Moments => ["drains a long birdie putt", "holes out from the bunker", "eagles the par 5"];
 }

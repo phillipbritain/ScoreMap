@@ -33,12 +33,16 @@ internal abstract partial class SportScenario
         return NoteText(random);
     }
 
-    protected abstract string NoteText(Random random);
+    /// <summary>A two-sided game's note; none in a sport whose scenario games are never two-sided (golf, racing, MMA).</summary>
+    protected virtual string? NoteText(Random random) => null;
 
     internal virtual (ProviderScoringPlay? LastScore, IReadOnlyList<ProviderKeyEvent> KeyEvents) Events(
         ProviderGame game, ScenarioSeen? seen, int minute) => (Scored(game, seen) ?? seen?.LastScore, []);
 
-    /// <summary>The points a game's first score usually is, for the last score's text.</summary>
+    /// <summary>
+    /// The points a game's first score usually is, for the last score's text when the scoreboard first sees a
+    /// game already scoring (see <see cref="NextScore"/> for the event details' scores).
+    /// </summary>
     protected virtual int UsualScore => 1;
 
     /// <summary>
@@ -47,8 +51,6 @@ internal abstract partial class SportScenario
     /// </summary>
     protected virtual string? ScoreText(int points, Random random) => null;
 
-    /// <summary>How a score of <paramref name="points"/> reads in a scoring play; null in a sport without its own words for one.</summary>
-    internal string? ScoringPlayText(int points, Random random) => ScoreText(points, random);
     protected virtual ProviderPeriodPhase ScorePhase(ProviderGame game) => ProviderPeriodPhase.Playing;
     protected virtual string? ScoreClock(ProviderGame game) => game.DisplayClock;
 

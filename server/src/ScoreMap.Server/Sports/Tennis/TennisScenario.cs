@@ -32,6 +32,8 @@ internal sealed class TennisScenario(League league) : SportScenario(league)
         };
     }
 
+    internal override ProviderGame WithWrittenScore(ProviderGame game) => game.Contest is ProviderSides ? Written(game) : game;
+
     internal override ProviderTeam WithRecord(ProviderTeam team) => team;
     protected override string NoteText(Random random) => Pick(random, "R1", "R2", "R3", "R16", "QF", "SF", "Final");
     internal override bool HasPlayDetails => false;
@@ -44,4 +46,22 @@ internal sealed class TennisScenario(League league) : SportScenario(league)
         var homeServedFirst = Seeded(game.Id, "serve").Next(2) == 0;
         return gamesPlayed % 2 == 0 == homeServedFirst ? sides.Home.Abbreviation : sides.Away.Abbreviation;
     }
+
+    /* ───────── Event details ───────── */
+
+    protected override string[] Networks => ["Tennis Channel", "ESPN", "ESPN2", "ESPN+"];
+    protected override string[] Moments => ["fires a winner down the line", "saves a break point", "hits a stunning lob"];
+
+    /// <summary>None: its sets are its score (see <see cref="Written"/>).</summary>
+    internal override List<ScoredPlay> ScoringPlays(ProviderGame game, int periods) => [];
+
+    /// <summary>A side is its player.</summary>
+    internal override string HighlightPlayer(ProviderTeam team) => team.FullName;
+
+    internal override List<string> BoxScorePlayers(ProviderTeam team, int count) => [team.FullName];
+
+    internal override BoxScoreSection[] BoxScore =>
+    [
+        new("Serve", BoxScoreSection.NoPositions(1), new("ACES", 0, 14), new("DF", 0, 6), new("1ST%", 55, 75, BoxScoreShape.Percent), new("BP WON", 0, 5)),
+    ];
 }

@@ -208,8 +208,11 @@ public sealed class ScenarioDetailsTests : IDisposable
             var (batting, fielding) = g.Game.Phase == ProviderPeriodPhase.InningBottom ? (home, away) : (away, home);
             var (batter, pitcher) = (g.Game.Situation!.Batter!, g.Game.Situation.Pitcher!);
             Assert.Equal((batting.Abbreviation, fielding.Abbreviation), (batter.Team, pitcher.Team));
-            Assert.Contains((batter.Name, batter.Position!), ScenarioGameDetails.Players(g.League, batting, "Hitting"));
-            Assert.Contains((pitcher.Name, pitcher.Position!), ScenarioGameDetails.Players(g.League, fielding, "Pitching"));
+            var boxScore = ScenarioEventDetails.For(g.League, g.Game).Stats;
+            IEnumerable<(string, string?)> Listed(ProviderTeam team, string section) => boxScore.Single(each => each.Team == team.Abbreviation)
+                .Sections.Single(each => each.Name == section).Players.Select(player => (player.Name, player.Position));
+            Assert.Contains((batter.Name, batter.Position), Listed(batting, "Hitting"));
+            Assert.Contains((pitcher.Name, pitcher.Position), Listed(fielding, "Pitching"));
             Assert.Equal((batter.Name, pitcher.Name), (batter.ShortName, pitcher.ShortName));
             Assert.NotNull(batter.Season?.HomeRuns);
         });

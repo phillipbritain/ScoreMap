@@ -69,4 +69,75 @@ internal sealed class RugbyScenario(League league) : SportScenario(league)
         }
         return fits[^1].Points;
     }
+
+    /* ───────── Event details ───────── */
+
+    private const int Half = 40;
+
+    protected override string[] Networks => ["Peacock", "CNBC", "ESPN+"];
+    protected override string[] Moments => ["powers over for a try", "makes a try-saving tackle", "breaks the line"];
+    internal override bool HasGamePageTabs => true;
+    protected override int NextScore(Random random) => OneOf(random, 7, 7, 5, 3, 3);
+    internal override double? ElapsedNow(ProviderGame game) => ElapsedInHalf(game, Half);
+
+    protected override (string? Clock, ProviderPeriodPhase Phase) ScoringClock(int period, double elapsed, bool home, Random random) =>
+        MinuteClock(Half, period, elapsed);
+
+    protected override (string Text, GameScorer? Scorer) ScoringPlay(ProviderTeam team, int points, Random random) => (points switch
+    {
+        7 => $"{Player(random)} Try, {Player(random)} Conversion",
+        5 => $"{Player(random)} Try",
+        _ => $"{Player(random)} Penalty Goal",
+    }, null);
+
+    /// <summary>Rugby's positions by shirt number, 1 to 23: the forwards, the backs, then the replacements.</summary>
+    private static readonly string[] Positions =
+        ["P", "H", "P", "L", "L", "F", "F", "N8", "SH", "FH", "W", "C", "C", "W", "FB", "R", "R", "R", "R", "R", "R", "R", "R"];
+
+    // Its Player Stats, the same players as its lineups.
+    internal override BoxScoreSection[] BoxScore =>
+    [
+        new("Player Stats", Positions, new("PTS", 0, 8), new("T", 0, 1.4), new("TA", 0, 1.3), new("CG", 0, 1.2), new("PG", 0, 1.2),
+            new("R", 0, 14), new("MR", 0, 90), new("CB", 0, 3), new("DB", 0, 5), new("TC", 0, 15), new("YC", 0, 1.1), new("RC", 0, 1.02)),
+    ];
+
+    internal override TeamStat[] TeamStats =>
+    [
+        new("Possession", 38, 62, TeamStatShape.Share, Group: "General"), new("Territory", 35, 65, TeamStatShape.Share, Group: "General"),
+        new("Tackles", 80, 180, Group: "Defence"), new("Missed Tackles", 5, 25, Group: "Defence"),
+        new("Clean Breaks", 2, 12, Group: "Attack"), new("Metres Made", 250, 650, Group: "Attack"),
+        new("Turnovers Conceded", 6, 18, Group: "Discipline"), new("Penalties Conceded", 6, 14, Group: "Discipline"),
+    ];
+
+    internal override List<GameLineup> Lineups(ProviderSides sides) => [Lineup(sides.Away), Lineup(sides.Home)];
+
+    /// <summary>A side's matchday squad, 1 to 23, as its Player Stats lists them.</summary>
+    private GameLineup Lineup(ProviderTeam team) =>
+        new(team.Abbreviation, Roster(League, team.FullName, Positions.Length).Select((name, index) =>
+            new GameLineupPlayer(Text(index + 1), name, Positions[index], index < 15)).ToList());
+
+    private static readonly string[] SixNations = ["England", "France", "Ireland", "Italy", "Scotland", "Wales"];
+
+    /// <summary>
+    /// The table: the Six Nations' six when it's theirs, else the two sides, each with a made-up record
+    /// whose points add up (4 a win, 2 a draw, and bonus points).
+    /// </summary>
+    internal override List<GameStandings> Standings(ProviderGame game, ProviderSides sides)
+    {
+        var teams = new[] { sides.Home.FullName, sides.Away.FullName }.All(SixNations.Contains) ? SixNations : [sides.Away.FullName, sides.Home.FullName];
+        var played = 1 + Seeded(League.Key, "table round").Next(5);
+        var rows = teams.Select(team =>
+        {
+            var random = Seeded(League.Key, $"{team} table");
+            var won = random.Next(played + 1);
+            var drawn = random.Next(played - won + 1) / 2;
+            var lost = played - won - drawn;
+            var bonus = random.Next(played + 1);
+            var points = 4 * won + 2 * drawn + bonus;
+            var difference = random.Next(-60, 61);
+            return (Team: team, Points: points, Values: new List<string>
+                { Text(played), Text(won), Text(drawn), Text(lost), difference > 0 ? $"+{difference}" : Text(difference), Text(bonus), Text(points) });
+        }).OrderByDescending(row => row.Points).ToList();
+        return [new GameStandings(League.Name, ["GP", "W", "D", "L", "PD", "BP", "P"], rows.Select(row => new GameStandingsRow(row.Team, row.Values)).ToList())];
+    }
 }

@@ -5,7 +5,10 @@ using static ScoreMap.Server.Sports.Shared.ScenarioFabrication;
 
 namespace ScoreMap.Server.Sports.Shared;
 
-/// <summary>One league's fabricated details and retained observations, private to a scenario provider.</summary>
+/// <summary>
+/// One league's fabricated details and retained observations, private to a scenario provider: each game's
+/// networks, and a two-sided game's records, note, last score, key events and Situation.
+/// </summary>
 internal sealed class SportScenarioDetails(League league, SportScenario sport)
 {
     private readonly Dictionary<string, ScenarioSeen> _seen = new();
@@ -15,7 +18,7 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
         var ids = games.Select(game => game.Id).ToHashSet();
         foreach (var id in _seen.Keys.Where(id => id.StartsWith($"{league.Key}/", StringComparison.Ordinal) && !ids.Contains(id[(league.Key.Length + 1)..])).ToList())
             _seen.Remove(id);
-        return games.Select(Fill).ToList();
+        return games.Select(Fill).Select(game => game with { Tv = sport.Tv(game) }).ToList();
     }
 
     private ProviderGame Fill(ProviderGame game)
@@ -23,8 +26,7 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
         // A race has none of a two-sided game's detail; ESPN gives it none either.
         if (game.Contest is not ProviderSides)
             return game;
-        if (sport is TennisScenario)
-            game = TennisScenario.Written(game);
+        game = sport.WithWrittenScore(game);
         var sides = game.Sides();
         var started = sides.Home.Score is not null || sides.Away.Score is not null;
         game = game with

@@ -12,7 +12,7 @@ public static class GameDetailsEndpoint
 {
     /// <summary>
     /// GET /api/game-details: the details of a game on the board, or with <c>demo=true</c> on the demo
-    /// board (ADR-0019), whose games' details are made up (see <see cref="ScenarioGameDetails"/>). With
+    /// board (ADR-0019), whose games' details are made up (see <see cref="ScenarioEventDetails"/>). With
     /// <c>day</c> and <c>timeZone</c> (as <see cref="PastEventsEndpoint"/> takes them), of one of that day's
     /// Past events instead.
     /// </summary>
@@ -34,7 +34,7 @@ public static class GameDetailsEndpoint
             if (lookup == DetailsLookup.NotOnBoard) return Results.NotFound();
             if (details is null) return Results.StatusCode(StatusCodes.Status502BadGateway);
             // Videos play in the app for real events (ESPN's direct links) and a scenario's (a sample stream,
-            // see ScenarioGameDetails), but not a demo's.
+            // see ScenarioEventDetails), but not a demo's.
             if (espnDirect && !board.IsDemo) return Results.Ok(details);
             return Results.Ok(WithoutPlayback(details));
         });
@@ -55,7 +55,7 @@ public static class GameDetailsEndpoint
             var configured = leagues.Value.FirstOrDefault(item => item.Name == game?.League);
             if (game is null || configured is null || !game.Id.StartsWith(TourGamePrefix, StringComparison.Ordinal))
                 return Results.NotFound();
-            return Results.Ok(WithoutPlayback(ScenarioGameDetails.For(configured, game.ToProviderGame(configured), game.FootballPlays)));
+            return Results.Ok(WithoutPlayback(ScenarioEventDetails.For(configured, game.ToProviderGame(configured), game.FootballPlays)));
         });
         return app;
     }

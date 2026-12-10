@@ -71,7 +71,7 @@ public sealed class ScenarioGameFeedProvider : IGameFeedProvider
     }
 
     /// <summary>
-    /// A game's made-up details (see <see cref="ScenarioGameDetails"/>): one the scenario has now, or one of
+    /// A game's made-up details (see <see cref="ScenarioEventDetails"/>): one the scenario has now, or one of
     /// its Past events that has since dropped out; none for any other.
     /// </summary>
     public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)
@@ -81,7 +81,7 @@ public sealed class ScenarioGameFeedProvider : IGameFeedProvider
             var now = _clock.GetUtcNow();
             var all = _play is not null ? _play.FinalGamesAt(now).Concat(_play.GamesAt(now)) : _scenario.GamesAt(_startedAt, now);
             var game = all.LastOrDefault(game => game.Id == id && game.LeagueKey == league.Key);
-            return Task.FromResult<GameDetails?>(game is null ? GameDetails.Empty : ScenarioGameDetails.For(league, game));
+            return Task.FromResult<GameDetails?>(game is null ? GameDetails.Empty : ScenarioEventDetails.For(league, game));
         }
     }
 

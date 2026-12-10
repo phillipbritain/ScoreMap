@@ -1,4 +1,6 @@
 using ScoreMap.Server.GameFeed;
+using ScoreMap.Server.Games;
+using ScoreMap.Server.Sports;
 
 namespace ScoreMap.Server.Scenarios;
 
@@ -14,6 +16,8 @@ public sealed record Scenario(
     string Name, IReadOnlyList<ScenarioGame> Games, ScenarioTimeline? Timeline = null, PlaySettings? Play = null,
     TimeSpan SlowStart = default)
 {
+    internal IReadOnlyDictionary<string, League> FootballLeagues { get; init; } = new Dictionary<string, League>();
+
     /// <summary>Whether its games change over time, with play or a timeline, rather than standing still.</summary>
     public bool ChangesOverTime => Play is not null || Timeline is not null;
 
@@ -31,10 +35,20 @@ public sealed record Scenario(
         var loop = Math.Max(0, (now - startedAt).Ticks / Timeline.Length.Ticks);
         var loopStartedAt = startedAt + Timeline.Length * loop;
         var changes = Timeline.ChangesUntil(now - loopStartedAt).ToList();
-        return Games
-            .Select(game => changes.Where(change => change.GameId == game.Id).Aggregate(game, (g, change) => change.ApplyTo(g)))
-            .Select(game => game.ToProviderGame(loopStartedAt) with { Id = CopyId(game.Id, loop) })
-            .ToList();
+        return Games.Select(initial =>
+        {
+            var game = initial;
+            var id = CopyId(game.Id, loop);
+            var snapshot = game.ToProviderGame(loopStartedAt) with { Id = id };
+            var league = FootballLeagues.GetValueOrDefault(game.LeagueKey);
+            foreach (var change in changes.Where(change => change.GameId == initial.Id))
+            {
+                game = change.ApplyTo(game);
+                var next = game.ToProviderGame(loopStartedAt) with { Id = id };
+                snapshot = league is null ? next : FootballScoring.Advanced(league, snapshot, next);
+            }
+            return snapshot;
+        }).ToList();
     }
 
     /// <summary>

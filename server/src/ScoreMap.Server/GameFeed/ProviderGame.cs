@@ -1,3 +1,5 @@
+using ScoreMap.Server.Sports;
+
 namespace ScoreMap.Server.GameFeed;
 
 /// <summary>
@@ -19,6 +21,9 @@ public sealed record ProviderGame(
     ProviderVenue? Venue,
     ProviderPeriodPhase Phase = ProviderPeriodPhase.Playing)
 {
+    // Scenario football keeps scoring plays with their clocks, so drives can be replayed even between polls.
+    internal IReadOnlyList<FootballScore>? FootballScores { get; init; }
+
     /// <summary>The provider event containing this competition, for a tennis match.</summary>
     public string? ParentEventId { get; init; }
 

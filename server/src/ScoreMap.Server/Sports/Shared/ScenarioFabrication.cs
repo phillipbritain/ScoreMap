@@ -1,4 +1,5 @@
 using ScoreMap.Server.Scenarios;
+using ScoreMap.Server.Games;
 
 namespace ScoreMap.Server.Sports.Shared;
 
@@ -18,6 +19,19 @@ internal static class ScenarioFabrication
     ];
 
     internal static string Player(Random random) => $"{Pick(random, FirstNames)} {Pick(random, LastNames)}";
+
+    internal static List<string> Roster(League league, string team, int count)
+    {
+        var random = Seeded(league.Key, $"{team} roster");
+        var names = new List<string>();
+        while (names.Count < count)
+        {
+            var name = Player(random);
+            if (!names.Contains(name))
+                names.Add(name);
+        }
+        return names;
+    }
 
     internal static string Pick(Random random, params string[] choices) => choices[random.Next(choices.Length)];
 

@@ -31,18 +31,14 @@ public class EspnGameTabsTests
         var benched = boston.Sections[1].Players.Single(player => player.Note is not null);
         Assert.Equal(("DNP-COACH'S DECISION", 0), (benched.Note, benched.Values.Count));
         Assert.Equal("117", boston.Sections[1].Totals![1]);
-        Assert.Empty(details.Stars);
     }
 
     [Fact]
-    public async Task Hockey_has_its_three_stars_by_points_and_marks_shots_and_penalties()
+    public async Task Hockey_has_espns_game_leaders_and_marks_shots_and_penalties()
     {
         var details = await Details("nhl-tabs.json", "hockey/nhl", Sport.Hockey);
 
-        Assert.Equal([("Morgan Geekie", "BOS", 2, 1), ("Andrew Copp", "DET", 2, 0)],
-            details.Stars.Take(2).Select(star => (star.Name, star.Team, star.Goals, star.Assists)));
-        Assert.Equal(3, details.Stars.Count);
-        Assert.Equal("C", details.Stars[0].Position);
+        Assert.Equal(["Goals", "Assists", "Points"], details.Leaders.Select(category => category.Name));
         var plays = details.PlayGroups.SelectMany(group => group.Plays).ToList();
         Assert.Equal("Kirby Dach Hooking against Pavel Zacha", Assert.Single(plays, play => play.Kind == "Penalty").Text);
         Assert.All(plays.Where(play => play.Scoring), play => Assert.Equal("Shot", play.Kind));

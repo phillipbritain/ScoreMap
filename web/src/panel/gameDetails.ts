@@ -11,8 +11,6 @@ export interface GameDetails {
   // The tabs for football, basketball, hockey, baseball, soccer and rugby (see EventTabs).
   /** Game Leaders: a stat category a row, each side's leader in it. */
   leaders: GameLeaderCategory[]
-  /** Hockey's Stars of the Game: the three skaters with the most points, goals counting double. */
-  stars: GameStar[]
   /** Team Stats: a stat a row, each side's value (rugby's in groups). */
   teamStats: GameTeamStat[]
   /** Play-by-Play for basketball, hockey and baseball: a group a period (a half-inning in baseball), first to last. */
@@ -30,7 +28,7 @@ export interface GameDetails {
 /** Details with nothing in them, as a base to build on. */
 export const emptyGameDetails: GameDetails = {
   periodScores: [], homeTotal: null, awayTotal: null, scoring: [], drives: [], stats: [], videos: [], broadcasts: [],
-  leaders: [], stars: [], teamStats: [], playGroups: [], commentary: [], lineups: [], predictor: null, standings: [],
+  leaders: [], teamStats: [], playGroups: [], commentary: [], lineups: [], predictor: null, standings: [],
 }
 
 /** A stat category ("Passing Yards") and each side's leader in it, none where a side has none. */
@@ -48,16 +46,6 @@ export interface GameLeader {
   value: string
   label: string | null
   summary: string | null
-}
-
-/** A star of a hockey game: their team (its abbreviation), name, position, headshot, goals and assists. */
-export interface GameStar {
-  team: string
-  name: string
-  position: string | null
-  headshot: string | null
-  goals: number
-  assists: number
 }
 
 /** A team stat: its group (rugby's), its name, each side's value, and whether it's part of the stat above it. */

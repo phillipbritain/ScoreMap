@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Game, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
@@ -89,7 +89,7 @@ const nameOf = (team: GameTeam) => team.nickname ?? team.fullName
 const sideOf = (sides: GameTeam[], abbreviation: string | null) => sides.find((team) => team.abbreviation === abbreviation)
 
 /**
- * A side's color, for its leaders' edge and its share of a Team Stats bar: the home side's is the game's
+ * A side's color, for its share of a Team Stats bar: the home side's is the game's
  * own color and the away side's a light gray, as ScoreMap has no team colors.
  */
 const sideColor = (contest: GameSides, team: GameTeam) => (team === contest.home ? 'var(--game-color)' : '#c8ced6')
@@ -145,7 +145,7 @@ function Table({ head, rows, total, label, firstHead = '', rowClass }: {
 
 /**
  * Gamecast: before the game, the Matchup Predictor; after it starts, the score board, baseball's batter and
- * pitcher, football's current drive, hockey's Stars of the Game, the Game Leaders (not in baseball or hockey) and soccer's timeline.
+ * pitcher, football's current drive, the Game Leaders (not in baseball) and soccer's timeline.
  * Nothing another tab shows as is.
  */
 function Gamecast(shared: Shared) {
@@ -156,8 +156,7 @@ function Gamecast(shared: Shared) {
       <ScoreBoard {...shared} />
       <AtBat {...shared} />
       <CurrentDrive game={game} details={details} />
-      {game.sport === 'Hockey' && <Stars {...shared} />}
-      {!['Baseball', 'Hockey'].includes(game.sport) && <Leaders {...shared} />}
+      {game.sport !== 'Baseball' && <Leaders {...shared} />}
       {game.sport === 'Soccer' && <Timeline {...shared} />}
     </>
   )
@@ -269,43 +268,16 @@ function Leaders({ game, contest, sides, details }: Shared) {
   )
 }
 
-/** Hockey's Stars of the Game: the three skaters with the most points, goals counting double. */
-function Stars({ contest, sides, details }: Shared) {
-  if (!details.stars.length) return null
-  return (
-    <Section title="Stars of the Game">
-      <div className="event-tabs-stars-box">
-        <ol className="event-tabs-stars">
-          {details.stars.map((star, i) => {
-            const team = sideOf(sides, star.team)
-            return (
-              <li key={i} style={{ '--team': team ? sideColor(contest, team) : undefined } as CSSProperties}>
-                <span className="event-tabs-star-rank">{i + 1}</span>
-                <PlayerPhoto headshot={star.headshot} team={team} />
-                <div>
-                  <div className="event-tabs-leader-name">{star.name} <span className="game-details-muted">{star.position}</span></div>
-                  <div className="game-details-muted">{star.team} · {star.goals} G, {star.assists} A</div>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </div>
-    </Section>
-  )
-}
-
-/** A stat compared: each side's value either side of its name, the better one bold, a bar split between them. */
+/** A stat compared: each side's value either side of its name, over a bar split between them by each side's share. */
 function CompareRow({ label, contest, sides, values }: { label: string; contest: GameSides; sides: GameTeam[]; values: (string | null)[] }) {
   const [a, b] = values.map((value) => Number.parseFloat(value ?? ''))
   const total = (a || 0) + (b || 0)
   const share = total > 0 && Number.isFinite(a) && Number.isFinite(b) ? (a / total) * 100 : 50
-  const better = a === b || !Number.isFinite(a) || !Number.isFinite(b) ? null : a > b ? 0 : 1
   return (
     <div className="event-tabs-compare">
-      <span data-better={better === 0 || undefined}>{values[0] ?? '–'}</span>
+      <span>{values[0] ?? '–'}</span>
       <span className="event-tabs-compare-label">{label}</span>
-      <span data-better={better === 1 || undefined}>{values[1] ?? '–'}</span>
+      <span>{values[1] ?? '–'}</span>
       <span className="event-tabs-compare-bar" aria-hidden="true">
         <span style={{ width: `${share}%`, background: sideColor(contest, sides[0]) }} />
         <span style={{ width: `${100 - share}%`, background: sideColor(contest, sides[1]) }} />

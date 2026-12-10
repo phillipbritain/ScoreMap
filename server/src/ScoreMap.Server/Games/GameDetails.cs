@@ -18,9 +18,6 @@ public sealed record GameDetails(
     /// <summary>Game Leaders: a stat category a row, each side's leader in it (none where a side has none).</summary>
     public IReadOnlyList<GameLeaderCategory> Leaders { get; init; } = [];
 
-    /// <summary>Hockey's Stars of the Game: the three skaters with the most points, goals counting double.</summary>
-    public IReadOnlyList<GameStar> Stars { get; init; } = [];
-
     /// <summary>Team Stats: a stat a row, each side's value, in the feed's order (rugby's in groups).</summary>
     public IReadOnlyList<GameTeamStat> TeamStats { get; init; } = [];
 
@@ -51,9 +48,6 @@ public sealed record GameLeaderCategory(string Name, GameLeader? Away, GameLeade
 /// stat's value and label ("253", "YDS"), and the rest of their line ("23/40, 1 TD, 2 INT").
 /// </summary>
 public sealed record GameLeader(string Name, string? Position, string? Headshot, string Value, string? Label, string? Summary);
-
-/// <summary>A star of a hockey game: their team (its abbreviation), name, position, headshot, goals and assists.</summary>
-public sealed record GameStar(string Team, string Name, string? Position, string? Headshot, int Goals, int Assists);
 
 /// <summary>
 /// A team stat: its group (rugby's; none elsewhere), its name, each side's value as the feed writes it, and

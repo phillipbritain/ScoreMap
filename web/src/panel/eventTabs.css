@@ -246,44 +246,6 @@
   white-space: nowrap;
 }
 
-.event-tabs-stars {
-  display: grid;
-  gap: var(--spacing);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.event-tabs-stars li {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: calc(1.5 * var(--spacing));
-}
-
-/* The stars side by side where the pane is wide enough for three (desktop), else one a row. */
-.event-tabs-stars-box {
-  container-type: inline-size;
-}
-
-@container (min-width: 540px) {
-  .event-tabs-stars {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: calc(3 * var(--spacing));
-  }
-}
-
-.event-tabs-star-rank {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--team);
-  color: #fff;
-  font-weight: 700;
-}
-
 /* Team Stats: each side's value either side of the label, a split bar under them. */
 .event-tabs-compare-head {
   display: grid;
@@ -305,10 +267,6 @@
 
 .event-tabs-compare > span:nth-child(3) {
   text-align: right;
-}
-
-.event-tabs-compare [data-better] {
-  font-weight: 700;
 }
 
 .event-tabs-compare-label {

@@ -61,7 +61,7 @@ describe('scoreCard', () => {
   })
 
   it('marks the side in possession of a Live game, and none once it is over', () => {
-    const situation = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false }
+    const situation = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null }
 
     expect(scoreCard({ ...arrowhead, situation }).rows.map((row) => row.possession)).toEqual([false, true])
     expect(scoreCard({ ...arrowhead, status: 'Final', situation }).rows.map((row) => row.possession)).toEqual([false, false])
@@ -259,7 +259,7 @@ describe('scoreCard for a fight card', () => {
   })
 
   describe('Detailed, with the Situation', () => {
-    const playing = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false }
+    const playing = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null }
     const batting = { ...playing, downAndDistance: null, possession: 'NYY', balls: 2, strikes: 1, outs: 2, onFirst: true, onSecond: false, onThird: true }
     const stadium: Game = { ...arrowhead, sport: 'Baseball', league: 'MLB', situation: batting }
 

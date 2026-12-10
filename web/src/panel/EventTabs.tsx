@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import type { Game, GameSides, GameTeam } from '../games/game'
+import type { Game, GameSides, GameTeam, SituationPlayer } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { CurrentDrive } from './CurrentDrive'
@@ -129,8 +129,8 @@ function Table({ head, rows, total, label, firstHead = '', rowClass }: {
 /* ───────── Gamecast ───────── */
 
 /**
- * Gamecast: before the game, the Matchup Predictor; after it starts, the score board, football's current
- * drive, hockey's Stars of the Game, the Game Leaders (not in baseball or hockey) and soccer's timeline.
+ * Gamecast: before the game, the Matchup Predictor; after it starts, the score board, baseball's batter and
+ * pitcher, football's current drive, hockey's Stars of the Game, the Game Leaders (not in baseball or hockey) and soccer's timeline.
  * Nothing another tab shows as is.
  */
 function Gamecast(shared: Shared) {
@@ -139,11 +139,54 @@ function Gamecast(shared: Shared) {
   return (
     <>
       <ScoreBoard {...shared} />
+      <AtBat {...shared} />
       <CurrentDrive game={game} details={details} />
       {game.sport === 'Hockey' && <Stars {...shared} />}
       {!['Baseball', 'Hockey'].includes(game.sport) && <Leaders {...shared} />}
       {game.sport === 'Soccer' && <Timeline {...shared} />}
     </>
+  )
+}
+
+/**
+ * A Live baseball game's batter and pitcher, each under their own side as Game Leaders are, with their game
+ * so far. A player the feed gives no team takes the side the half inning says: the batting side's the
+ * batter's. None when the feed names neither, as between half innings.
+ */
+function AtBat({ game, contest, sides }: Shared) {
+  const situation = game.status === 'Live' && game.sport === 'Baseball' ? game.situation : null
+  if (!situation || (!situation.batter && !situation.pitcher)) return null
+  const batting = situation.batter?.team ?? situation.possession
+  const fielding = situation.pitcher?.team ?? sides.find((team) => batting && team.abbreviation !== batting)?.abbreviation
+  const cell = (team: GameTeam) =>
+    team.abbreviation === batting ? { role: 'At bat', player: situation.batter }
+      : team.abbreviation === fielding ? { role: 'Pitching', player: situation.pitcher }
+        : null
+  return (
+    <Section title="At Bat">
+      <div className="event-tabs-leader-row">
+        {sides.map((team) => {
+          const at = cell(team)
+          return at?.player
+            ? <AtBatPlayer key={team.abbreviation} role={at.role} player={at.player} team={team} contest={contest} />
+            : <div key={team.abbreviation} className="event-tabs-leader event-tabs-leader--none">–</div>
+        })}
+      </div>
+    </Section>
+  )
+}
+
+/** The batter or pitcher, as a Game Leader is shown: headshot (else the team's logo), name and position, role and game so far. */
+function AtBatPlayer({ role, player, team, contest }: { role: string; player: SituationPlayer; team: GameTeam; contest: GameSides }) {
+  return (
+    <div className="event-tabs-leader" style={{ '--team': sideColor(contest, team) } as CSSProperties}>
+      {player.headshot ? <img className="event-tabs-headshot" src={player.headshot} alt="" /> : <Logo team={team} size={32} />}
+      <div className="event-tabs-leader-text">
+        <div className="event-tabs-leader-name">{player.name} <span className="game-details-muted">{player.position}</span></div>
+        <div className="game-details-muted">{role}</div>
+        {player.summary && <div className="event-tabs-leader-summary">{player.summary}</div>}
+      </div>
+    </div>
   )
 }
 

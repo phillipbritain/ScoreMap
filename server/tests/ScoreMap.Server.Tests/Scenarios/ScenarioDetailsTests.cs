@@ -196,6 +196,24 @@ public sealed class ScenarioDetailsTests : IDisposable
     }
 
     [Fact]
+    public void Baseball_situation_names_a_batter_from_the_batting_side_and_a_pitcher_from_the_other()
+    {
+        var baseball = Every(Watched(TimeSpan.FromMinutes(2)))
+            .Where(g => g.League.Sport == Sport.Baseball && g.Game.Situation?.Batter is not null).ToList();
+
+        Assert.NotEmpty(baseball);
+        Assert.All(baseball, g =>
+        {
+            var (home, away) = (g.Game.Sides().Home.Abbreviation, g.Game.Sides().Away.Abbreviation);
+            var (batting, fielding) = g.Game.Phase == ProviderPeriodPhase.InningBottom ? (home, away) : (away, home);
+            var situation = g.Game.Situation!;
+            Assert.Equal((batting, fielding), (situation.Batter!.Team, situation.Pitcher?.Team));
+            Assert.Matches(@"^\d-\d", situation.Batter.Summary);
+            Assert.Matches(@"^\d\.\d IP, \d ER, \d H, \d BB$", situation.Pitcher!.Summary);
+        });
+    }
+
+    [Fact]
     public void Cricket_scores_once_started_but_has_no_last_score_or_key_events()
     {
         var cricket = Every(Watched(TimeSpan.FromMinutes(5))).Where(g => g.League.Sport == Sport.Cricket).ToList();

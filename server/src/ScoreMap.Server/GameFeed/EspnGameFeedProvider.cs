@@ -779,9 +779,21 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             situation.Outs,
             situation.OnFirst == true,
             situation.OnSecond == true,
-            situation.OnThird == true);
+            situation.OnThird == true,
+            ToSituationPlayer(situation.Batter, teams),
+            ToSituationPlayer(situation.Pitcher, teams));
         return found == new ProviderSituation(null) ? null : found;
     }
+
+    /// <summary>Baseball's batter or pitcher in the situation; null when the feed names no one.</summary>
+    private static SituationPlayer? ToSituationPlayer(SituationAthlete? player, Dictionary<string, string> teams) =>
+        player?.Athlete is { } athlete && NullIfBlank(athlete.DisplayName ?? athlete.ShortName) is { } name
+            ? new SituationPlayer(name,
+                athlete.Team?.Id is { } id ? teams.GetValueOrDefault(id) : null,
+                NullIfBlank(athlete.Position),
+                NullIfBlank(athlete.Headshot),
+                NullIfBlank(player.Summary))
+            : null;
 
     private static string? NullIfBlank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
@@ -1013,8 +1025,13 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record TeamRecord(string? Type, string? Summary);
     private sealed record CuratedRank(int? Current);
     private sealed record Situation(LastPlay? LastPlay, string? DownDistanceText, string? Possession,
-        int? Balls, int? Strikes, int? Outs, bool? OnFirst, bool? OnSecond, bool? OnThird);
+        int? Balls, int? Strikes, int? Outs, bool? OnFirst, bool? OnSecond, bool? OnThird,
+        SituationAthlete? Batter = null, SituationAthlete? Pitcher = null);
     private sealed record LastPlay(string? Text);
+    // Baseball's batter and pitcher: the athlete, and their game so far ("0.0 IP, 0 ER, 0 H, 0 BB").
+    private sealed record SituationAthlete(SituationAthleteDetail? Athlete, string? Summary);
+    // Position is a plain string here ("SP"), not the object the box score has.
+    private sealed record SituationAthleteDetail(string? DisplayName, string? ShortName, string? Position, string? Headshot, TeamRef? Team);
     private sealed record Detail(Clock? Clock, TeamRef? Team, bool? ScoringPlay, bool? RedCard, bool? YellowCard,
         bool? PenaltyKick, bool? OwnGoal, bool? Shootout, List<Athlete>? AthletesInvolved, DetailType? Type);
     // MMA: what happened in a bout ("Takedown", "Unofficial Winner Kotko").

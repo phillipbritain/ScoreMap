@@ -604,11 +604,15 @@ public class EspnGameFeedProviderTests
     }
 
     [Fact]
-    public async Task Live_baseball_game_carries_its_count_outs_and_last_play()
+    public async Task Live_baseball_game_carries_its_count_outs_last_play_batter_and_pitcher()
     {
         var game = Assert.Single(await FetchFixtureAsync("mlb-live.json", "baseball/mlb"));
 
-        Assert.Equal(new ProviderSituation("Blake Snell pitches to Jackson Chourio", Balls: 0, Strikes: 0, Outs: 0), game.Situation);
+        Assert.Equal(new ProviderSituation("Blake Snell pitches to Jackson Chourio", Balls: 0, Strikes: 0, Outs: 0,
+            Batter: new SituationPlayer("Jackson Chourio", "MIL", "LF",
+                "https://a.espncdn.com/i/headshots/mlb/players/full/4917869.png", "0-0"),
+            Pitcher: new SituationPlayer("Blake Snell", "LAD", "SP",
+                "https://a.espncdn.com/i/headshots/mlb/players/full/33748.png", "0.0 IP, 0 ER, 0 H, 0 BB")), game.Situation);
     }
 
     [Fact]

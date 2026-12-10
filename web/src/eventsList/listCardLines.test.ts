@@ -34,7 +34,7 @@ function game(changes: Partial<Game> = {}): Game {
 
 const situation = (changes: Partial<GameSituation>): GameSituation => ({
   lastPlay: null, downAndDistance: null, possession: null, balls: null, strikes: null, outs: null,
-  onFirst: false, onSecond: false, onThird: false, ...changes,
+  onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null, ...changes,
 })
 
 describe('listCardRows', () => {

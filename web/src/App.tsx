@@ -48,6 +48,13 @@ import { Tooltips } from './tooltip/Tooltips'
 import { theme } from './theme/tokens'
 import { WelcomeTourScreen } from './welcomeTour/WelcomeTourScreen'
 import { useWelcomeTour } from './welcomeTour/welcomeTourLifecycle'
+import { WelcomeTourPrototype } from './welcomeTour/prototype/WelcomeTourPrototype'
+import {
+  readTourProtoParam,
+  writeTourProtoParam,
+  type TourProtoVariant,
+} from './welcomeTour/prototype/tourPrototype'
+import { useTourPrototypeGames } from './welcomeTour/prototype/useTourPrototypeGames'
 
 // The width below which the page takes its phone layout, as base.css has it.
 const phoneLayout = '(max-width: 640px)'
@@ -151,17 +158,39 @@ export default function App({ demo = false }: AppProps) {
     }),
     [games, celebrated, onGlobe, pastShowing, pastGames, pastFailed, pastDay, pastToday, waitingForGames, forcedGame, viewerSettings],
   )
+  const [tourProto, setTourProto] = useState<TourProtoVariant | null>(() => readTourProtoParam())
+  const [protoView, setProtoView] = useState<View>('globe')
+  const [protoSelectedGameId, setProtoSelectedGameId] = useState<string | null>(null)
+  const [protoSpotlightRail, setProtoSpotlightRail] = useState(false)
+  const [protoUnlocked, setProtoUnlocked] = useState(false)
+  const protoActive = tourProto !== null
+  const protoTour = useTourPrototypeGames(protoActive, protoSelectedGameId)
+  const selectTourProto = useCallback((next: TourProtoVariant) => {
+    writeTourProtoParam(next)
+    setTourProto(next)
+  }, [])
+  const exitTourProto = useCallback(() => {
+    writeTourProtoParam(null)
+    setTourProto(null)
+    setProtoSelectedGameId(null)
+    setProtoView('globe')
+    setProtoSpotlightRail(false)
+    setProtoUnlocked(false)
+  }, [])
+
   const tour = useWelcomeTour(store, {
     games: globeEvents.games,
     justHappened: past.showing ? noneJustHappened : liveChanges,
   }, revealed)
-  const { step: tourStep, games: shownGames, justHappened } = tour
-  const touring = tourStep !== null
+  const tourStep = protoActive ? null : tour.step
+  const shownGames = protoActive ? protoTour.games : tour.games
+  const justHappened = protoActive ? protoTour.justHappened : tour.justHappened
+  const touring = protoActive || tourStep !== null
   const visible = shownGames ?? noGames
-  const [camera] = useState(() => tour.camera ?? openingCamera(store, zoom))
+  const [camera] = useState(() => (protoActive ? protoTour.camera : tour.camera) ?? openingCamera(store, zoom))
   const [cameraNow, setCameraNow] = useState<Camera>(camera)
   // Globe view during the welcome tour, whose steps point at score cards on the globe.
-  const view = touring ? 'globe' : viewerSettings.view
+  const view = protoActive ? protoView : touring ? 'globe' : viewerSettings.view
   // What the globe and the events list show, so they always agree (see screenModel).
   const screen = useMemo(() => screenModel({ games: visible, pinned, view, filters: listFilters }), [visible, pinned, view, listFilters])
   const cardEventsKey = screen.cardEvents.onlyThese ? screen.cardEvents.games.join('\u0001') : null
@@ -179,7 +208,10 @@ export default function App({ demo = false }: AppProps) {
 
   // Looked up among the visible games on every change, so the panel stays current; it closes if
   // the game's pin goes, whether the game left the pin window or the viewer's settings now hide it.
-  const { selectedGame, panel, selectGame, closeGame, opener: panelOpener } = useGameSelection(visible, tour.selection)
+  const { selectedGame, panel, selectGame, closeGame, opener: panelOpener } = useGameSelection(
+    visible,
+    protoActive ? { gameId: protoSelectedGameId, onChange: setProtoSelectedGameId } : tour.selection,
+  )
   const restored = useOpeningEventRestoration(
     opening,
     { games, boardGames, past, revealed, inTour: Boolean(tour.selection), selectedGame },
@@ -230,7 +262,7 @@ export default function App({ demo = false }: AppProps) {
             textOnColor={theme.palette.secondary.contrastText}
             initialTab={restored.tabFor(panelGame.id)}
             onTabChange={touring ? undefined : (tab) => restored.rememberTab(panelGame, tab)}
-            tabsLocked={tour.tabsLocked}
+            tabsLocked={protoActive ? false : tour.tabsLocked}
             inTour={touring}
             opener={panelOpener}
             onClose={closeGame}
@@ -250,8 +282,8 @@ export default function App({ demo = false }: AppProps) {
         className={[
           'globe-area',
           `globe-area--${reveal}`,
-          touring && 'globe-area--touring',
-          tour.railHidden && 'globe-area--rail-hidden',
+          touring && !protoUnlocked && 'globe-area--touring',
+          !protoActive && tour.railHidden && 'globe-area--rail-hidden',
           past.showing && 'globe-area--past',
         ]
           .filter(Boolean)
@@ -283,7 +315,7 @@ export default function App({ demo = false }: AppProps) {
           }}
           onStage={setStage}
           onOrbitChange={setOrbiting}
-          inert={touring}
+          inert={touring && !protoUnlocked}
         />
         {/* Over the globe until it's ready, hiding it. The bottom stack and the rail come after it, out
             of sight until the reveal (see .globe-area--hidden). */}
@@ -315,9 +347,11 @@ export default function App({ demo = false }: AppProps) {
         {/* Over the bottom of the globe. Before the rail, so an open popover lies over it on a phone. */}
         {eventPanel}
         {/* The button between the views, on the globe on a phone (on the rail otherwise, below). */}
-        {revealed && !touring && phoneRail && <ViewToggle view={view} onChange={changeView} />}
+        {revealed && (!touring || protoUnlocked) && phoneRail && (
+          <ViewToggle view={view} onChange={protoActive ? setProtoView : changeView} />
+        )}
         <Rail
-          viewToggle={revealed && !touring ? { view, onChange: changeView } : undefined}
+          viewToggle={revealed && (!touring || protoUnlocked) ? { view, onChange: protoActive ? setProtoView : changeView } : undefined}
           leagues={leagues}
           settings={viewerSettings}
           onChange={setViewerSettings}
@@ -337,8 +371,8 @@ export default function App({ demo = false }: AppProps) {
               }
             },
           }}
-          touring={touring}
-          tourControls={tourStep === 'controls'}
+          touring={touring && !protoUnlocked}
+          tourControls={protoActive ? protoSpotlightRail : tourStep === 'controls'}
           pastEvents={{ past, ready: revealed, onPick: pickPastDay, onLive: backToLive }}
           feedbackContext={() =>
             feedbackContext({
@@ -388,6 +422,30 @@ export default function App({ demo = false }: AppProps) {
             scoreCards={() => globe.current?.shownScoreCards() ?? []}
             gameToTry={tour.gameToTry}
             opener={() => tourOpener.current}
+          />
+        )}
+        {revealed && tourProto && (
+          <WelcomeTourPrototype
+            variant={tourProto}
+            onSelectVariant={selectTourProto}
+            onExit={exitTourProto}
+            leagueList={leagueList}
+            settings={viewerSettings}
+            onChangeSettings={setViewerSettings}
+            view={view}
+            onChangeView={setProtoView}
+            selectedGameId={selectedGame?.id ?? null}
+            onSelectGame={setProtoSelectedGameId}
+            onCloseGame={() => setProtoSelectedGameId(null)}
+            pinnedIds={pinned}
+            onTogglePin={scoreCardPins.toggle}
+            scoreCards={() => globe.current?.shownScoreCards() ?? []}
+            gameToTry={protoTour.gameToTry}
+            onFlyTo={(target) => globe.current?.flyTo(target)}
+            defaultCamera={protoTour.camera}
+            onFinish={exitTourProto}
+            onSpotlightRail={setProtoSpotlightRail}
+            onUnlockGlobe={setProtoUnlocked}
           />
         )}
       </div>

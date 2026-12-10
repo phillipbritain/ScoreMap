@@ -172,13 +172,13 @@ describe('drawing a score card', () => {
   })
 
   it("shows a baseball game's bases, count and outs, lighting the runners' bases and the outs made", () => {
-    draw({ ...live, situation: { kind: 'baseball', count: { balls: 3, strikes: 2, outs: 1, bases: [true, false, true] }, centered: false } })
+    draw({ ...live, situation: { kind: 'baseball', count: { balls: 3, strikes: 2, outs: 1, bases: [true, false, true] } } })
     expect(text('.score-card__count')).toEqual(['3-2'])
     const lit = (selector: string) => [...element.querySelectorAll<HTMLElement>(selector)].map((node) => node.dataset.on !== undefined)
     // Second at the top, then third and first.
     expect(lit('.score-card__base')).toEqual([false, true, true])
     expect(lit('.score-card__out')).toEqual([true, false, false])
-    draw({ ...live, situation: { kind: 'baseball', count: null, centered: false } })
+    draw({ ...live, situation: { kind: 'baseball', count: null } })
     expect(element.querySelector('.score-card__situation')?.childElementCount).toBe(0)
   })
 

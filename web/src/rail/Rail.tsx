@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Feedback } from '../feedback/Feedback'
 import type { FeedbackContext } from '../feedback/feedbackForm'
 import type { Camera } from '../globe/camera'
@@ -17,6 +17,7 @@ import { glassMenuLeaveDuration } from './glassMenu'
 import { Extra } from './Extra'
 import { PhoneMenu } from './PhoneMenu'
 import { railIcon, type RailButtonName } from './railButtons'
+import { feedIcon, feedName, useFeedVariant } from './feedIconPrototype/feedVariant'
 import {
   canZoom,
   isPhoneSubPanel,
@@ -219,7 +220,7 @@ export function Rail({
   // The When choices, in the Past events menu or the phone's Past events panel: a pick closes it.
   const renderWhenChoices = () =>
     pastEvents && (
-      <div className="more when-choices" role="menu" aria-label="Feed">
+      <div className="more when-choices" role="menu" aria-label={feedProtoName}>
         <WhenChoices
           past={pastEvents.past}
           onPick={(day) => {
@@ -234,6 +235,11 @@ export function Rail({
       </div>
     )
   const pastDay = pastEvents ? pastDayLabel(pastEvents.past) : null
+  // PROTOTYPE (?feedProto): the Feed button's icon and name, following what shows.
+  const feedVariant = useFeedVariant()
+  const feedProtoName = feedName(feedVariant, pastEvents?.past)
+  const feedProtoIcon = feedIcon(feedVariant, pastEvents?.past)
+  const panelName = (panel: RailPopover) => (panel === 'past' ? feedProtoName : popoverNames[panel])
 
   // Extra's entries, at the foot of Settings on desktop and tablets.
   const renderExtra = () => (
@@ -275,7 +281,7 @@ export function Rail({
       canHome={Boolean(camera)}
       leaguesFiltered={leaguesFiltered}
       topEvents={{ on: settings.topEventsOnly, set: setTopEvents }}
-      pastEvents={pastEvents && { day: pastDay, ready: pastEvents.ready }}
+      pastEvents={pastEvents && { day: pastDay, ready: pastEvents.ready, icon: feedProtoIcon }}
       orbit={orbit ? {
         active: orbit.active,
         toggle: (fromKeyboard) => {
@@ -313,11 +319,11 @@ export function Rail({
       inert={isLeaving}
     >
       <div className="rail__popover-header">
-        {panel !== 'feedback' && <h2 className="rail__popover-title">{popoverNames[panel]}</h2>}
+        {panel !== 'feedback' && <h2 className="rail__popover-title">{panelName(panel)}</h2>}
         <button
           type="button"
           className="rail__popover-close"
-          aria-label={`Close ${popoverNames[panel]}`}
+          aria-label={`Close ${panelName(panel)}`}
           onClick={(event) => {
             closePopover()
             // Pressed from the keyboard (a click with no pointer), keyboard focus goes back to the Menu button.
@@ -400,6 +406,8 @@ export function Rail({
                 {pastEvents && (
                   <RailButton
                     label="Feed"
+                    name={feedProtoName}
+                    icon={feedProtoIcon}
                     popover="past"
                     open={open}
                     disabled={!pastEvents.ready}
@@ -542,6 +550,8 @@ export function RailButton({
   under,
   inert,
   tooltipSide = 'left',
+  name: nameOverride,
+  icon,
   onClick,
 }: {
   label: RailButtonName
@@ -562,9 +572,13 @@ export function RailButton({
   inert?: boolean
   /** Where its tooltip shows: on the left on the rail, so it covers none of the others; below on the top rail. */
   tooltipSide?: 'left' | 'below'
+  /** PROTOTYPE (?feedProto): a name and icon in place of the label's. */
+  name?: string
+  icon?: { svg?: ReactNode; words?: ReactNode }
   onClick: () => void
 }) {
-  const name = note ? `${label} (${note})` : past ? `${label} (${past})` : label
+  const shownLabel = nameOverride ?? label
+  const name = note ? `${shownLabel} (${note})` : past ? `${shownLabel} (${past})` : shownLabel
   const lit = past && !note
   return (
     <button
@@ -583,7 +597,7 @@ export function RailButton({
       data-game-navigation={popover === 'menu' || undefined}
       onClick={onClick}
     >
-      <RailIcon className="rail__icon">{railIcon(label)}</RailIcon>
+      {icon?.words ?? <RailIcon className="rail__icon">{icon?.svg ?? railIcon(label)}</RailIcon>}
       {badge !== undefined && <span className="rail__badge" aria-hidden="true">{badge}</span>}
       {note && <span className={past ? 'rail__dot rail__dot--past' : 'rail__dot'} aria-hidden="true" />}
     </button>

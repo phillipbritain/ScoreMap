@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { FeedPrototypeSwitcher } from './rail/feedIconPrototype/FeedPrototypeSwitcher'
 import { EventsList } from './eventsList/EventsList'
 import { ViewToggle } from './eventsList/ViewToggle'
 import { gameColor } from './settings/gameColor'
@@ -245,6 +246,7 @@ export default function App({ demo = false }: AppProps) {
   return (
     <div className={`app app--${view}`}>
       <Tooltips />
+      <FeedPrototypeSwitcher />
       <div
         ref={globeArea}
         className={[

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   ChevronRightIcon,
   FeedbackIcon,
@@ -20,7 +21,7 @@ interface PhoneMenuProps {
   /** Top Events or My leagues: whether Top Events show, and picking one. */
   topEvents: { on: boolean; set: (on: boolean) => void }
   /** Feed: the day of Past events the globe shows, or null live, and whether they can be picked yet (not under the loading screen). */
-  pastEvents?: { day: string | null; ready: boolean }
+  pastEvents?: { day: string | null; ready: boolean; icon?: { svg?: ReactNode; words?: ReactNode } }
   orbit?: { active: boolean; toggle: (fromKeyboard: boolean) => void }
   onHome: () => void
   onOpen: (panel: PhoneSubPanel, fromKeyboard: boolean) => void
@@ -82,7 +83,7 @@ export function PhoneMenu({
             disabled={touring || !pastEvents.ready}
             onClick={(event) => onOpen('past', event.detail === 0)}
           >
-            <RailIcon className="phone-menu__icon"><PastEventsIcon /></RailIcon>
+            {pastEvents.icon?.words ?? <RailIcon className="phone-menu__icon">{pastEvents.icon?.svg ?? <PastEventsIcon />}</RailIcon>}
             {/* What shows: "● Live", or the day of Past events, lit in the on gradient. */}
             <span className="phone-menu__label phone-menu__label--when">
               {pastEvents.day ? <span className="phone-menu__past-day">{pastEvents.day}</span> : (

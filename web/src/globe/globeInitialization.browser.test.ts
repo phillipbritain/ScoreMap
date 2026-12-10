@@ -101,7 +101,7 @@ it('keeps a usable globe ready after a map source error', async () => {
   open()
   await vi.waitFor(ready, { timeout: 15_000 })
   // MapLibre forwards source/tile errors through this documented event boundary.
-  window.scoremap!.map.fire('error', { error: new Error('Tile unavailable'), sourceId: 'sea' })
+  window.scoremap!.map.fire('error', { error: new Error('Tile unavailable'), sourceId: 'land' })
   expect(window.scoremap!.stage()).toBe('ready')
   ready()
   expect(retry()).toBeNull()

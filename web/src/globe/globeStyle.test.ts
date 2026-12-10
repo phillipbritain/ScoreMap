@@ -59,8 +59,9 @@ describe('globeStyle', () => {
   it('draws the land, sea, lines and place names, the city names on top', () => {
     expect(style().layers.map((l) => l.id)).toEqual([
       'background',
+      'land',
       'state-lines',
-      'sea',
+      'lakes',
       'coastline',
       'country_borders',
       'disputed_borders',
@@ -79,12 +80,11 @@ describe('globeStyle', () => {
     for (const [id, source] of Object.entries(globe.sources)) expect(source.type, id).toBe('geojson')
   })
 
-  it("draws the sea, coastlines and country borders from Natural Earth's files", () => {
+  it("draws the land, lakes, coastlines and country borders from Natural Earth's files", () => {
     const data = (id: string) => (style().sources[id] as { data: unknown }).data
-    expect(layer('sea')).toMatchObject({ type: 'fill', source: 'sea' })
-    expect(data('sea')).toEqual(expect.stringContaining('naturalEarth/sea'))
-    expect(layer('coastline')).toMatchObject({ type: 'line', source: 'coastlines' })
-    expect(data('coastlines')).toEqual(expect.stringContaining('naturalEarth/coastlines'))
+    for (const id of ['land', 'lakes']) expect(layer(id)).toMatchObject({ type: 'fill', source: 'land' })
+    expect(layer('coastline')).toMatchObject({ type: 'line', source: 'land' })
+    expect(data('land')).toEqual(expect.stringContaining('naturalEarth/land'))
     expect(layer('country_borders')).toMatchObject({ type: 'line', source: 'borders' })
     expect(layer('disputed_borders')).toMatchObject({ type: 'line', source: 'borders' })
     expect(data('borders')).toEqual(expect.stringContaining('naturalEarth/borders'))
@@ -99,9 +99,21 @@ describe('globeStyle', () => {
     expect(drawnBy(true)).toEqual(['disputed_borders'])
   })
 
-  it("draws the land in the theme's globe surface and the sea in its sea color", () => {
-    expect(paint('background')['background-color']).toBe('#000001')
-    expect(paint('sea')['fill-color']).toBe('#000006')
+  it('outlines the land, and Antarctica only along its coast, not where Natural Earth cuts it', () => {
+    const drawnBy = (properties: Record<string, unknown>, type = 3) =>
+      ['land', 'lakes', 'coastline'].filter((id) =>
+        featureFilter((layer(id) as { filter: FilterSpecification }).filter, id).filter({ zoom: 4 }, { type, properties } as never),
+      )
+    expect(drawnBy({ kind: 'land' })).toEqual(['land', 'coastline'])
+    expect(drawnBy({ kind: 'land', cut: true })).toEqual(['land'])
+    expect(drawnBy({ kind: 'coast' }, 2)).toEqual(['coastline'])
+    expect(drawnBy({ kind: 'lake' })).toEqual(['lakes'])
+  })
+
+  it("draws the land in the theme's globe surface and the sea and lakes in its sea color", () => {
+    expect(paint('land')['fill-color']).toBe('#000001')
+    expect(paint('background')['background-color']).toBe('#000006')
+    expect(paint('lakes')['fill-color']).toBe('#000006')
   })
 
   it("draws coastlines, country borders, state lines and disputed borders in the theme's colors", () => {
@@ -130,7 +142,7 @@ describe('globeStyle', () => {
     expect(() => showStateLines({ getSource: (() => undefined) as never })).not.toThrow()
   })
 
-  it("draws the globe's own state lines at every zoom, starting with none, under the sea", () => {
+  it("draws the globe's own state lines at every zoom, starting with none, under the lakes", () => {
     expect(layer('state-lines')).toMatchObject({ type: 'line', source: 'state-lines' })
     expect(layer('state-lines')).not.toHaveProperty('minzoom')
     expect(layer('state-lines')).not.toHaveProperty('maxzoom')

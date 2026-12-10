@@ -92,7 +92,7 @@ The globe's colors, its atmosphere and the sky around it are Midnight, chosen by
 | --- | --- | --- |
 | `components.Globe.surface` | The globe's land, dark slate so pins and score cards pop against it | `#263449` |
 | `components.Globe.sea` | Midnight navy oceans and lakes | `#0a1c37` |
-| `components.Globe.coastlines.color` | The edges of the sea (lakes and rivers aren't outlined) | `rgba(135, 180, 235, 0.42)` |
+| `components.Globe.coastlines.color` | The land's outlines (lakes and rivers aren't outlined) | `rgba(135, 180, 235, 0.42)` |
 | `components.Globe.countryBorders.color` | Country borders | `#8099b6` |
 | `components.Globe.stateLines.color` | State and province lines, the United States' and Canada's only (ADR-0026) | `#4a5f7a` |
 | `components.Globe.disputedBorders.color` | Disputed borders, dashed | `#6a83a0` |

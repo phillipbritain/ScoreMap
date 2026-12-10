@@ -7,8 +7,8 @@ import type {
 } from 'maplibre-gl'
 import { theme as defaultTheme, zoomStops, type GlobeLine, type Theme } from '../theme/tokens'
 import bordersUrl from './naturalEarth/borders.json?url'
-import coastlinesUrl from './naturalEarth/coastlines.json?url'
-import seaUrl from './naturalEarth/sea.json?url'
+import landUrl from './naturalEarth/land.json?url'
+import stateLinesUrl from './naturalEarth/stateLines.json?url'
 import {
   cityNameSource,
   cityNameSourceSpec,
@@ -20,22 +20,21 @@ import {
   stateNameSource,
   stateNameSourceSpec,
 } from './placeNames'
-import stateLinesUrl from './stateLines.json?url'
 
 /**
  * The globe's map, from Natural Earth (ADR-0041), made by `npm run natural-earth`
- * (scripts/naturalEarth.ts): the sea, its oceans and lakes; the oceans' coastlines; and the country
- * borders on land, the disputed ones marked `disputed`. Each a file of its own, fetched with the style.
+ * (scripts/naturalEarth.ts): the land, whose outlines are the coastlines, and the lakes, marked by
+ * `kind`; and the country borders on land, the disputed ones marked `disputed`. Each a file of its own,
+ * fetched with the style.
  */
-const seaSource = 'sea'
-const coastlineSource = 'coastlines'
+const landSource = 'land'
 const borderSource = 'borders'
 const fetched = (data: string): GeoJSONSourceSpecification => ({ type: 'geojson', data })
 
 /**
  * State and province lines: the United States' and Canada's only, at every zoom (ADR-0026). These are
- * Natural Earth's, made by `npm run state-lines` (scripts/stateLines.ts), a file of their own rather than
- * built into the page, and fetched only once the globe is ready (see showStateLines), so they never
+ * Natural Earth's, made with the map by `npm run natural-earth` and cut where they leave the land, a
+ * file of their own rather than built into the page, and fetched only once the globe is ready (see showStateLines), so they never
  * hold up the first view.
  */
 export const stateLinesSource = 'state-lines'
@@ -61,8 +60,7 @@ export function globeStyle(theme: Theme = defaultTheme): StyleSpecification {
     // MapLibre's own atmosphere is lit from one side; the globe gets an even halo instead (globeGlow.ts).
     sky: { 'atmosphere-blend': 0 },
     sources: {
-      [seaSource]: fetched(seaUrl),
-      [coastlineSource]: fetched(coastlinesUrl),
+      [landSource]: fetched(landUrl),
       [borderSource]: fetched(bordersUrl),
       [stateLinesSource]: stateLinesSourceSpec,
       [countryNameSource]: countryNameSourceSpec,
@@ -71,15 +69,34 @@ export function globeStyle(theme: Theme = defaultTheme): StyleSpecification {
       [stateNameSource]: stateNameSourceSpec,
     },
     layers: [
-      { id: 'background', type: 'background', paint: { 'background-color': globe.surface } },
-      // The globe's own state lines (see stateLinesSource), under the sea, which hides where they run
-      // over water (Natural Earth's go out across bays and lakes).
+      // The sea is the globe itself, with the land on it.
+      { id: 'background', type: 'background', paint: { 'background-color': globe.sea } },
+      {
+        id: 'land',
+        type: 'fill',
+        source: landSource,
+        filter: ['==', ['get', 'kind'], 'land'],
+        paint: { 'fill-color': globe.surface, 'fill-antialias': false },
+      },
+      // The globe's own state lines (see stateLinesSource), under the lakes they cross.
       { id: stateLinesLayer, type: 'line', source: stateLinesSource, paint: linePaint(globe.stateLines) },
-      // The sea, oceans and lakes alike, so the land stands apart from it.
-      { id: 'sea', type: 'fill', source: seaSource, paint: { 'fill-color': globe.sea, 'fill-antialias': false } },
-      // Coastlines: the edges of the oceans. Lakes and rivers aren't outlined; at a distance they read
-      // as clutter.
-      { id: 'coastline', type: 'line', source: coastlineSource, paint: linePaint(globe.coastlines) },
+      // Lakes, in the sea's color. They and rivers aren't outlined; at a distance they read as clutter.
+      {
+        id: 'lakes',
+        type: 'fill',
+        source: landSource,
+        filter: ['==', ['get', 'kind'], 'lake'],
+        paint: { 'fill-color': globe.sea, 'fill-antialias': false },
+      },
+      // Coastlines: the land's outlines, but where Antarctica is cut at the antimeridian and the South
+      // Pole, whose coast is lines of its own.
+      {
+        id: 'coastline',
+        type: 'line',
+        source: landSource,
+        filter: ['any', ['all', ['==', ['get', 'kind'], 'land'], ['!', ['has', 'cut']]], ['==', ['get', 'kind'], 'coast']],
+        paint: linePaint(globe.coastlines),
+      },
       {
         id: 'country_borders',
         type: 'line',

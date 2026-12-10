@@ -28,12 +28,15 @@ export interface ScoreCardRow {
 
 /**
  * A Live football game's Situation on a Detailed score card: its down and distance ("3rd & 8", or "1st & G"
- * for "1st & Goal") and the spot ("CLEM 11"), each null between plays.
+ * for "1st & Goal") and the spot ("CLEM 11"), each null between plays. `centered` when the clock line is
+ * the game's state alone, with no time and no down to show (Halftime, Final): centered then in the room the
+ * clock line and the Situation take between them.
  */
 export interface FootballCardSituation {
   kind: 'football'
   down: string | null
   spot: string | null
+  centered: boolean
 }
 
 /** A Live baseball game's Situation on a Detailed score card: the count, the outs and the runners on first, second and third; null between at-bats. */
@@ -66,8 +69,8 @@ export interface ScoreCard {
   hotIndicator: boolean
   /**
    * On a Detailed card, a Live football or baseball game's Situation, a line under its clock line; kept
-   * while the game is Live, blank between plays, so the card keeps its size. Absent on a Compact card and
-   * for any other game.
+   * while the game is Live, blank between plays, and once a football game is Final, so the card keeps its
+   * size. Absent on a Compact card and for any other game.
    */
   situation?: ScoreCardSituation
 }
@@ -92,12 +95,19 @@ export function scoreCard(game: Game, viewer: Viewer = {}, detailed = false): Sc
   return situation ? { ...card, situation } : card
 }
 
-/** A Live football or baseball game's Situation as its Detailed card shows it; undefined for any other game. */
+/**
+ * A Live football or baseball game's Situation as its Detailed card shows it, and a Final football game's,
+ * blank, so its card keeps the size it had while Live; undefined for any other game.
+ */
 function cardSituation(game: Game): ScoreCardSituation | undefined {
-  if (game.status !== 'Live' || game.contest.kind !== 'sides' || !situationSports.has(game.sport)) return undefined
+  if (game.contest.kind !== 'sides' || !situationSports.has(game.sport)) return undefined
+  if (game.sport === 'Football' && game.status === 'Final') return { kind: 'football', down: null, spot: null, centered: true }
+  if (game.status !== 'Live') return undefined
   const parts = situationParts(game)
   if (game.sport === 'Football') {
-    return parts?.kind === 'football' ? { kind: 'football', down: shortDown(parts.down), spot: parts.spot } : { kind: 'football', down: null, spot: null }
+    if (parts?.kind === 'football') return { kind: 'football', down: shortDown(parts.down), spot: parts.spot, centered: false }
+    // Between plays the clock runs on, and stays where it is; in a break (Halftime) it's the state alone.
+    return { kind: 'football', down: null, spot: null, centered: !/\d:\d{2}/.test(game.clock ?? '') }
   }
   if (parts?.kind !== 'baseball') return { kind: 'baseball', count: null }
   const { balls, strikes, outs, bases } = parts

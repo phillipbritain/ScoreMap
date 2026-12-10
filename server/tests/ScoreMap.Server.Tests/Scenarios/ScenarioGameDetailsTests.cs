@@ -89,8 +89,8 @@ public class ScenarioGameDetailsTests
             Assert.All(drive.PlayByPlay, play => Assert.Matches(@"^Q[1-4] \d{1,2}:\d\d$", play.When!));
             Assert.All(drive.PlayByPlay, play => Assert.Matches(@"^(1st|2nd|3rd|4th) & (\d+|Goal) at ", play.Down!));
             var last = drive.PlayByPlay[^1];
-            Assert.Equal(drive.Outcome is "Touchdown" or "Field Goal", last.Scored);
-            Assert.Equal(drive.Outcome == "Interception", last.Turnover);
+            Assert.Equal(drive.Scored, last.Scored);
+            Assert.Equal(drive.Outcome is "Interception" or "Fumble", last.Turnover);
             if (drive.Outcome == "Touchdown")
                 Assert.EndsWith("TOUCHDOWN.", last.Text);
         }
@@ -671,6 +671,35 @@ public class ScenarioGameDetailsTests
 
         Assert.Contains(lasts.Zip(lasts.Skip(1)), pair => pair.First.Count == pair.Second.Count
             && pair.First.Drive.End != pair.Second.Drive.End && pair.First.Drive.Plays + 1 == pair.Second.Drive.Plays);
+    }
+
+    [Fact]
+    public async Task The_tour_football_play_count_advances_across_quarter_and_halftime_boundaries_without_a_clock()
+    {
+        await using var server = new ScoreMapServer { Environment = "Production" };
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        async Task<IReadOnlyList<GameDrive>> Drives(int period, int footballPlays)
+        {
+            using var response = await http.PostAsJsonAsync("/api/tour-game-details",
+                TourGame("tour-nfl-pit", "NFL", period: period, footballPlays: footballPlays), cancellationToken);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<GameDetails>(cancellationToken))!.Drives;
+        }
+
+        // Without a live clock, play starts midway through the period (7:30 left = 18 plays of 25 s).
+        var q3End = await Drives(period: 3, footballPlays: 17);
+        var q4Start = await Drives(period: 3, footballPlays: 18);
+        Assert.Equal("Q3 0:25", q3End[^1].PlayByPlay[^1].When);
+        Assert.Equal("Q4 15:00", q4Start[^1].PlayByPlay[^1].When);
+        Assert.Null(q4Start[^1].Outcome);
+
+        var q2End = await Drives(period: 2, footballPlays: 17);
+        var q3Start = await Drives(period: 2, footballPlays: 18);
+        Assert.Equal("Q2 0:25", q2End[^1].PlayByPlay[^1].When);
+        Assert.Equal("End of Half", q3Start[^2].Outcome);
+        Assert.Equal("Q3 15:00", q3Start[^1].PlayByPlay[^1].When);
+        Assert.NotEqual(q2End[^1].Team, q3Start[^1].Team);
     }
 
     [Fact]

@@ -13,7 +13,7 @@ import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { PlacedGame } from '../games/placedGames'
 import { textFont, type GlobeFont } from '../theme/globeFonts'
 import { theme as defaultTheme, zoomStops, type Theme } from '../theme/tokens'
-import { cityLabels, type CityLabelSettings, type CityLabels, type ListedCity } from './cityLabels'
+import { cityLabels, type CityLabelSettings, type CityLabels, type LabeledVenue, type ListedCity } from './cityLabels'
 import { cityNameBox, type ScreenBox } from './cityNameBox'
 import type { GlobePoint } from './geo'
 import { fadedByHorizon, isBehindGlobe } from './horizon'
@@ -368,7 +368,7 @@ export function addPlaceNames(
   cities: readonly ListedCity[] | Promise<readonly ListedCity[]>,
   onCitiesArrived: () => void = () => {},
 ): PlaceNames {
-  let venues: GlobePoint[] = []
+  let venues: LabeledVenue[] = []
   let cityList: readonly ListedCity[] | null = 'then' in cities ? null : cities
   let labels: CityLabels
   const relabel = () => (labels = cityLabels(venues, cityList ?? [], settings))
@@ -410,7 +410,7 @@ export function addPlaceNames(
 
   return {
     showGames(games) {
-      const key = games.map(({ venue }) => `${venue.longitude},${venue.latitude}`).sort().join(';')
+      const key = games.map(({ venue }) => `${venue.longitude},${venue.latitude},${venue.city}`).sort().join(';')
       if (key === venuesKey) return
       venuesKey = key
       venues = games.map((game) => game.venue)

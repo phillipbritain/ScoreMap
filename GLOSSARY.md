@@ -179,7 +179,7 @@ A person using ScoreMap in a browser.
 _Avoid_: User, visitor (in code, docs and UI copy)
 
 **City label**:
-A city's name on the globe, right of a small dot where the city is, from the city list included with the app. It never moves from that spot. A Big city's or an event's city's label is always drawn, unless a more populous city's label is in its spot. See `docs/city-labels.md`.
+A city's name on the globe, right of a small dot where the city is, from the city list included with the app, or, for an event with no listed city near, its venue's town. It never moves from that spot. A Big city's or an event's city's label is always drawn, unless a more populous city's label is in its spot. See `docs/city-labels.md`.
 _Avoid_: Place name (which also covers states and countries), city name tag
 
 **Big city**:

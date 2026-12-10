@@ -1,3 +1,4 @@
+import type { GameVenue } from '../games/game'
 import { kmApart, type GlobePoint } from './geo'
 import cityListUrl from './cityList.json?url'
 import settings from './cityLabelSettings.json'
@@ -54,9 +55,15 @@ export function loadCityList(): Promise<readonly ListedCity[]> {
   return cityList
 }
 
+/** Where a game is, and the town the feed gives for it, named when no listed city is near (see cityLabels). */
+export type LabeledVenue = GlobePoint & Partial<Pick<GameVenue, 'city' | 'country'>>
+
 /** The cities to label, by why. */
 export interface CityLabels {
-  /** Cities labeled for games: Big cities with a game near, and the Small cities games need. Always drawn. */
+  /**
+   * Cities labeled for games: Big cities with a game near, the Small cities games need, and the venues'
+   * own towns for games with no listed city near. Always drawn.
+   */
   gameCities: ListedCity[]
   /** Big cities with no game near, drawn where they have room. */
   otherBigCities: ListedCity[]
@@ -65,10 +72,11 @@ export interface CityLabels {
 /**
  * Which cities to label for games at these venues (see docs/city-labels.md). Every Big city is
  * labeled. Then, going down the Small cities from most populous to least, a Small city is labeled
- * when some game within reach of it has no label within reach yet. The outcome depends only on the
- * venues, not their order.
+ * when some game within reach of it has no label within reach yet. A game left with none is labeled
+ * with its venue's town, at the venue, unless another game's town already labeled is within reach. The
+ * outcome depends only on the venues, not their order.
  */
-export function cityLabels(venues: readonly GlobePoint[], cities: readonly ListedCity[], settings: CityLabelSettings): CityLabels {
+export function cityLabels(venues: readonly LabeledVenue[], cities: readonly ListedCity[], settings: CityLabelSettings): CityLabels {
   const reach = settings.gameCityKm
   const near = (a: GlobePoint, b: GlobePoint) => Math.abs(a.latitude - b.latitude) <= reach / kmPerDegree && kmApart(a, b) <= reach
   const big = new Set(bigListCities(settings.bigList, cities))
@@ -84,6 +92,10 @@ export function cityLabels(venues: readonly GlobePoint[], cities: readonly Liste
     gameCities.push(city)
     unlabeled = unlabeled.filter((venue) => !near(venue, city))
   }
+  for (const venue of [...unlabeled].sort(byPlace)) {
+    if (!venue.city || gameCities.some((city) => near(venue, city))) continue
+    gameCities.push({ name: venue.city, country: venue.country ?? '', longitude: venue.longitude, latitude: venue.latitude, population: 0, capital: false })
+  }
   return { gameCities, otherBigCities }
 }
 
@@ -94,6 +106,9 @@ const kmPerDegree = 110
 /** Most populous first; cities as populous by name and country, so the order never depends on the list's. */
 const byPopulation = (a: ListedCity, b: ListedCity) =>
   b.population - a.population || a.name.localeCompare(b.name) || a.country.localeCompare(b.country) || a.longitude - b.longitude
+
+/** Venues west to east, then south to north, so which town of two near each other is named never depends on the games' order. */
+const byPlace = (a: GlobePoint, b: GlobePoint) => a.longitude - b.longitude || a.latitude - b.latitude
 
 // Each list sorted once (see byPopulation), not on every relabeling.
 const sortedLists = new WeakMap<readonly ListedCity[], readonly ListedCity[]>()

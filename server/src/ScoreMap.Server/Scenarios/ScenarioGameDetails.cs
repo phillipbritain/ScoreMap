@@ -14,7 +14,8 @@ namespace ScoreMap.Server.Scenarios;
 /// the same details every time it's asked about, and they grow as it goes on: a period's score once it
 /// has begun, scoring plays as its scores rise, drives and players' stats in step with how far through
 /// it is. Nothing need add up (a line score needn't sum to the score), but nothing is below zero, and
-/// only football has drives. A game not yet started has only a preview video and its networks. Videos
+/// only football has drives. An event not yet started has only a preview video, its networks, each side's
+/// chance of winning, and rugby's lineups and table. Videos
 /// go to ESPN's home page, as a scenario game's ESPN link does (see <see cref="ScenarioLinks"/>), and play
 /// a public sample stream in the in-app player, so it can be tried on a local run; demos and the welcome
 /// tour leave that out (see <see cref="GameDetailsEndpoint"/>).
@@ -32,7 +33,7 @@ public static partial class ScenarioGameDetails
             game = TennisScenario.Written(game);
         var broadcasts = Broadcasts(league, game);
         if (!Started(game))
-            return GameDetails.Empty with { Videos = Videos(league, game, progress: 0), Broadcasts = broadcasts, Predictor = Predictor(league, game) };
+            return WithBeforeStartTabs(GameDetails.Empty with { Videos = Videos(league, game, progress: 0), Broadcasts = broadcasts }, league, game);
 
         var progress = Progress(league, game);
         var videos = Videos(league, game, progress);
@@ -41,7 +42,7 @@ public static partial class ScenarioGameDetails
             case ProviderSides sides:
                 var periods = PlayedPeriods(league, game);
                 var drives = league.Sport == Sport.Football
-                    ? ScenarioFootballDrives.At(league, game, sides, ElapsedNow(league, game), tourFootballPlays)
+                    ? FootballReplay.At(league, game, tourFootballPlays).Drives
                     : [];
                 var scored = ScoringEvents(league, game, periods);
                 var details = new GameDetails(
@@ -130,6 +131,21 @@ public static partial class ScenarioGameDetails
     /// <summary>The game's scores so far, in the order they came, made up to reach each side's score.</summary>
     private static List<ScoredPlay> ScoringEvents(League league, ProviderGame game, int periods)
     {
+        if (league.Sport == Sport.Football)
+        {
+            var home = 0;
+            var away = 0;
+            return FootballScoring.For(league, game).Select(score =>
+            {
+                if (score.Home)
+                    home += score.Points;
+                else
+                    away += score.Points;
+                var elapsed = 1 - score.SecondsLeft / (60.0 * (league.PeriodClockMinutes ?? 15));
+                return new ScoredPlay(score.Period, elapsed, FootballScoring.Clock(score.SecondsLeft), ProviderPeriodPhase.Playing,
+                    score.Home, score.Team, score.Text, score.Points, home, away);
+            }).ToList();
+        }
         if (league.Sport == Sport.Tennis)
             return [];
         var sport = ScenarioSports.For(league);
@@ -207,7 +223,6 @@ public static partial class ScenarioGameDetails
 
     private static int NextScore(Sport sport, Random random) => sport switch
     {
-        Sport.Football => OneOf(random, 7, 7, 7, 7, 3, 3, 3, 6, 8, 2),
         Sport.Basketball => OneOf(random, 2, 2, 2, 2, 3, 3, 1, 1),
         Sport.Baseball => OneOf(random, 1, 1, 1, 1, 2, 2, 3, 4),
         Sport.Rugby => OneOf(random, 7, 7, 5, 3, 3),
@@ -405,19 +420,6 @@ public static partial class ScenarioGameDetails
             skip += each.Players;
         }
         return [];
-    }
-
-    internal static List<string> Roster(League league, string team, int count)
-    {
-        var random = Seeded(league.Key, $"{team} roster");
-        var names = new List<string>();
-        while (names.Count < count)
-        {
-            var name = Player(random);
-            if (!names.Contains(name))
-                names.Add(name);
-        }
-        return names;
     }
 
     private static string Value(Column column, Random random, double progress)

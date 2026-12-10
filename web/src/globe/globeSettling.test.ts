@@ -78,9 +78,9 @@ interface Scheduled {
   asksForFrame: boolean
 }
 
-function scheduled(change: ChangeFromOutside): Scheduled {
+function scheduled(...changes: ChangeFromOutside[]): Scheduled {
   const { settling, told } = settledWithCards()
-  settling.changed(change)
+  settling.changed(...changes)
   const now = told()
   const unsettles = !settling.settled()
   settling.frameDrawn()
@@ -93,7 +93,7 @@ function scheduled(change: ChangeFromOutside): Scheduled {
   while (givenUp.told().includes('askForFrame'))
   expect(givenUp.settling.holdsLayout({ everyCardLaidOut: true })).toBe(true)
   givenUp.cards.changing = false
-  givenUp.settling.changed(change)
+  givenUp.settling.changed(...changes)
   const settlesAfresh = !givenUp.settling.holdsLayout({ everyCardLaidOut: true })
 
   return { settlesAfresh, unsettles, syncsNow: now.includes('sync'), syncsOnNextFrame: onNextFrame.includes('sync'), asksForFrame: now.includes('askForFrame') }
@@ -312,6 +312,41 @@ describe('globeSettling', () => {
 
     it.each(Object.entries(changes) as [ChangeFromOutside, Scheduled][])('schedules %s as it should', (change, expected) => {
       expect(scheduled(change)).toEqual(expected)
+    })
+
+    it('combines several changes into one sync and one frame request', () => {
+      const { settling, told } = settledWithCards()
+      settling.changed('cardCount', 'cardEvents', 'restyle', 'cardPositionPriority')
+      expect(told()).toEqual(['sync', 'askForFrame'])
+      expect(settling.settled()).toBe(false)
+      settling.frameDrawn()
+      expect(told()).toEqual(['sync'])
+    })
+
+    it('takes the union of scheduling needs across combined changes', () => {
+      expect(scheduled('cardPositionPriority', 'cityLabels')).toEqual({
+        settlesAfresh: false,
+        unsettles: true,
+        syncsNow: false,
+        syncsOnNextFrame: true,
+        asksForFrame: true,
+      })
+      expect(scheduled('pinnedEvents', 'cityLabels')).toEqual({
+        settlesAfresh: true,
+        unsettles: true,
+        syncsNow: true,
+        syncsOnNextFrame: true,
+        asksForFrame: true,
+      })
+    })
+
+    it('does nothing when told of no changes', () => {
+      const { settling, told } = settledWithCards()
+      settling.changed()
+      expect(told()).toEqual([])
+      expect(settling.settled()).toBe(true)
+      settling.frameDrawn()
+      expect(told()).toEqual([])
     })
   })
 

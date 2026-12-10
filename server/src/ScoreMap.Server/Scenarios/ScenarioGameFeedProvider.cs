@@ -21,7 +21,7 @@ public sealed class ScenarioGameFeedProvider : IGameFeedProvider
 
     public ScenarioGameFeedProvider(Scenario scenario, TimeProvider clock, IReadOnlyList<League> leagues)
     {
-        _scenario = scenario;
+        _scenario = scenario with { FootballLeagues = leagues.Where(league => league.Sport == Sport.Football).ToDictionary(league => league.Key) };
         _clock = clock;
         _startedAt = clock.GetUtcNow();
         if (scenario.Play is not null)

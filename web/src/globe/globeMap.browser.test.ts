@@ -8,17 +8,21 @@ import type { GameChangeKind } from '../games/gameChange'
 import { noneJustHappened, recordJustHappened, type JustHappened } from '../games/justHappened'
 import type { PlacedGame } from '../games/placedGames'
 import { pinnedEvents, type PinnedEvents } from '../games/pinnedEvents'
+import { gameColor } from '../settings/gameColor'
 import { theme } from '../theme/tokens'
 import type { Camera } from './camera'
 import { cardJump } from './cardJump'
 import { cardMoveDuration } from './cardMoves'
 import { cardClusterLayer, cardLayoutSource, cardlessSelectedPinLayer, cardlessSmallPinLayer } from './cardLayoutLayers'
+import { cityLabelSettings } from './cityLabels'
+import { globeDisplay, type GlobeDisplaySettings } from './globeDisplay'
 import { GlobeMap, type LoadingStage } from './globeMap'
 import { zoomStep } from './zoomGestures'
 import { hotIndicatorImage } from './hotIndicator'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
-import type { PlaceNames } from './placeNames'
+import { cityNameSource, cityNameSourceSpec, type PlaceNames } from './placeNames'
+import { dimmedColor } from './statusLook'
 import { fieldOfView, fittedZoomSettings, zoomAtEquator, zoomSettings } from './zoomLevels'
 
 // About one country on screen: a zoom the tests look closer at the cards from.
@@ -150,18 +154,34 @@ afterEach(() => {
 const testZoom = { ...zoomSettings, minZoom: Math.min(zoomSettings.minZoom, 2) }
 
 /** Opens a globe on the page, 800 × 600 unless given a size, looking at the given place. */
-function openGlobe(startCamera: Camera, { width = 800, height = 600, scoreCardPins }: { width?: number; height?: number; scoreCardPins?: PinnedEvents } = {}) {
+function openGlobe(
+  startCamera: Camera,
+  {
+    width = 800,
+    height = 600,
+    scoreCardPins,
+    display: displayOverrides,
+    style = plainStyle,
+  }: {
+    width?: number
+    height?: number
+    scoreCardPins?: PinnedEvents
+    display?: Partial<GlobeDisplaySettings>
+    style?: StyleSpecification
+  } = {},
+) {
   container = document.createElement('div')
   container.style.cssText = `position: relative; width: ${width}px; height: ${height}px`
   document.body.append(container)
   const onSelect = vi.fn<(gameId: string) => void>()
   const onCameraMove = vi.fn<(camera: Camera) => void>()
   const onStage = vi.fn<(stage: LoadingStage) => void>()
-  const globe = new GlobeMap(container, { style: plainStyle, zoomSettings: testZoom, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
+  const display = globeDisplay({ zoomSettings: testZoom, ...displayOverrides })
+  const globe = new GlobeMap(container, { style, display, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
   opened.push(globe)
   // MapLibre's own map, to see what it draws; the tests drive the globe only through GlobeMap.
   const map = (globe as unknown as { map: MapLibreMap }).map
-  return { globe, map, onSelect, onCameraMove, onStage }
+  return { globe, map, display, onSelect, onCameraMove, onStage }
 }
 
 /**
@@ -408,8 +428,8 @@ describe('shown score cards', () => {
     { width: 844, height: 390 },
   ]) {
     it(`gives a card zoomed all the way out on a phone ${phone.width} × ${phone.height} to every game on screen with room`, async () => {
-      const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: 0 }, phone)
-      globe.setZoomLimits(fittedZoomSettings(zoomSettings, phone))
+      const { globe, map, display } = openGlobe({ longitude: 0, latitude: 0, zoom: 0 }, phone)
+      globe.setDisplay({ ...display, zoomSettings: fittedZoomSettings(zoomSettings, phone) })
       map.jumpTo({ zoom: 0 })
       globe.show(farGames())
 
@@ -631,9 +651,9 @@ describe('camera movement lifetime', () => {
   })
 
   it('zooms in on a list pick in a card cluster, in one move, until its pin shows apart', async () => {
-    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
+    const { globe, map, display } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
     // Split view: no score cards, so only pins that would overlap gather.
-    globe.setCardEvents([])
+    globe.setDisplay({ ...display, cardEvents: [] })
     globe.show([game('A'), game('B', { longitude: 0.3 })])
     await cardClusterDrawn(map)
     let moves = 0
@@ -685,7 +705,7 @@ describe('camera movement lifetime', () => {
   })
 
   it('retires a pending retry when the zoom limit changes during the move', async () => {
-    const { globe, map } = openGlobe({ longitude: -10, latitude: 0, zoom: 2 }, smallGlobe)
+    const { globe, map, display } = openGlobe({ longitude: -10, latitude: 0, zoom: 2 }, smallGlobe)
     globe.show(crowdedGames())
     await cardClusterDrawn(map)
     const starts = vi.fn()
@@ -693,7 +713,7 @@ describe('camera movement lifetime', () => {
 
     globe.select('V0', null, 'center')
     expect(map.isMoving()).toBe(true)
-    globe.setZoomLimits({ ...testZoom, maxZoom: 2.5 })
+    globe.setDisplay({ ...display, zoomSettings: { ...testZoom, maxZoom: 2.5 } })
     await new Promise((resolve) => map.once('idle', resolve))
 
     expect(map.getMaxZoom()).toBe(2.5)
@@ -867,8 +887,8 @@ describe('revealing score cards', () => {
   })
 
   it('reveals a small pin in place of the lowest-priority visible card when the count is full', async () => {
-    const { globe, map, onSelect } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom })
-    globe.setCardCount('fewer')
+    const { globe, map, display, onSelect } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom })
+    globe.setDisplay({ ...display, cardCount: 'fewer' })
     const games = Array.from({ length: 21 }, (_, index) => {
       const { lng: longitude, lat: latitude } = map.unproject([90 + (index % 7) * 100, 115 + Math.floor(index / 7) * 120])
       return game(`G${index}`, { longitude, latitude, status: index === 20 ? 'Final' : index === 19 ? 'Upcoming' : 'Live' })
@@ -1600,21 +1620,21 @@ describe('hot indicator', () => {
   })
 
   it('shows on a hot game’s score card, only while they are on', async () => {
-    const { globe } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
+    const { globe, display } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
     globe.show([hot('A', {}), game('B', { longitude: 2 })])
     const a = await cardShown('A')
     await vi.waitFor(() => expect(a.querySelector('.score-card__hot-indicator')).not.toBeNull())
     expect(card('B')!.querySelector('.score-card__hot-indicator')).toBeNull()
 
-    globe.setHotIndicators(false)
+    globe.setDisplay({ ...display, hotIndicator: false })
     await vi.waitFor(() => expect(card('A')!.querySelector('.score-card__hot-indicator')).toBeNull())
 
-    globe.setHotIndicators(true)
+    globe.setDisplay({ ...display, hotIndicator: true })
     await vi.waitFor(() => expect(card('A')!.querySelector('.score-card__hot-indicator')).not.toBeNull())
   })
 
   it('shows on a card cluster holding a hot game, only while they are on', async () => {
-    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom }, smallGlobe)
+    const { globe, map, display } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom }, smallGlobe)
     // As in zooming in to a card cluster: far too close for their cards to fit.
     const games = Array.from({ length: 36 }, (_, i) => ({
       ...game(`G${i}`, { longitude: (i % 6) * 0.1, latitude: Math.floor(i / 6) * 0.1 }),
@@ -1638,7 +1658,7 @@ describe('hot indicator', () => {
     )
 
     // Switched off, the cluster's indicator goes with its games'.
-    globe.setHotIndicators(false)
+    globe.setDisplay({ ...display, hotIndicator: false })
     await vi.waitFor(
       () =>
         expect(
@@ -1696,6 +1716,161 @@ describe('the card layout', () => {
     globe.select('B')
 
     await vi.waitFor(() => expect(drawnAt(map, cardlessSelectedPinLayer, b).map((f) => f.properties.gameId)).toEqual(['B']))
+  })
+})
+
+describe('display settings', () => {
+  const withSituation = (id: string, at: GameAt = {}): PlacedGame => ({
+    ...game(id, at),
+    situation: {
+      lastPlay: null,
+      downAndDistance: '3rd & 7 at KC 34',
+      possession: 'KC',
+      balls: null,
+      strikes: null,
+      outs: null,
+      onFirst: false,
+      onSecond: false,
+      onThird: false,
+      batter: null,
+      pitcher: null,
+    },
+  })
+
+  it('applies cardEvents, scoreCardDetail and pastEvents given at construction without a follow-up update', async () => {
+    const a = { ...withSituation('A'), status: 'Live' as const }
+    const f = game('F', { longitude: 6, status: 'Final' })
+    const { globe, map } = openGlobe(
+      { longitude: 0, latitude: 0, zoom: countryZoom + 1 },
+      { display: { cardEvents: ['A'], scoreCardDetail: 'detailed', pastEvents: true } },
+    )
+    globe.show([a, f])
+    await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
+    await pinsDrawn(map, cardlessSmallPinLayer, f)
+
+    expect(globe.shownScoreCards().map(({ gameId }) => gameId)).toEqual(['A'])
+    expect(card('A')!.querySelector('.score-card__situation')?.textContent).toContain('3rd & 7')
+    expect(drawnAt(map, cardlessSmallPinLayer, f)[0].properties.color).toBe(gameColor(f, theme))
+  })
+
+  it('toggles Detailed score cards on and off through setDisplay', async () => {
+    const { globe, display } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
+    globe.show([withSituation('A')])
+    const a = await cardShown('A')
+    expect(a.querySelector('.score-card__situation')).toBeNull()
+
+    globe.setDisplay({ ...display, scoreCardDetail: 'detailed' })
+    await vi.waitFor(() => expect(a.querySelector('.score-card__situation')?.textContent).toContain('3rd & 7'))
+
+    globe.setDisplay({ ...display, scoreCardDetail: 'compact' })
+    await vi.waitFor(() => expect(a.querySelector('.score-card__situation')).toBeNull())
+  })
+
+  it('toggles Past events undimmed pins on and off through setDisplay', async () => {
+    const finalGame = game('F', { status: 'Final' })
+    const { globe, map, display } = openGlobe(
+      { longitude: 0, latitude: 0, zoom: countryZoom + 1 },
+      { display: { cardEvents: [] } },
+    )
+    globe.show([finalGame])
+    await pinsDrawn(map, cardlessSmallPinLayer, finalGame)
+    const sportColor = gameColor(finalGame, theme)
+    const dimmed = dimmedColor(theme, sportColor, 'Final')
+    expect(drawnAt(map, cardlessSmallPinLayer, finalGame)[0].properties.color).toBe(dimmed)
+
+    globe.setDisplay({ ...display, pastEvents: true })
+    await vi.waitFor(() => expect(drawnAt(map, cardlessSmallPinLayer, finalGame)[0].properties.color).toBe(sportColor))
+
+    globe.setDisplay({ ...display, pastEvents: false })
+    await vi.waitFor(() => expect(drawnAt(map, cardlessSmallPinLayer, finalGame)[0].properties.color).toBe(dimmed))
+  })
+
+  it('switches cardEvents between restricted and unrestricted through setDisplay', async () => {
+    const { globe, display } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
+    globe.show([game('A'), game('B', { longitude: 6 })])
+    await vi.waitFor(() => expect(globe.shownScoreCards().map(({ gameId }) => gameId).sort()).toEqual(['A', 'B']), { timeout: 10_000 })
+
+    globe.setDisplay({ ...display, cardEvents: ['A'] })
+    await vi.waitFor(() => expect(globe.shownScoreCards().map(({ gameId }) => gameId)).toEqual(['A']))
+
+    globe.setDisplay({ ...display, cardEvents: null })
+    await vi.waitFor(() => expect(globe.shownScoreCards().map(({ gameId }) => gameId).sort()).toEqual(['A', 'B']))
+  })
+
+  it('updates card placement priority through setDisplay', async () => {
+    const { globe, map, display } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
+    const a = game('A')
+    const b = game('B')
+    globe.show([a, b])
+    await vi.waitFor(() => {
+      expect(globe.stage()).toBe('ready')
+      expect(container.querySelector('[data-moved] .score-card')).not.toBeNull()
+    }, { timeout: 10_000 })
+    const movedId = container.querySelector<HTMLElement>('[data-moved] .score-card')!.dataset.gameId!
+    const kept = movedId === 'A' ? a : b
+
+    globe.setDisplay({ ...display, cardPositionPriority: 'fewer-adjustments' })
+    globe.show([kept])
+    map.panBy([10, 0], { duration: 0 })
+    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
+    expect(card(kept.id)!.parentElement!.hasAttribute('data-moved')).toBe(true)
+
+    globe.setDisplay({ ...display, cardPositionPriority: 'venue' })
+    map.panBy([10, 0], { duration: 0 })
+    await vi.waitFor(() => expect(card(kept.id)!.parentElement!.hasAttribute('data-moved')).toBe(false), { timeout: 10_000 })
+  })
+
+  it('updates city labels through setDisplay', async () => {
+    const styleWithCities: StyleSpecification = {
+      ...plainStyle,
+      sources: { [cityNameSource]: cityNameSourceSpec },
+    }
+    const { globe, map, display } = openGlobe(
+      { longitude: -0.13, latitude: 51.51, zoom: 4 },
+      { style: styleWithCities },
+    )
+    globe.show([])
+    await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
+    const labeledCount = async () => {
+      const source = map.getSource<GeoJSONSource>(cityNameSource)!
+      return ((await source.getData()) as FeatureCollection).features.length
+    }
+    const before = await labeledCount()
+    expect(before).toBeGreaterThan(0)
+
+    globe.setDisplay({
+      ...display,
+      cityLabels: { ...cityLabelSettings, bigCityPopulation: 1_000_000_000, bigList: [] },
+    })
+    await vi.waitFor(async () => expect(await labeledCount()).toBe(0), { timeout: 10_000 })
+
+    globe.setDisplay(display)
+    await vi.waitFor(async () => expect(await labeledCount()).toBe(before), { timeout: 10_000 })
+  })
+
+  it('applies a combined display change in one immediate layout pass', async () => {
+    const { globe, display } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
+    globe.show([withSituation('A'), { ...game('B', { longitude: 6, status: 'Final' }), hot: true }])
+    await vi.waitFor(() => {
+      expect(globe.stage()).toBe('ready')
+      expect(globe.settled()).toBe(true)
+    }, { timeout: 10_000 })
+
+    const before = layout.layOuts
+    globe.setDisplay({
+      ...display,
+      cardCount: 'fewer',
+      cardPositionPriority: 'fewer-adjustments',
+      cardEvents: ['A'],
+      hotIndicator: false,
+      scoreCardDetail: 'detailed',
+      pastEvents: true,
+    })
+    expect(layout.layOuts).toBe(before + 1)
+
+    await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
+    expect(globe.shownScoreCards().map(({ gameId }) => gameId)).toEqual(['A'])
+    expect(card('A')!.querySelector('.score-card__situation')?.textContent).toContain('3rd & 7')
   })
 })
 

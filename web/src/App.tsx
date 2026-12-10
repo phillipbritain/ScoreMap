@@ -12,6 +12,7 @@ import type { View } from './settings/viewerSettings'
 import { pinnedEvents } from './games/pinnedEvents'
 import type { Camera } from './globe/camera'
 import { Globe, type GlobeHandle } from './globe/Globe'
+import type { GlobeDisplaySettings } from './globe/globeDisplay'
 import type { LoadingStage } from './globe/globeMap'
 import { homeCamera, startCamera } from './globe/startCamera'
 import { useFittedZoom } from './globe/useFittedZoom'
@@ -155,6 +156,27 @@ export default function App({ demo = false }: AppProps) {
   // Where the rail ends, so the event panel stops short of it.
   const globeArea = useRef<HTMLDivElement>(null)
   useRailClearance(globeArea)
+  const globeDisplay = useMemo<GlobeDisplaySettings>(
+    () => ({
+      cityLabels: cityLabelSettings,
+      zoomSettings: zoom,
+      cardEvents,
+      cardCount: viewerSettings.cardCount,
+      cardPositionPriority: viewerSettings.cardPositionPriority,
+      hotIndicator: viewerSettings.hotEventIndicator,
+      scoreCardDetail: viewerSettings.scoreCardDetail,
+      pastEvents: past.showing,
+    }),
+    [
+      zoom,
+      cardEvents,
+      viewerSettings.cardCount,
+      viewerSettings.cardPositionPriority,
+      viewerSettings.hotEventIndicator,
+      viewerSettings.scoreCardDetail,
+      past.showing,
+    ],
+  )
 
   return (
     <div className={`app app--${view}`}>
@@ -174,15 +196,8 @@ export default function App({ demo = false }: AppProps) {
         <Globe
           key={`globe-${globeAttempt}`}
           ref={globe}
-          cityLabels={cityLabelSettings}
-          zoomSettings={zoom}
-          cardEvents={cardEvents}
-          cardCount={viewerSettings.cardCount}
-          cardPositionPriority={viewerSettings.cardPositionPriority}
+          display={globeDisplay}
           scoreCardPins={scoreCardPins}
-          hotIndicator={viewerSettings.hotEventIndicator}
-          scoreCardDetail={viewerSettings.scoreCardDetail}
-          pastEvents={past.showing}
           // Nothing until the first snapshot, so the globe can tell it apart from a snapshot of no games.
           games={shownGames}
           justHappened={justHappened}

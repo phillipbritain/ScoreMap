@@ -2,6 +2,7 @@ import { createElement, act, useEffect, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Map as MapLibreMap } from 'maplibre-gl'
+import { globeDisplay } from '../globe/globeDisplay'
 import { GlobeMap } from '../globe/globeMap'
 import { cardClusterLayer } from '../globe/cardLayoutLayers'
 import { zoomSettings } from '../globe/zoomLevels'
@@ -222,7 +223,7 @@ it('selects a game from the list while it is in a card cluster', async () => {
   document.body.append(mapContainer)
   const globe = new GlobeMap(mapContainer, {
     style: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } }] },
-    zoomSettings,
+    display: globeDisplay({ zoomSettings }),
     startCamera: { longitude: 0, latitude: 0, zoom: 4 }, onSelect: () => {}, onCameraMove: () => {}, onStage: () => {},
   })
   try {

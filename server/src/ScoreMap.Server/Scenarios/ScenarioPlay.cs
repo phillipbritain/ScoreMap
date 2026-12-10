@@ -109,7 +109,10 @@ public sealed class ScenarioPlay
     /// <summary>A game as a step of play left it, stopped if that finished it.</summary>
     private static void Moved(PlayedGame played, Played moved, DateTimeOffset at)
     {
+        var before = played.Game;
         (played.Game, played.Through) = moved;
+        if (played.League.Sport == Sport.Football && before.Contest != played.Game.Contest)
+            played.Game = FootballScoring.Advanced(played.League, before, played.Game);
         if (played.Game.Status == ProviderStatus.Final)
             played.FinishedAt = at;
     }
@@ -175,6 +178,8 @@ public sealed class ScenarioPlay
         // Where the scenario says it stands, if it says; otherwise however far its start time puts it.
         if (game.Status == ProviderStatus.InProgress)
             (played.Game, played.Through) = played.Play.TakeOn(played.Game, -game.StartsIn / league.PlannedLength);
+        if (league.Sport == Sport.Football)
+            played.Game = played.Game with { FootballScores = FootballScoring.For(league, played.Game) };
         return played;
     }
 

@@ -89,8 +89,8 @@ public class ScenarioGameDetailsTests
             Assert.All(drive.PlayByPlay, play => Assert.Matches(@"^Q[1-4] \d{1,2}:\d\d$", play.When!));
             Assert.All(drive.PlayByPlay, play => Assert.Matches(@"^(1st|2nd|3rd|4th) & (\d+|Goal) at ", play.Down!));
             var last = drive.PlayByPlay[^1];
-            Assert.Equal(drive.Outcome is "Touchdown" or "Field Goal", last.Scored);
-            Assert.Equal(drive.Outcome == "Interception", last.Turnover);
+            Assert.Equal(drive.Scored, last.Scored);
+            Assert.Equal(drive.Outcome is "Interception" or "Fumble", last.Turnover);
             if (drive.Outcome == "Touchdown")
                 Assert.EndsWith("TOUCHDOWN.", last.Text);
         }
@@ -349,6 +349,74 @@ public class ScenarioGameDetailsTests
     }
 
     [Fact]
+    public async Task An_upcoming_rugby_event_has_its_lineups_table_and_predictor_before_kickoff_and_gains_play_stats_after()
+    {
+        await using var server = new ScoreMapServer { Scenario = "details" };
+        server.WriteScenario("details", """
+            {
+              "games": [
+                {
+                  "id": "the-game",
+                  "league": "Six Nations",
+                  "home": { "name": "Ireland", "abbreviation": "IRE" },
+                  "away": { "name": "France", "abbreviation": "FRA" },
+                  "venue": { "name": "Test Ground", "city": "Somewhere", "notInVenueList": true },
+                  "startsIn": "1m", "status": "upcoming"
+                }
+              ],
+              "timeline": {
+                "length": "1h",
+                "changes": [
+                  { "at": "1m", "game": "the-game", "status": "live", "score": { "home": 7, "away": 3 }, "clock": "18'", "period": 1 }
+                ]
+              }
+            }
+            """);
+        await using var viewer = await server.ConnectClientAsync();
+        Assert.Contains(await viewer.NextSnapshotAsync(), game => game.Id == "the-game");
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        const string url = "/api/game-details?id=the-game&league=Six%20Nations";
+
+        var before = (await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))!;
+
+        Assert.Equal(["FRA", "IRE"], before.Lineups.Select(lineup => lineup.Team));
+        Assert.All(before.Lineups, lineup =>
+        {
+            Assert.Equal(23, lineup.Players.Count);
+            Assert.Equal(15, lineup.Players.Count(player => player.Starter));
+            Assert.All(lineup.Players, player => Assert.False(string.IsNullOrWhiteSpace(player.Name)));
+        });
+        var tableBefore = Assert.Single(before.Standings);
+        Assert.Equal(6, tableBefore.Rows.Count);
+        Assert.NotNull(before.Predictor);
+        Assert.Equal(100, before.Predictor.Away + before.Predictor.Home, 1);
+        HasVideosAndBroadcasts(before);
+        Assert.Empty(before.Stats);
+        Assert.Empty(before.Scoring);
+        Assert.Empty(before.TeamStats);
+        Assert.Empty(before.PlayGroups);
+
+        server.Clock.Advance(TimeSpan.FromMinutes(1));
+        var after = (await http.GetFromJsonAsync<GameDetails>(url, cancellationToken))!;
+
+        Assert.Equal(before.Lineups.Select(lineup => lineup.Team), after.Lineups.Select(lineup => lineup.Team));
+        foreach (var (pre, post) in before.Lineups.Zip(after.Lineups))
+            Assert.Equal(pre.Players, post.Players);
+        var tableAfter = Assert.Single(after.Standings);
+        Assert.Equal(tableBefore.Title, tableAfter.Title);
+        Assert.Equal(tableBefore.Columns, tableAfter.Columns);
+        Assert.Equal(tableBefore.Rows.Select(row => row.Team), tableAfter.Rows.Select(row => row.Team));
+        Assert.Equal(["FRA", "IRE"], after.Stats.Select(team => team.Team).Order());
+        foreach (var lineup in after.Lineups)
+            Assert.Equal(lineup.Players.Select(player => player.Name),
+                after.Stats.Single(team => team.Team == lineup.Team).Sections[0].Players.Select(player => player.Name));
+        Assert.NotEmpty(after.Scoring);
+        Assert.NotEmpty(after.TeamStats);
+        Assert.Null(after.Predictor);
+    }
+
+    [Fact]
     public async Task A_game_not_yet_started_has_each_sides_chance_of_winning_summing_to_a_hundred()
     {
         var details = await DetailsAsync(OneGame("NFL",
@@ -359,6 +427,8 @@ public class ScenarioGameDetailsTests
         Assert.NotNull(details.Predictor);
         Assert.Equal(100, details.Predictor.Away + details.Predictor.Home, 1);
         Assert.Empty(details.Leaders);
+        Assert.Empty(details.Lineups);
+        Assert.Empty(details.Standings);
     }
 
     [Fact]
@@ -601,6 +671,35 @@ public class ScenarioGameDetailsTests
 
         Assert.Contains(lasts.Zip(lasts.Skip(1)), pair => pair.First.Count == pair.Second.Count
             && pair.First.Drive.End != pair.Second.Drive.End && pair.First.Drive.Plays + 1 == pair.Second.Drive.Plays);
+    }
+
+    [Fact]
+    public async Task The_tour_football_play_count_advances_across_quarter_and_halftime_boundaries_without_a_clock()
+    {
+        await using var server = new ScoreMapServer { Environment = "Production" };
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        async Task<IReadOnlyList<GameDrive>> Drives(int period, int footballPlays)
+        {
+            using var response = await http.PostAsJsonAsync("/api/tour-game-details",
+                TourGame("tour-nfl-pit", "NFL", period: period, footballPlays: footballPlays), cancellationToken);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<GameDetails>(cancellationToken))!.Drives;
+        }
+
+        // Without a live clock, play starts midway through the period (7:30 left = 18 plays of 25 s).
+        var q3End = await Drives(period: 3, footballPlays: 17);
+        var q4Start = await Drives(period: 3, footballPlays: 18);
+        Assert.Equal("Q3 0:25", q3End[^1].PlayByPlay[^1].When);
+        Assert.Equal("Q4 15:00", q4Start[^1].PlayByPlay[^1].When);
+        Assert.Null(q4Start[^1].Outcome);
+
+        var q2End = await Drives(period: 2, footballPlays: 17);
+        var q3Start = await Drives(period: 2, footballPlays: 18);
+        Assert.Equal("Q2 0:25", q2End[^1].PlayByPlay[^1].When);
+        Assert.Equal("End of Half", q3Start[^2].Outcome);
+        Assert.Equal("Q3 15:00", q3Start[^1].PlayByPlay[^1].When);
+        Assert.NotEqual(q2End[^1].Team, q3Start[^1].Team);
     }
 
     [Fact]

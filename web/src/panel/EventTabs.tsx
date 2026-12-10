@@ -150,8 +150,8 @@ function Gamecast(shared: Shared) {
 }
 
 /**
- * A Live baseball game's batter and pitcher (see atBat), the batter first, each with their side's color
- * and the figures a stadium's board shows: label over value, as on the board. None when the feed names neither.
+ * A Live baseball game's batter and pitcher (see atBat), the batter first, each with their side's color:
+ * the headshot beside the player and the figures a stadium's board shows, label over value, as on the board. None when the feed names neither.
  */
 function AtBat({ game, contest, details }: Shared) {
   const lines = atBat(game, details)
@@ -162,20 +162,18 @@ function AtBat({ game, contest, details }: Shared) {
         const team = abbreviation === contest.home.abbreviation ? contest.home : abbreviation === contest.away.abbreviation ? contest.away : undefined
         return (
           <div key={role} className="event-tabs-atbat-card" style={{ '--team': team ? sideColor(contest, team) : undefined } as CSSProperties}>
-            <div className="event-tabs-atbat-head">
-              {player.headshot ? <img className="event-tabs-headshot" src={player.headshot} alt="" /> : <Logo team={team} size={32} />}
-              <div className="event-tabs-leader-text">
-                <div className="event-tabs-atbat-role">{role}</div>
-                <div className="event-tabs-leader-name">{player.name} <span className="game-details-muted">{player.position}</span></div>
-              </div>
+            {player.headshot ? <img className="event-tabs-headshot" src={player.headshot} alt="" /> : <Logo team={team} size={32} />}
+            <div className="event-tabs-atbat-text">
+              <div className="event-tabs-atbat-role">{role}</div>
+              <div className="event-tabs-leader-name">{player.name} <span className="game-details-muted">{player.position}</span></div>
+              {stats.length > 0 && (
+                <dl className="event-tabs-atbat-stats">
+                  {stats.map((stat) => (
+                    <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+                  ))}
+                </dl>
+              )}
             </div>
-            {stats.length > 0 && (
-              <dl className="event-tabs-atbat-stats">
-                {stats.map((stat) => (
-                  <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
-                ))}
-              </dl>
-            )}
           </div>
         )
       })}

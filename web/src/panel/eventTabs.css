@@ -108,7 +108,8 @@
 }
 
 /* Baseball's batter and pitcher under the board, side by side, the batter first: each card its side's edge,
-   the player over a row of figures, label over value, as a stadium's board has them. */
+   the headshot (Game Leaders' size) beside the player over a row of figures, label over value, as a
+   stadium's board has them. */
 .event-tabs-atbat {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -116,8 +117,9 @@
 }
 
 .event-tabs-atbat-card {
-  display: grid;
-  gap: var(--spacing);
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
   min-width: 0;
   padding: var(--spacing) calc(1.5 * var(--spacing));
   border-left: 3px solid var(--team, var(--palette-divider));
@@ -125,16 +127,9 @@
   background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
 }
 
-.event-tabs-atbat-head {
-  display: flex;
-  align-items: center;
-  gap: calc(1.5 * var(--spacing));
+.event-tabs-atbat-text {
+  display: grid;
   min-width: 0;
-}
-
-.event-tabs-atbat-head .event-tabs-headshot {
-  width: 32px;
-  height: 32px;
 }
 
 .event-tabs-atbat-role {
@@ -149,6 +144,7 @@
   display: flex;
   gap: calc(2 * var(--spacing));
   margin: 0;
+  margin-top: calc(0.5 * var(--spacing));
   font-variant-numeric: tabular-nums;
 }
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { Game, GameStatus } from '../games/game'
-import { firstVisitSettings } from '../settings/viewerSettings'
 import {
   addDays,
   addressWithPastDay,
@@ -10,7 +9,6 @@ import {
   linkedPastDay,
   noPastEventsMessage,
   pastDayLabel,
-  shownPastEvents,
   withBoardFinals,
 } from './pastEvents'
 
@@ -105,15 +103,6 @@ describe('withBoardFinals', () => {
 
     expect(joined.map((g) => g.id)).toEqual(['earlier', 'just-now', 'newly'])
     expect(joined.find((g) => g.id === 'just-now')?.topEvent).toBe(true)
-  })
-})
-
-describe('shownPastEvents', () => {
-  it('keeps to the leagues picked, whatever Top Events and "Show upcoming and recently finished events" say', () => {
-    const settings = { ...firstVisitSettings, hiddenLeagues: ['NBA'], topEventsOnly: true, onlyLiveEvents: true }
-    const games = [game('nfl', '2026-11-30T13:00:00Z'), game('nba', '2026-11-30T13:00:00Z', 'Final', 'NBA')]
-
-    expect(shownPastEvents(games, settings).map((g) => g.id)).toEqual(['nfl'])
   })
 })
 

@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../games/game'
-import { noneJustHappened, recordJustHappened } from '../games/justHappened'
+import { noneJustHappened } from '../games/justHappened'
 import { streamLinks } from '../panel/streamLinks'
 import { settingsStore } from '../settings/settingsStore'
 import type { TourProgress } from './welcomeTour'
 import { readWelcomeTour, startWelcomeTour, welcomeTourAfter } from './welcomeTourLifecycle'
 
 const now = Date.parse('2026-11-16T20:00:00Z')
-const noSnapshot = { games: null, justHappened: noneJustHappened }
-const read = (tour: ReturnType<typeof startWelcomeTour>, revealed = true) => readWelcomeTour(tour, noSnapshot, revealed)
+const read = (tour: ReturnType<typeof startWelcomeTour>, revealed = true) => readWelcomeTour(tour, revealed)
 const welcome = () => startWelcomeTour('welcome', now, 'wide')
 const openFeatured = () => {
   const tour = startWelcomeTour('scoreCard', now, 'wide')
@@ -90,7 +88,7 @@ describe('welcome tour lifecycle', () => {
     const scored = play()
     expect(scored.id).toBe(open.id)
     expect(scored.contest).not.toEqual(open.contest)
-    expect(read(tour).justHappened.has(open.id)).toBe(true)
+    expect(read(tour).justHappened?.has(open.id)).toBe(true)
     expect(play().id).not.toBe(open.id)
     expect(play().id).toBe(open.id)
 
@@ -147,19 +145,12 @@ describe('welcome tour lifecycle', () => {
     if (step === 'scoreCard') expect(read(tour).games).toHaveLength(6)
   })
 
-  it.each(['done', 'closed'] as const)('hands back the latest running games and changes on %s', (kind) => {
+  it.each(['done', 'closed'] as const)('hands the globe back to the Feed on %s', (kind) => {
     let tour = openFeatured()
     for (let step = 0; step < 2; step++) tour = welcomeTourAfter(tour, { kind: 'next' })
     expect(read(tour).step).toBe('allSet')
-    const runningGame: Game = { ...read(tour).games![0], id: 'running-game' }
-    const running = {
-      games: [runningGame],
-      justHappened: recordJustHappened(noneJustHappened, undefined, { kind: 'Added', game: runningGame }, 3_000),
-    }
-    expect(readWelcomeTour(tour, running, true).games).not.toBe(running.games)
-    const finished = readWelcomeTour(welcomeTourAfter(tour, { kind }), running, true)
-    expect(finished).toMatchObject({ step: null, camera: null, openGameId: null, tabsLocked: false })
-    expect(finished.games).toBe(running.games)
-    expect(finished.justHappened).toBe(running.justHappened)
+    expect(read(tour).games).not.toBeNull()
+    const finished = read(welcomeTourAfter(tour, { kind }))
+    expect(finished).toMatchObject({ step: null, camera: null, openGameId: null, tabsLocked: false, games: null, justHappened: null })
   })
 })

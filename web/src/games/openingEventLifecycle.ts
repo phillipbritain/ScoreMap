@@ -1,4 +1,3 @@
-import { useEffect, useReducer, useRef } from 'react'
 import { dayIn } from '../pastEvents/pastEvents'
 import type { PastEvents } from '../pastEvents/usePastEvents'
 import type { Game, GameStatus } from './game'
@@ -167,7 +166,7 @@ export function openingEventAfter(state: OpeningEvent, change: OpeningEventChang
   }
 }
 
-/** What App does with the opening event as the globe now has it. */
+/** What the open event does with the opening event as the globe now has it (see useOpenEvent). */
 export function readOpeningEvent(state: OpeningEvent, sources: OpeningEventSources) {
   const { linked, centering } = state
   const { shown, current } = linkedNow(linked, sources)
@@ -189,82 +188,5 @@ export function readOpeningEvent(state: OpeningEvent, sources: OpeningEventSourc
     tabFor: (gameId: string) => (linked?.game.id === gameId ? linked.tab : undefined),
     /** Whether `gameId` is shown from its event link alone, with no place on the board. */
     outsideBoard: (gameId: string) => linked?.game.id === gameId && linked.fallback && !current,
-  }
-}
-
-/**
- * The opening event's state, held from before Past events start: they're told whether their day may
- * come from the address. `forcedGame` reads the event the globe must have; useOpeningEventRestoration
- * does the rest once the selection is known.
- */
-export function useOpeningEvent(storage: OpenEventStorage, findEvent: FindEvent) {
-  const [state, send] = useReducer(openingEventAfter, storage, (storage) => startOpeningEvent(storage.load()))
-  return {
-    state, send, storage, findEvent,
-    /** A reload, or a visit with no event to bring back, may open Past events on the address's day. */
-    restoreLinkedDay: state.saved.reload || state.saved.id === null,
-    forcedGame: (sources: OpeningEventSources) => readOpeningEvent(state, sources).forcedGame,
-  }
-}
-
-interface GlobeMoves {
-  /** Shows Past events for a day. */
-  pickDay: (day: string) => void
-  /** Picks a game on the globe, opening its panel and turning to it. */
-  center: (gameId: string) => void
-}
-
-/** Brings the saved event back and keeps what's open saved, for the next refresh. */
-export function useOpeningEventRestoration(
-  { state, send, storage, findEvent }: ReturnType<typeof useOpeningEvent>,
-  moment: Omit<OpeningEventMoment, 'selectedGameId'> & { selectedGame: Game | null },
-  globe: GlobeMoves,
-) {
-  const { selectedGame, ...rest } = moment
-  const now: OpeningEventMoment = { ...rest, selectedGameId: selectedGame?.id ?? null }
-  const read = readOpeningEvent(state, now)
-  const settles = openingEventAfter(state, { kind: 'seen', moment: now }) !== state
-  useEffect(() => {
-    if (settles) send({ kind: 'seen', moment: now })
-  })
-
-  const { lookingUp } = read
-  useEffect(() => {
-    if (lookingUp === null) return
-    const controller = new AbortController()
-    void findEvent(lookingUp, controller.signal).then(
-      (game) => { if (!controller.signal.aborted) send({ kind: 'lookedUp', id: lookingUp, game, failed: false }) },
-      () => { if (!controller.signal.aborted) send({ kind: 'lookedUp', id: lookingUp, game: null, failed: true }) },
-    )
-    return () => controller.abort()
-  }, [findEvent, lookingUp, send])
-
-  // New each render, as Past events' pick is: the effect below uses the latest.
-  const latestGlobe = useRef(globe)
-  useEffect(() => { latestGlobe.current = globe })
-  const { dayToPick, gameToCenter } = read
-  const remembering = !read.restoring && !moment.inTour
-  const openId = selectedGame && eventLinkId(selectedGame)
-  const openStatus = selectedGame?.status
-  useEffect(() => {
-    if (dayToPick !== null) latestGlobe.current.pickDay(dayToPick)
-    // The globe has received the event and can now open its panel and turn to it.
-    else if (gameToCenter !== null) latestGlobe.current.center(gameToCenter)
-    else if (remembering) storage.remember(openId, openStatus)
-  }, [dayToPick, gameToCenter, remembering, openId, openStatus, storage])
-
-  return {
-    tabFor: read.tabFor,
-    outsideBoard: read.outsideBoard,
-    /** The viewer picked an event: the saved one no longer comes back, nor stays forced if it's another. */
-    selected: (gameId: string) => { if (!moment.inTour) send({ kind: 'selected', gameId }) },
-    /** The viewer changed day or went back to live: the saved event no longer comes back. */
-    cancel: () => send({ kind: 'cancelled' }),
-    /** As cancel, and forgets what was saved: the welcome tour starting again. */
-    forget: () => {
-      send({ kind: 'cancelled' })
-      storage.remember(null)
-    },
-    rememberTab: (game: Game, tab: string) => storage.rememberTab(eventLinkId(game), tab),
   }
 }

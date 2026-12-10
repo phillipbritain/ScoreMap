@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it } from 'vitest'
 import type { Game } from '../games/game'
 import { pinnedEvents } from '../games/pinnedEvents'
-import { noListFilters, screenModel } from '../settings/screenModel'
+import { noneCelebrated } from '../celebration/celebrated'
+import { globeScreen, noListFilters } from '../screen/globeScreen'
 import { settingsStore, type SettingsStorage } from '../settings/settingsStore'
 import { EventsList } from './EventsList'
 import { ViewToggle } from './ViewToggle'
@@ -51,7 +52,11 @@ function Screen({ storage, games }: { storage: SettingsStorage; games: Game[] })
   const [pins] = useState(() => pinnedEvents(store.loadPinnedEvents(), (gameIds) => store.savePinnedEvents(gameIds)))
   const pinned = useSyncExternalStore(pins.subscribe, pins.games)
   useEffect(() => store.save(settings), [store, settings])
-  const screen = screenModel({ games, pinned, view: settings.view, filters: noListFilters })
+  const screen = globeScreen({
+    board: games, changes: noneJustHappened, past: { showing: false, games: null, failed: false, day: null, today: '2026-10-04' },
+    tour: { step: null, games: null, justHappened: null }, celebrated: noneCelebrated, forced: null,
+    settings, pinned, filters: noListFilters, waitingForGames: false, revealed: true,
+  }, Date.parse('2026-10-04T17:00:00Z'))
   return createElement('div', { className: `app app--${settings.view}`, style: { height: '500px' } },
     createElement('div', { className: 'globe-area' },
       createElement(ViewToggle, { view: settings.view, onChange: (view) => setSettings({ ...settings, view }) }),

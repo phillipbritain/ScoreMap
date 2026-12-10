@@ -3,7 +3,9 @@ import { act, createElement, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it } from 'vitest'
 import type { Game, GameStatus } from '../games/game'
-import { noListFilters, screenModel, type ListFilters } from '../settings/screenModel'
+import { noneCelebrated } from '../celebration/celebrated'
+import { globeScreen, noListFilters, type ListFilters } from '../screen/globeScreen'
+import { firstVisitSettings, type View } from '../settings/viewerSettings'
 import { EventsList } from './EventsList'
 import '../index.css'
 
@@ -36,13 +38,20 @@ function game(id: string, status: GameStatus, sport = 'Football', home = `Home $
   }
 }
 
+/** The events list's screen for a running game board of `games`, as the globe screen works it out. */
+const screenOf = (games: readonly Game[], { pinned = [] as readonly string[], view = 'split' as View, filters = noListFilters } = {}) => globeScreen({
+  board: games, changes: noneJustHappened, past: { showing: false, games: null, failed: false, day: null, today: '2026-10-04' },
+  tour: { step: null, games: null, justHappened: null }, celebrated: noneCelebrated, forced: null,
+  settings: { ...firstVisitSettings, view }, pinned, filters, waitingForGames: false, revealed: true,
+}, Date.parse('2026-10-04T17:00:00Z'))
+
 let root: Root | undefined
 let host: HTMLElement | undefined
 
 /** The events list as App wires it, its filters kept as they change. */
 function List({ games, past }: { games: Game[]; past: boolean }) {
   const [filters, setFilters] = useState<ListFilters>(noListFilters)
-  const screen = screenModel({ games, pinned: [], view: 'split', filters })
+  const screen = screenOf(games, { filters })
   return createElement('div', { className: 'app app--split', style: { height: '600px' } },
     createElement(EventsList, {
       screen, filters, onFiltersChange: setFilters, colorOf: () => '#ff7a45', justHappened: noneJustHappened, selectedGameId: null, clock: null,

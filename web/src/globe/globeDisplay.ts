@@ -13,7 +13,7 @@ export interface ScoreCardDisplaySettings {
   cardPositionPriority: CardPositionPriority
   /**
    * Which events may have a score card: only these (in split view, the pinned events; see
-   * screenModel), or any (null, in globe view).
+   * globeScreen), or any (null, in globe view).
    */
   cardEvents: readonly string[] | null
   /** Whether hot events show their indicator, on their score cards, small pins and clusters. */

@@ -1,7 +1,7 @@
 /**
  * The viewer's pinned events (see GLOSSARY.md "Pinned event"), by game id in pin order, saved as they
  * change so they last across reloads. An event stays pinned until the viewer unpins it or it leaves the
- * globe (see screenModel's pinnedOnGlobe, which retain is given).
+ * globe (see GlobeScreen's pinnedOnGlobe, which retain is given).
  */
 export interface PinnedEvents {
   games(): readonly string[]

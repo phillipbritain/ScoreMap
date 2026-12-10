@@ -185,6 +185,46 @@ public class ScenarioGameDetailsTests
     }
 
     [Fact]
+    public async Task A_live_scenario_football_game_always_has_a_drive_under_way()
+    {
+        // A play every 25 seconds of game clock: one change a play through the first half, 5 seconds into each,
+        // up to the half's last play, which ends the drive under way.
+        var changes = Enumerable.Range(0, 71).Select(play =>
+        {
+            var left = 900 - play % 36 * 25 - 5;
+            return $$"""{ "at": "{{play + 1}}m", "game": "the-game", "clock": "{{left / 60}}:{{left % 60:00}}", "period": {{1 + play / 36}} }""";
+        });
+        await using var server = new ScoreMapServer { Scenario = "details" };
+        server.WriteScenario("details", $$"""
+            {
+              "games": [{
+                "id": "the-game", "league": "NFL",
+                "home": { "name": "Kansas City Chiefs", "abbreviation": "KC", "score": 0 },
+                "away": { "name": "Buffalo Bills", "abbreviation": "BUF", "score": 0 },
+                "venue": { "name": "Test Ground", "city": "Somewhere", "notInVenueList": true },
+                "startsIn": "-1m", "status": "live", "clock": "15:00", "period": 1
+              }],
+              "timeline": { "length": "2h", "changes": [{{string.Join(",", changes)}}] }
+            }
+            """);
+        await using var viewer = await server.ConnectClientAsync();
+        await viewer.NextSnapshotAsync();
+        using var http = server.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var ended = new List<string>();
+        for (var play = 0; play < 71; play++)
+        {
+            server.Clock.Advance(TimeSpan.FromMinutes(1));
+            var drives = (await http.GetFromJsonAsync<GameDetails>("/api/game-details?id=the-game&league=NFL", cancellationToken))!.Drives;
+            if (drives[^1].Outcome is { } outcome)
+                ended.Add($"play {play + 1}: {outcome}");
+        }
+
+        Assert.Empty(ended);
+    }
+
+    [Fact]
     public async Task A_basketball_game_has_its_line_score_scoring_and_box_score_but_no_drives()
     {
         var details = await DetailsAsync(OneGame("NBA",

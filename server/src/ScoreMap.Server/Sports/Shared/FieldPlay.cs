@@ -6,10 +6,14 @@ namespace ScoreMap.Server.Sports.Shared;
 
 /// <summary>
 /// Play for a game among a field, Final once it is through its planned length. A field style (golf's
-/// rounds, racing's laps) supplies how far through a written one is, how it moves on, and how it starts again.
+/// rounds, racing's laps) supplies how far through a written one is, how it moves on, how it starts again,
+/// and its leaderboard in the event details.
 /// </summary>
 internal abstract class FieldPlay : GamePlay
 {
+    /// <summary>The leaderboard's stats for the field's front, as the event details' stats show them.</summary>
+    internal abstract GameStatSection Stats(ProviderGame game, ProviderField field);
+
     protected abstract double Through(ProviderField field, int period, ProviderPeriodPhase phase);
     internal abstract ProviderField Reset(ProviderField field);
     protected abstract (ProviderGame Game, double Through) Advance(

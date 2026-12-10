@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScoreMap.Server.Scenarios;
 using ScoreMap.Server.Games;
 
@@ -38,4 +39,8 @@ internal static class ScenarioFabrication
     internal static Random Seeded(string a, string b) => new(Scenario.StableSeed($"{a}\u0001{b}"));
 
     internal static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
+
+    internal static int OneOf(Random random, params int[] choices) => choices[random.Next(choices.Length)];
+
+    internal static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

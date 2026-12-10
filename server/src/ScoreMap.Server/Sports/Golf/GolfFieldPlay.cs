@@ -2,6 +2,7 @@ using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
 using ScoreMap.Server.Scenarios;
 using ScoreMap.Server.Sports.Shared;
+using static ScoreMap.Server.Sports.Shared.ScenarioFabrication;
 
 namespace ScoreMap.Server.Sports;
 
@@ -14,6 +15,25 @@ internal sealed class GolfFieldPlay : FieldPlay
 
     internal override ProviderField Reset(ProviderField field) =>
         ProviderField.TiedByScore(field.Entries.Select(e => e with { ToPar = 0, Thru = 0 }));
+
+    /// <summary>The front ten's strokes in each round played, and their total.</summary>
+    internal override GameStatSection Stats(ProviderGame game, ProviderField field)
+    {
+        var front = field.Entries.Take(10).ToList();
+        var rounds = game.Status == ProviderStatus.Final ? 4 : Math.Clamp(game.Period ?? 1, 1, 4);
+        var columns = Enumerable.Range(1, rounds).Select(round => $"R{round}").Append("TOT").ToList();
+        return new GameStatSection("Rounds", columns, front.Select(entrant =>
+        {
+            var strokes = Enumerable.Range(1, rounds).Select(round =>
+            {
+                var full = Seeded(game.Id, $"{entrant.Name} round {round}").Next(64, 77);
+                // The round under way counts the holes played of it.
+                var holes = round < rounds || game.Status == ProviderStatus.Final ? 18 : entrant.Thru ?? 18;
+                return (int)Math.Round(full * holes / 18.0);
+            }).ToList();
+            return new GameStatPlayer(entrant.Name, [.. strokes.Select(Text), Text(strokes.Sum())]);
+        }).ToList());
+    }
 
     protected override (ProviderGame Game, double Through) Advance(
         ProviderGame game, ProviderField field, double before, double through, Random random)

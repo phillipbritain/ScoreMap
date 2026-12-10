@@ -52,7 +52,6 @@ import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
 import { splitZoom } from './clusterZoom'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
-import { fullBuildingHeightZoom, pitchAtZoom } from './streetZoom'
 import { widenZoomRates, zoomOnDoubleGestures, zoomStep, type ZoomDirection } from './zoomGestures'
 import { zoomSettings as appZoomSettings, type ZoomSettings } from './zoomLevels'
 
@@ -183,12 +182,11 @@ export class GlobeMap {
       // they turn with the globe, so names gone over the horizon were still written at its edge.
       // They pop in and out (score cards fade).
       fadeDuration: 0,
-      // North stays up, and zoom sets the tilt on the app's map.
+      // North stays up, and the globe never tilts.
       dragRotate: false,
       touchPitch: false,
       // The globe's own zoom gestures go a whole zoom step (see zoomOnDoubleGestures).
       doubleClickZoom: false,
-      transformCameraUpdate: 'url' in style ? ({ zoom }) => ({ pitch: pitchAtZoom(zoom) }) : undefined,
     })
     this.map = map
     this.theme = theme
@@ -259,7 +257,7 @@ export class GlobeMap {
         this.keyboard,
       )
       this.cards.setDetailed(scoreCardDetail === 'detailed')
-      if (scoreCardPins) this.stopCardPinMenu = cardPinMenu(container, scoreCardPins, this.zoomToVenue)
+      if (scoreCardPins) this.stopCardPinMenu = cardPinMenu(container, scoreCardPins)
       this.moves = new CameraMoves(map, {
         game: (gameId) => this.shown.get(gameId),
         cards: this.cards,
@@ -538,16 +536,7 @@ export class GlobeMap {
       zoom,
       duration,
       offset: [x - (view.left + view.width / 2), y - (view.top + view.height / 2)],
-      pitch: pitchAtZoom(zoom),
     })
-  }
-
-  readonly zoomToVenue = (gameId: string, panel?: ScreenBox): void => {
-    const venue = this.shown.get(gameId)?.venue
-    if (!venue) return
-    const { latitude, longitude } = venue
-    const zoom = panel ? this.map.getMaxZoom() : Math.max(this.map.getZoom(), fullBuildingHeightZoom)
-    this.flyTo({ latitude, longitude, zoom }, { panel, duration: venueFlightDuration })
   }
 
   startOrbit(): void {
@@ -685,8 +674,7 @@ export class GlobeMap {
 
   /**
    * Zooms in on a card cluster's venues until it splits (see splitZoom), with them all in view: fitted,
-   * centered, inside a margin of the globe's size, at the tilt the camera takes at that zoom (see
-   * pitchAtZoom), as MapLibre fits them. A cluster all at one venue zooms in on it all the way.
+   * centered, inside a margin of the globe's size, as MapLibre fits them. A cluster all at one venue zooms in on it all the way.
    */
   private zoomIntoCluster(gameIds: readonly string[]): void {
     const venues = gameIds.flatMap((gameId) => {
@@ -706,15 +694,11 @@ export class GlobeMap {
     const bounds = venues.reduce((all, venue) => all.extend(venue), new LngLatBounds(venues[0], venues[0]))
     const { clientWidth: width, clientHeight: height } = this.map.getContainer()
     const padding = { top: 0.15 * height, bottom: 0.15 * height, left: 0.15 * width, right: 0.15 * width }
-    const fit = (atZoom: number) =>
-      this.map.cameraForBounds(bounds, { padding, pitch: pitchAtZoom(atZoom), bearing: this.map.getBearing(), maxZoom: atZoom })
-    // Tilting less, a little further out, can fit more: fit again at the tilt of where the first fit lands.
-    let camera = fit(zoom)
-    if (camera?.zoom !== undefined && camera.zoom < zoom) camera = fit(camera.zoom) ?? camera
+    const camera = this.map.cameraForBounds(bounds, { padding, bearing: this.map.getBearing(), maxZoom: zoom })
     if (camera?.zoom === undefined || !camera.center) return
     this.stopOrbit()
     this.moves.cancel()
-    this.map.flyTo({ center: camera.center, zoom: camera.zoom, pitch: pitchAtZoom(camera.zoom), bearing: this.map.getBearing(), duration: venueFlightDuration })
+    this.map.flyTo({ center: camera.center, zoom: camera.zoom, bearing: this.map.getBearing(), duration: venueFlightDuration })
   }
 
   /**

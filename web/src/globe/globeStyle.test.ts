@@ -93,16 +93,12 @@ describe('globeStyle', () => {
       'state-lines',
       'built-up-areas',
       'sea',
-      'local-water',
-      'building-footprints',
       'main-roads',
-      'local-streets',
       'satellite',
       'state-lines-satellite',
       'coastline',
       'boundary_2',
       'boundary_disputed',
-      '3d-buildings',
       'state_abbreviations',
       'label_state',
       'label_country_1',
@@ -132,12 +128,12 @@ describe('globeStyle', () => {
     expect(visibility('satellite', 'sea')).toBe('none')
   })
 
-  it('shares borders, buildings and place names between the two map types', () => {
+  it('shares borders and place names between the two map types', () => {
     const ids = (mapType: 'plain' | 'satellite') => globeStyle(liberty, theme, mapType).layers.map((l) => l.id)
     expect(ids('satellite')).toEqual(ids('plain'))
     const kept = (mapType: 'plain' | 'satellite') =>
       globeStyle(liberty, theme, mapType).layers.filter((l) =>
-        !['state-lines', 'built-up-areas', 'sea', 'local-water', 'building-footprints', 'main-roads', 'local-streets', 'satellite', 'state-lines-satellite', 'coastline'].includes(l.id),
+        !['state-lines', 'built-up-areas', 'sea', 'main-roads', 'satellite', 'state-lines-satellite', 'coastline'].includes(l.id),
       )
     expect(kept('satellite')).toEqual(kept('plain'))
   })
@@ -148,17 +144,14 @@ describe('globeStyle', () => {
       { layer: 'state-lines', kind: 'layout', property: 'visibility', value: 'none' },
       { layer: 'built-up-areas', kind: 'layout', property: 'visibility', value: 'none' },
       { layer: 'sea', kind: 'layout', property: 'visibility', value: 'none' },
-      { layer: 'local-water', kind: 'layout', property: 'visibility', value: 'none' },
-      { layer: 'building-footprints', kind: 'layout', property: 'visibility', value: 'none' },
       { layer: 'main-roads', kind: 'layout', property: 'visibility', value: 'none' },
-      { layer: 'local-streets', kind: 'layout', property: 'visibility', value: 'none' },
       { layer: 'satellite', kind: 'layout', property: 'visibility', value: 'visible' },
       { layer: 'state-lines-satellite', kind: 'layout', property: 'visibility', value: 'visible' },
       { layer: 'coastline', kind: 'layout', property: 'visibility', value: 'none' },
     ])
   })
 
-  it('draws each close-up road in just one layer from the existing vector source', () => {
+  it('draws main roads in one layer from the existing vector source, and no smaller roads', () => {
     const roads = style().layers.filter((layer): layer is LineLayerSpecification =>
       layer.type === 'line' && layer['source-layer'] === 'transportation',
     )
@@ -168,11 +161,11 @@ describe('globeStyle', () => {
     })
     const layersFor = (roadClass: string) =>
       roadLayers
-        .filter(({ accepts }) => accepts({ zoom: 16 }, { type: 2, properties: { class: roadClass } } as never))
+        .filter(({ accepts }) => accepts({ zoom: 12 }, { type: 2, properties: { class: roadClass } } as never))
         .map(({ id }) => id)
 
-    for (const roadClass of ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']) expect(layersFor(roadClass)).toEqual(['main-roads'])
-    for (const roadClass of ['minor', 'service', 'street', 'living_street']) expect(layersFor(roadClass)).toEqual(['local-streets'])
+    for (const roadClass of ['motorway', 'trunk', 'primary', 'secondary']) expect(layersFor(roadClass)).toEqual(['main-roads'])
+    for (const roadClass of ['tertiary', 'minor', 'service', 'street', 'living_street']) expect(layersFor(roadClass)).toEqual([])
   })
 
   it('starts newly available road classes transparent while roads already in view remain visible', () => {
@@ -180,13 +173,6 @@ describe('globeStyle', () => {
     expect(atZoom(roads, 9, 'motorway')).toBeGreaterThan(0)
     expect(atZoom(roads, 9, 'secondary')).toBe(0)
     expect(atZoom(roads, 10, 'secondary')).toBeGreaterThan(0)
-    expect(atZoom(roads, 12, 'tertiary')).toBe(0)
-    expect(atZoom(roads, 13, 'tertiary')).toBeGreaterThan(0)
-    const streets = paint('local-streets')['line-opacity']
-    expect(atZoom(streets, 12, 'minor')).toBe(0)
-    expect(atZoom(streets, 13, 'minor')).toBeGreaterThan(0)
-    expect(atZoom(streets, 13, 'service')).toBe(0)
-    expect(atZoom(streets, 14, 'service')).toBeGreaterThan(0)
   })
 
   it("draws the land in the theme's globe surface and the sea in its sea color, with coastlines from the water edges", () => {

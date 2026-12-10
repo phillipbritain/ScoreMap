@@ -11,7 +11,7 @@ import type { MapType } from '../settings/viewerSettings'
 import { theme as defaultTheme, zoomStops, type GlobeLine, type Theme } from '../theme/tokens'
 import { cityNameSource, cityNameSourceSpec, placeNameLayers, stateNameSource, stateNameSourceSpec } from './placeNames'
 import stateLinesUrl from './stateLines.json?url'
-import { fullBuildingHeightZoom, streetZoom } from './streetZoom'
+import { zoomSettings } from './zoomLevels'
 
 /** Free vector tiles with borders and place labels (ADR-0004). The globe keeps its data, not its look. */
 export const baseStyleUrl = 'https://tiles.openfreemap.org/styles/liberty'
@@ -55,8 +55,9 @@ const satelliteSourceSpec: RasterSourceSpecification = {
   type: 'raster',
   tiles: [satelliteTiles],
   tileSize: 256,
-  // EOX's tiles go to zoom 21, but the imagery's 10 m pixels are as sharp as it gets by about 14.
-  maxzoom: 14,
+  // EOX's tiles go to zoom 21 (the imagery's 10 m pixels as sharp as they get by about 14), but the
+  // globe stops at a city, so it loads none finer than it zooms.
+  maxzoom: zoomSettings.satelliteMaxZoom,
 }
 
 /**
@@ -64,9 +65,8 @@ const satelliteSourceSpec: RasterSourceSpecification = {
  * land in the theme's globe surface, the sea (oceans and lakes) in its sea color, and lines showing
  * coastlines, country borders and state lines, with place names (see placeNames). On the satellite map,
  * satellite imagery under the same borders, state lines and names, with no sea or coastlines, which
- * the imagery shows. As the plain map zooms in, built-up areas, roads and building footprints fade
- * in. At street zoom it adds local water and the footprints give way to 3D buildings. The satellite
- * map also shows the 3D buildings. These layers share the globe's existing vector tiles.
+ * the imagery shows. As the plain map zooms in, built-up areas and main roads fade in, from the
+ * globe's existing vector tiles.
  *
  * Both map types' layers are always in the style, those of the other type hidden, so switching
  * between them is a restyle in place (see layerChanges). MapLibre loads no tiles for a source
@@ -126,71 +126,24 @@ export function globeStyle(base: StyleSpecification, theme: Theme = defaultTheme
         paint: { 'fill-color': globe.sea, 'fill-antialias': false },
       },
       {
-        id: 'local-water',
-        type: 'fill',
-        source: 'openmaptiles',
-        'source-layer': 'water',
-        minzoom: streetZoom,
-        filter: ['!', ['in', ['get', 'class'], ['literal', ['ocean', 'lake']]]],
-        layout: { visibility: shownOn('plain') },
-        paint: {
-          'fill-color': globe.sea,
-          'fill-opacity': ['interpolate', ['linear'], ['zoom'], streetZoom, 0, fullBuildingHeightZoom, 1],
-        },
-      },
-      {
-        id: 'building-footprints',
-        type: 'fill',
-        source: 'openmaptiles',
-        'source-layer': 'building',
-        minzoom: 13,
-        maxzoom: fullBuildingHeightZoom,
-        layout: { visibility: shownOn('plain') },
-        paint: {
-          'fill-color': globe.streetDetail.buildingFootprints,
-          'fill-opacity': ['interpolate', streetFade, ['zoom'], 13, 0, 14.5, 0.68, fullBuildingHeightZoom, 0],
-        },
-      },
-      {
         id: 'main-roads',
         type: 'line',
         source: 'openmaptiles',
         'source-layer': 'transportation',
         minzoom: 7,
-        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]],
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
         layout: { visibility: shownOn('plain'), 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': globe.streetDetail.mainRoads,
-          // Finer tiles add secondary and tertiary roads in batches. Start those classes
-          // transparent at their tile boundaries while keeping the existing roads visible.
+          // Finer tiles add secondary roads in batches. Start them transparent at their tile
+          // boundaries while keeping the existing roads visible.
           'line-opacity': ['interpolate', streetFade, ['zoom'],
             7, 0,
-            9, ['match', ['get', 'class'], ['secondary', 'tertiary'], 0, 0.53],
-            11, ['match', ['get', 'class'], 'tertiary', 0, 'secondary', 0.6, 0.74],
-            12, ['match', ['get', 'class'], 'tertiary', 0, 0.8],
-            14, 0.88,
-            streetZoom, 0.9,
+            9, ['match', ['get', 'class'], 'secondary', 0, 0.53],
+            11, ['match', ['get', 'class'], 'secondary', 0.6, 0.74],
+            12, 0.8,
           ],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.55, 11, 1.3, 17, 4.5],
-        },
-      },
-      {
-        id: 'local-streets',
-        type: 'line',
-        source: 'openmaptiles',
-        'source-layer': 'transportation',
-        minzoom: 12,
-        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'street', 'living_street']]],
-        layout: { visibility: shownOn('plain'), 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': globe.streetDetail.localStreets,
-          'line-opacity': ['interpolate', streetFade, ['zoom'],
-            12, 0,
-            13, ['match', ['get', 'class'], 'service', 0, 0.35],
-            14, 0.62,
-            17, 0.8,
-          ],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 14, 1, 17, 2.7],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.55, 11, 1.3, 12, 1.83],
         },
       },
       { id: satelliteLayer, type: 'raster', source: satelliteSource, layout: { visibility: shownOn('satellite') } },
@@ -214,19 +167,6 @@ export function globeStyle(base: StyleSpecification, theme: Theme = defaultTheme
       },
       restyled(countryLines, { paint: linePaint(globe.countryBorders) }),
       restyled(disputedLines, { paint: { ...linePaint(globe.disputedBorders), 'line-dasharray': [...globe.disputedBorders.dash] } }),
-      {
-        id: '3d-buildings',
-        type: 'fill-extrusion',
-        source: 'openmaptiles',
-        'source-layer': 'building',
-        minzoom: streetZoom,
-        filter: ['!=', ['get', 'hide_3d'], true],
-        paint: {
-          'fill-extrusion-color': theme.palette.primary.light,
-          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], streetZoom, 0, fullBuildingHeightZoom, ['get', 'render_height']],
-          'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], streetZoom, 0, fullBuildingHeightZoom, ['get', 'render_min_height']],
-        },
-      },
       ...placeNameLayers(base, theme),
     ],
   }

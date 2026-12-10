@@ -42,9 +42,9 @@ ScoreMap comes in as one on its first load. From its first paint the page is the
 
 Switching map type cross-fades. The old map stays on screen while the new one's tiles load out of sight; then the satellite imagery, which lies over the plain map's land and sea, fades in over it, or out from over it, in one go over 0.4 s, and the old map's layers go once they're covered (`web/src/globe/mapTypeFade.ts`). Tiles still missing after 4 seconds don't hold the switch up: it fades then, and they arrive as they load.
 
-On the plain map, built-up areas and major roads fade in from zoom 7. Secondary roads start fading in at zoom 9, tertiary and local roads at zoom 12, and service roads and building footprints at zoom 13. From zoom 15 to 16, both map types tilt and buildings rise to their mapped heights. The plain map adds local water and fades the footprints out as the buildings rise. The satellite map shows the 3D buildings over its imagery. These details come from the same vector tiles as the borders. Zooming out reverses the transition.
+On the plain map, built-up areas and major roads fade in from zoom 7, and secondary roads from zoom 9. These details come from the same vector tiles as the borders. Both map types zoom in as far as a city (zoom 12), never to street level, and the globe never tilts.
 
-A score card's menu opens with a right-click, long press, or the keyboard's context-menu shortcut. It sits above the card, or below it where there's no room, with a pointer on its edge at the card's center, and follows the card as the globe moves. Alongside Pin Card or Unpin Card, Zoom to venue flies straight to the venue at street level.
+A score card's menu opens with a right-click, long press, or the keyboard's context-menu shortcut. It sits above the card, or below it where there's no room, with a pointer on its edge at the card's center, and follows the card as the globe moves. It holds Pin Card or Unpin Card.
 
 Ctrl+A (⌘A on a Mac) selects nothing on the page, only a text field's text in one (`web/src/keyboard/selectAll.ts`); text is still selected by dragging over it. Nothing on the globe can be selected or dragged as page content, so a press there always moves the globe.
 
@@ -66,7 +66,7 @@ The **palette** defines the main colors by role in `tokens.css` (`--palette-*`),
 
 | Token | What it's for | Value |
 | --- | --- | --- |
-| `--palette-primary-main`, `-light`, `-dark` | Neutral obsidian/charcoal chrome, outlines, and 3D buildings | `#333842`, `#68707d`, `#111317` |
+| `--palette-primary-main`, `-light`, `-dark` | Neutral obsidian/charcoal chrome and outlines | `#333842`, `#68707d`, `#111317` |
 | `--palette-secondary-main`, `-light`, `-contrast-text` | The violet-lavender UI accent: open rail buttons, and the event panel's consistent non-sport accent | `#a78bfa`, `#c4b5fd`, `#0c081a` |
 | `--palette-accent` | Neutral brushed-silver fallback: mixed-sport clusters, unknown sports, welcome tour arrow/spotlight ring, and the loading message glow | `#cbd5e1` |
 | `theme.palette.sports.<sport>` | An event's color, by its sport, whatever its status (ADR-0037): small pin ring and glow, score card outline and glow, trail, single-sport cluster, pulse, list card border and live glow. Event panels use `--palette-secondary-main` (with `--palette-secondary-contrast-text` on it). One for each of ScoreMap's eleven sports; an unknown sport takes `--palette-accent` | Football `#ff6b2b`, Basketball `#ffaa1d`, Baseball `#ff3358`, Hockey `#29d3ff`, Soccer `#22f58a`, Cricket `#b8ff2e`, Rugby `#14d9c4`, Tennis `#ff47b6`, Racing `#e2e8f0`, Golf `#3b82f6`, MMA `#e879f9` |
@@ -93,8 +93,8 @@ The globe's colors, its atmosphere and the sky around it are Midnight, chosen by
 | Setting | What it colors | Dark theme |
 | --- | --- | --- |
 | `components.Globe.surface` | The globe's land, dark slate so pins and score cards pop against it | `#263449` |
-| `components.Globe.sea` | Midnight navy oceans and lakes, plus local water at street zoom | `#0a1c37` |
-| `components.Globe.streetDetail` | Built-up areas, building footprints, main roads and local streets on the plain map | `#33445c`, `#7489a3`, `#9bb0c8`, and `#566b85` |
+| `components.Globe.sea` | Midnight navy oceans and lakes | `#0a1c37` |
+| `components.Globe.streetDetail` | Built-up areas and main roads on the plain map | `#33445c` and `#9bb0c8` |
 | `components.Globe.coastlines.color` | The edges of the sea (lakes and rivers aren't outlined) | `rgba(135, 180, 235, 0.42)` |
 | `components.Globe.countryBorders.color` | Country borders | `#8099b6` |
 | `components.Globe.stateLines.color` | State and province lines, the United States' and Canada's only (ADR-0026) | `#4a5f7a` |

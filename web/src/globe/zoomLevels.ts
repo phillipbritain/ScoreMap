@@ -15,11 +15,11 @@ export interface ZoomSettings {
    * Never further out than minZoom.
    */
   startZoom: number
-  /** The furthest in on the plain map, where buildings are shown in 3D. */
+  /** The furthest in on the plain map: a city, its stadiums apart, short of street level. */
   maxZoom: number
   /**
-   * The furthest in on the satellite map, where buildings are shown over imagery. Past about 14
-   * the imagery's pixels (10 m) only grow.
+   * The furthest in on the satellite map, and the finest imagery it loads (see globeStyle's
+   * satellite source).
    */
   satelliteMaxZoom: number
 }

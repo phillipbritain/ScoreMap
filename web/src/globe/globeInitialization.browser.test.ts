@@ -154,25 +154,6 @@ it('keeps a usable globe ready after an individual tile error', async () => {
   expect(retry()).toBeNull()
 })
 
-it('restores the tilt at street zoom and updates it as the viewer zooms', async () => {
-  styleService(async () => Response.json(baseStyle))
-  open(17)
-  await vi.waitFor(ready, { timeout: 15_000 })
-  const { map } = window.scoremap!
-  const style = map.getLayer('3d-buildings')
-  expect(map.getZoom()).toBe(17)
-  expect(map.getPitch()).toBeGreaterThan(0)
-
-  const end = map.once('moveend')
-  map.zoomTo(14, { duration: 200 })
-  await end
-  expect(map.getPitch()).toBe(0)
-
-  map.jumpTo({ zoom: 16 })
-  expect(map.getPitch()).toBeGreaterThan(0)
-  expect(map.getLayer('3d-buildings')).toBe(style)
-})
-
 it('aborts a pending initial style request on unmount and can initialize on the next mount', async () => {
   let pending: Request | undefined
   let recovered = false

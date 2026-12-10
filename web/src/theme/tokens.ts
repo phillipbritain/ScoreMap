@@ -94,9 +94,7 @@ export interface Theme {
     readonly sea: string
     readonly streetDetail: {
       readonly builtUpAreas: string
-      readonly buildingFootprints: string
       readonly mainRoads: string
-      readonly localStreets: string
     }
     readonly coastlines: GlobeLine
     readonly countryBorders: GlobeLine
@@ -238,9 +236,7 @@ export const theme: Theme = {
     sea: cssToken('--globe-sea'),
     streetDetail: {
       builtUpAreas: '#33445c',
-      buildingFootprints: '#7489a3',
       mainRoads: '#9bb0c8',
-      localStreets: '#566b85',
     },
     coastlines: { color: cssToken('--globe-coastlines-color'), width: { '2': 0.7, '8': 1.2 } },
     countryBorders: { color: cssToken('--globe-country-borders-color'), width: { '2': 0.75, '8': 1.4 } },

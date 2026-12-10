@@ -43,6 +43,8 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
         // A Final game has no clock, so has played its whole game.
         var minute = sport.Minute(game);
         var (lastScore, keyEvents) = sport.Events(game, seen, minute);
+        // The situation can follow from the score just made, as football's extra point does.
+        game = game with { LastScore = lastScore };
         var situation = game.Status != ProviderStatus.InProgress ? null
             : game.Phase is not ProviderPeriodPhase.Break ? sport.Situation(game)
             // A break the ball carries over: where play stopped, down, distance and side in possession alike.

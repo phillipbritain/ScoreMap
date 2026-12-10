@@ -107,16 +107,16 @@
   white-space: nowrap;
 }
 
-/* Baseball's batter and pitcher under the board, side by side, the batter first: each card the headshot
-   (Game Leaders' size) beside the player over a row of figures, label over value, as a
-   stadium's board has them. */
-.event-tabs-atbat {
+/* Player cards under the board, side by side: baseball's batter and pitcher, hockey's goalies. Each the
+   headshot (Game Leaders' size) beside the player over a row of figures, label over value, as a stadium's
+   board has them. */
+.event-tabs-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--spacing);
 }
 
-.event-tabs-atbat-card {
+.event-tabs-card {
   display: flex;
   align-items: center;
   gap: calc(1.5 * var(--spacing));
@@ -126,12 +126,12 @@
   background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
 }
 
-.event-tabs-atbat-text {
+.event-tabs-card-text {
   display: grid;
   min-width: 0;
 }
 
-.event-tabs-atbat-role {
+.event-tabs-card-role {
   color: var(--palette-text-secondary);
   font-size: var(--typography-caption-font-size);
   font-weight: 600;
@@ -139,7 +139,7 @@
   letter-spacing: 0.04em;
 }
 
-.event-tabs-atbat-stats {
+.event-tabs-card-stats {
   display: flex;
   gap: calc(2 * var(--spacing));
   margin: 0;
@@ -147,16 +147,48 @@
   font-variant-numeric: tabular-nums;
 }
 
-.event-tabs-atbat-stats dt {
+.event-tabs-card-stats dt {
   color: var(--palette-text-secondary);
   font-size: var(--typography-caption-font-size);
   font-weight: 600;
   text-transform: uppercase;
 }
 
-.event-tabs-atbat-stats dd {
+.event-tabs-card-stats dd {
   margin: 0;
   font-weight: 600;
+}
+
+/* Hockey's Scoring Summary: a goal a row, its time, the scorer's headshot, the scorer over who assisted, and
+   the score after it at the right. */
+.event-tabs-goals {
+  display: grid;
+  gap: var(--spacing);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-tabs-goal {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
+}
+
+.event-tabs-goal-when {
+  flex-shrink: 0;
+  width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-tabs-goal .event-tabs-card-text {
+  flex: 1;
+}
+
+.event-tabs-goal-score {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Game Leaders: the category over its two leaders side by side. */

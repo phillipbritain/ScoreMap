@@ -11,6 +11,8 @@ export interface GameDetails {
   // The tabs for football, basketball, hockey, baseball, soccer and rugby (see EventTabs).
   /** Game Leaders: a stat category a row, each side's leader in it. */
   leaders: GameLeaderCategory[]
+  /** Hockey's goalies in net, a side each. */
+  goalies: GameGoalie[]
   /** Team Stats: a stat a row, each side's value (rugby's in groups). */
   teamStats: GameTeamStat[]
   /** Play-by-Play for basketball, hockey and baseball: a group a period (a half-inning in baseball), first to last. */
@@ -28,7 +30,7 @@ export interface GameDetails {
 /** Details with nothing in them, as a base to build on. */
 export const emptyGameDetails: GameDetails = {
   periodScores: [], homeTotal: null, awayTotal: null, scoring: [], drives: [], stats: [], videos: [], broadcasts: [],
-  leaders: [], teamStats: [], playGroups: [], commentary: [], lineups: [], predictor: null, standings: [],
+  leaders: [], goalies: [], teamStats: [], playGroups: [], commentary: [], lineups: [], predictor: null, standings: [],
 }
 
 /** A stat category ("Passing Yards") and each side's leader in it, none where a side has none. */
@@ -100,6 +102,29 @@ export interface GameScoringPlay {
   when: string | null
   homeScore: number | null
   awayScore: number | null
+  /** Hockey's goal scorer and those who assisted, where the feed names them. */
+  scorer?: GameScorer | null
+}
+
+/** Who scored a hockey goal, their headshot and goals this season with this one, and who assisted. */
+export interface GameScorer {
+  name: string
+  headshot: string | null
+  seasonGoals: number | null
+  assists: { name: string; seasonAssists: number | null }[]
+}
+
+/**
+ * A hockey side's goalie in net, else the last to play for it: their team (its abbreviation), name, headshot,
+ * saves, shots against and save percentage (".912"), as the feed writes them.
+ */
+export interface GameGoalie {
+  team: string
+  name: string
+  headshot: string | null
+  saves: string | null
+  shotsAgainst: string | null
+  savePercentage: string | null
 }
 
 export interface GameDrive {

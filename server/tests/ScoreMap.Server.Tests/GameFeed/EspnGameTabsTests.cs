@@ -101,6 +101,31 @@ public class EspnGameTabsTests
         Assert.Equal(new GamePredictor(58.1, 41.9), details.Predictor);
     }
 
+    [Fact]
+    public async Task Hockey_has_each_sides_goalie_in_net_and_each_goals_scorer_and_assists()
+    {
+        // Detroit changed goalies: Tarasov started, Gibson, on the ice at the end, finished.
+        var details = await Details("nhl-goalies.json", "hockey/nhl", Sport.Hockey);
+
+        Assert.Equal(
+        [
+            new GameGoalie("DET", "John Gibson", "https://a.espncdn.com/i/headshots/nhl/players/full/2590824.png", "9", "11", ".818"),
+            new GameGoalie("NJ", "Connor Hellebuyck", "https://a.espncdn.com/i/headshots/nhl/players/full/3020225.png", "25", "26", ".962"),
+        ], details.Goalies);
+        var scorer = details.Scoring[0].Scorer!;
+        Assert.Equal(("Ben Chiarot", 1, "https://a.espncdn.com/i/headshots/nhl/players/full/5246.png"), (scorer.Name, scorer.SeasonGoals, scorer.Headshot));
+        Assert.Equal([new GameAssist("Michael Brandsegg-Nygard", 9), new GameAssist("J.T. Compher", 5)], scorer.Assists);
+    }
+
+    [Fact]
+    public async Task Only_hockey_names_its_goal_scorers_and_goalies()
+    {
+        var details = await Details("nba-tabs.json", "basketball/nba", Sport.Basketball);
+
+        Assert.All(details.Scoring, play => Assert.Null(play.Scorer));
+        Assert.Empty(details.Goalies);
+    }
+
     private static async Task<GameDetails> Details(string fixture, string key, Sport sport)
     {
         var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Espn", fixture));

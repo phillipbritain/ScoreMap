@@ -1091,7 +1091,10 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record Athlete(string? DisplayName);
     // Type and SummaryType are for Play-by-Play (see EspnGameFeedProvider.Tabs.cs).
     private sealed record Play(string? Text, bool? ScoringPlay, TeamRef? Team, PlayPeriod? Period, Clock? Clock,
-        int? HomeScore, int? AwayScore, PlayType? Type = null, string? SummaryType = null);
+        int? HomeScore, int? AwayScore, PlayType? Type = null, string? SummaryType = null, List<PlayParticipant>? Participants = null);
+    // Hockey's goal scorer ("scorer", with their goals this season) and those who assisted ("assister").
+    private sealed record PlayParticipant(PlayAthlete? Athlete, string? Type, int? YtdGoals = null, int? YtdAssists = null);
+    private sealed record PlayAthlete(string? DisplayName, SummaryHref? Headshot);
     // Text: hockey's "Shot", "Hooking"; Type: baseball's "play-result"; PenaltyType: hockey's "Minor" on a penalty.
     private sealed record PlayType(string? Text, string? Type, string? PenaltyType = null);
     private sealed record PlayPeriod(int? Number, string? Type);

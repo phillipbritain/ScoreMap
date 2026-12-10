@@ -23,6 +23,7 @@ public sealed partial class EspnGameFeedProvider
         {
             Stats = league.Sport is Sport.Soccer or Sport.Rugby ? RosterStats(summary.Rosters, league.Sport) : BoxScore(summary.Boxscore, league.Sport),
             Leaders = Leaders(summary.Leaders, sides),
+            Goalies = league.Sport == Sport.Hockey ? Goalies(summary.Boxscore, summary.OnIce, sides) : [],
             TeamStats = TeamStats(summary.Boxscore, league.Sport, sides),
             PlayGroups = league.Sport switch
             {
@@ -76,6 +77,30 @@ public sealed partial class EspnGameFeedProvider
 
     private static string? Headshot(SummaryAthlete athlete) =>
         EspnAsset(athlete.Headshot?.Href, "a.espncdn.com", "/i/headshots/", ".png", ".jpg", ".jpeg", ".webp");
+
+    /* ───────── Goalies ───────── */
+
+    /// <summary>
+    /// Each hockey side's goalie in net, as the feed's players on the ice say, else the last of its goalies the
+    /// box score lists with a line (the net emptied, or play over); away first. None for a side with no goalie line.
+    /// </summary>
+    private static List<GameGoalie> Goalies(SummaryBoxscore? boxscore, List<SummaryOnIce>? onIce, Sides sides)
+    {
+        var goalies = new List<GameGoalie>();
+        foreach (var team in (boxscore?.Players ?? []).OrderBy(team => sides.IsHome(team.Team?.Id) ? 1 : 0))
+        {
+            var group = team.Statistics?.Find(section => section.Name == "goalies");
+            if (team.Team?.Abbreviation is not { Length: > 0 } abbreviation || group?.Labels is not { } labels)
+                continue;
+            var played = (group.Athletes ?? []).Where(row => row.Athlete?.DisplayName is { Length: > 0 } && row.Stats?.Count == labels.Count).ToList();
+            var onIceIds = onIce?.Find(entry => entry.TeamId == team.Team.Id)?.Entries?.Select(entry => entry.AthleteId).ToHashSet() ?? [];
+            if ((played.Find(row => onIceIds.Contains(row.Athlete!.Id)) ?? played.LastOrDefault()) is not { } goalie)
+                continue;
+            string? Stat(string label) => labels.IndexOf(label) is >= 0 and var at ? NullIfBlank(goalie.Stats![at]) : null;
+            goalies.Add(new GameGoalie(abbreviation, goalie.Athlete!.DisplayName!, Headshot(goalie.Athlete), Stat("SV"), Stat("SA"), Stat("SV%")));
+        }
+        return goalies;
+    }
 
     /* ───────── Box Score and Player Stats ───────── */
 
@@ -320,7 +345,7 @@ public sealed partial class EspnGameFeedProvider
         }).Where(table => table.Rows.Count > 0).ToList();
     }
 
-    private sealed record SummaryAthlete(string? DisplayName, string? ShortName, SummaryHref? Headshot, SummaryPosition? Position);
+    private sealed record SummaryAthlete(string? DisplayName, string? ShortName, SummaryHref? Headshot, SummaryPosition? Position, string? Id = null);
     private sealed record SummaryHref(string? Href);
     private sealed record SummaryPosition(string? Abbreviation);
     private sealed record SummaryLeaderTeam(Team? Team, List<SummaryLeaderCategory>? Leaders);

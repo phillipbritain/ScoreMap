@@ -125,7 +125,7 @@ public static partial class ScenarioGameDetails
     /// points, and both sides' scores after it.
     /// </summary>
     private sealed record ScoredPlay(int Period, double Elapsed, string? Clock, ProviderPeriodPhase Phase, bool Home, string Team,
-        string Text, int Points, int HomeScore, int AwayScore);
+        string Text, int Points, int HomeScore, int AwayScore, GameScorer? Scorer = null);
 
     /// <summary>The game's scores so far, in the order they came, made up to reach each side's score.</summary>
     private static List<ScoredPlay> ScoringEvents(League league, ProviderGame game, int periods)
@@ -134,7 +134,7 @@ public static partial class ScenarioGameDetails
             return [];
         var sport = ScenarioSports.For(league);
         var sides = game.Sides();
-        var plays = new List<(int Period, double Elapsed, bool Home, int Points, string Text, string? Clock, ProviderPeriodPhase Phase)>();
+        var plays = new List<(int Period, double Elapsed, bool Home, int Points, string Text, string? Clock, ProviderPeriodPhase Phase, GameScorer? Scorer)>();
         foreach (var (team, home) in new[] { (sides.Home, true), (sides.Away, false) })
         {
             var remaining = team.Score ?? 0;
@@ -150,9 +150,10 @@ public static partial class ScenarioGameDetails
                 var elapsed = random.NextDouble();
                 if (period == periods && game.Status != ProviderStatus.Final && ElapsedNow(league, game) is { } now)
                     elapsed *= now;
-                var text = PlayText(league.Sport, sport, points, random);
+                var scorer = league.Sport == Sport.Hockey ? HockeyScorer(league, team, random) : null;
+                var text = scorer is null ? PlayText(league.Sport, sport, points, random) : HockeyGoalText(scorer, random);
                 var (clock, phase) = ScoringClock(league, period, elapsed, home, random);
-                plays.Add((period, elapsed, home, points, text, clock, phase));
+                plays.Add((period, elapsed, home, points, text, clock, phase, scorer));
             }
         }
 
@@ -167,7 +168,8 @@ public static partial class ScenarioGameDetails
             else
                 awayRunning += play.Points;
             var team = play.Home ? sides.Home.Abbreviation : sides.Away.Abbreviation;
-            scored.Add(new ScoredPlay(play.Period, play.Elapsed, play.Clock, play.Phase, play.Home, team, play.Text, play.Points, homeRunning, awayRunning));
+            scored.Add(new ScoredPlay(play.Period, play.Elapsed, play.Clock, play.Phase, play.Home, team, play.Text, play.Points, homeRunning, awayRunning,
+                play.Scorer));
         }
         return scored;
     }
@@ -178,7 +180,29 @@ public static partial class ScenarioGameDetails
         var running = league.Sport != Sport.Cricket;
         return scored.Select(play => new GameScoringPlay(play.Team, play.Text,
             ClockLine.When(new ProviderScoringPlay(play.Team, play.Text, play.Period, play.Clock, play.Phase), league),
-            running ? play.HomeScore : null, running ? play.AwayScore : null)).ToList();
+            running ? play.HomeScore : null, running ? play.AwayScore : null) { Scorer = play.Scorer }).ToList();
+    }
+
+    /// <summary>
+    /// A hockey goal's scorer and up to two who assisted, skaters from the team's box score, each with a made-up
+    /// season's count, as ESPN's feed gives them.
+    /// </summary>
+    private static GameScorer HockeyScorer(League league, ProviderTeam team, Random random)
+    {
+        var skaters = Players(league, team, "Forwards").Concat(Players(league, team, "Defense")).Select(player => player.Name)
+            .OrderBy(_ => random.Next()).ToList();
+        int Season(string name, string what, int most) => Seeded(league.Key, $"{team.FullName} {name} {what}").Next(1, most);
+        var assists = skaters.Skip(1).Take(random.Next(3)).Select(name => new GameAssist(name, Season(name, "assists", 40))).ToList();
+        return new GameScorer(skaters[0], null, Season(skaters[0], "goals", 30), assists);
+    }
+
+    /// <summary>A hockey goal as ESPN's feed writes it ("Ben Chiarot Goal (1) Tip-In, assists: J.T. Compher (5)").</summary>
+    private static string HockeyGoalText(GameScorer scorer, Random random)
+    {
+        var shot = Pick(random, "Wrist Shot", "Snap Shot", "Slap Shot", "Backhand", "Tip-In", "Deflected");
+        var assists = scorer.Assists.Count == 0 ? ", unassisted"
+            : $", assists: {string.Join(", ", scorer.Assists.Select(assist => $"{assist.Name} ({assist.SeasonAssists})"))}";
+        return $"{scorer.Name} Goal ({scorer.SeasonGoals}) {shot}{assists}";
     }
 
     private static int NextScore(Sport sport, Random random) => sport switch

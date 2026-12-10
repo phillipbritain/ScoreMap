@@ -144,9 +144,9 @@ function Table({ head, rows, total, label, firstHead = '', rowClass }: {
 /* ───────── Gamecast ───────── */
 
 /**
- * Gamecast: before the game, the Matchup Predictor; after it starts, the score board, baseball's batter and
- * pitcher, football's current drive, the Game Leaders (not in baseball) and soccer's timeline.
- * Nothing another tab shows as is.
+ * Gamecast: before the game, the Matchup Predictor; after it starts, the score board (hockey's with shots on
+ * goal), baseball's batter and pitcher, hockey's goalies and Scoring Summary, football's current drive, the
+ * Game Leaders (not in baseball) and soccer's timeline. Nothing another tab shows as is.
  */
 function Gamecast(shared: Shared) {
   const { game, details, message } = shared
@@ -155,6 +155,8 @@ function Gamecast(shared: Shared) {
     <>
       <ScoreBoard {...shared} />
       <AtBat {...shared} />
+      {game.sport === 'Hockey' && <Goalies {...shared} />}
+      <ScoringSummary {...shared} />
       <CurrentDrive game={game} details={details} />
       {game.sport !== 'Baseball' && <Leaders {...shared} />}
       {game.sport === 'Soccer' && <Timeline {...shared} />}
@@ -163,34 +165,98 @@ function Gamecast(shared: Shared) {
 }
 
 /**
- * A Live baseball game's batter and pitcher (see atBat), the batter first: the headshot, with their team's
- * logo on it, beside the player and the figures a stadium's board shows, label over value, as on the board. None when the feed names neither.
+ * A player's card, as the batter's, the pitcher's and a goalie's: the headshot with their team's logo on it,
+ * beside their role, name and position, and the figures a stadium's board shows, label over value.
  */
-function AtBat({ game, contest, details }: Shared) {
+function PlayerCard({ role, name, position, headshot, team, stats }: {
+  role: string
+  name: string
+  position?: string | null
+  headshot: string | null
+  team: GameTeam | undefined
+  stats: { label: string; value: string | null }[]
+}) {
+  const shown = stats.filter((stat): stat is { label: string; value: string } => !!stat.value)
+  return (
+    <div className="event-tabs-card">
+      <PlayerPhoto headshot={headshot} team={team} />
+      <div className="event-tabs-card-text">
+        <div className="event-tabs-card-role">{role}</div>
+        <div className="event-tabs-leader-name">{name} {position && <span className="game-details-muted">{position}</span>}</div>
+        {shown.length > 0 && (
+          <dl className="event-tabs-card-stats">
+            {shown.map((stat) => (
+              <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** A Live baseball game's batter and pitcher (see atBat), the batter first. None when the feed names neither. */
+function AtBat({ game, sides, details }: Shared) {
   const lines = atBat(game, details)
   if (!lines.length) return null
   return (
-    <section className="event-tabs-atbat" aria-label="At bat">
-      {lines.map(({ role, player, team: abbreviation, stats }) => {
-        const team = abbreviation === contest.home.abbreviation ? contest.home : abbreviation === contest.away.abbreviation ? contest.away : undefined
-        return (
-          <div key={role} className="event-tabs-atbat-card">
-            <PlayerPhoto headshot={player.headshot} team={team} />
-            <div className="event-tabs-atbat-text">
-              <div className="event-tabs-atbat-role">{role}</div>
-              <div className="event-tabs-leader-name">{player.name} <span className="game-details-muted">{player.position}</span></div>
-              {stats.length > 0 && (
-                <dl className="event-tabs-atbat-stats">
-                  {stats.map((stat) => (
-                    <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
-                  ))}
-                </dl>
-              )}
-            </div>
-          </div>
-        )
+    <section className="event-tabs-cards" aria-label="At bat">
+      {lines.map(({ role, player, team, stats }) => (
+        <PlayerCard key={role} role={role} name={player.name} position={player.position} headshot={player.headshot}
+          team={sideOf(sides, team)} stats={stats} />
+      ))}
+    </section>
+  )
+}
+
+/** Hockey's goalies in net, each side's under it, with their saves, shots against and save percentage. */
+function Goalies({ sides, details }: Shared) {
+  if (!details.goalies.length) return null
+  return (
+    <section className="event-tabs-cards" aria-label="Goalies">
+      {sides.map((team) => {
+        const goalie = details.goalies.find((each) => each.team === team.abbreviation)
+        return goalie
+          ? <PlayerCard key={team.abbreviation} role="Goalie" name={goalie.name} headshot={goalie.headshot} team={team}
+              stats={[{ label: 'SV', value: goalie.saves }, { label: 'SA', value: goalie.shotsAgainst }, { label: 'SV%', value: goalie.savePercentage }]} />
+          : <div key={team.abbreviation} />
       })}
     </section>
+  )
+}
+
+/**
+ * Hockey's goals in order, as ESPN's Scoring Summary has them: when, the scorer (with their goals this
+ * season) and who assisted, and the score after it, away's first. The feed's text where it names no scorer.
+ */
+function ScoringSummary({ game, sides, details }: Shared) {
+  if (game.sport !== 'Hockey' || !details.scoring.length) return null
+  return (
+    <Section title="Scoring Summary">
+      <ol className="event-tabs-goals">
+        {details.scoring.map((goal, i) => {
+          const { scorer } = goal
+          const assists = scorer?.assists.map(({ name, seasonAssists }) => (seasonAssists === null ? name : `${name} (${seasonAssists})`))
+          return (
+            <li key={i} className="event-tabs-goal">
+              <span className="event-tabs-goal-when game-details-muted">{goal.when}</span>
+              <PlayerPhoto headshot={scorer?.headshot} team={sideOf(sides, goal.team)} />
+              <div className="event-tabs-card-text">
+                {scorer ? (
+                  <>
+                    <div className="event-tabs-leader-name">
+                      {scorer.name}{scorer.seasonGoals !== null && <span className="game-details-muted"> ({scorer.seasonGoals})</span>}
+                    </div>
+                    <div className="game-details-muted event-tabs-leader-summary">{assists?.length ? `Assists: ${assists.join(', ')}` : 'Unassisted'}</div>
+                  </>
+                ) : <div>{goal.text}</div>}
+              </div>
+              {goal.awayScore !== null && goal.homeScore !== null && <strong className="event-tabs-goal-score">{goal.awayScore}–{goal.homeScore}</strong>}
+            </li>
+          )
+        })}
+      </ol>
+    </Section>
   )
 }
 
@@ -207,7 +273,8 @@ const boardLabel = (label: string) => /^[QPH](\d)$/.exec(label)?.[1] ?? label
 
 /**
  * The score by quarter, period or inning, as ESPN's board has it: each team by its logo and nickname, the
- * periods quiet and the total bold, the period being played lit while Live. None in soccer and rugby.
+ * periods quiet and the total bold, the period being played lit while Live, and hockey's shots on goal
+ * after the total. None in soccer and rugby.
  */
 function ScoreBoard({ game, contest, sides, details }: Shared) {
   if (!['Football', 'Basketball', 'Hockey', 'Baseball'].includes(game.sport)) return null
@@ -217,12 +284,15 @@ function ScoreBoard({ game, contest, sides, details }: Shared) {
   const current = game.status === 'Live' ? periods.findLastIndex((period) => period.home != null || period.away != null) : -1
   const score = (team: GameTeam, i: number) => (team === contest.home ? periods[i]?.home : periods[i]?.away) ?? ''
   const total = (team: GameTeam) => (team === contest.home ? details.homeTotal : details.awayTotal) ?? team.score ?? ''
+  // Hockey's shots on goal, from Team Stats, after the total as on an arena's board.
+  const shots = game.sport === 'Hockey' ? details.teamStats.find((stat) => stat.label === 'Shots') : undefined
   return (
     <div className="game-details-table-scroll event-tabs-board">
       <table aria-label="Score by period">
         <thead><tr><th scope="col" aria-label="Team" />
           {Array.from({ length: count }, (_, i) => <th key={i} scope="col" data-current={i === current || undefined}>{label(i)}</th>)}
           <th scope="col">{game.sport === 'Baseball' ? 'R' : 'T'}</th>
+          {shots && <th scope="col" aria-label="Shots on goal">SOG</th>}
         </tr></thead>
         <tbody>
           {sides.map((team) => (
@@ -230,6 +300,7 @@ function ScoreBoard({ game, contest, sides, details }: Shared) {
               <th scope="row"><span className="event-tabs-board-team"><Logo team={team} />{nameOf(team)}</span></th>
               {Array.from({ length: count }, (_, i) => <td key={i}>{score(team, i)}</td>)}
               <td className="event-tabs-board-total">{total(team)}</td>
+              {shots && <td>{(team === contest.home ? shots.home : shots.away) ?? ''}</td>}
             </tr>
           ))}
         </tbody>

@@ -18,6 +18,9 @@ public sealed record GameDetails(
     /// <summary>Game Leaders: a stat category a row, each side's leader in it (none where a side has none).</summary>
     public IReadOnlyList<GameLeaderCategory> Leaders { get; init; } = [];
 
+    /// <summary>Hockey's goalies in net, a side each (away first), with their saves (see <see cref="GameGoalie"/>).</summary>
+    public IReadOnlyList<GameGoalie> Goalies { get; init; } = [];
+
     /// <summary>Team Stats: a stat a row, each side's value, in the feed's order (rugby's in groups).</summary>
     public IReadOnlyList<GameTeamStat> TeamStats { get; init; } = [];
 
@@ -99,7 +102,27 @@ public sealed record GamePeriodScore(string Label, string? Home, string? Away)
         _ => $"Q{period}",
     };
 }
-public sealed record GameScoringPlay(string Team, string Text, string? When, int? HomeScore, int? AwayScore);
+public sealed record GameScoringPlay(string Team, string Text, string? When, int? HomeScore, int? AwayScore)
+{
+    /// <summary>Hockey's goal scorer and those who assisted, where the feed names them.</summary>
+    public GameScorer? Scorer { get; init; }
+}
+
+/// <summary>
+/// Who scored a hockey goal: their name, headshot and goals this season with this one (the feed's count), and
+/// who assisted, each with their assists this season.
+/// </summary>
+public sealed record GameScorer(string Name, string? Headshot, int? SeasonGoals, IReadOnlyList<GameAssist> Assists);
+
+/// <summary>A player who assisted on a hockey goal, and their assists this season with this one.</summary>
+public sealed record GameAssist(string Name, int? SeasonAssists);
+
+/// <summary>
+/// A hockey side's goalie in net, else the last to play for it (as after the net is emptied for an extra
+/// skater): their team (its abbreviation), name, headshot, and the box score's saves, shots against and save
+/// percentage (".912"), as the feed writes them.
+/// </summary>
+public sealed record GameGoalie(string Team, string Name, string? Headshot, string? Saves, string? ShotsAgainst, string? SavePercentage);
 /// <summary>A football drive: its team, how it ended (none while under way), its plays' count, yards and time,
 /// where it started and ended, and its plays, first to last (<see cref="PlayByPlay"/>).</summary>
 public sealed record GameDrive(string Team, string? Outcome, bool Scored, int? Plays, int? Yards, string? Duration, string? Start, string? End,

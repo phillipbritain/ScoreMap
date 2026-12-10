@@ -98,6 +98,9 @@ public sealed partial class EspnGameFeedProvider
             PeriodScores(league, home?.Linescores ?? [], away?.Linescores ?? []), home?.Score, away?.Score,
             plays.Select(play => ToScoringPlay(play, competitors) is { } score
                 ? new GameScoringPlay(score.Team, score.Text, ClockLine.When(score, league), play.HomeScore, play.AwayScore)
+                {
+                    Scorer = league.Sport == Sport.Hockey ? ToScorer(play.Participants) : null,
+                }
                 : null).OfType<GameScoringPlay>().ToList(),
             DriveList(football, league),
             ToPlayerStats(summary.Boxscore),
@@ -175,10 +178,26 @@ public sealed partial class EspnGameFeedProvider
         && url.IsDefaultPort && url.UserInfo.Length == 0 && url.AbsolutePath.StartsWith(prefix, StringComparison.Ordinal)
         && extensions.Any(extension => url.AbsolutePath.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) ? url.AbsoluteUri : null;
 
+    /// <summary>A hockey goal's scorer and those who assisted, from its participants; null when it names no scorer.</summary>
+    private static GameScorer? ToScorer(List<PlayParticipant>? participants)
+    {
+        var scorer = participants?.Find(p => p.Type == "scorer");
+        if (scorer?.Athlete?.DisplayName is not { Length: > 0 } name)
+            return null;
+        var assists = participants!.Where(p => p.Type == "assister" && p.Athlete?.DisplayName is { Length: > 0 })
+            .Select(p => new GameAssist(p.Athlete!.DisplayName!, p.YtdAssists)).ToList();
+        return new GameScorer(name,
+            EspnAsset(scorer.Athlete.Headshot?.Href, "a.espncdn.com", "/i/headshots/", ".png", ".jpg", ".jpeg", ".webp"),
+            scorer.YtdGoals, assists);
+    }
+
     private sealed record Summary(SummaryHeader? Header, List<Play>? ScoringPlays, List<Play>? Plays,
         SummaryDrives? Drives, SummaryBoxscore? Boxscore, List<SummaryVideo>? Videos, List<SummaryBroadcast>? Broadcasts,
         List<SummaryLeaderTeam>? Leaders = null, List<SummaryCommentary>? Commentary = null, List<SummaryRoster>? Rosters = null,
-        SummaryPredictor? Predictor = null, SummaryStandings? Standings = null);
+        SummaryPredictor? Predictor = null, SummaryStandings? Standings = null, List<SummaryOnIce>? OnIce = null);
+    // Hockey: each team's players on the ice now, by athlete id.
+    private sealed record SummaryOnIce(string? TeamId, List<SummaryOnIceEntry>? Entries);
+    private sealed record SummaryOnIceEntry(string? AthleteId);
     private sealed record SummaryHeader(List<SummaryCompetition>? Competitions);
     private sealed record SummaryCompetition(List<SummaryCompetitor>? Competitors, List<SummaryBroadcast>? Broadcasts,
         DateTimeOffset? Date = null, Status? Status = null);

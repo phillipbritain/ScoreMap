@@ -22,6 +22,7 @@ public static partial class ScenarioGameDetails
         return details with
         {
             Leaders = Leaders(league.Sport, stats, sides),
+            Goalies = league.Sport == Sport.Hockey ? Goalies(stats, sides) : [],
             TeamStats = SideStats(league.Sport, game, progress),
             PlayGroups = league.Sport switch
             {
@@ -93,6 +94,17 @@ public static partial class ScenarioGameDetails
     /// <summary>A name as a leader's is written ("C. Okafor").</summary>
     private static string ShortName(string name) => name.Split(' ') is [var first, .. var rest] && rest.Length > 0
         ? $"{first[0]}. {string.Join(' ', rest)}" : name;
+
+    /// <summary>Each side's goalie, the one in its box score, away first.</summary>
+    private static List<GameGoalie> Goalies(IReadOnlyList<GameStatTeam> stats, ProviderSides sides) =>
+        new[] { sides.Away, sides.Home }.Select(team => stats.FirstOrDefault(each => each.Team == team.Abbreviation)?.Sections
+                .FirstOrDefault(section => section.Name == "Goalies") is { Players: [var goalie, ..] } section
+                ? new GameGoalie(team.Abbreviation, goalie.Name, null, Value(section, goalie, "SV"), Value(section, goalie, "SA"), Value(section, goalie, "SV%"))
+                : null)
+            .OfType<GameGoalie>().ToList();
+
+    private static string? Value(GameStatSection section, GameStatPlayer player, string column) =>
+        section.Columns.IndexOf(column) is >= 0 and var at ? player.Values[at] : null;
 
     /* ───────── Team Stats ───────── */
 

@@ -79,9 +79,9 @@ interface RailProps {
  * The rail: on desktop and tablets, a column of icon buttons at the top right of the globe, in two
  * groups: zoom in, zoom out and Home (only Home on a touchscreen); then Settings (the display, the
  * leagues, then Extra's entries), Feed, a menu of the When choices (live or a day of Past events), lit in
- * the on gradient while a day shows, and Top Events or My leagues.
+ * the on gradient while a day shows, and Top Events or My Leagues.
  * On a phone (640px wide or narrower, or landscape 500px tall or shorter), a single Menu button (with a
- * dot in the on gradient while a day of Past events shows) that opens a list of Home, Settings (Extra's entries at its foot), what shows and Top Events or My leagues in a sheet,
+ * dot in the on gradient while a day of Past events shows) that opens a list of Home, Settings (Extra's entries at its foot), what shows and Top Events or My Leagues in a sheet,
  * opening panels in its place, each closed by its close button. The events list, beside or below the globe, is where events are found.
  */
 export function Rail({
@@ -212,7 +212,7 @@ export function Rail({
   )
 
   const leaguesFiltered = leaguesFilterGames(settings, leagues)
-  // Top Events, or the viewer's own leagues (My leagues), from its button on the rail or its slider in the phone Menu.
+  // Top Events, or the viewer's own leagues (My Leagues), from its button on the rail or its slider in the phone Menu.
   const setTopEvents = (topEventsOnly: boolean) => onChange({ ...settings, topEventsOnly })
 
   // The When choices, in the Past events menu or the phone's Past events panel: a pick closes it.
@@ -368,7 +368,7 @@ export function Rail({
                 )}
                 <RailButton label="Home" disabled={!camera} onClick={onHome} />
               </div>
-              {/* Settings, Feed, and Top Events or My leagues, together. During the welcome tour only Settings is in reach. */}
+              {/* Settings, Feed, and Top Events or My Leagues, together. During the welcome tour only Settings is in reach. */}
               <div className="rail__group rail__group--settings">
                 <RailButton
                   label="Settings"

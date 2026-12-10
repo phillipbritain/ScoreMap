@@ -21,7 +21,7 @@ interface LeaguePickerProps {
 }
 
 /**
- * The leagues to pick from, in Leagues on the rail and in the welcome tour's My leagues: an "All leagues" chip
+ * The leagues to pick from, in Leagues on the rail and in the welcome tour's My Leagues: an "All leagues" chip
  * to switch every league at once, then leagues grouped under their sport, each a chip to switch on or off, and
  * each sport's name switching all of its leagues. A league with conferences (college leagues) has a toggle
  * joined onto its chip that opens its conferences on a row straight after it, to narrow its games to some of

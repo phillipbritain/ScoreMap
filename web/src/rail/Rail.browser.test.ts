@@ -109,7 +109,7 @@ it('opens Feed as a glass menu over its button, the button gone under it, and ke
 it("keeps Settings, only Extra's entries at its foot, and the Feedback panel usable during the welcome tour, and nothing else on the rail", async () => {
   const { onTourAgain } = await mountRail({ touring: true, camera: { longitude: 0, latitude: 0, zoom: 5 }, orbit: { active: false, toggle: vi.fn() } })
   expect(usable(button('Settings'))).toBe(true)
-  for (const label of ['Zoom in', 'Home', 'Top Events', 'My leagues']) {
+  for (const label of ['Zoom in', 'Home', 'Top Events', 'My Leagues']) {
     expect(usable(button(label)), label).toBe(false)
   }
 
@@ -132,7 +132,7 @@ it("keeps Settings, only Extra's entries at its foot, and the Feedback panel usa
 
 it('leaves every button usable once the tour is over', async () => {
   await mountRail(false)
-  for (const label of ['Zoom in', 'Settings', 'Top Events', 'My leagues']) expect(usable(button(label)), label).toBe(true)
+  for (const label of ['Zoom in', 'Settings', 'Top Events', 'My Leagues']) expect(usable(button(label)), label).toBe(true)
 })
 
 it('offers Home on a touchscreen with only gesture-based manual zoom', async () => {
@@ -147,15 +147,15 @@ it('offers Home on a touchscreen with only gesture-based manual zoom', async () 
   expect(onHome).toHaveBeenCalledOnce()
 })
 
-it('picks Top Events or My leagues from the two halves of one button, last on the rail, the one showing pressed at once', async () => {
+it('picks Top Events or My Leagues from the two halves of one button, last on the rail, the one showing pressed at once', async () => {
   const { onChange, rerender } = await mountRail(false)
   const groups = [...document.querySelectorAll('.rail .rail__group')]
   expect(groups.indexOf(button('Top Events').closest('.rail__group')!)).toBe(groups.length - 1)
-  expect(button('Top Events').closest('.rail__button')).toBe(button('My leagues').closest('.rail__button'))
-  const pressed = () => ['Top Events', 'My leagues'].filter((name) => button(name).getAttribute('aria-pressed') === 'true')
-  expect(pressed()).toEqual(['My leagues'])
+  expect(button('Top Events').closest('.rail__button')).toBe(button('My Leagues').closest('.rail__button'))
+  const pressed = () => ['Top Events', 'My Leagues'].filter((name) => button(name).getAttribute('aria-pressed') === 'true')
+  expect(pressed()).toEqual(['My Leagues'])
 
-  await act(() => button('My leagues').click())
+  await act(() => button('My Leagues').click())
   expect(onChange).not.toHaveBeenCalled()
 
   await act(() => button('Top Events').click())
@@ -164,8 +164,8 @@ it('picks Top Events or My leagues from the two halves of one button, last on th
 
   await rerender({ settings: { ...firstVisitSettings, topEventsOnly: true } })
   expect(pressed()).toEqual(['Top Events'])
-  await act(() => button('My leagues').click())
-  expect(pressed()).toEqual(['My leagues'])
+  await act(() => button('My Leagues').click())
+  expect(pressed()).toEqual(['My Leagues'])
   await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ ...firstVisitSettings, topEventsOnly: false }))
 })
 
@@ -183,7 +183,7 @@ it('ends with Globe view / List view on desktop and tablets, but not in the phon
   expect(button('Show List view')).toBeNull()
 })
 
-it("picks leagues in Settings while Top Events shows, without switching to My leagues", async () => {
+it("picks leagues in Settings while Top Events shows, without switching to My Leagues", async () => {
   const leagues = [{ name: 'NFL', sport: 'Football', conferences: [] }]
   const { onChange } = await mountRail({ leagues, settings: { ...firstVisitSettings, topEventsOnly: true } })
   await act(() => button('Settings').click())
@@ -255,7 +255,7 @@ describe('on phones', () => {
     }
   })
 
-  it("lists Home, Settings (with the leagues filter dot) and the Top Events / My leagues slider, Extra's entries left to Settings' foot", async () => {
+  it("lists Home, Settings (with the leagues filter dot) and the Top Events / My Leagues slider, Extra's entries left to Settings' foot", async () => {
     await page.viewport(390, 844)
     const leagues = [{ name: 'NFL', sport: 'Football', conferences: [] }]
     const onInstall = vi.fn()
@@ -289,7 +289,7 @@ describe('on phones', () => {
     await page.viewport(390, 844)
     const { onChange } = await mountRail({ camera: { longitude: 0, latitude: 0, zoom: 5 } })
     await act(() => button('Menu').click())
-    expect(popoverItem('My leagues').getAttribute('aria-pressed')).toBe('true')
+    expect(popoverItem('My Leagues').getAttribute('aria-pressed')).toBe('true')
     const entry = popoverItem('Top Events')
     expect(entry.getAttribute('aria-pressed')).toBe('false')
     await act(() => entry.click())
@@ -382,7 +382,7 @@ describe('on phones', () => {
 
     expect(usable(button('Menu'))).toBe(true)
     await act(() => button('Menu').click())
-    for (const disabledLabel of ['Home', 'Top Events', 'My leagues']) {
+    for (const disabledLabel of ['Home', 'Top Events', 'My Leagues']) {
       expect(popoverItem(disabledLabel).disabled, disabledLabel).toBe(true)
     }
     expect(popoverItem('Settings').disabled).toBe(false)

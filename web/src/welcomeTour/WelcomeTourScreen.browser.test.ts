@@ -75,7 +75,7 @@ async function click(name: string) {
 
 it('can leave the picker and choose Everything without applying unfinished picks', async () => {
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   await click('Back')
   expect(changed).not.toHaveBeenCalled()
   await click('Everything')
@@ -85,7 +85,7 @@ it('can leave the picker and choose Everything without applying unfinished picks
 
 it("chooses a league's conferences, as Leagues on the rail does, and applies them only with Show these", async () => {
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   await click('NCAA Football')
   await click('NCAA Football conferences: all')
   expect(document.querySelector('[role="group"][aria-label="NCAA Football conferences"]')).not.toBeNull()
@@ -101,13 +101,13 @@ it("chooses a league's conferences, as Leagues on the rail does, and applies the
   expect(event).toHaveBeenCalledWith({ kind: 'chose', choice: 'myLeagues' })
 })
 
-it('leaves conferences chosen in the picker unapplied on Back, and starts afresh on My leagues again', async () => {
+it('leaves conferences chosen in the picker unapplied on Back, and starts afresh on My Leagues again', async () => {
   const { changed } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   await click('NCAA Football conferences: all')
   await click('ACC')
   await click('Back')
-  await click('My leagues')
+  await click('My Leagues')
   expect(button('NCAA Football conferences: all').getAttribute('aria-expanded')).toBe('false')
   expect(changed).not.toHaveBeenCalled()
 })
@@ -117,7 +117,7 @@ it('recovers a failed league list with Retry before applying an explicit pick', 
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockResolvedValueOnce(Response.json(leagues)))
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   expect(document.body.textContent).toContain('Could not load leagues')
   expect(button('Show these').disabled).toBe(true)
   expect(changed).not.toHaveBeenCalled()
@@ -134,7 +134,7 @@ it('keeps late-loading leagues unpicked and cannot apply the unavailable list', 
   const response = pendingResponse()
   vi.stubGlobal('fetch', vi.fn().mockReturnValue(response.promise))
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   expect(document.body.textContent).toContain('Loading leagues')
   expect(document.body.textContent).not.toContain('All leagues')
   await click('Show these')
@@ -147,7 +147,7 @@ it('keeps late-loading leagues unpicked and cannot apply the unavailable list', 
 
 it('says why Show these can\'t go on with nothing picked, until a league is picked', async () => {
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   expect(document.querySelector('.welcome-tour__nothing-picked')).toBeNull()
   await click('Show these')
   expect(document.querySelector('.welcome-tour__nothing-picked[role="status"]')?.textContent).toContain('Pick at least one league')
@@ -163,7 +163,7 @@ it('lets the note on nothing picked fade away by itself', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   try {
     await mountTour()
-    await click('My leagues')
+    await click('My Leagues')
     await click('Show these')
     expect(document.querySelector('.welcome-tour__nothing-picked')).not.toBeNull()
     await act(() => vi.advanceTimersByTime(4000))
@@ -178,7 +178,7 @@ it.each(['http', 'network', 'invalid JSON'] as const)('can leave a persistent %s
     ? Promise.reject(new TypeError('Failed to fetch'))
     : Promise.resolve(failure === 'http' ? new Response(null, { status: 503 }) : new Response('not JSON'))))
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   await click('Retry')
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('Could not load leagues')
   expect(button('Show these').disabled).toBe(true)
@@ -192,7 +192,7 @@ it.each(['http', 'network', 'invalid JSON'] as const)('can leave a persistent %s
 it('distinguishes a successfully loaded empty list from a failure and can go Back', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([])))
   await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   expect(document.querySelector('[role="status"]')?.textContent).toContain('No leagues are available')
   expect(document.querySelector('[role="alert"]')).toBeNull()
   expect(button('Show these').disabled).toBe(true)
@@ -208,7 +208,7 @@ it.each([false, true])('aborts an unanswered request on unmount (retry: %s)', as
   vi.stubGlobal('fetch', fetchList)
   await mountTour()
   if (retrying) {
-    await click('My leagues')
+    await click('My Leagues')
     await click('Retry')
   }
   const signal = fetchList.mock.calls.at(-1)?.[1]?.signal
@@ -245,9 +245,9 @@ it('closes from Welcome by Skip tour, as the × does', async () => {
   expect(changed).not.toHaveBeenCalled()
 })
 
-it("closes from My leagues' picker by Skip tour without applying its picks", async () => {
+it("closes from My Leagues' picker by Skip tour without applying its picks", async () => {
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   await click('NBA')
   await click('Skip tour')
   expect(event).toHaveBeenCalledExactlyOnceWith({ kind: 'closed' })
@@ -259,9 +259,9 @@ it.each(['controls', 'scoreCard', 'eventPanel', 'panelTabs', 'allSet'] as const)
   expect([...document.querySelectorAll('button')].map((found) => found.textContent?.trim())).not.toContain('Skip tour')
 })
 
-it("closes from My leagues' picker by Escape without applying its picks", async () => {
+it("closes from My Leagues' picker by Escape without applying its picks", async () => {
   const { changed, event } = await mountTour()
-  await click('My leagues')
+  await click('My Leagues')
   await click('NCAA Football')
   await click('NCAA Football conferences: all')
   await click('SEC')

@@ -5,7 +5,7 @@ import {
   InstallIcon,
   MenuIcon,
   OrbitIcon,
-  PastEventsIcon,
+  LiveIcon,
   ScenarioIcon,
   SettingsIcon,
   TopEventsIcon,
@@ -23,7 +23,8 @@ export const railButtons = [
   { name: 'Zoom out', icon: <ZoomOutIcon /> },
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Settings', icon: <SettingsIcon /> },
-  { name: 'Feed', icon: <PastEventsIcon /> },
+  // Live's icon; the rail's own button shows Past events' while a day shows (see FeedIcon).
+  { name: 'Feed', icon: <LiveIcon /> },
   { name: 'Top Events', icon: <TopEventsIcon /> },
 ] as const
 
@@ -62,7 +63,7 @@ export function railIcon(name: RailButtonName): ReactNode {
 const phoneMenuItems = [
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Settings', icon: <SettingsIcon /> },
-  { name: 'Feed', icon: <PastEventsIcon /> },
+  { name: 'Feed', icon: <LiveIcon /> },
   { name: 'Top Events', icon: <TopEventsIcon /> },
   { name: 'Orbit', icon: <OrbitIcon /> },
   { name: 'Send feedback', icon: <FeedbackIcon /> },

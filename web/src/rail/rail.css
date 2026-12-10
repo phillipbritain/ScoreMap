@@ -482,8 +482,8 @@
   min-width: 0;
 }
 
-/* What shows ("● Live" or the day of Past events), its live dot before the word;
-   the day a pill lit in the on gradient (see .rail__button--on). */
+/* What shows ("Live" or the day of Past events), the day a pill lit in the on gradient (see
+   .rail__button--on). */
 .phone-menu__label--when {
   display: flex;
   align-items: center;
@@ -493,6 +493,21 @@
 .phone-menu__past-day {
   padding: calc(0.5 * var(--spacing)) calc(2.5 * var(--spacing));
   border-radius: 999px;
+}
+
+/* Live's icon's dot (see LiveIcon), on Feed and the phone Menu's entry for what shows: Live's dot,
+   blinking in the LIVE color (see .live-dot). */
+.live-icon__dot {
+  fill: #ff334b;
+  stroke: none;
+  filter: drop-shadow(0 0 2px #ff334b);
+  animation: live-dot-blink 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-icon__dot {
+    animation: none;
+  }
 }
 
 /* The phone Menu button's dot while the globe shows Past events: in the on gradient, as is what it opens. */

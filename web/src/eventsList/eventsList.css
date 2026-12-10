@@ -548,7 +548,7 @@
   fill: currentColor;
 }
 
-/* Live's dot, blinking in the LIVE color: on the Feed's Live now and the phone Menu's "● Live". */
+/* Live's dot, blinking in the LIVE color: on the Feed's Live now, and in Live's icon (see .live-icon__dot). */
 .live-dot {
   width: calc(1.5 * var(--spacing));
   height: calc(1.5 * var(--spacing));

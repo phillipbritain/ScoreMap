@@ -59,8 +59,24 @@ export function MyLeaguesIcon() {
   return <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
 }
 
+/** Feed while live: a dot sending waves (Lucide's "radio"), the dot Live's blinking red. */
+export function LiveIcon() {
+  return (
+    <>
+      <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19" />
+      <circle className="live-icon__dot" cx="12" cy="12" r="2.5" />
+    </>
+  )
+}
+
+/** Feed while a day of Past events shows: a clock with its rim turning back (Lucide's "history"). */
 export function PastEventsIcon() {
-  return <path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M16 2v4M8 2v4M3 10h18M17 14v3l2 1M23 17a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
+  return <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2" />
+}
+
+/** Feed's icon for what shows: live, or a day of Past events. */
+export function FeedIcon({ past }: { past: boolean }) {
+  return past ? <PastEventsIcon /> : <LiveIcon />
 }
 
 export function ScenarioIcon() {

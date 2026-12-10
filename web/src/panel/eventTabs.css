@@ -6,6 +6,15 @@
   padding-inline: calc(3 * var(--spacing));
 }
 
+/* On a narrow panel (a phone held upright), with their names smaller (see .game-details-tabs), they share
+   the bar's width, each its name and an even share of what's left: rugby's six fit a 375 px phone. */
+@container event-panel (max-width: 520px) {
+  .game-details-tabs.event-tabs-tabs button {
+    flex: 1 1 auto;
+    padding-inline: var(--spacing);
+  }
+}
+
 .event-tabs-drives,
 .event-tabs-plays,
 .event-tabs-timeline,

@@ -96,6 +96,15 @@
   pointer-events: none;
 }
 
+/* On a narrow panel (a phone held upright), the tabs' names are in the caption's size, untracked, so all
+   of a sport's tabs fit across the bar (see .event-tabs-tabs). */
+@container event-panel (max-width: 520px) {
+  .game-details-tabs button {
+    font-size: var(--typography-caption-font-size);
+    letter-spacing: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-details-tab-thumb {
     transition: none;

@@ -170,8 +170,9 @@ const response = await fetch(placesUrl)
 if (!response.ok) throw new Error(`Fetching ${placesUrl} gave ${response.status} ${response.statusText}`)
 const { features } = (await response.json()) as { features: Place[] }
 
-// To about 10 m, which is plenty for a 50 km reach and keeps the file small.
-const rounded = (degrees: number) => Math.round(degrees * 1e4) / 1e4
+// To about a kilometer, about a pixel at the globe's closest zoom, 6: plenty for a 50 km reach, and it
+// keeps the file small.
+const rounded = (degrees: number) => Math.round(degrees * 1e2) / 1e2
 
 const cities = features
   .map(({ properties: p }) => ({

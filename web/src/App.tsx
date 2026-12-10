@@ -1,3 +1,4 @@
+import { ShowChoicePrototypeSwitcher } from './rail/showChoicePrototype/ShowChoicePrototypeSwitcher'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { EventsList } from './eventsList/EventsList'
 import { ViewToggle } from './eventsList/ViewToggle'
@@ -245,6 +246,7 @@ export default function App({ demo = false }: AppProps) {
   return (
     <div className={`app app--${view}`}>
       <Tooltips />
+      <ShowChoicePrototypeSwitcher />
       <div
         ref={globeArea}
         className={[

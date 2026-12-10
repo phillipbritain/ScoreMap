@@ -1,5 +1,7 @@
 import { useId, useState, type CSSProperties } from 'react'
 import { MyLeaguesIcon, RailIcon, TopEventsIcon } from './railIcons'
+import { useShowChoiceVariant } from './showChoicePrototype/showChoiceVariant'
+import { ShowChoiceVariants } from './showChoicePrototype/ShowChoiceVariants'
 
 const modes = [
   { topEvents: true, key: 'top-events', name: 'Top Events', icon: <TopEventsIcon /> },
@@ -24,7 +26,10 @@ export function TopEventsChoice({
   disabled?: boolean
   onChange: (topEvents: boolean) => void
 }) {
+  const protoVariant = useShowChoiceVariant()
   if (look === 'rail') return <RailChoice topEvents={topEvents} disabled={disabled} onChange={onChange} />
+  // PROTOTYPE: ?showProto=B..E
+  if (protoVariant && protoVariant !== 'A') return <ShowChoiceVariants variant={protoVariant} topEvents={topEvents} disabled={disabled} onChange={onChange} />
   return (
     <div className="top-events-choice top-events-choice--menu" role="group" aria-label="Show" data-top-events={topEvents}>
       <span className="top-events-choice__thumb" aria-hidden="true" />

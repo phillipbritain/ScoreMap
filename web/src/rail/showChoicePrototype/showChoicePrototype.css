@@ -1,0 +1,213 @@
+/* PROTOTYPE, throwaway: the phone Menu's Top Events / My leagues choice, B..E (see showChoiceVariant),
+   and its switcher. */
+.show-proto__caption {
+  padding: 6px 14px 4px;
+  color: var(--palette-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* B */
+.show-proto--b {
+  padding-top: 2px;
+}
+
+.show-proto__track.top-events-choice--menu {
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.show-proto__segment {
+  gap: 6px;
+}
+
+.show-proto__segment-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* C */
+.show-proto--c {
+  display: flex;
+  flex-direction: column;
+  margin-inline: -6px;
+}
+
+.show-proto__row--on {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.show-proto__row:not(.show-proto__row--on) {
+  color: color-mix(in srgb, var(--palette-text-primary) 70%, transparent);
+}
+
+.show-proto__check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--palette-secondary-main);
+  stroke-width: 2.5;
+}
+
+/* D */
+.show-proto__tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.show-proto__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.04);
+  color: color-mix(in srgb, var(--palette-text-primary) 70%, transparent);
+  font-family: var(--typography-font-family);
+  text-align: left;
+  cursor: pointer;
+}
+
+.show-proto__tile--on {
+  border-color: transparent;
+  background:
+    linear-gradient(rgb(30 27 50 / 0.92), rgb(30 27 50 / 0.92)) padding-box,
+    linear-gradient(125deg, var(--events-list-on-start), var(--events-list-on-end)) border-box;
+  border: 2px solid transparent;
+  color: var(--palette-text-primary);
+  box-shadow: 0 0 14px color-mix(in srgb, #8b5cf6 40%, transparent);
+}
+
+.show-proto__tile:disabled {
+  opacity: var(--controls-off-opacity);
+  cursor: default;
+}
+
+.show-proto__tile-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.show-proto__tile-name {
+  font-size: var(--typography-body1-font-size);
+  font-weight: 600;
+}
+
+.show-proto__tile-hint {
+  font-size: 12px;
+  line-height: 1.3;
+  opacity: 0.75;
+}
+
+.show-proto__radio {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgb(255 255 255 / 0.4);
+  border-radius: 50%;
+}
+
+.show-proto__radio--on {
+  border-color: var(--events-list-on-end);
+  background: radial-gradient(circle, var(--events-list-on-end) 0 40%, transparent 45%);
+}
+
+/* E */
+.show-proto--e {
+  margin-inline: -6px;
+  width: calc(100% + 12px);
+}
+
+.show-proto__e-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.show-proto__e-sub {
+  color: var(--palette-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.show-proto__switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  transition: background 200ms;
+}
+
+.show-proto__switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 200ms;
+}
+
+.show-proto__switch--on {
+  background: linear-gradient(125deg, var(--events-list-on-start), var(--events-list-on-end));
+}
+
+.show-proto__switch--on::after {
+  translate: 20px 0;
+}
+
+/* The switcher. */
+.show-proto-switcher {
+  position: fixed;
+  top: calc(2 * var(--spacing));
+  left: 50%;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing);
+  translate: -50% 0;
+  padding: 2px;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #111;
+  font: 600 13px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+}
+
+.show-proto-switcher button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.08);
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.show-proto-switcher span {
+  padding-inline: var(--spacing);
+}
+
+/* On a phone, at the bottom left, clear of the Menu sheet at the top right and the Menu button. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .show-proto-switcher {
+    top: auto;
+    bottom: calc(4 * var(--spacing));
+    left: calc(2 * var(--spacing));
+    translate: none;
+  }
+}

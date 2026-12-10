@@ -145,8 +145,8 @@ function Table({ head, rows, total, label, firstHead = '', rowClass }: {
 
 /**
  * Gamecast: before the game, the Matchup Predictor; after it starts, the score board (hockey's with shots on
- * goal), baseball's batter and pitcher, hockey's goalies and Scoring Summary, football's current drive, the
- * Game Leaders (not in baseball) and soccer's timeline. Nothing another tab shows as is.
+ * goal), baseball's last play and its batter and pitcher, hockey's goalies and Scoring Summary, football's current
+ * drive, the Game Leaders (not in baseball) and soccer's timeline. Nothing another tab shows as is.
  */
 function Gamecast(shared: Shared) {
   const { game, details, message } = shared
@@ -154,6 +154,7 @@ function Gamecast(shared: Shared) {
   return (
     <>
       <ScoreBoard {...shared} />
+      <LastPlay {...shared} />
       <AtBat {...shared} />
       {game.sport === 'Hockey' && <Goalies {...shared} />}
       <ScoringSummary {...shared} />
@@ -206,6 +207,18 @@ function AtBat({ game, sides, details }: Shared) {
           team={sideOf(sides, team)} stats={stats} />
       ))}
     </section>
+  )
+}
+
+/** A Live baseball game's last play, as the feed describes it ("Judge singled to left, Soto scored."). */
+function LastPlay({ game }: Shared) {
+  const text = game.status === 'Live' && game.sport === 'Baseball' ? game.situation?.lastPlay : null
+  if (!text) return null
+  return (
+    <p className="event-tabs-last-play">
+      <span className="event-tabs-card-role">Last play</span>
+      <span>{text}</span>
+    </p>
   )
 }
 

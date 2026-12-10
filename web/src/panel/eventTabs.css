@@ -159,6 +159,21 @@
   font-weight: 600;
 }
 
+/* Baseball's last play between the board and the batter and pitcher: its label, then the play, on one line where it fits. */
+.event-tabs-last-play {
+  display: flex;
+  align-items: baseline;
+  gap: calc(2 * var(--spacing));
+  margin: 0 0 var(--spacing);
+  padding: var(--spacing) calc(1.5 * var(--spacing));
+  border-radius: var(--shape-border-radius);
+  background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
+}
+
+.event-tabs-last-play .event-tabs-card-role {
+  flex-shrink: 0;
+}
+
 /* Hockey's Scoring Summary: a goal a row, its time, the scorer's headshot, the scorer over who assisted, and
    the score after it at the right. */
 .event-tabs-goals {

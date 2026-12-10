@@ -78,11 +78,12 @@ export function feedName(variant: FeedVariant | null, past: WhenPast | undefined
  * The icon's drawing for a stroked 24-unit RailIcon svg, or, for D, words in place of an icon (as HTML,
  * so not inside the svg: `words` true).
  */
-export function feedIcon(variant: FeedVariant | null, past: WhenPast | undefined): { svg?: ReactNode; words?: ReactNode } {
+export function feedIcon(variant: FeedVariant | null, past: WhenPast | undefined): { svg?: ReactNode; words?: ReactNode; liveDot?: boolean } {
   const day = shownDay(past)
   switch (variant) {
     case 'B':
-      return { svg: day ? <History /> : <Broadcast /> }
+      // The icon's own dot says live, so the phone Menu's "Live" goes without its dot.
+      return { svg: day ? <History /> : <Broadcast />, liveDot: !day }
     case 'C':
       return { svg: day ? <CalendarDay date={dayParts(day).date} /> : <Pulse /> }
     case 'D': {
@@ -107,7 +108,7 @@ export function feedIcon(variant: FeedVariant | null, past: WhenPast | undefined
       }
     }
     case 'E':
-      return { svg: day ? <CalendarClock /> : <Tower /> }
+      return { svg: day ? <CalendarClock /> : <Tower />, liveDot: !day }
     default:
       return { svg: <CalendarClock /> }
   }

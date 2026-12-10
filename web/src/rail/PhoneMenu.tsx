@@ -21,7 +21,7 @@ interface PhoneMenuProps {
   /** Top Events or My leagues: whether Top Events show, and picking one. */
   topEvents: { on: boolean; set: (on: boolean) => void }
   /** Feed: the day of Past events the globe shows, or null live, and whether they can be picked yet (not under the loading screen). */
-  pastEvents?: { day: string | null; ready: boolean; icon?: { svg?: ReactNode; words?: ReactNode } }
+  pastEvents?: { day: string | null; ready: boolean; icon?: { svg?: ReactNode; words?: ReactNode; liveDot?: boolean } }
   orbit?: { active: boolean; toggle: (fromKeyboard: boolean) => void }
   onHome: () => void
   onOpen: (panel: PhoneSubPanel, fromKeyboard: boolean) => void
@@ -88,7 +88,7 @@ export function PhoneMenu({
             <span className="phone-menu__label phone-menu__label--when">
               {pastEvents.day ? <span className="phone-menu__past-day">{pastEvents.day}</span> : (
                 <>
-                  <span className="live-dot" aria-hidden="true" />
+                  {!pastEvents.icon?.liveDot && <span className="live-dot" aria-hidden="true" />}
                   Live
                 </>
               )}

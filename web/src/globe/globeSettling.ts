@@ -20,13 +20,13 @@ export type ChangeFromOutside =
   | 'selection'
   /** The card count. */
   | 'cardCount'
-  /** Which events may have a score card (see ScoreCardScene.setCardEvents). */
+  /** Which events may have a score card (see ScoreCardDisplaySettings.cardEvents). */
   | 'cardEvents'
   /** The viewer's pinned events. */
   | 'pinnedEvents'
   /** Events the viewer asked to reveal, from a card cluster or small pin (see ScoreCardScene.reveal). */
   | 'reveal'
-  /** The cards restyled: the theme, the events' colors or the hot indicator. */
+  /** The cards restyled: the hot indicator, score card detail or Past events. */
   | 'restyle'
   /** Card placement priority, in Settings' Display section: it applies the next time the cards are laid out. */
   | 'cardPositionPriority'
@@ -78,6 +78,22 @@ export const changeScheduling: Readonly<Record<ChangeFromOutside, ChangeScheduli
   cityLabels: { settleAfresh: false, unsettle: true, sync: 'nextFrame', askForFrame: true },
 }
 
+/** Combines the scheduling of several changes from outside the score cards, taking the union of what each needs. */
+function combineScheduling(changes: readonly ChangeFromOutside[]): ChangeScheduling {
+  let settleAfresh = false
+  let unsettle = false
+  let sync: ChangeScheduling['sync'] = 'nextFrame'
+  let askForFrame = false
+  for (const change of changes) {
+    const scheduling = changeScheduling[change]
+    if (scheduling.settleAfresh) settleAfresh = true
+    if (scheduling.unsettle) unsettle = true
+    if (scheduling.sync === 'nowAndNextFrame') sync = 'nowAndNextFrame'
+    if (scheduling.askForFrame) askForFrame = true
+  }
+  return { settleAfresh, unsettle, sync, askForFrame }
+}
+
 /**
  * The globe's settling: when the score cards sync, when the map is asked for a frame, when the globe
  * is still right now (settled), and when it first becomes Ready (see GLOSSARY.md). A plain object,
@@ -96,8 +112,12 @@ export const changeScheduling: Readonly<Record<ChangeFromOutside, ChangeScheduli
  * the settling hears of it, so Ready is checked on going idle after that idle's card sync (see wentIdle).
  */
 export interface GlobeSettling {
-  /** Something has changed outside the score cards: settles, syncs and asks for frames as changeScheduling says. */
-  changed(change: ChangeFromOutside): void
+  /**
+   * One or more changes from outside the score cards: settles, syncs and asks for frames as
+   * changeScheduling says. Given several changes at once, combines what each needs so the cards sync
+   * at most once now and the map is asked for at most one frame.
+   */
+  changed(...changes: readonly ChangeFromOutside[]): void
   /**
    * A score card sync's result: whether it changed any card (placed, redrawn, moved or removed).
    * Asks the map for another frame, and has the cards sync on it, while the cards are still moving:
@@ -205,8 +225,9 @@ export function globeSettling({ onStage, onReady, syncCards, askForFrame, layout
   const still = () => idle && layoutLoaded()
 
   return {
-    changed(change) {
-      const scheduling = changeScheduling[change]
+    changed(...changes) {
+      if (changes.length === 0) return
+      const scheduling = combineScheduling(changes)
       if (scheduling.settleAfresh) settleAfresh()
       if (scheduling.unsettle) idle = false
       syncDue = true

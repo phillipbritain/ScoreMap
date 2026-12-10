@@ -16,13 +16,13 @@ import type { Game } from '../games/game'
 import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
 import { gameColor } from '../settings/gameColor'
-import type { CardCount, CardPositionPriority, ScoreCardDetail } from '../settings/viewerSettings'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { addBlankImage } from './blankImage'
 import type { Camera } from './camera'
 import { CameraMoves, type SelectionIntent } from './cameraMoves'
-import { cityLabelSettings, loadCityList, type CityLabelSettings } from './cityLabels'
+import { loadCityList } from './cityLabels'
 import { gameLayers } from './gameLayers'
+import { defaultGlobeDisplay, sameCityLabels, sameZoomSettings, type GlobeDisplaySettings } from './globeDisplay'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
 import { GlobeKeyboard } from './globeKeyboard'
 import { globeStyle, showStateLines } from './globeStyle'
@@ -51,7 +51,6 @@ import { trailLayer, type TrailLayer } from './trailLayer'
 import { splitZoom } from './clusterZoom'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
 import { widenZoomRates, zoomOnDoubleGestures, zoomStep, type ZoomDirection } from './zoomGestures'
-import { zoomSettings as appZoomSettings, type ZoomSettings } from './zoomLevels'
 
 // MapLibre's default worker path doesn't survive Vite's bundling.
 setWorkerUrl(workerUrl)
@@ -63,21 +62,9 @@ export interface GlobeMapOptions {
   style?: StyleSpecification
   /** Optional theme override for tests; defaults to the built-in static theme tokens. */
   theme?: Theme
-  /** What decides which cities are labeled, to start with: the app's own unless given. It changes with setCityLabelSettings. */
-  cityLabels?: CityLabelSettings
-  /** Whether hot games show their indicator, to start with: on unless given. It changes with setHotIndicators. */
-  hotIndicator?: boolean
-  /** How much score cards show, to start with: Compact unless given. It changes with setScoreCardDetail. */
-  scoreCardDetail?: ScoreCardDetail
-  /** How many score cards show at once where it's busy, to start with (see mostCards): Default unless given. It changes with setCardCount. */
-  cardCount?: CardCount
-  cardPositionPriority?: CardPositionPriority
+  /** The globe's display settings to start with: the app's defaults unless given. They change with setDisplay. */
+  display?: GlobeDisplaySettings
   scoreCardPins?: PinnedEvents
-  /**
-   * How far out and in the globe zooms to start with: the app's own for a laptop unless given. They
-   * change with setZoomLimits.
-   */
-  zoomSettings?: ZoomSettings
   /** Where the globe opens. */
   startCamera: Camera
   /** Called with a game's id when the viewer selects its pin or score card. */
@@ -109,15 +96,13 @@ export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'constructi
 export class GlobeMap {
   private readonly map: MapLibreMap
   private readonly theme: Theme
-  /** Whether hot games show their indicator (see hotIndicatorOf). */
-  private hotIndicator: boolean
+  /** The globe's current display settings (see setDisplay). */
+  private display: GlobeDisplaySettings
   private readonly cards: ScoreCardMarkers
   private readonly keyboard: GlobeKeyboard
   /** The moved cards' trails, drawn on the map (see trailLayer). */
   private readonly trails: TrailLayer
   private readonly names: PlaceNames
-  /** What the city labels are chosen by (see setCityLabelSettings). */
-  private cityLabels: CityLabelSettings
   private readonly glow: GlobeGlow
   private stopCardPinMenu?: () => void
   /** Stops fading place names and pins near the horizon (see fadeNearHorizon). */
@@ -129,8 +114,6 @@ export class GlobeMap {
    * only those whose venues are placed (see placedGames), so a game coming into place appears at its venue.
    */
   private shown = new Map<string, PlacedGame>()
-  /** Which events may have a score card: only these in split view, any (null) in globe view (see setCardEvents). */
-  private cardEvents: readonly string[] | null = null
   /** The number of the latest change from the server the globe has played (see show), so none plays twice. */
   private changesPlayed = 0
   private selectedGameId: string | null = null
@@ -143,18 +126,17 @@ export class GlobeMap {
 
   constructor(
     container: HTMLElement,
-    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, scoreCardDetail = 'compact', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
+    { style, theme = defaultTheme, display = defaultGlobeDisplay, scoreCardPins, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
   ) {
-    this.hotIndicator = hotIndicator
+    this.display = display
     this.onSelect = onSelect
     this.onCameraMove = onCameraMove
-    this.cityLabels = cityLabels
     const map = new MapLibreMap({
       container,
       center: [startCamera.longitude, startCamera.latitude],
       zoom: startCamera.zoom,
-      minZoom: zoomSettings.minZoom,
-      maxZoom: zoomSettings.maxZoom,
+      minZoom: display.zoomSettings.minZoom,
+      maxZoom: display.zoomSettings.maxZoom,
       attributionControl: false,
       // Place names are placed afresh every frame, not once each fade has played: between placements
       // they turn with the globe, so names gone over the horizon were still written at its edge.
@@ -191,7 +173,7 @@ export class GlobeMap {
       this.glow = addGlobeGlow(map, this.theme)
       // The city list arrives after the globe's first frames on a cold load: its names then come
       // in, and the score cards, laid out around them, settle afresh.
-      this.names = addPlaceNames(map, this.theme, cityLabels, loadCityList(), () => this.settling.changed('cityList'))
+      this.names = addPlaceNames(map, this.theme, display.cityLabels, loadCityList(), () => this.settling.changed('cityList'))
       // City names fade out as they near the horizon, which they'd crowd: all but the names of the
       // games' cities, which show with their games' cards.
       this.stopHorizonFade = fadeNearHorizon(map, [cityNameSource], (_source, id) => this.names.namesAGame(id))
@@ -210,24 +192,21 @@ export class GlobeMap {
         onStopOrbit: this.stopOrbit,
         onReveal: (gameIds) => this.openMarker(gameIds),
       })
-      this.cards = new ScoreCardMarkers(
+      this.cards = new ScoreCardMarkers({
         map,
-        this.theme,
-        this.colorOf,
-        this.hotIndicatorOf,
-        this.names,
-        this.trails,
-        (gameId) => {
+        theme: this.theme,
+        colorOf: this.colorOf,
+        placeNames: this.names,
+        trails: this.trails,
+        onSelect: (gameId) => {
           this.stopOrbit()
           this.onSelect(gameId)
         },
-        this.settling,
-        cardCount,
-        cardPositionPriority,
+        settling: this.settling,
+        display,
         scoreCardPins,
-        this.keyboard,
-      )
-      this.cards.setDetailed(scoreCardDetail === 'detailed')
+        keyboard: this.keyboard,
+      })
       if (scoreCardPins) this.stopCardPinMenu = cardPinMenu(container, scoreCardPins)
       this.moves = new CameraMoves(map, {
         game: (gameId) => this.shown.get(gameId),
@@ -312,67 +291,27 @@ export class GlobeMap {
     this.moves.pickGame(gameId, panel)
   }
 
-  /** Shows as many score cards at once as this card count allows from now on (see mostCards). */
-  setCardCount(count: CardCount): void {
-    this.cards.setCardCount(count)
-  }
-
-  setCardPositionPriority(priority: CardPositionPriority): void {
-    this.cards.setCardPositionPriority(priority)
-  }
-
   /**
-   * Which events may have a score card from now on: only these (in split view, the pinned events), or
-   * any (null, in globe view), pinned events first (see ScoreCardScene.setCardEvents).
+   * Applies the globe's display settings whole: zoom limits, city labels and the score cards' display
+   * settings. Only what changed takes effect, and the score card scene settles once for all of them.
    */
-  setCardEvents(gameIds: readonly string[] | null): void {
-    this.cardEvents = gameIds
-    this.cards.setCardEvents(gameIds)
+  setDisplay(next: GlobeDisplaySettings): void {
+    const prev = this.display
+    this.display = next
+    if (!sameZoomSettings(next.zoomSettings, prev.zoomSettings)) {
+      this.moves.cancel()
+      this.map.setMinZoom(next.zoomSettings.minZoom)
+      this.map.setMaxZoom(next.zoomSettings.maxZoom)
+    }
+    if (!sameCityLabels(next.cityLabels, prev.cityLabels)) {
+      this.names.setSettings(next.cityLabels)
+      this.settling.changed('cityLabels')
+    }
+    this.cards.setDisplay(next)
   }
 
   /** A game's color, in the theme the globe has now (see gameColor). */
   private readonly colorOf = (game: Game): string => gameColor(game, this.theme)
-
-  /**
-   * Shows the hot indicator on hot games from now on, or no longer: on their score cards, small pins and the
-   * clusters they're in. A game stays hot either way, still ranked first for a card (see cardRank).
-   */
-  setHotIndicators(on: boolean): void {
-    if (on === this.hotIndicator) return
-    this.hotIndicator = on
-    this.cards.restyle()
-  }
-
-  /** Shows score cards Compact or Detailed from now on, each redrawn and measured afresh (see ScoreCardMarkers.setDetailed). */
-  setScoreCardDetail(detail: ScoreCardDetail): void {
-    this.cards.setDetailed(detail === 'detailed')
-  }
-
-  /** Whether a game shows the hot indicator now: a hot game, while they're on. */
-  private readonly hotIndicatorOf = (game: Game): boolean => this.hotIndicator && game.hot
-
-  /** Whether the games shown are Past events, all Final, so nothing on the globe dims by status (see ScoreCardMarkers.setPastEvents). */
-  setPastEvents(on: boolean): void {
-    this.cards.setPastEvents(on)
-  }
-
-  /** Labels cities by these settings from now on. */
-  setCityLabelSettings(settings: CityLabelSettings): void {
-    if (settings === this.cityLabels) return
-    this.cityLabels = settings
-    this.names.setSettings(settings)
-    this.settling.changed('cityLabels')
-  }
-
-  /**
-   * Zooms no further out or in than these from now on (as the window is resized, see
-   * fittedZoomSettings).
-   */
-  setZoomLimits({ minZoom, maxZoom }: ZoomSettings): void {
-    this.moves.cancel()
-    this.map.setMinZoom(minZoom)
-    this.map.setMaxZoom(maxZoom)
-  }
 
   /**
    * Whether everything the globe was last given is on screen and still: the card layout source has
@@ -584,7 +523,7 @@ export class GlobeMap {
    */
   private openMarker(gameIds: readonly string[]): void {
     this.stopOrbit()
-    if (this.cardEvents === null) this.cards.reveal(gameIds)
+    if (this.display.cardEvents === null) this.cards.reveal(gameIds)
     else if (gameIds.length === 1) this.onSelect(gameIds[0])
     else this.zoomIntoCluster(gameIds)
   }

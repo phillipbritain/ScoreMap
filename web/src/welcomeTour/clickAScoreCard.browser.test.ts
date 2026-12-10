@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import type { StyleSpecification } from 'maplibre-gl'
 import type { PlacedGame } from '../games/placedGames'
+import { globeDisplay } from '../globe/globeDisplay'
 import { GlobeMap } from '../globe/globeMap'
 import type { ShownScoreCard } from '../globe/scoreCardMarkers'
 import { zoomSettings } from '../globe/zoomLevels'
@@ -175,7 +176,7 @@ it.each([
     map.style.cssText = 'position: fixed; inset: 0'
     document.body.append(map)
     const globe = new GlobeMap(map, {
-      style: plainStyle, startCamera: tourCamera(kind), zoomSettings,
+      style: plainStyle, startCamera: tourCamera(kind), display: globeDisplay({ zoomSettings }),
       onSelect: () => {}, onCameraMove: () => {}, onStage: () => {},
     })
     opened.push(globe)

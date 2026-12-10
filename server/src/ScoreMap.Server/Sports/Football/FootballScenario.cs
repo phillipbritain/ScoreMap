@@ -25,11 +25,14 @@ internal sealed class FootballScenario(League league) : SportScenario(league)
     /// <summary>The ends of the 1st and 3rd quarters: play carries on with the same team; halftime starts over with a kickoff.</summary>
     internal override bool KeepsPossessionThroughBreak(ProviderGame game) => game.Period is 1 or 3;
 
-    /// <summary>The play under way; now and then none with a down, as after an extra point, where ESPN gives no down.</summary>
+    /// <summary>
+    /// The play under way; in the clock minute a touchdown was scored, the extra point after it, which has no down
+    /// (as ESPN gives none then).
+    /// </summary>
     internal override ProviderSituation? Situation(ProviderGame game)
     {
         var random = SituationRandom(game);
-        if (random.Next(8) == 0)
+        if (JustScoredTouchdown(game))
             return new ProviderSituation($"{Player(random)} extra point is GOOD, Center-{Player(random)}, Holder-{Player(random)}.");
         var sides = game.Sides();
         var (offense, defense) = random.Next(2) == 0 ? (sides.Home, sides.Away) : (sides.Away, sides.Home);
@@ -43,4 +46,11 @@ internal sealed class FootballScenario(League league) : SportScenario(league)
             $"{Player(random)} pass incomplete deep {Pick(random, "left", "right")} to {Player(random)}");
         return new ProviderSituation(lastPlay, $"{Ordinal(down)} & {distance} at {side.Abbreviation} {yardLine}", offense.Abbreviation);
     }
+
+    /// <summary>Whether the last score is a touchdown (its text ends with the kick after it) scored in the current clock minute of this period's play (not at a break).</summary>
+    private static bool JustScoredTouchdown(ProviderGame game) =>
+        game.LastScore is { } score && score.Text.EndsWith("Kick)", StringComparison.Ordinal)
+        && score.Period == game.Period && score.Phase == game.Phase && ClockMinute(score.Clock) == ClockMinute(game.DisplayClock);
+
+    private static string ClockMinute(string? clock) => (clock ?? "").Split(':')[0];
 }

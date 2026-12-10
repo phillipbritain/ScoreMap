@@ -14,6 +14,6 @@ We replace the JSON theme validator and runtime theme-switching layer with stati
 
 - Adding or changing a CSS-only visual token is a direct edit to `tokens.css` (and its CSS consumer), with no JSON schema, validator, or manual property-count test to update.
 - Adding or changing a globe/canvas token is a direct edit to `tokens.ts`, checked by `tsc`.
-- Runtime theme switching (`useTheme`, `applyTheme`, `GlobeMap.setTheme`, `PinSource.themeChanged`) and the OKLCH `paletteSteps` generator are removed. `web/src/globe/restyle.ts` stays, as `GlobeMap.setMapType` still uses it to switch between the plain and satellite maps in place.
+- Runtime theme switching (`useTheme`, `applyTheme`, `GlobeMap.setTheme`, `PinSource.themeChanged`) and the OKLCH `paletteSteps` generator are removed. `web/src/globe/restyle.ts` stayed, as `GlobeMap.setMapType` still used it to switch between the plain and satellite maps in place, until the satellite map went (ADR-0040).
 - Core globe helpers (`GlobeMap`, `globeStyle`, `placeNames`, `pinLayers`, `cardLayoutLayers`, `statusLook`, `trailLayer`, `scoreCard`, `gameColor`) still accept an optional `Theme` parameter defaulting to the built-in tokens, so unit tests can exercise behavior with custom inputs.
 - Runtime hex color helpers (`mixColors`, `isHexColor`) stay in `web/src/theme/palette.ts`.

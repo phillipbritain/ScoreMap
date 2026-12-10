@@ -6,7 +6,6 @@ import {
   leaguesBySport,
   sportSwitch,
   withAllLeagues,
-  withMapType,
   withLeague,
   withSport,
   withAllConferences,
@@ -71,20 +70,6 @@ describe('whole-sport switch', () => {
     const mixed = withLeague(firstVisitSettings, 'MLS', false)
 
     expect(sportSwitch(withSport(mixed, soccer, true), soccer)).toBe('on')
-  })
-})
-
-describe('map type switch', () => {
-  it('starts on the plain map', () => {
-    expect(firstVisitSettings.mapType).toBe('plain')
-  })
-
-  it('switches to satellite and back, keeping the other settings', () => {
-    const settings = { ...firstVisitSettings, hiddenLeagues: ['NBA'] }
-    const satellite = withMapType(settings, 'satellite')
-
-    expect(satellite).toEqual({ ...settings, mapType: 'satellite' })
-    expect(withMapType(satellite, 'plain')).toEqual(settings)
   })
 })
 

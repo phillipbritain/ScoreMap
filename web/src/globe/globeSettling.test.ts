@@ -192,7 +192,7 @@ describe('globeSettling', () => {
 
     it('is not settled after a change that unsettles it, until the map goes idle again', () => {
       const { settling } = settledNow()
-      settling.changed('mapType')
+      settling.changed('cityLabels')
       expect(settling.settled()).toBe(false)
       settling.wentIdle()
       expect(settling.settled()).toBe(true)
@@ -317,8 +317,6 @@ describe('globeSettling', () => {
       // Changes to the map alone wait for its next frame, which they ask for.
       cityList: { settlesAfresh: true, unsettles: true, syncsNow: false, syncsOnNextFrame: true, asksForFrame: true },
       cityLabels: { settlesAfresh: false, unsettles: true, syncsNow: false, syncsOnNextFrame: true, asksForFrame: true },
-      // Nothing the cards are laid out from: they're left as they are.
-      mapType: { settlesAfresh: false, unsettles: true, syncsNow: false, syncsOnNextFrame: false, asksForFrame: true },
     }
 
     it.each(Object.entries(changes) as [ChangeFromOutside, Scheduled][])('schedules %s as it should', (change, expected) => {

@@ -23,7 +23,6 @@ describe('settingsStore', () => {
       hiddenLeagues: ['NBA', 'MLS'],
       topEventsOnly: true,
       onlyLiveEvents: true,
-      mapType: 'satellite' as const,
       chosenConferences: { 'NCAA Football': ['SEC', 'ACC'] },
       cardCount: 'fewer' as const,
       cardPositionPriority: 'fewer-adjustments' as const,
@@ -106,14 +105,7 @@ describe('settingsStore', () => {
     expect(settingsStore(() => storage).load()).toEqual({ ...firstVisitSettings, hiddenLeagues: ['NBA'] })
   })
 
-  it('shows the plain map to a viewer whose settings were saved before there was a satellite map', () => {
-    const storage = memoryStorage()
-    storage.setItem('scoremap.settings', JSON.stringify({ hiddenLeagues: ['NBA'] }))
-
-    expect(settingsStore(() => storage).load().mapType).toBe('plain')
-  })
-
-  it.each([['terrain'], [true], [null]])('shows the plain map for a saved map type it doesn\'t know (%j)', (mapType) => {
+  it.each([['satellite'], ['plain']])('ignores a map type saved before the satellite map went (%j)', (mapType) => {
     const storage = memoryStorage()
     storage.setItem('scoremap.settings', JSON.stringify({ hiddenLeagues: ['NBA'], mapType }))
 
@@ -160,7 +152,6 @@ describe('settingsStore', () => {
       hiddenLeagues: ['NBA'],
       topEventsOnly: false,
       onlyLiveEvents: false,
-      mapType: 'plain',
       chosenConferences: {},
       cardCount: 'default',
       cardPositionPriority: 'venue',
@@ -251,7 +242,6 @@ describe('settingsStore', () => {
         hiddenLeagues: ['NBA', 'MLS'],
         topEventsOnly: true,
         onlyLiveEvents: false,
-        mapType: 'plain',
         chosenConferences: {},
         cardCount: 'default',
         cardPositionPriority: 'venue',

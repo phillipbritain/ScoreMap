@@ -21,7 +21,7 @@ import type { LoadingStage } from './globe/globeMap'
 import { homeCamera, startCamera } from './globe/startCamera'
 import { useFittedZoom } from './globe/useFittedZoom'
 import { cityLabelSettings } from './globe/cityLabels'
-import { zoomForMapType, zoomSettings, type ZoomSettings } from './globe/zoomLevels'
+import { zoomSettings, type ZoomSettings } from './globe/zoomLevels'
 import { asleepSettings } from './live/asleep'
 import { DemoLabel } from './demo/DemoLabel'
 import { feedbackContext } from './feedback/feedbackForm'
@@ -99,9 +99,7 @@ export default function App({ demo = false }: AppProps) {
   const opening = useOpeningEvent(sessionOpenEvents, findEvent)
   useBrowserTelemetry()
   // How far the globe zooms out depends on the window's size, so it fits a phone as it fits a laptop.
-  const fittedZoom = useFittedZoom(zoomSettings)
-  // The satellite map zooms further in; switching back to the plain map zooms out to its limit (see GlobeMap.setZoomLimits).
-  const zoom = useMemo(() => zoomForMapType(fittedZoom, viewerSettings.mapType), [fittedZoom, viewerSettings.mapType])
+  const zoom = useFittedZoom(zoomSettings)
   const leagueList = useLeagues()
   const { leagues } = leagueList
   // The scenario pill, and where play can be controlled the media keys and clock (local runs only).
@@ -263,7 +261,6 @@ export default function App({ demo = false }: AppProps) {
           cityLabels={cityLabelSettings}
           zoomSettings={zoom}
           cardEvents={cardEvents}
-          mapType={viewerSettings.mapType}
           cardCount={viewerSettings.cardCount}
           cardPositionPriority={viewerSettings.cardPositionPriority}
           scoreCardPins={scoreCardPins}

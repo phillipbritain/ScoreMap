@@ -40,8 +40,6 @@ export type ChangeFromOutside =
   | 'cityList'
   /** What the city labels are chosen by. */
   | 'cityLabels'
-  /** The map type, or the old map type's layers hidden as the new one finishes fading in. */
-  | 'mapType'
 
 /** What a change from outside the score cards triggers (see changeScheduling). */
 export interface ChangeScheduling {
@@ -49,8 +47,8 @@ export interface ChangeScheduling {
   settleAfresh: boolean
   /** Whether the globe is no longer settled, until the map has drawn a frame and gone idle. */
   unsettle: boolean
-  /** When the cards sync for it: now and again on the map's next frame, on the map's next frame only, or not at all. */
-  sync: 'nowAndNextFrame' | 'nextFrame' | 'none'
+  /** When the cards sync for it: now and again on the map's next frame, or on the map's next frame only. */
+  sync: 'nowAndNextFrame' | 'nextFrame'
   /** Whether the map is asked for a frame, though nothing else on it changed. */
   askForFrame: boolean
 }
@@ -60,11 +58,9 @@ export interface ChangeScheduling {
  *
  * A change the cards are laid out from settles afresh. One the viewer makes (and the games shown)
  * syncs the cards now, so the page shows it at once, and again on the map's next frame, as each
- * frame's layout starts from the last. A change to the map alone (the city list, city labels, the map
- * type) waits for the map's next frame, which it asks for. The camera moving comes with frames of its
+ * frame's layout starts from the last. A change to the map alone (the city list, city labels) waits for the map's next frame, which it asks for. The camera moving comes with frames of its
  * own; stopping asks for one more, laid out as for a still camera. Card placement priority applies the
- * next time the cards are laid out, so it asks for no frame. Switching map type changes nothing the
- * cards are laid out from, so it leaves them as they are.
+ * next time the cards are laid out, so it asks for no frame.
  */
 export const changeScheduling: Readonly<Record<ChangeFromOutside, ChangeScheduling>> = {
   games: { settleAfresh: true, unsettle: true, sync: 'nowAndNextFrame', askForFrame: true },
@@ -80,7 +76,6 @@ export const changeScheduling: Readonly<Record<ChangeFromOutside, ChangeScheduli
   resized: { settleAfresh: false, unsettle: false, sync: 'nextFrame', askForFrame: false },
   cityList: { settleAfresh: true, unsettle: true, sync: 'nextFrame', askForFrame: true },
   cityLabels: { settleAfresh: false, unsettle: true, sync: 'nextFrame', askForFrame: true },
-  mapType: { settleAfresh: false, unsettle: true, sync: 'none', askForFrame: true },
 }
 
 /**
@@ -218,7 +213,7 @@ export function globeSettling({ onStage, onReady, syncCards, askForFrame, layout
       const scheduling = changeScheduling[change]
       if (scheduling.settleAfresh) settleAfresh()
       if (scheduling.unsettle) idle = false
-      if (scheduling.sync !== 'none') syncDue = true
+      syncDue = true
       if (scheduling.sync === 'nowAndNextFrame') sync()
       if (scheduling.askForFrame) askForFrame()
     },

@@ -16,7 +16,7 @@ import type { Game } from '../games/game'
 import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
 import { gameColor } from '../settings/gameColor'
-import type { CardCount, CardPositionPriority, MapType, ScoreCardDetail } from '../settings/viewerSettings'
+import type { CardCount, CardPositionPriority, ScoreCardDetail } from '../settings/viewerSettings'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { addBlankImage } from './blankImage'
 import type { Camera } from './camera'
@@ -25,10 +25,9 @@ import { cityLabelSettings, loadCityList, type CityLabelSettings } from './cityL
 import { gameLayers } from './gameLayers'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
 import { GlobeKeyboard } from './globeKeyboard'
-import { globeStyle, satelliteLayer, showStateLines } from './globeStyle'
+import { globeStyle, showStateLines } from './globeStyle'
 import { fadeNearHorizon, globeProjection } from './horizon'
 import { traceLayouts } from './layoutTrace'
-import { mapTypeFade } from './mapTypeFade'
 import { globeSettling, type GlobeSettling } from './globeSettling'
 import { clearCenter, type ScreenBox } from './panelClearance'
 import { Orbit } from './orbit'
@@ -46,7 +45,6 @@ import {
   overTrails,
 } from './cardLayoutLayers'
 import { clusterFootprint, pinFootprint, selectedPin } from './pinLayers'
-import { applyLayerChanges, layerChanges, type LayerChange } from './restyle'
 import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
@@ -76,11 +74,6 @@ export interface GlobeMapOptions {
   hotIndicator?: boolean
   /** How much score cards show, to start with: Compact unless given. It changes with setScoreCardDetail. */
   scoreCardDetail?: ScoreCardDetail
-  /**
-   * The map type to start with (see globeStyle), when made over from a base style: the plain map
-   * unless given. It changes with setMapType.
-   */
-  mapType?: MapType
   /** How many score cards show at once where it's busy, to start with (see mostCards): Default unless given. It changes with setCardCount. */
   cardCount?: CardCount
   cardPositionPriority?: CardPositionPriority
@@ -123,10 +116,6 @@ export class GlobeMap {
   private readonly theme: Theme
   /** Whether hot games show their indicator (see hotIndicatorOf). */
   private hotIndicator: boolean
-  /** The map type the globe's style is made in (see globeStyle). */
-  private mapType: MapType
-  /** The base style the globe's style was made over from, once it has loaded (none for a finished style). */
-  private base: StyleSpecification | null = null
   private readonly cards: ScoreCardMarkers
   private readonly keyboard: GlobeKeyboard
   /** The moved cards' trails, drawn on the map (see trailLayer). */
@@ -157,16 +146,13 @@ export class GlobeMap {
   private destroyed = false
   /** When the globe is still, and when it's Ready (see GlobeSettling): the score cards report to it too. */
   private readonly settling: GlobeSettling
-  /** A change of map type under way, the new map fading in over the old (see setMapType). */
-  private readonly mapTypeFade = mapTypeFade()
   private stopDoubleZooms?: () => void
 
   constructor(
     container: HTMLElement,
-    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, scoreCardDetail = 'compact', mapType = 'plain', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
+    { style, theme = defaultTheme, cityLabels = cityLabelSettings, hotIndicator = true, scoreCardDetail = 'compact', cardCount = 'default', cardPositionPriority = 'venue', scoreCardPins, zoomSettings = appZoomSettings, startCamera, onSelect, onCameraMove, onOrbitChange, onStage }: GlobeMapOptions,
   ) {
     this.hotIndicator = hotIndicator
-    this.mapType = mapType
     this.onSelect = onSelect
     this.onCameraMove = onCameraMove
     this.cityLabels = cityLabels
@@ -208,12 +194,7 @@ export class GlobeMap {
       // The loading screen's dim takes pointer and touch input until the globe is ready, but not keys.
       map.keyboard.disable()
       traceLayouts(map, { stage: () => this.stage(), settled: () => this.settled() })
-      // Made over in the map type as it is when the base style loads, which setMapType may have
-      // changed by then.
-      const transformStyle = (_previous: unknown, base: StyleSpecification) => {
-        this.base = base
-        return globeStyle(base, this.theme, this.mapType)
-      }
+      const transformStyle = (_previous: unknown, base: StyleSpecification) => globeStyle(base, this.theme)
       map.on('error', this.initialStyleError)
       if ('url' in style) map.setStyle(style.url, { transformStyle })
       else map.setStyle(style)
@@ -341,44 +322,6 @@ export class GlobeMap {
     this.moves.pickGame(gameId, panel)
   }
 
-  /**
-   * Draws the globe as this map type from now on (see globeStyle), in place: the plain map's and
-   * the satellite map's layers are shown or hidden. The change cross-fades (see mapTypeFade): the
-   * new map's layers show alongside the old one's while its tiles load, then the satellite imagery
-   * fades in or out over the plain map, and the old map's layers are hidden. Pins, score cards and
-   * place names are left as they are.
-   */
-  setMapType(mapType: MapType): void {
-    if (mapType === this.mapType) return
-    const was = this.mapType
-    this.mapType = mapType
-    this.settling.changed('mapType')
-    const changes = this.mapStyleChanges(was)
-    const hiding = (change: LayerChange) => change.kind === 'layout' && change.property === 'visibility' && change.value === 'none'
-    const map = this.map
-    this.mapTypeFade.start(mapType, {
-      showBoth: () => applyLayerChanges(map, changes.filter((change) => !hiding(change))),
-      hideOld: () => {
-        this.settling.changed('mapType')
-        applyLayerChanges(map, changes.filter(hiding))
-      },
-      fadeImagery: (opacity, ms) => {
-        map.setPaintProperty(satelliteLayer, 'raster-opacity-transition', { duration: ms, delay: 0 })
-        map.setPaintProperty(satelliteLayer, 'raster-opacity', opacity)
-      },
-      onceLoaded: (then) => {
-        map.once('idle', then)
-        return () => map.off('idle', then)
-      },
-    })
-  }
-
-  /** What to set on the map style's layers to switch from `mapType` to the map type the globe has now. */
-  private mapStyleChanges(mapType: MapType): LayerChange[] {
-    if (!this.base) return []
-    return layerChanges(globeStyle(this.base, this.theme, mapType).layers, globeStyle(this.base, this.theme, this.mapType).layers)
-  }
-
   /** Shows as many score cards at once as this card count allows from now on (see mostCards). */
   setCardCount(count: CardCount): void {
     this.cards.setCardCount(count)
@@ -433,14 +376,13 @@ export class GlobeMap {
 
   /**
    * Zooms no further out or in than these from now on (as the window is resized, see
-   * fittedZoomSettings, and as the map type changes).
+   * fittedZoomSettings).
    */
   setZoomLimits({ minZoom, maxZoom }: ZoomSettings): void {
     this.moves.cancel()
     this.map.setMinZoom(minZoom)
     this.maxZoom = maxZoom
-    // Zoomed in past the new limit (on the satellite map, switching back to the plain map's): eases
-    // out to it, then holds there. MapLibre would jump there at once.
+    // Zoomed in past the new limit: eases out to it, then holds there. MapLibre would jump there at once.
     if (this.map.getZoom() > maxZoom) {
       // The ease first: it ends any move going, whose end isn't this ease's.
       this.map.easeTo({ zoom: maxZoom })
@@ -451,12 +393,12 @@ export class GlobeMap {
   /**
    * Whether everything the globe was last given is on screen and still: the card layout source has
    * loaded the cards' last layout, the map has drawn them and gone idle (tiles loaded, the camera
-   * still, every place name placed), the score cards have settled, and no change of map type is still fading in. Still right
+   * still, every place name placed), the score cards have settled. Still right
    * now: false again after any change or move, so tests and scripts wait on it after one. For the
    * initial load, see stage.
    */
   settled(): boolean {
-    return this.settling.settled() && !this.mapTypeFade.running()
+    return this.settling.settled()
   }
 
   /**
@@ -557,7 +499,6 @@ export class GlobeMap {
     this.map.getContainer().removeEventListener('pointerdown', this.stopOrbit, true)
     this.map.getContainer().removeEventListener('wheel', this.stopOrbit, true)
     this.map.getContainer().removeEventListener('dragstart', preventDrag, true)
-    this.mapTypeFade.destroy()
     this.map.off('error', this.initialStyleError)
     window.removeEventListener('pagehide', this.saveCamera)
     this.cards?.clear()

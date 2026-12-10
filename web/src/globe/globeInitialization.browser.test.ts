@@ -42,7 +42,7 @@ function LoadingGlobe({ startZoom }: { startZoom: number }) {
       key: `globe-${attempt}`,
       cityLabels: cityLabelSettings,
       zoomSettings: { ...zoomSettings, minZoom: 2 },
-      hotIndicator: true, mapType: 'plain', cardCount: 'default',
+      hotIndicator: true, cardCount: 'default',
       cardPositionPriority: 'venue',
       games: [], justHappened: noneJustHappened, selectedGameId: null,
       panel: { current: null }, onSelectGame: () => {},

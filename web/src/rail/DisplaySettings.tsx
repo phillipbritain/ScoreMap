@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from 'react'
 import { cardCounts, cardCountNames, scoreCardDetails, scoreCardDetailNames, type CardPositionPriority, type ViewerSettings } from '../settings/viewerSettings'
-import { MapTypes } from './MapTypes'
 
 interface DisplaySettingsProps {
   settings: ViewerSettings
@@ -15,13 +14,11 @@ const positionOptions: ReadonlyArray<{ value: CardPositionPriority; label: strin
 /**
  * Settings' Display section (see Settings), its rows: a "Show upcoming and recently finished events" switch, on unless switched off, which off hides every Upcoming and Final game
  * (ADR-0029), and a "Hot event indicator" switch for the
- * indicator on hot games' score cards, pins and clusters, then, under "Map type", the
- * plain map and satellite imagery to pick between (see MapTypes), then, under "Score card", Compact and Detailed
+ * indicator on hot games' score cards, pins and clusters, then, under "Score card", Compact and Detailed
  * (see ScoreCardDetail), then, under "Card count", Fewer, Default and More side by side,
  * the one picked lit (see CardCount), followed by the score card position priority. ScoreMap picks every event's color, by its sport (see gameColor, ADR-0037).
  */
 export function DisplaySettings({ settings, onChange }: DisplaySettingsProps) {
-  const mapTypeHeading = useId()
   const countHeading = useId()
   const priorityHeading = useId()
   const detailHeading = useId()
@@ -41,12 +38,6 @@ export function DisplaySettings({ settings, onChange }: DisplaySettingsProps) {
       >
         Hot event indicator
       </Switch>
-      <div className="settings-row settings-row--beside">
-        <h4 id={mapTypeHeading} className="settings-row__name">
-          Map type
-        </h4>
-        <MapTypes settings={settings} onChange={onChange} labelledBy={mapTypeHeading} />
-      </div>
       <div className="settings-row">
         <h4 id={detailHeading} className="settings-row__name">
           Score card

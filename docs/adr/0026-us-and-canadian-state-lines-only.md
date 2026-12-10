@@ -8,6 +8,6 @@ The tiles don't say which country a state line is in, so the globe now draws sta
 
 - Other countries show only their country borders, at every zoom. The tiles' state and province names still show for every country (zoom 5 to 8), as they say nothing of their country either.
 - State lines appear a moment after the globe is Ready.
-- Natural Earth's lines run out across bays and lakes, where the tiles' didn't. On the plain map they're drawn under the sea, which hides those stretches; on the satellite map they're drawn over its imagery, water and all.
+- Natural Earth's lines run out across bays and lakes, where the tiles' didn't. They're drawn under the sea, which hides those stretches. (While there was a satellite map, ADR-0022, they were drawn over its imagery there, water and all.)
 - At the globe's closest zoom the lines are Natural Earth's detail, not the tiles': a state line may meet the coast a little way from where the tiles' coastline does.
 - The lines are the theme's state lines (`components.Globe.stateLines`).

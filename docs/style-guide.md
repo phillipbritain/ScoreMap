@@ -8,7 +8,7 @@ The decisions behind it: [ADR-0038](adr/0038-static-css-and-typescript-tokens.md
 
 The guide is long: read this list, then only the sections the task needs (`grep -n '^## ' docs/style-guide.md` gives each one's line).
 
-- [How the theme is organized](#how-the-theme-is-organized): `tokens.css` and `tokens.ts`, how shared values stay in one place, and motion: score changes, cards coming and going, an event's celebration, the first load's reveal, switching map type, reduce motion.
+- [How the theme is organized](#how-the-theme-is-organized): `tokens.css` and `tokens.ts`, how shared values stay in one place, and motion: score changes, cards coming and going, an event's celebration, the first load's reveal, reduce motion.
 - [The palette](#the-palette): what each main color is for (`primary`, `secondary`, status colors, sport colors, background, text), with the dark look's values.
 - [Component colors](#component-colors): colors for the globe, events on the globe, panels and controls, the page and the events list.
 - [How an event's status shows](#how-an-events-status-shows): Live, upcoming and final by brightness and glow; the hot event indicator, glass, tooltips, hover and focus.
@@ -23,7 +23,7 @@ The guide is long: read this list, then only the sections the task needs (`grep 
 ScoreMap has one dark look — a Midnight navy globe in near-black space with neutral obsidian surfaces and purple-blue accents — defined as static tokens (ADR-0038):
 
 - **Page and DOM styling (`web/src/theme/tokens.css` and co-located feature stylesheets)**: plain `:root` CSS custom properties for shared design tokens (`--palette-*`, `--typography-*`, `--spacing`, `--shape-*`, and cross-component tokens) plus `html { background: var(--palette-background-default); }`. Linked in `web/index.html` and imported at the top of `web/src/index.css` alongside co-located feature stylesheets (`base.css`, `panel/eventPanel.css`, `globe/scoreCard.css`, `rail/rail.css`, and so on), so the first paint is black with no flash and browser tests receive every token automatically. Single-use component values live directly in their feature stylesheet.
-- **Globe, Canvas and layout (`web/src/theme/tokens.ts`)**: a typed `theme` constant checked by `tsc` at build time, holding what MapLibre, Canvas and layout code read in JS: sport colors (`theme.palette.sports`), globe and street-detail layers (`theme.globe`), place names (`theme.placeNames`), small pins (`theme.pin`), clusters (`theme.cluster`), trails (`theme.trail`), selection (`theme.selection`), hover (`theme.hover`) and score card layout measurements (`theme.scoreCard`).
+- **Globe, Canvas and layout (`web/src/theme/tokens.ts`)**: a typed `theme` constant checked by `tsc` at build time, holding what MapLibre, Canvas and layout code read in JS: sport colors (`theme.palette.sports`), the globe's layers (`theme.globe`), place names (`theme.placeNames`), small pins (`theme.pin`), clusters (`theme.cluster`), trails (`theme.trail`), selection (`theme.selection`), hover (`theme.hover`) and score card layout measurements (`theme.scoreCard`).
 - **One source of truth for shared values**: values read by both CSS and TypeScript (such as `--globe-surface`, `--globe-sea`, `--selection-color`, `--score-card-fill`, `--score-card-hot-indicator-spectrum-*`, and the typography font sizes used on the globe) live in `tokens.css` and are read from it by `tokens.ts`, so CSS and MapLibre stay in sync.
 
 ### Motion and behavior
@@ -40,9 +40,7 @@ The message under the loading screen's rocket, and the cut-off note's, drifts in
 
 ScoreMap comes in as one on its first load. From its first paint the page is the theme's background (`web/src/theme/tokens.css` is linked in `index.html`, so it never flashes white), and the loading screen is solid, hiding the globe as it draws, its rocket alone in the middle: the rail, the top rail and any message wait out of sight. When ScoreMap is ready, the loading screen fades away over 0.4 s, and as it does the rail, the top rail, the events list's contents, the welcome tour on a first visit and any message fade in over the same 0.4 s, so the globe, its score cards and place names, and the controls arrive together (`web/src/loading/revealPhase.ts`). This was the user's pick of three prototyped on November 18, 2026, preserved on the throwaway branch `phillipbritain/load-reveal-prototype`.
 
-Switching map type cross-fades. The old map stays on screen while the new one's tiles load out of sight; then the satellite imagery, which lies over the plain map's land and sea, fades in over it, or out from over it, in one go over 0.4 s, and the old map's layers go once they're covered (`web/src/globe/mapTypeFade.ts`). Tiles still missing after 4 seconds don't hold the switch up: it fades then, and they arrive as they load.
-
-Both map types zoom in only as far as a region (zoom 6), never to street level, and the globe never tilts.
+The globe zooms in only as far as a region (zoom 6), never to street level, and never tilts. It has one map, the plain one: the satellite map went with the closer zooms (ADR-0040).
 
 A score card's menu opens with a right-click, long press, or the keyboard's context-menu shortcut. It sits above the card, or below it where there's no room, with a pointer on its edge at the card's center, and follows the card as the globe moves. It holds Pin Card or Unpin Card.
 
@@ -94,7 +92,6 @@ The globe's colors, its atmosphere and the sky around it are Midnight, chosen by
 | --- | --- | --- |
 | `components.Globe.surface` | The globe's land, dark slate so pins and score cards pop against it | `#263449` |
 | `components.Globe.sea` | Midnight navy oceans and lakes | `#0a1c37` |
-| `components.Globe.streetDetail` | Built-up areas and main roads on the plain map | `#33445c` and `#9bb0c8` |
 | `components.Globe.coastlines.color` | The edges of the sea (lakes and rivers aren't outlined) | `rgba(135, 180, 235, 0.42)` |
 | `components.Globe.countryBorders.color` | Country borders | `#8099b6` |
 | `components.Globe.stateLines.color` | State and province lines, the United States' and Canada's only (ADR-0026) | `#4a5f7a` |
@@ -135,10 +132,10 @@ Beside the palette's background, text, divider and hover:
 | `components.EventPanel.photo.glow` | The glow behind the venue and its links when the venue has no photo | `#252a34` |
 | `components.EventPanel.shadow.color` | The event panel's drop shadow | `transparent` |
 | `components.Rail.surface` | The rail's panels (Settings and the Feedback panel), on a desktop and drilled into from a phone's Menu. The rail's groups of buttons (including the phone Menu button) are score cards' glass instead, and Feed, the phone Menu list and the top rail's Scenario are glass menus (see [Glass](#glass)) | `background.paper` |
-| `components.Rail.outline` | The thin outline round the rail's panels on a desktop, lighter than the globe's land and sea so a panel stands off the globe under it, on the plain map and the satellite map alike | `primary.light` |
+| `components.Rail.outline` | The thin outline round the rail's panels on a desktop, lighter than the globe's land and sea so a panel stands off the globe under it | `primary.light` |
 | `components.Tooltip.surface`, `.outline` | A tooltip (see [Tooltips](#tooltips)), a step lighter than the panels it may sit over, and its thin outline, which sets it off from them | `#171a20`, `#3b414d` |
 | `components.Rail.shadow.color` | Their drop shadow | `transparent` |
-| `components.Rail.open` | A rail button's icon while its popover is open (including the phone Menu button); the dot on the Settings button or phone Menu entry while events are filtered or Orbit is on; and the ring round the map showing in Settings' Map type | `secondary.main` (violet) |
+| `components.Rail.open` | A rail button's icon while its popover is open (including the phone Menu button); the dot on the Settings button or phone Menu entry while events are filtered or Orbit is on | `secondary.main` (violet) |
 | `components.Rail.count` | The count of leagues that are on, after a sport's name and on the "All leagues" chip (in `Rail.on.text` while a sport's are all on) | `text.secondary` |
 | `components.Rail.hint` | The hint beside "All leagues" | `text.secondary` |
 | `components.Rail.chip.outline` | A league chip's outline | `primary.main` |
@@ -307,7 +304,7 @@ On a list card, team names are `body1` at `subtitle2`'s weight and scores `h6`; 
 
 - **`spacing`**: the spacing unit, in pixels: every padding, margin and gap on the page is a number of them, as MUI's `theme.spacing(n)` gives one. The CSS writes `calc(3 * var(--spacing))`. Cards stay tight on a unit or less and panels roomy on more, from the same unit. The dark theme's is 4, so its spaces are 1, 2, 3, 4, 6, 8, 12, 16, 24 and 32 pixels (a quarter of a unit to 8).
 - **`shape.borderRadius`**: the corner radius, in pixels, every corner is a number of (below), as MUI's `sx` takes `borderRadius: 2`. The dark theme's is 4. Circles (clusters) stay circles whatever it is.
-- **`shape.borderWidth.thin`, `.medium`, `.thick`**: the page's borders and dividers. The score card's border and the rule over its clock line, dividers, league chips, the rail's panels' outline and the event panel's top edge are `thin`, a color swatch's ring and the outline of the welcome tour's choices on Welcome `medium`, a map type's picture's frame `thick`. The dark theme's are 1, 2 and 3.
+- **`shape.borderWidth.thin`, `.medium`**: the page's borders and dividers. The score card's border and the rule over its clock line, dividers, league chips, the rail's panels' outline and the event panel's top edge are `thin`, a color swatch's ring and the outline of the welcome tour's choices on Welcome `medium`. The dark theme's are 1 and 2.
 
 ### Corners
 
@@ -404,7 +401,6 @@ The user picked this look, variant D of four prototyped on November 21, 2026 wit
 | `components.ScoreCard.size.venueGap` | How far above its venue a score card sits, and how near it may come when moved aside, its trail between (the globe places cards by this) | 16 |
 | `components.ScoreCard.size.nameClearance` | How far score cards keep clear of the letters of a city named for an event (its outline included; the globe lays cards out by this) | 4 |
 | `components.Rail.size.button`, `.icon` | A button on the rail (and the Globe view / List view button), and its icon | 44, 24 |
-| `components.Rail.size.mapType` | Each map's picture in Settings' Map type, square: a tile of the satellite map's imagery, and the plain map drawn small in the globe's land, sea, coastline and border colors | 64 |
 | `components.Rail.size.width`, `.allLeagues` | A popover's width (on a phone, all the width left of the rail) and the Feedback panel's, the "All leagues" chip's height | 320, 32 |
 | `components.Rail.size.countWidth` | The narrowest a count of leagues is, in ems | 3.2 |
 | `components.Controls.size.key`, `.icon` | A speed key and its icon | 34, 14 |

@@ -4,12 +4,11 @@ import {
   type ExpressionSpecification,
   type FilterSpecification,
 } from '@maplibre/maplibre-gl-style-spec'
-import type { LineLayerSpecification, StyleSpecification } from 'maplibre-gl'
+import type { StyleSpecification } from 'maplibre-gl'
 import { describe, expect, it, vi } from 'vitest'
 import { globeFonts } from '../theme/globeFonts'
 import { theme as builtInTheme, type Theme } from '../theme/tokens'
 import { globeStyle, showStateLines } from './globeStyle'
-import { layerChanges } from './restyle'
 import type { ListedCity } from './cityLabels'
 import { cityDotImage, cityNameFeatures, cityNameSource, firstPlaceNameLayer, stateNameSource } from './placeNames'
 
@@ -49,7 +48,6 @@ const theme: Theme = {
   globe: {
     surface: '#000001',
     sea: '#000006',
-    streetDetail: builtInTheme.globe.streetDetail,
     coastlines: { color: '#000002', width: { '1': 0.5, '9': 2 } },
     countryBorders: { color: '#000003', width: { '2': 0.7, '6': 1.5 } },
     stateLines: { color: '#000004', width: { '4': 0.4, '7': 1.1 } },
@@ -80,22 +78,18 @@ const paint = (id: string) => layer(id)?.paint as Record<string, unknown>
 const layout = (id: string) => layer(id)?.layout as Record<string, unknown>
 
 /** What a zoom-dependent paint value is at a zoom level, as MapLibre works it out. */
-function atZoom(value: unknown, zoom: number, roadClass?: string): number {
+function atZoom(value: unknown, zoom: number): number {
   const parsed = createExpression(value as ExpressionSpecification, 'test')
   if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-  return parsed.value.evaluate({ zoom }, roadClass === undefined ? undefined : { type: 2, properties: { class: roadClass } }) as number
+  return parsed.value.evaluate({ zoom }) as number
 }
 
 describe('globeStyle', () => {
-  it("keeps the borders and regional names, adds street detail, and replaces the base style's local labels", () => {
+  it("keeps the borders and regional names, and replaces the base style's local labels", () => {
     expect(style().layers.map((l) => l.id)).toEqual([
       'background',
       'state-lines',
-      'built-up-areas',
       'sea',
-      'main-roads',
-      'satellite',
-      'state-lines-satellite',
       'coastline',
       'boundary_2',
       'boundary_disputed',
@@ -107,72 +101,8 @@ describe('globeStyle', () => {
     ])
   })
 
-  const visibility = (mapType: 'plain' | 'satellite', id: string) =>
-    (globeStyle(liberty, theme, mapType).layers.find((l) => l.id === id)?.layout as { visibility?: string } | undefined)?.visibility
-
-  it('draws the plain map unless told otherwise, with the satellite imagery hidden', () => {
-    expect(visibility('plain', 'satellite')).toBe('none')
-    expect(visibility('plain', 'coastline')).toBe('visible')
-    expect(style()).toEqual(globeStyle(liberty, theme, 'plain'))
-  })
-
-  it("draws the satellite map as EOX's cloudless imagery over the theme's surface, with no coastlines", () => {
-    const satellite = globeStyle(liberty, theme, 'satellite')
-    expect(satellite.sources.satellite).toMatchObject({
-      type: 'raster',
-      tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],
-    })
-    expect(satellite.layers.find((l) => l.id === 'satellite')).toMatchObject({ type: 'raster', source: 'satellite' })
-    expect(visibility('satellite', 'satellite')).toBe('visible')
-    expect(visibility('satellite', 'coastline')).toBe('none')
-    expect(visibility('satellite', 'sea')).toBe('none')
-  })
-
-  it('shares borders and place names between the two map types', () => {
-    const ids = (mapType: 'plain' | 'satellite') => globeStyle(liberty, theme, mapType).layers.map((l) => l.id)
-    expect(ids('satellite')).toEqual(ids('plain'))
-    const kept = (mapType: 'plain' | 'satellite') =>
-      globeStyle(liberty, theme, mapType).layers.filter((l) =>
-        !['state-lines', 'built-up-areas', 'sea', 'main-roads', 'satellite', 'state-lines-satellite', 'coastline'].includes(l.id),
-      )
-    expect(kept('satellite')).toEqual(kept('plain'))
-  })
-
-  it('switches map type by showing and hiding layers, as a restyle in place', () => {
-    const toSatellite = layerChanges(globeStyle(liberty, theme, 'plain').layers, globeStyle(liberty, theme, 'satellite').layers)
-    expect(toSatellite).toEqual([
-      { layer: 'state-lines', kind: 'layout', property: 'visibility', value: 'none' },
-      { layer: 'built-up-areas', kind: 'layout', property: 'visibility', value: 'none' },
-      { layer: 'sea', kind: 'layout', property: 'visibility', value: 'none' },
-      { layer: 'main-roads', kind: 'layout', property: 'visibility', value: 'none' },
-      { layer: 'satellite', kind: 'layout', property: 'visibility', value: 'visible' },
-      { layer: 'state-lines-satellite', kind: 'layout', property: 'visibility', value: 'visible' },
-      { layer: 'coastline', kind: 'layout', property: 'visibility', value: 'none' },
-    ])
-  })
-
-  it('draws main roads in one layer from the existing vector source, and no smaller roads', () => {
-    const roads = style().layers.filter((layer): layer is LineLayerSpecification =>
-      layer.type === 'line' && layer['source-layer'] === 'transportation',
-    )
-    const roadLayers = roads.map(({ id, source, filter }) => {
-      expect(source).toBe('openmaptiles')
-      return { id, accepts: featureFilter(filter, id).filter }
-    })
-    const layersFor = (roadClass: string) =>
-      roadLayers
-        .filter(({ accepts }) => accepts({ zoom: 12 }, { type: 2, properties: { class: roadClass } } as never))
-        .map(({ id }) => id)
-
-    for (const roadClass of ['motorway', 'trunk', 'primary', 'secondary']) expect(layersFor(roadClass)).toEqual(['main-roads'])
-    for (const roadClass of ['tertiary', 'minor', 'service', 'street', 'living_street']) expect(layersFor(roadClass)).toEqual([])
-  })
-
-  it('starts newly available road classes transparent while roads already in view remain visible', () => {
-    const roads = paint('main-roads')['line-opacity']
-    expect(atZoom(roads, 9, 'motorway')).toBeGreaterThan(0)
-    expect(atZoom(roads, 9, 'secondary')).toBe(0)
-    expect(atZoom(roads, 10, 'secondary')).toBeGreaterThan(0)
+  it("leaves out the base style's sprite, as every icon the globe draws is its own", () => {
+    expect(globeStyle({ ...liberty, sprite: 'https://example.test/sprites/ofm' }, theme)).not.toHaveProperty('sprite')
   })
 
   it("draws the land in the theme's globe surface and the sea in its sea color, with coastlines from the water edges", () => {
@@ -224,9 +154,8 @@ describe('globeStyle', () => {
     expect(() => showStateLines({ getSource: (() => undefined) as never })).not.toThrow()
   })
 
-  it("draws the globe's own state lines at every zoom, starting with none, in place of the tiles' (under the sea on the plain map, over the imagery on the satellite map), and state names to zoom 8", () => {
+  it("draws the globe's own state lines at every zoom, starting with none, in place of the tiles' (under the sea), and state names to zoom 8", () => {
     expect(layer('state-lines')).toMatchObject({ type: 'line', source: 'state-lines' })
-    expect(layer('state-lines-satellite')).toMatchObject({ type: 'line', source: 'state-lines', paint: layer('state-lines')?.paint })
     expect(layer('state-lines')).not.toHaveProperty('minzoom')
     expect(layer('state-lines')).not.toHaveProperty('maxzoom')
     expect(style().sources['state-lines']).toEqual({ type: 'geojson', data: { type: 'FeatureCollection', features: [] } })

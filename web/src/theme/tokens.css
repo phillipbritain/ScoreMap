@@ -51,7 +51,6 @@
   --shape-border-radius: 4px;
   --shape-border-width-thin: 1px;
   --shape-border-width-medium: 2px;
-  --shape-border-width-thick: 3px;
 
   /* Shared with MapLibre & Canvas (read by web/src/theme/tokens.ts) */
   --globe-surface: #263449;

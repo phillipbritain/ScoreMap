@@ -17,8 +17,6 @@ export interface ViewerSettings {
    * (ADR-0029), and no Final game either.
    */
   onlyLiveEvents: boolean
-  /** What the globe is drawn as (see MapType): the plain map unless the viewer switched to satellite. */
-  mapType: MapType
   /**
    * The conferences the viewer narrowed a league's games to, by league name: the league shows only its games
    * with a team in one of them. A league not listed shows all its games, as does every league on Top Events.
@@ -84,38 +82,17 @@ export function isCardPositionPriority(value: unknown): value is CardPositionPri
   return value === 'venue' || value === 'fewer-adjustments'
 }
 
-/**
- * The globe's map types: the plain map of borders and place names in the theme's colors, or
- * satellite imagery under the same borders and names (ADR-0022).
- */
-export const mapTypes = ['plain', 'satellite'] as const
-
-export type MapType = (typeof mapTypes)[number]
-
-export function isMapType(value: unknown): value is MapType {
-  return mapTypes.includes(value as MapType)
-}
-
-/** Every league on with all its conferences, Top Events off, upcoming and recently finished events shown, the plain map, Default card count, the hot games indicator on and globe view. */
+/** Every league on with all its conferences, Top Events off, upcoming and recently finished events shown, Default card count, the hot games indicator on and globe view. */
 export const firstVisitSettings: ViewerSettings = {
   hiddenLeagues: [],
   topEventsOnly: false,
   onlyLiveEvents: false,
-  mapType: 'plain',
   chosenConferences: {},
   cardCount: 'default',
   cardPositionPriority: 'venue',
   hotEventIndicator: true,
   scoreCardDetail: 'compact',
   view: 'globe',
-}
-
-/** Each map type's name, as Settings' Display section lists it. */
-export const mapTypeNames: Record<MapType, string> = { plain: 'Plain', satellite: 'Satellite' }
-
-/** The settings with the globe drawn as this map type, picked in Settings' Display section. */
-export function withMapType(settings: ViewerSettings, mapType: MapType): ViewerSettings {
-  return { ...settings, mapType }
 }
 
 export function isLeagueOn(settings: ViewerSettings, league: string): boolean {

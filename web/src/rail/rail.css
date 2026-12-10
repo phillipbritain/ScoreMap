@@ -840,78 +840,6 @@
   }
 }
 
-/* Settings' Map type (see MapTypes): a picture of each map type side by side, its name under it. */
-.map-types {
-  display: flex;
-  gap: calc(2 * var(--spacing));
-  margin-bottom: calc(4 * var(--spacing));
-}
-
-.map-type {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing);
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--palette-text-secondary);
-  font-family: var(--typography-font-family);
-  font-size: var(--typography-caption-font-size);
-  font-weight: var(--typography-button-font-weight);
-  cursor: pointer;
-}
-
-/* The map showing: its name in the main text color, its picture ringed in the open color (gold). */
-.map-type[aria-pressed='true'] {
-  color: var(--palette-text-primary);
-}
-
-.map-type__picture {
-  display: block;
-  box-sizing: border-box;
-  width: 64px;
-  height: 64px;
-  border: var(--shape-border-width-thick) solid var(--palette-divider);
-  border-radius: var(--menu-item-corner);
-  object-fit: cover;
-}
-
-@media (hover: hover) {
-  .map-type:hover .map-type__picture {
-    border-color: var(--palette-text-secondary);
-  }
-}
-
-.map-type[aria-pressed='true'] .map-type__picture {
-  border-color: var(--palette-secondary-main);
-}
-
-/* The plain map drawn small, in the globe's own colors. */
-.map-type__picture--plain {
-  background: var(--globe-surface);
-}
-
-.map-type__sea {
-  fill: var(--globe-sea);
-}
-
-.map-type__coast {
-  fill: none;
-  stroke: var(--globe-coastlines-color);
-  stroke-width: 1.2;
-}
-
-.map-type__border {
-  fill: none;
-  stroke: var(--globe-country-borders-color);
-  stroke-width: 1;
-}
-
-.map-type__city {
-  fill: var(--palette-text-primary);
-}
-
 /* A league as a pill. Off, it's a faint outline; on, it's lit as a Live score card is: its outline in
    the lit color, its fill tinted with it, and a soft glow around it. */
 .rail-chip {
@@ -997,35 +925,6 @@
   background: var(--palette-text-primary);
 }
 
-/* The picked map: a ring of the gradient over its picture's border (a picture, an image or a drawing,
-   can't hold the ring itself). */
-.settings-section .map-type {
-  position: relative;
-}
-
-.settings-section .map-type[aria-pressed='true'] .map-type__picture {
-  border-color: transparent;
-}
-
-.settings-section .map-type[aria-pressed='true']::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  box-sizing: border-box;
-  width: 64px;
-  height: 64px;
-  padding: var(--shape-border-width-thick);
-  border-radius: var(--menu-item-corner);
-  background: var(--settings-on);
-  box-shadow: var(--settings-on-glow);
-  transform: translateX(-50%);
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-
 /* A sport's leagues and conferences, lit in its color (--sport-color, see LeaguePicker) in place of the
    accent: the chip's outline and glow, a faint tint of it, and its text a lighter shade. */
 .rail-sport .rail-chip[aria-pressed='true'] {
@@ -1092,7 +991,7 @@
   border-radius: 0;
 }
 
-/* A row's name: Map type, Card count, Card placement priority. */
+/* A row's name: Score card, Card count, Card placement priority. */
 .settings-row__name {
   margin: 0 0 calc(2 * var(--spacing));
   color: var(--palette-text-primary);
@@ -1101,19 +1000,6 @@
   font-weight: var(--typography-button-font-weight);
 }
 
-/* Map type: its name at the left, its pictures at the right. */
-.settings-row--beside {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(2 * var(--spacing));
-}
-
-.settings-row--beside > .settings-row__name {
-  margin: 0;
-}
-
-.settings-card .map-types,
 .settings-card .display-options,
 .settings-card .leagues-master {
   margin-bottom: 0;

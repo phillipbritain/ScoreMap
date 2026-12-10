@@ -212,7 +212,7 @@ export function Rail({
   )
 
   const leaguesFiltered = leaguesFilterGames(settings, leagues)
-  // Top Events, or the viewer's own leagues (My Leagues), from its button on the rail or its slider in the phone Menu.
+  // Top Events, or the viewer's own leagues (My Leagues), from its button on the rail or its rows in the phone Menu.
   const setTopEvents = (topEventsOnly: boolean) => onChange({ ...settings, topEventsOnly })
 
   // The When choices, in the Past events menu or the phone's Past events panel: a pick closes it.

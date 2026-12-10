@@ -77,13 +77,12 @@
 }
 
 /* A control that's on: a day of Past events showing, as the rail's Feed button and the day in Another
-   day…'s calendar say, and what else says so (the Top Events / My Leagues slider's thumb, the phone Menu's day and its Menu button's dot, and the globe's message of a day
+   day…'s calendar say, and what else says so (the phone Menu's day and its Menu button's dot, and the globe's message of a day
    with no Final events); and a pinned event's pin button. */
 .no-pins.no-pins--past,
 .day-calendar__day[aria-pressed='true'],
 .rail__button.rail__button--on,
 .rail__button.rail__button--on:hover:enabled,
-.top-events-choice__thumb,
 .phone-menu__past-day,
 .rail__dot.rail__dot--past,
 .list-card__pin[aria-pressed='true'] {

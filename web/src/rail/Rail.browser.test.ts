@@ -255,7 +255,7 @@ describe('on phones', () => {
     }
   })
 
-  it("lists Home, Settings (with the leagues filter dot) and the Top Events / My Leagues slider, Extra's entries left to Settings' foot", async () => {
+  it("lists Home, Settings (with the leagues filter dot) and the Top Events / My Leagues choice, Extra's entries left to Settings' foot", async () => {
     await page.viewport(390, 844)
     const leagues = [{ name: 'NFL', sport: 'Football', conferences: [] }]
     const onInstall = vi.fn()
@@ -274,8 +274,8 @@ describe('on phones', () => {
     expect(popover.getAttribute('aria-label')).toBe('Menu')
 
     const labels = [...popover.querySelectorAll('.phone-menu__label')].map((el) => el.textContent?.trim())
-    expect(labels).toEqual(['Home', 'Settings'])
-    expect(popover.querySelector('.phone-menu > li:last-child [aria-label="Show"]')).not.toBeNull()
+    expect(labels).toEqual(['Home', 'Settings', 'Top Events', 'My Leagues'])
+    expect(popover.querySelector('.phone-menu > li:last-child .top-events-choice')).not.toBeNull()
     expect(popover.querySelector('[role="separator"]')).toBeNull()
     expect(popoverItem('Settings').querySelector('.phone-menu__dot')).not.toBeNull()
     expect(popoverItem('Settings').getAttribute('aria-label')).toContain('events filtered')
@@ -285,7 +285,7 @@ describe('on phones', () => {
     expect(extra).toEqual(['Start Orbit mode', 'Install app', 'Welcome tour', 'Send feedback'])
   })
 
-  it('picks Top Events from its slider in the Menu, keeping the Menu open', async () => {
+  it('picks Top Events from its row in the Menu, checked at once, keeping the Menu open', async () => {
     await page.viewport(390, 844)
     const { onChange } = await mountRail({ camera: { longitude: 0, latitude: 0, zoom: 5 } })
     await act(() => button('Menu').click())
@@ -293,7 +293,9 @@ describe('on phones', () => {
     const entry = popoverItem('Top Events')
     expect(entry.getAttribute('aria-pressed')).toBe('false')
     await act(() => entry.click())
-    expect(onChange).toHaveBeenLastCalledWith({ ...firstVisitSettings, topEventsOnly: true })
+    expect(entry.getAttribute('aria-pressed')).toBe('true')
+    expect(entry.querySelector('.top-events-choice__check')).not.toBeNull()
+    await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ ...firstVisitSettings, topEventsOnly: true }))
     expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Menu')
   })
 

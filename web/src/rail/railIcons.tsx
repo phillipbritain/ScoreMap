@@ -133,3 +133,8 @@ export function ChevronRightIcon() {
   return <path d="m9 18 6-6-6-6" />
 }
 
+
+/** The mode showing, at the end of its row in the phone Menu's Top Events / My Leagues choice (Lucide's "check"). */
+export function CheckIcon() {
+  return <path d="M20 6 9 17l-5-5" />
+}

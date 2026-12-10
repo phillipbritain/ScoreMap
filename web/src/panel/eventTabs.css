@@ -131,6 +131,22 @@
   min-width: 0;
 }
 
+/* The player beside their figures where the card has room for both, the name taking what's left; else the
+   figures wrap under the name. */
+.event-tabs-card-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(0.5 * var(--spacing)) calc(3 * var(--spacing));
+  min-width: 0;
+}
+
+.event-tabs-card-who {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
 .event-tabs-card-role {
   color: var(--palette-text-secondary);
   font-size: var(--typography-caption-font-size);
@@ -143,7 +159,6 @@
   display: flex;
   gap: calc(2 * var(--spacing));
   margin: 0;
-  margin-top: calc(0.5 * var(--spacing));
   font-variant-numeric: tabular-nums;
 }
 

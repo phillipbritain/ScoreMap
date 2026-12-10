@@ -166,7 +166,8 @@ function Gamecast(shared: Shared) {
 
 /**
  * A player's card, as the batter's, the pitcher's and a goalie's: the headshot with their team's logo on it,
- * beside their role, name and position, and the figures a stadium's board shows, label over value.
+ * beside their role, name and position, and the figures a stadium's board shows, label over value: to the
+ * right of the name where the card has room for both, else under it.
  */
 function PlayerCard({ role, name, position, headshot, team, stats }: {
   role: string
@@ -180,9 +181,11 @@ function PlayerCard({ role, name, position, headshot, team, stats }: {
   return (
     <div className="event-tabs-card">
       <PlayerPhoto headshot={headshot} team={team} />
-      <div className="event-tabs-card-text">
-        <div className="event-tabs-card-role">{role}</div>
-        <div className="event-tabs-leader-name">{name} {position && <span className="game-details-muted">{position}</span>}</div>
+      <div className="event-tabs-card-body">
+        <div className="event-tabs-card-who">
+          <div className="event-tabs-card-role">{role}</div>
+          <div className="event-tabs-leader-name">{name} {position && <span className="game-details-muted">{position}</span>}</div>
+        </div>
         {shown.length > 0 && (
           <dl className="event-tabs-card-stats">
             {shown.map((stat) => (

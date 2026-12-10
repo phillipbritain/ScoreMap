@@ -211,3 +211,36 @@
     translate: none;
   }
 }
+
+/* B, B2, C: the icon of the mode showing lit as the rail's (see .top-events-split__icon), with its glow. */
+.show-proto.top-events-split {
+  position: static;
+  cursor: auto;
+}
+
+.show-proto--top-events[aria-pressed='true'] .show-proto__mode-icon {
+  stroke: var(--show-proto-fire);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--top-events-split-fire-middle) 70%, transparent));
+}
+
+.show-proto--my-leagues[aria-pressed='true'] .show-proto__mode-icon {
+  stroke: var(--show-proto-on);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, #8b5cf6 70%, transparent));
+}
+
+/* B: on the on-gradient thumb, My leagues' bookmark would be lost in its own colors: white, glowing. */
+.show-proto--b:not(.show-proto--b2) .show-proto--my-leagues[aria-pressed='true'] .show-proto__mode-icon {
+  stroke: currentColor;
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.6));
+}
+
+/* B2: a glass thumb, so the lit icon says which shows. */
+.show-proto--b2 .top-events-choice__thumb {
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+/* The rail's choice rings its square on keyboard focus; here each option keeps its own ring. */
+.show-proto.top-events-split:has(:focus-visible) {
+  outline: none;
+}

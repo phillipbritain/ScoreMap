@@ -1,5 +1,5 @@
 // PROTOTYPE, throwaway: the phone Menu's Top Events / My leagues choice, B..E (see showChoiceVariant).
-import type { ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { MyLeaguesIcon, RailIcon, TopEventsIcon } from '../railIcons'
 import type { ShowChoiceVariant } from './showChoiceVariant'
 
@@ -23,15 +23,42 @@ function Caption({ children }: { children: ReactNode }) {
   return <div className="show-proto__caption">{children}</div>
 }
 
+/**
+ * The rail's gradients for the icon of the mode showing: Top Events' flame in fire's colors, My leagues'
+ * bookmark in the on gradient (see TopEventsChoice's RailChoice), as --show-proto-fire and --show-proto-on.
+ */
+function IconGradients({ id }: { id: string }) {
+  return (
+    <svg className="top-events-split__gradients" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-fire`} x1="0" y1="1" x2="0.3" y2="0">
+          <stop offset="0%" className="top-events-split__fire-base" />
+          <stop offset="50%" className="top-events-split__fire-middle" />
+          <stop offset="100%" className="top-events-split__fire-tip" />
+        </linearGradient>
+        <linearGradient id={`${id}-on`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" className="top-events-split__on-start" />
+          <stop offset="42%" className="top-events-split__on-middle" />
+          <stop offset="100%" className="top-events-split__on-end" />
+        </linearGradient>
+      </defs>
+    </svg>
+  )
+}
+
 export function ShowChoiceVariants({ variant, topEvents, disabled, onChange }: Props) {
+  const gradients = useId()
   const pick = (next: boolean) => {
     if (next !== topEvents) onChange(next)
   }
+  const gradientStyle = { '--show-proto-fire': `url("#${gradients}-fire")`, '--show-proto-on': `url("#${gradients}-on")` } as CSSProperties
 
-  if (variant === 'B') {
-    // Today's slider, headed "Show", each half with its icon, the track outlined.
+  if (variant === 'B' || variant === 'B2') {
+    // Today's slider, headed "Show", each half with its icon, the track outlined; the icon of the one
+    // showing lit as the rail lights it. B2's thumb is glass rather than the on gradient.
     return (
-      <div className="show-proto show-proto--b">
+      <div className={`show-proto show-proto--b top-events-split${variant === 'B2' ? ' show-proto--b2' : ''}`} style={gradientStyle}>
+        <IconGradients id={gradients} />
         <Caption>Show</Caption>
         <div className="top-events-choice top-events-choice--menu show-proto__track" role="group" aria-label="Show" data-top-events={topEvents}>
           <span className="top-events-choice__thumb" aria-hidden="true" />
@@ -39,12 +66,12 @@ export function ShowChoiceVariants({ variant, topEvents, disabled, onChange }: P
             <button
               key={mode.key}
               type="button"
-              className="top-events-choice__option show-proto__segment"
+              className={`top-events-choice__option show-proto__segment show-proto--${mode.key}`}
               aria-pressed={topEvents === mode.topEvents}
               disabled={disabled}
               onClick={() => pick(mode.topEvents)}
             >
-              <RailIcon className="show-proto__segment-icon">{mode.icon}</RailIcon>
+              <RailIcon className="show-proto__segment-icon show-proto__mode-icon">{mode.icon}</RailIcon>
               {mode.name}
             </button>
           ))}
@@ -56,7 +83,8 @@ export function ShowChoiceVariants({ variant, topEvents, disabled, onChange }: P
   if (variant === 'C') {
     // Two rows like the Menu's others, headed "Show", the one showing checked.
     return (
-      <div className="show-proto show-proto--c" role="radiogroup" aria-label="Show">
+      <div className="show-proto show-proto--c top-events-split" role="radiogroup" aria-label="Show" style={gradientStyle}>
+        <IconGradients id={gradients} />
         <Caption>Show</Caption>
         {modes.map((mode) => {
           const on = topEvents === mode.topEvents
@@ -66,11 +94,12 @@ export function ShowChoiceVariants({ variant, topEvents, disabled, onChange }: P
               type="button"
               role="radio"
               aria-checked={on}
-              className={`phone-menu__item show-proto__row${on ? ' show-proto__row--on' : ''}`}
+              aria-pressed={on}
+              className={`phone-menu__item show-proto__row show-proto--${mode.key}${on ? ' show-proto__row--on' : ''}`}
               disabled={disabled}
               onClick={() => pick(mode.topEvents)}
             >
-              <RailIcon className="phone-menu__icon">{mode.icon}</RailIcon>
+              <RailIcon className="phone-menu__icon show-proto__mode-icon">{mode.icon}</RailIcon>
               <span className="phone-menu__label">{mode.name}</span>
               {on && <RailIcon className="show-proto__check"><CheckIcon /></RailIcon>}
             </button>

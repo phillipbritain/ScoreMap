@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EventsList } from './eventsList/EventsList'
 import { ViewToggle } from './eventsList/ViewToggle'
 import { gameColor } from './settings/gameColor'

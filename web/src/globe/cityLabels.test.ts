@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cityLabels, cityLabelSettings, notInList, type CityLabelSettings, type ListedCity } from './cityLabels'
+import { cityLabels, cityLabelSettings, notInList, type CityLabelSettings, type LabeledVenue, type ListedCity } from './cityLabels'
 import cityList from './cityList.json'
-import type { GlobePoint } from './geo'
 
 const city = (name: string, population: number, longitude: number, latitude: number, capital = false): ListedCity => ({
   name,
@@ -27,7 +26,7 @@ const evergladesCity = { longitude: -81.3851, latitude: 25.8573 }
 
 const settings: CityLabelSettings = { bigCityPopulation: 4_000_000, gameCityKm: 50, bigList: [] }
 
-const labels = (venues: GlobePoint[], given: Partial<CityLabelSettings> = {}) =>
+const labels = (venues: LabeledVenue[], given: Partial<CityLabelSettings> = {}) =>
   cityLabels(venues, cities, { ...settings, ...given })
 const names = (list: readonly ListedCity[]) => list.map((c) => c.name).sort()
 
@@ -56,7 +55,25 @@ describe('cityLabels', () => {
     expect(otherBigCities).toEqual([])
   })
 
-  it('labels no city for a game with none within 50 km', () => {
+  it('labels a game with no listed city within 50 km with its venue town, at the venue', () => {
+    const everglades = { ...evergladesCity, city: 'Everglades City', country: 'USA' }
+    expect(labels([everglades]).gameCities).toEqual([
+      { name: 'Everglades City', country: 'USA', ...evergladesCity, population: 0, capital: false },
+    ])
+  })
+
+  it("names a venue's town only for a game no listed city is near", () => {
+    expect(names(labels([{ ...tropicanaField, city: 'St. Petersburg' }]).gameCities)).toEqual(['Tampa'])
+  })
+
+  it('names one town for games near each other, whatever order they come in', () => {
+    const stadium = { ...evergladesCity, city: 'Everglades City' }
+    const arena = { longitude: -81.3, latitude: 25.9, city: 'Chokoloskee' }
+    expect(names(labels([stadium, arena]).gameCities)).toEqual(['Everglades City'])
+    expect(names(labels([arena, stadium]).gameCities)).toEqual(['Everglades City'])
+  })
+
+  it('labels no city for a game with none within 50 km and no town given', () => {
     expect(labels([evergladesCity]).gameCities).toEqual([])
   })
 

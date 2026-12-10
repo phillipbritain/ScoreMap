@@ -3,13 +3,13 @@ import type { PhoneSubPanel } from './railControls'
 import { TopEventsChoice } from './TopEventsChoice'
 
 interface PhoneMenuProps {
-  /** Whether the welcome tour shows: Home, Feed (what shows) and the Top Events / My leagues slider are disabled, leaving Settings, with only Extra's entries in reach. */
+  /** Whether the welcome tour shows: Home, Feed (what shows) and the Top Events / My Leagues slider are disabled, leaving Settings, with only Extra's entries in reach. */
   touring: boolean
   canHome: boolean
   leaguesFiltered: boolean
   /** Whether Orbit is on: with events filtered, a dot on Settings, where Orbit is started and ended. */
   orbitOn: boolean
-  /** Top Events or My leagues: whether Top Events show, and picking one. */
+  /** Top Events or My Leagues: whether Top Events show, and picking one. */
   topEvents: { on: boolean; set: (on: boolean) => void }
   /** Feed: the day of Past events the globe shows, or null live, and whether they can be picked yet (not under the loading screen). */
   pastEvents?: { day: string | null; ready: boolean }
@@ -19,7 +19,7 @@ interface PhoneMenuProps {
 
 /**
  * The phone rail's Menu list: Home, Settings (with a dot while events are filtered or Orbit is on), what shows ("Live" by Live's icon, or the day of
- * Past events lit in the on gradient by Past events' icon, opening the When choices) and the Top Events / My leagues slider (see TopEventsChoice).
+ * Past events lit in the on gradient by Past events' icon, opening the When choices) and the Top Events / My Leagues slider (see TopEventsChoice).
  * Extra's entries are at the foot of Settings, as on desktop and tablets. During the welcome tour the full list shows, with only
  * Settings enabled.
  */

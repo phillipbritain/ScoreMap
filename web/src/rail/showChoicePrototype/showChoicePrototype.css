@@ -1,4 +1,4 @@
-/* PROTOTYPE, throwaway: the phone Menu's Top Events / My leagues choice, B..E (see showChoiceVariant),
+/* PROTOTYPE, throwaway: the phone Menu's Top Events / My Leagues choice, B..E (see showChoiceVariant),
    and its switcher. */
 .show-proto__caption {
   padding: 6px 14px 4px;
@@ -228,7 +228,7 @@
   filter: drop-shadow(0 0 3px color-mix(in srgb, #8b5cf6 70%, transparent));
 }
 
-/* B: on the on-gradient thumb, My leagues' bookmark would be lost in its own colors: white, glowing. */
+/* B: on the on-gradient thumb, My Leagues' bookmark would be lost in its own colors: white, glowing. */
 .show-proto--b:not(.show-proto--b2) .show-proto--my-leagues[aria-pressed='true'] .show-proto__mode-icon {
   stroke: currentColor;
   filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.6));

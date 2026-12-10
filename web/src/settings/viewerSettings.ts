@@ -7,7 +7,7 @@ export interface ViewerSettings {
   hiddenLeagues: readonly string[]
   /**
    * "Top Events" in Leagues: shows only the games ESPN lists in its Top Events, in every league,
-   * whichever leagues are switched off. Off, the league switches decide ("My leagues").
+   * whichever leagues are switched off. Off, the league switches decide ("My Leagues").
    */
   topEventsOnly: boolean
   /**

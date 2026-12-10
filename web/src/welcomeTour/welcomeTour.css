@@ -131,7 +131,7 @@
   }
 }
 
-/* "You can change this any time", above My leagues' picker: the rail's own (LeaguePicker), as in Leagues. */
+/* "You can change this any time", above My Leagues' picker: the rail's own (LeaguePicker), as in Leagues. */
 .welcome-tour__note--above {
   margin: 0 0 calc(3 * var(--spacing));
 }
@@ -379,7 +379,7 @@
 }
 
 /* On a phone (the app's phone layout): each step's panel across the screen left of the rail, in its
-   middle as on a larger screen; what doesn't fit scrolls in the panel (My leagues' picker). */
+   middle as on a larger screen; what doesn't fit scrolls in the panel (My Leagues' picker). */
 @media (max-width: 640px) {
   .welcome-tour {
     padding-right: calc(var(--rail-left-inset, 0px) + 3 * var(--spacing));

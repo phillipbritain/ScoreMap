@@ -1,4 +1,4 @@
-// PROTOTYPE, throwaway: the phone Menu's Top Events / My leagues choice, B..E (see showChoiceVariant).
+// PROTOTYPE, throwaway: the phone Menu's Top Events / My Leagues choice, B..E (see showChoiceVariant).
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { MyLeaguesIcon, RailIcon, TopEventsIcon } from '../railIcons'
 import type { ShowChoiceVariant } from './showChoiceVariant'
@@ -12,7 +12,7 @@ interface Props {
 
 const modes = [
   { topEvents: true, key: 'top-events', name: 'Top Events', hint: 'The biggest events, every sport', icon: <TopEventsIcon /> },
-  { topEvents: false, key: 'my-leagues', name: 'My leagues', hint: 'The leagues you picked', icon: <MyLeaguesIcon /> },
+  { topEvents: false, key: 'my-leagues', name: 'My Leagues', hint: 'The leagues you picked', icon: <MyLeaguesIcon /> },
 ] as const
 
 function CheckIcon() {
@@ -24,7 +24,7 @@ function Caption({ children }: { children: ReactNode }) {
 }
 
 /**
- * The rail's gradients for the icon of the mode showing: Top Events' flame in fire's colors, My leagues'
+ * The rail's gradients for the icon of the mode showing: Top Events' flame in fire's colors, My Leagues'
  * bookmark in the on gradient (see TopEventsChoice's RailChoice), as --show-proto-fire and --show-proto-on.
  */
 function IconGradients({ id }: { id: string }) {
@@ -140,7 +140,7 @@ export function ShowChoiceVariants({ variant, topEvents, disabled, onChange }: P
     )
   }
 
-  // E: one row, "Top Events" with a switch, on for Top Events and off for My leagues, saying under it
+  // E: one row, "Top Events" with a switch, on for Top Events and off for My Leagues, saying under it
   // which shows.
   return (
     <button
@@ -154,7 +154,7 @@ export function ShowChoiceVariants({ variant, topEvents, disabled, onChange }: P
       <RailIcon className="phone-menu__icon">{topEvents ? <TopEventsIcon /> : <MyLeaguesIcon />}</RailIcon>
       <span className="phone-menu__label show-proto__e-label">
         Top Events only
-        <span className="show-proto__e-sub">{topEvents ? 'Showing Top Events' : 'Showing My leagues'}</span>
+        <span className="show-proto__e-sub">{topEvents ? 'Showing Top Events' : 'Showing My Leagues'}</span>
       </span>
       <span className={`show-proto__switch${topEvents ? ' show-proto__switch--on' : ''}`} aria-hidden="true" />
     </button>

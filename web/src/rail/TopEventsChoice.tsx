@@ -5,12 +5,12 @@ import { ShowChoiceVariants } from './showChoicePrototype/ShowChoiceVariants'
 
 const modes = [
   { topEvents: true, key: 'top-events', name: 'Top Events', icon: <TopEventsIcon /> },
-  { topEvents: false, key: 'my-leagues', name: 'My leagues', icon: <MyLeaguesIcon /> },
+  { topEvents: false, key: 'my-leagues', name: 'My Leagues', icon: <MyLeaguesIcon /> },
 ] as const
 
 /**
- * What the globe shows, Top Events or My leagues. On the rail, one button in Settings' group, cut corner
- * to corner: Top Events' flame in its top left, My leagues' bookmark in its bottom right, each half
+ * What the globe shows, Top Events or My Leagues. On the rail, one button in Settings' group, cut corner
+ * to corner: Top Events' flame in its top left, My Leagues' bookmark in its bottom right, each half
  * picking its own, the one showing lit (see RailChoice). In the
  * phone Menu, a slider: one track holding both names, its thumb in the on gradient sliding to the one
  * showing; picking the other moves it there.
@@ -54,7 +54,7 @@ export function TopEventsChoice({
 
 /**
  * The rail's button: two triangles of one square, each its own button and named for its mode, a slash
- * between them. The one showing is lit, Top Events in fire's colors and My leagues in the on gradient;
+ * between them. The one showing is lit, Top Events in fire's colors and My Leagues in the on gradient;
  * the other is dimmed, lighting under the pointer. A pick lights at once, and the globe changes after
  * it has painted, as Top Events takes the globe a moment to refilter.
  */

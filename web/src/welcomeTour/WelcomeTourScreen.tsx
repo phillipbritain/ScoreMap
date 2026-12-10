@@ -53,7 +53,7 @@ export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onC
   const { leagues } = leagueList
   const phone = usePhoneRail()
   const choose = (choice: TourChoice) => {
-    // My leagues applies its completed picks before making the choice.
+    // My Leagues applies its completed picks before making the choice.
     if (choice !== 'myLeagues') onChange(settingsForChoice(settings, choice, leagues))
     onEvent({ kind: 'chose', choice })
   }
@@ -106,7 +106,7 @@ interface WelcomeStepProps {
 }
 
 /**
- * Welcome: what ScoreMap is, and what to see first. My leagues opens the rail's own LeaguePicker,
+ * Welcome: what ScoreMap is, and what to see first. My Leagues opens the rail's own LeaguePicker,
  * conferences and all, starting with nothing picked; only "Show these" applies the picks, so Back can
  * leave them without changing the viewer settings. "Show these" pressed with nothing picked says why it
  * can't go on, in a note over the picker that fades out.
@@ -200,7 +200,7 @@ function WelcomeStep({ onChoose, leagueList, settings, onChange }: WelcomeStepPr
               <span>The biggest events right now, in every sport</span>
             </button>
             <button type="button" className="welcome-tour__choice welcome-tour__choice--my-leagues" onClick={pickMyLeagues}>
-              <strong>My leagues</strong>
+              <strong>My Leagues</strong>
               <span>Pick the sports and leagues you follow</span>
             </button>
             <button type="button" className="welcome-tour__choice welcome-tour__choice--everything" onClick={() => onChoose('everything')}>
@@ -222,7 +222,7 @@ const railButtonWords: Record<LiveRailButtonName, string> = {
   'Zoom in': 'Zoom in',
   'Zoom out': 'Zoom out',
   Home: 'Home: back to your part of the world',
-  'Top Events': "Top Events or My leagues: ESPN's top events right now in every sport, or your own leagues",
+  'Top Events': "Top Events or My Leagues: ESPN's top events right now in every sport, or your own leagues",
   Settings: 'Settings: the map, how many score cards show, the sports, leagues and conferences you want to see, then Orbit, sending feedback and this tour again',
   Feed: "Feed: live events, or a day's finished events, today or earlier",
 }

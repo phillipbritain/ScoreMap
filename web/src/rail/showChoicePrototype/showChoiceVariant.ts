@@ -1,4 +1,4 @@
-// PROTOTYPE, throwaway: the phone Menu's Top Events / My leagues choice, in looks that say it's a choice
+// PROTOTYPE, throwaway: the phone Menu's Top Events / My Leagues choice, in looks that say it's a choice
 // and which one shows. ?showProto=A, B, B2, C, D, E; A is today's slider. The variant lives in the URL alone. `[` and
 // `]` cycle.
 import { useSyncExternalStore } from 'react'

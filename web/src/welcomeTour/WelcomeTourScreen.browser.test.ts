@@ -42,14 +42,14 @@ function pendingResponse() {
   return { promise, resolve }
 }
 
-async function mountTour(progress: Exclude<TourProgress, 'finished'> = 'welcome', canInstall = false) {
+async function mountTour(progress: Exclude<TourProgress, 'finished'> = 'welcome') {
   const changed = vi.fn<(settings: ViewerSettings) => void>()
   const event = vi.fn()
   function Tour() {
     const leagueList = useLeagues()
     const [settings, setSettings] = useState(firstVisitSettings)
     return createElement(WelcomeTourScreen, {
-      progress, leagueList, settings, onEvent: event, scoreCards: () => [], gameToTry: 'A', canInstall,
+      progress, leagueList, settings, onEvent: event, scoreCards: () => [], gameToTry: 'A',
       onChange: (next) => { changed(next); setSettings(next) },
     })
   }
@@ -349,21 +349,18 @@ it.each(['click', 'Enter', 'Space'] as const)('stays on Event details when a tab
 })
 
 it.each([
-  ['portrait phone (390×844)', 390, 844, false],
-  ['landscape phone (844×390)', 844, 390, true],
-] as const)('explains each phone Menu entry in Your controls on %s', async (_, width, height, canInstall) => {
+  ['portrait phone (390×844)', 390, 844],
+  ['landscape phone (844×390)', 844, 390],
+] as const)('explains each phone Menu entry in Your controls on %s, Extra\'s entries under Settings', async (_, width, height) => {
   await page.viewport(width, height)
-  await mountTour('controls', canInstall)
+  await mountTour('controls')
 
   const items = [...document.querySelectorAll('.welcome-tour__control')].map((el) => el.textContent?.trim())
   expect(items.some((text) => text?.startsWith('Home:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Settings:'))).toBe(true)
   expect(items.some((text) => text?.startsWith('Events:'))).toBe(false)
   expect(items.some((text) => text?.startsWith('Leagues:') || text?.startsWith('Display Settings:'))).toBe(false)
-  expect(items.some((text) => text?.startsWith('Orbit:'))).toBe(true)
-  expect(items.some((text) => text?.startsWith('Send feedback:'))).toBe(true)
-  expect(items.some((text) => text?.startsWith('Install app:'))).toBe(canInstall)
-  expect(items.some((text) => text?.startsWith('Welcome tour:'))).toBe(true)
+  expect(items.some((text) => text?.startsWith('Orbit:') || text?.startsWith('Send feedback:') || text?.startsWith('Welcome tour:'))).toBe(false)
   expect(items.some((text) => text?.startsWith('More:'))).toBe(false)
 })
 

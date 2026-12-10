@@ -50,10 +50,9 @@ interface RailProps {
   onHome: () => void
   orbit?: { active: boolean; toggle: () => void }
   /**
-   * Whether the welcome tour shows: on desktop and tablets only Settings, with only Extra's entries at
-   * its foot in reach, and the Feedback panel can be used then, lifted above the tour (see
-   * .rail--touring); on a phone the Menu button stays usable, with only Send feedback, Install app and
-   * Welcome tour enabled in its list.
+   * Whether the welcome tour shows: only Settings, with only Extra's entries at its foot in reach, and
+   * the Feedback panel can be used then, lifted above the tour (see .rail--touring); on a phone the Menu
+   * button stays usable, with only Settings enabled in its list.
    */
   touring?: boolean
   /**
@@ -68,9 +67,9 @@ interface RailProps {
   pastEvents?: { past: WhenPast; ready: boolean; onPick: (day: string) => void; onLive: () => void }
   /** What the viewer is looking at, sent with their feedback (see Feedback). */
   feedbackContext: () => FeedbackContext
-  /** Starts the welcome tour afresh, from Settings' Extra or the phone Menu. */
+  /** Starts the welcome tour afresh, from Settings' Extra. */
   onTourAgain: () => void
-  /** Installs ScoreMap as an app by the browser's own dialog, from Settings' Extra or the phone Menu, or nothing where the browser hasn't offered (see offersInstall). */
+  /** Installs ScoreMap as an app by the browser's own dialog, from Settings' Extra, or nothing where the browser hasn't offered (see offersInstall). */
   onInstall?: () => void
   /** Globe view / List view, the rail's last button on desktop and tablets (a phone has it on the globe instead), or none. */
   viewToggle?: { view: View; onChange: (view: View) => void }
@@ -82,7 +81,7 @@ interface RailProps {
  * leagues, then Extra's entries), Feed, a menu of the When choices (live or a day of Past events), lit in
  * the on gradient while a day shows, and Top Events or My leagues.
  * On a phone (640px wide or narrower, or landscape 500px tall or shorter), a single Menu button (with a
- * dot in the on gradient while a day of Past events shows) that opens a list of Home, Settings, what shows and Extra's entries in a sheet,
+ * dot in the on gradient while a day of Past events shows) that opens a list of Home, Settings (Extra's entries at its foot), what shows and Top Events or My leagues in a sheet,
  * opening panels in its place, each closed by its close button. The events list, beside or below the globe, is where events are found.
  */
 export function Rail({
@@ -235,7 +234,7 @@ export function Rail({
     )
   const pastDay = pastEvents ? pastDayLabel(pastEvents.past) : null
 
-  // Extra's entries, at the foot of Settings on desktop and tablets.
+  // Extra's entries, at the foot of Settings.
   const renderExtra = () => (
     <Extra
       orbit={orbit && !touring && camera ? {
@@ -243,7 +242,7 @@ export function Rail({
         toggle: (fromKeyboard) => {
           closePopover()
           orbit.toggle()
-          if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="settings"]')?.focus()
+          if (fromKeyboard) rail.current?.querySelector<HTMLElement>(`[data-popover-button="${phone ? 'menu' : 'settings'}"]`)?.focus()
         },
       } : undefined}
       onInstall={
@@ -264,7 +263,7 @@ export function Rail({
   const renderPanelContent = (panel: PhoneSubPanel) => {
     if (panel === 'past') return renderWhenChoices()
     if (panel === 'settings') {
-      return <Settings leagues={leagues} settings={settings} onChange={onChange} extra={phone ? undefined : renderExtra()} touring={touring} />
+      return <Settings leagues={leagues} settings={settings} onChange={onChange} extra={renderExtra()} touring={touring} />
     }
     return <Feedback context={feedbackContext} draft={feedbackDraft} onDraftChange={setFeedbackDraft} onClose={closePopover} />
   }
@@ -274,32 +273,14 @@ export function Rail({
       touring={touring}
       canHome={Boolean(camera)}
       leaguesFiltered={leaguesFiltered}
+      orbitOn={Boolean(orbit?.active)}
       topEvents={{ on: settings.topEventsOnly, set: setTopEvents }}
       pastEvents={pastEvents && { day: pastDay, ready: pastEvents.ready }}
-      orbit={orbit ? {
-        active: orbit.active,
-        toggle: (fromKeyboard) => {
-          closePopover()
-          orbit.toggle()
-          if (fromKeyboard) rail.current?.querySelector<HTMLElement>('[data-popover-button="menu"]')?.focus()
-        },
-      } : undefined}
       onHome={() => {
         closePopover()
         onHome()
       }}
       onOpen={drillInto}
-      onInstall={
-        onInstall &&
-        (() => {
-          closePopover()
-          onInstall()
-        })
-      }
-      onTourAgain={() => {
-        closePopover()
-        onTourAgain()
-      }}
     />
   )
 

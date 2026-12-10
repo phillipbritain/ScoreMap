@@ -7,7 +7,7 @@ interface SettingsProps {
   leagues: readonly League[]
   settings: ViewerSettings
   onChange: (settings: ViewerSettings) => void
-  /** Extra's entries, at its foot, on desktop and tablets (a phone's Menu lists them instead). */
+  /** Extra's entries, at its foot. */
   extra?: ReactNode
   /** Whether the welcome tour shows: Display and Leagues are out of reach, leaving only Extra's entries. */
   touring?: boolean
@@ -16,7 +16,7 @@ interface SettingsProps {
 /**
  * The rail's Settings popover, in one panel: Display (the map type, the card count and the like), then
  * Leagues (the leagues My leagues shows, always to pick, whichever of Top Events or My leagues shows),
- * then on desktop and tablets Extra (Orbit, Install app, Welcome tour, Send feedback): each its heading, then a card
+ * then Extra (Orbit, Install app, Welcome tour, Send feedback): each its heading, then a card
  * of its rows.
  */
 export function Settings({ leagues, settings, onChange, extra, touring = false }: SettingsProps) {

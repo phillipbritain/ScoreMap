@@ -255,7 +255,7 @@ describe('on phones', () => {
     }
   })
 
-  it('lists Home, Settings (with the leagues filter dot), the Top Events / My leagues slider, a divider, and Extra entries without More', async () => {
+  it("lists Home, Settings (with the leagues filter dot) and the Top Events / My leagues slider, Extra's entries left to Settings' foot", async () => {
     await page.viewport(390, 844)
     const leagues = [{ name: 'NFL', sport: 'Football', conferences: [] }]
     const onInstall = vi.fn()
@@ -274,17 +274,15 @@ describe('on phones', () => {
     expect(popover.getAttribute('aria-label')).toBe('Menu')
 
     const labels = [...popover.querySelectorAll('.phone-menu__label')].map((el) => el.textContent?.trim())
-    expect(labels).toEqual([
-      'Home',
-      'Settings',
-      'Start Orbit mode',
-      'Send feedback',
-      'Install app',
-      'Welcome tour',
-    ])
-    expect(popover.querySelector('[role="separator"]')!.previousElementSibling!.querySelector('[aria-label="Show"]')).not.toBeNull()
+    expect(labels).toEqual(['Home', 'Settings'])
+    expect(popover.querySelector('.phone-menu > li:last-child [aria-label="Show"]')).not.toBeNull()
+    expect(popover.querySelector('[role="separator"]')).toBeNull()
     expect(popoverItem('Settings').querySelector('.phone-menu__dot')).not.toBeNull()
     expect(popoverItem('Settings').getAttribute('aria-label')).toContain('events filtered')
+
+    await act(() => popoverItem('Settings').click())
+    const extra = [...document.querySelectorAll('#rail-popover .settings-section--extra .more__item')].map((el) => el.textContent?.trim())
+    expect(extra).toEqual(['Start Orbit mode', 'Install app', 'Welcome tour', 'Send feedback'])
   })
 
   it('picks Top Events from its slider in the Menu, keeping the Menu open', async () => {
@@ -299,7 +297,7 @@ describe('on phones', () => {
     expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Menu')
   })
 
-  it('runs Home, Orbit, Install app and Welcome tour and closes the menu', async () => {
+  it("runs Home from the Menu, and Orbit, Install app and Welcome tour from Settings' foot, each closing the menu", async () => {
     await page.viewport(390, 844)
     const onInstall = vi.fn()
     const orbit = { active: false, toggle: vi.fn() }
@@ -316,13 +314,14 @@ describe('on phones', () => {
       ['Welcome tour', onTourAgain],
     ] as const) {
       await act(() => button('Menu').click())
+      if (label !== 'Home') await act(() => popoverItem('Settings').click())
       await act(() => popoverItem(label).click())
       expect(spy, label).toHaveBeenCalledOnce()
       expect(button('Menu').getAttribute('aria-expanded'), label).toBe('false')
     }
   })
 
-  it('opens Settings and Send feedback in the Menu\'s place, each closed by its close button, and reopens at the list after closing', async () => {
+  it('opens Settings in the Menu\'s place, and Send feedback from its foot in Settings\' place, each closed by its close button, and reopens at the list after closing', async () => {
     await page.viewport(390, 844)
     await mountRail({
       camera: { longitude: 0, latitude: 0, zoom: 5 },
@@ -333,6 +332,7 @@ describe('on phones', () => {
       ['Settings', 'Settings'],
       ['Send feedback', 'Feedback'],
     ] as const) {
+      if (entry === 'Send feedback') await act(() => popoverItem('Settings').click())
       await act(() => popoverItem(entry).click())
       expect(document.getElementById('rail-popover')?.getAttribute('aria-label'), entry).toBe(title)
       expect(button('Menu').getAttribute('aria-expanded'), entry).toBe('true')
@@ -368,7 +368,7 @@ describe('on phones', () => {
     expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('keeps Menu usable during the welcome tour with only Send feedback, Install app and Welcome tour enabled, and opens/closes the list for Your controls', async () => {
+  it("keeps Menu usable during the welcome tour with only Settings enabled, only Extra's entries at its foot in reach, and opens/closes the list for Your controls", async () => {
     await page.viewport(390, 844)
     const onInstall = vi.fn()
     const orbit = { active: false, toggle: vi.fn() }
@@ -382,9 +382,14 @@ describe('on phones', () => {
 
     expect(usable(button('Menu'))).toBe(true)
     await act(() => button('Menu').click())
-    for (const disabledLabel of ['Home', 'Top Events', 'My leagues', 'Settings', 'Start Orbit mode']) {
+    for (const disabledLabel of ['Home', 'Top Events', 'My leagues']) {
       expect(popoverItem(disabledLabel).disabled, disabledLabel).toBe(true)
     }
+    expect(popoverItem('Settings').disabled).toBe(false)
+    await act(() => popoverItem('Settings').click())
+    const sections = [...document.querySelectorAll('#rail-popover .phone-sheet__panel .settings-section')]
+    expect(sections.map((section) => usable(section))).toEqual([false, false, true])
+    expect(popoverItem('Start Orbit mode')).toBeUndefined()
     for (const enabledLabel of ['Send feedback', 'Install app', 'Welcome tour']) {
       expect(popoverItem(enabledLabel).disabled, enabledLabel).toBe(false)
     }

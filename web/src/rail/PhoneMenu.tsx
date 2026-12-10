@@ -1,52 +1,40 @@
-import {
-  ChevronRightIcon,
-  FeedbackIcon,
-  FeedIcon,
-  HomeIcon,
-  InstallIcon,
-  OrbitIcon,
-  RailIcon,
-  SettingsIcon,
-  WelcomeTourIcon,
-} from './railIcons'
+import { ChevronRightIcon, FeedIcon, HomeIcon, RailIcon, SettingsIcon } from './railIcons'
 import type { PhoneSubPanel } from './railControls'
 import { TopEventsChoice } from './TopEventsChoice'
 
 interface PhoneMenuProps {
-  /** Whether the welcome tour shows: Home, Settings, Feed (what shows), the Top Events / My leagues slider and Orbit are disabled. */
+  /** Whether the welcome tour shows: Home, Feed (what shows) and the Top Events / My leagues slider are disabled, leaving Settings, with only Extra's entries in reach. */
   touring: boolean
   canHome: boolean
   leaguesFiltered: boolean
+  /** Whether Orbit is on: with events filtered, a dot on Settings, where Orbit is started and ended. */
+  orbitOn: boolean
   /** Top Events or My leagues: whether Top Events show, and picking one. */
   topEvents: { on: boolean; set: (on: boolean) => void }
   /** Feed: the day of Past events the globe shows, or null live, and whether they can be picked yet (not under the loading screen). */
   pastEvents?: { day: string | null; ready: boolean }
-  orbit?: { active: boolean; toggle: (fromKeyboard: boolean) => void }
   onHome: () => void
   onOpen: (panel: PhoneSubPanel, fromKeyboard: boolean) => void
-  onInstall?: () => void
-  onTourAgain: () => void
 }
 
 /**
- * The phone rail's Menu list: Home, Settings (with its leagues' filter dot), what shows ("Live" by Live's icon, or the day of
- * Past events lit in the on gradient by Past events' icon, opening the When choices), the Top Events / My leagues slider (see TopEventsChoice), then a divider, then Extra's entries (Orbit, Send feedback, Install app when offered,
- * Welcome tour). During the welcome tour the full list shows, with only Send feedback, Install app
- * and Welcome tour enabled.
+ * The phone rail's Menu list: Home, Settings (with a dot while events are filtered or Orbit is on), what shows ("Live" by Live's icon, or the day of
+ * Past events lit in the on gradient by Past events' icon, opening the When choices) and the Top Events / My leagues slider (see TopEventsChoice).
+ * Extra's entries are at the foot of Settings, as on desktop and tablets. During the welcome tour the full list shows, with only
+ * Settings enabled.
  */
 export function PhoneMenu({
   touring,
   canHome,
   leaguesFiltered,
+  orbitOn,
   topEvents,
   pastEvents,
-  orbit,
   onHome,
   onOpen,
-  onInstall,
-  onTourAgain,
 }: PhoneMenuProps) {
-  const settingsLabel = leaguesFiltered ? 'Settings (events filtered)' : undefined
+  const settingsNote = [leaguesFiltered && 'events filtered', orbitOn && 'Orbit on'].filter(Boolean).join(', ')
+  const settingsLabel = settingsNote ? `Settings (${settingsNote})` : undefined
   return (
     <ul className="phone-menu">
       <li>
@@ -62,12 +50,11 @@ export function PhoneMenu({
           data-phone-entry="settings"
           aria-label={settingsLabel}
           aria-haspopup="dialog"
-          disabled={touring}
           onClick={(event) => onOpen('settings', event.detail === 0)}
         >
           <RailIcon className="phone-menu__icon"><SettingsIcon /></RailIcon>
           <span className="phone-menu__label">Settings</span>
-          {leaguesFiltered && <span className="phone-menu__dot" aria-hidden="true" />}
+          {settingsNote && <span className="phone-menu__dot" aria-hidden="true" />}
           <RailIcon className="phone-menu__chevron"><ChevronRightIcon /></RailIcon>
         </button>
       </li>
@@ -93,48 +80,6 @@ export function PhoneMenu({
       )}
       <li className="phone-menu__row">
         <TopEventsChoice look="menu" topEvents={topEvents.on} disabled={touring} onChange={topEvents.set} />
-      </li>
-      <li className="phone-menu__divider" role="separator" />
-      {orbit && (
-        <li>
-          <button
-            type="button"
-            className="phone-menu__item"
-            disabled={touring || !canHome}
-            onClick={(event) => orbit.toggle(event.detail === 0)}
-          >
-            <RailIcon className="phone-menu__icon"><OrbitIcon /></RailIcon>
-            <span className="phone-menu__label">{orbit.active ? 'End Orbit mode' : 'Start Orbit mode'}</span>
-            {orbit.active && <span className="phone-menu__dot" aria-hidden="true" />}
-          </button>
-        </li>
-      )}
-      <li>
-        <button
-          type="button"
-          className="phone-menu__item"
-          data-phone-entry="feedback"
-          aria-haspopup="dialog"
-          onClick={(event) => onOpen('feedback', event.detail === 0)}
-        >
-          <RailIcon className="phone-menu__icon"><FeedbackIcon /></RailIcon>
-          <span className="phone-menu__label">Send feedback</span>
-          <RailIcon className="phone-menu__chevron"><ChevronRightIcon /></RailIcon>
-        </button>
-      </li>
-      {onInstall && (
-        <li>
-          <button type="button" className="phone-menu__item" onClick={onInstall}>
-            <RailIcon className="phone-menu__icon"><InstallIcon /></RailIcon>
-            <span className="phone-menu__label">Install app</span>
-          </button>
-        </li>
-      )}
-      <li>
-        <button type="button" className="phone-menu__item" onClick={onTourAgain}>
-          <RailIcon className="phone-menu__icon"><WelcomeTourIcon /></RailIcon>
-          <span className="phone-menu__label">Welcome tour</span>
-        </button>
       </li>
     </ul>
   )

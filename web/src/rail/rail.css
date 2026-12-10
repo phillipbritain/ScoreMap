@@ -429,13 +429,6 @@
   list-style: none;
 }
 
-/* A faint line between the Menu's groups of entries, inset as its rows' text is. */
-.phone-menu__divider {
-  height: 0;
-  margin: 6px 14px;
-  border-top: var(--shape-border-width-thin) solid rgb(255 255 255 / 0.12);
-}
-
 /* A row of a glass menu, as iOS has them: large, rounded, its icon first, its chevron (if it drills in)
    at its end. */
 .phone-menu__item {

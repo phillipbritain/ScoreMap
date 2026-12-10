@@ -387,7 +387,6 @@ export default function App({ demo = false }: AppProps) {
             onChange={setViewerSettings}
             scoreCards={() => globe.current?.shownScoreCards() ?? []}
             gameToTry={tour.gameToTry}
-            canInstall={Boolean(install)}
             opener={() => tourOpener.current}
           />
         )}

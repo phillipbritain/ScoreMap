@@ -138,7 +138,7 @@ Beside the palette's background, text, divider and hover:
 | `components.Rail.outline` | The thin outline round the rail's panels on a desktop, lighter than the globe's land and sea so a panel stands off the globe under it, on the plain map and the satellite map alike | `primary.light` |
 | `components.Tooltip.surface`, `.outline` | A tooltip (see [Tooltips](#tooltips)), a step lighter than the panels it may sit over, and its thin outline, which sets it off from them | `#171a20`, `#3b414d` |
 | `components.Rail.shadow.color` | Their drop shadow | `transparent` |
-| `components.Rail.open` | A rail button's icon while its popover is open (including the phone Menu button); the dot on the Settings button or phone Menu entry while events are filtered, and on the phone Menu's Orbit entry while it's on; and the ring round the map showing in Settings' Map type | `secondary.main` (violet) |
+| `components.Rail.open` | A rail button's icon while its popover is open (including the phone Menu button); the dot on the Settings button or phone Menu entry while events are filtered or Orbit is on; and the ring round the map showing in Settings' Map type | `secondary.main` (violet) |
 | `components.Rail.count` | The count of leagues that are on, after a sport's name and on the "All leagues" chip (in `Rail.on.text` while a sport's are all on) | `text.secondary` |
 | `components.Rail.hint` | The hint beside "All leagues" | `text.secondary` |
 | `components.Rail.chip.outline` | A league chip's outline | `primary.main` |

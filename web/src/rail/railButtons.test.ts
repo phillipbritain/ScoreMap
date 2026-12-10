@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { phoneMenuTourItems, railIcon, shownRailButtons } from './railButtons'
+import { railIcon, shownRailButtons } from './railButtons'
 
 describe('shownRailButtons', () => {
   const names = (touch: boolean) => shownRailButtons(touch).map(({ name }) => name)
@@ -13,16 +13,8 @@ describe('shownRailButtons', () => {
   })
 })
 
-describe('phone rail icons and tour items', () => {
+describe('phone rail icons', () => {
   it('provides an icon for the phone Menu button', () => {
     expect(railIcon('Menu')).toBeTruthy()
-  })
-
-  it('lists the phone menu entries for Your controls, including Install app only when offered', () => {
-    const withoutInstall = phoneMenuTourItems(false).map(({ name }) => name)
-    const withInstall = phoneMenuTourItems(true).map(({ name }) => name)
-
-    expect(withoutInstall).toEqual(['Home', 'Settings', 'Feed', 'Top Events', 'Orbit', 'Send feedback', 'Welcome tour'])
-    expect(withInstall).toEqual(['Home', 'Settings', 'Feed', 'Top Events', 'Orbit', 'Send feedback', 'Install app', 'Welcome tour'])
   })
 })

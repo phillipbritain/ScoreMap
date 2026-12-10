@@ -16,10 +16,10 @@ export function canZoom({ latitude, zoom }: Camera, limits: ZoomSettings = zoomS
 }
 
 /**
- * The rail's popovers: on desktop and tablets, Settings (the display, the leagues, then Extra's entries:
- * Orbit, Install app, sending feedback, seeing the welcome tour again), Past events (live or a day of
- * Past events, see WhenChoices) and the Feedback panel, which opens from Settings in its place. On a
- * phone, Menu opens the list of entries, and Settings, Past events and Feedback open in its place.
+ * The rail's popovers: Settings (the display, the leagues, then Extra's entries: Orbit, Install app,
+ * sending feedback, seeing the welcome tour again), Past events (live or a day of Past events, see
+ * WhenChoices) and the Feedback panel, which opens from Settings in its place. On a phone, Menu opens
+ * the list of entries, and Settings, Past events and Feedback open in its place.
  */
 export type RailPopover = 'menu' | 'settings' | 'past' | 'feedback'
 

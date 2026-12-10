@@ -1,7 +1,7 @@
 import { FeedbackIcon, InstallIcon, OrbitIcon, RailIcon, WelcomeTourIcon } from './railIcons'
 
 /**
- * Extra, at the foot of Settings on desktop and tablets: what's rarely needed, each with an icon.
+ * Extra, at the foot of Settings: what's rarely needed, each with an icon.
  * Install app, only where the browser has offered to install ScoreMap (see offersInstall), closes Settings
  * and opens the browser's own install dialog; Orbit starts or stops the camera's pan (out of reach during
  * the welcome tour); Send feedback opens the Feedback panel in Settings' place; Welcome tour closes it and

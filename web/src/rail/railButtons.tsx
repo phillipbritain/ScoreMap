@@ -1,15 +1,11 @@
 import type { ReactNode } from 'react'
 import {
-  FeedbackIcon,
   HomeIcon,
-  InstallIcon,
   MenuIcon,
-  OrbitIcon,
   LiveIcon,
   ScenarioIcon,
   SettingsIcon,
   TopEventsIcon,
-  WelcomeTourIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from './railIcons'
@@ -60,20 +56,13 @@ export function railIcon(name: RailButtonName): ReactNode {
   return [...railButtons, ...phoneButtons, ...localRunButtons].find((button) => button.name === name)!.icon
 }
 
-const phoneMenuItems = [
+/** The entries in the phone Menu list that Your controls explains, in the same order as the list. */
+export const phoneMenuTourItems = [
   { name: 'Home', icon: <HomeIcon /> },
   { name: 'Settings', icon: <SettingsIcon /> },
   { name: 'Feed', icon: <LiveIcon /> },
   { name: 'Top Events', icon: <TopEventsIcon /> },
-  { name: 'Orbit', icon: <OrbitIcon /> },
-  { name: 'Send feedback', icon: <FeedbackIcon /> },
-  { name: 'Install app', icon: <InstallIcon /> },
-  { name: 'Welcome tour', icon: <WelcomeTourIcon /> },
 ] as const
 
-export type PhoneMenuItemName = (typeof phoneMenuItems)[number]['name']
+export type PhoneMenuItemName = (typeof phoneMenuTourItems)[number]['name']
 
-/** The entries in the phone Menu list that Your controls explains, in the same order as the list. */
-export function phoneMenuTourItems(canInstall: boolean): readonly (typeof phoneMenuItems)[number][] {
-  return canInstall ? phoneMenuItems : phoneMenuItems.filter(({ name }) => name !== 'Install app')
-}

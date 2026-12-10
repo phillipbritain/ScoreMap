@@ -42,7 +42,7 @@ ScoreMap comes in as one on its first load. From its first paint the page is the
 
 Switching map type cross-fades. The old map stays on screen while the new one's tiles load out of sight; then the satellite imagery, which lies over the plain map's land and sea, fades in over it, or out from over it, in one go over 0.4 s, and the old map's layers go once they're covered (`web/src/globe/mapTypeFade.ts`). Tiles still missing after 4 seconds don't hold the switch up: it fades then, and they arrive as they load.
 
-On the plain map, built-up areas and major roads fade in from zoom 7, and secondary roads from zoom 9. These details come from the same vector tiles as the borders. Both map types zoom in as far as a city (zoom 12), never to street level, and the globe never tilts.
+Both map types zoom in only as far as a region (zoom 6), never to street level, and the globe never tilts.
 
 A score card's menu opens with a right-click, long press, or the keyboard's context-menu shortcut. It sits above the card, or below it where there's no room, with a pointer on its edge at the card's center, and follows the card as the globe moves. It holds Pin Card or Unpin Card.
 

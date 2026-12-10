@@ -15,7 +15,7 @@ export interface ZoomSettings {
    * Never further out than minZoom.
    */
   startZoom: number
-  /** The furthest in on the plain map: a city, its stadiums apart, short of street level. */
+  /** The furthest in on the plain map: a region, short of a city. */
   maxZoom: number
   /**
    * The furthest in on the satellite map, and the finest imagery it loads (see globeStyle's

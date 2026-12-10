@@ -2,9 +2,12 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Game, GameStatus } from '../games/game'
+import { noneJustHappened } from '../games/justHappened'
+import { pinnedEvents } from '../games/pinnedEvents'
 import type { BoardClock } from '../live/boardClock'
-import { useGamesOnGlobe } from './useGamesOnGlobe'
-import { firstVisitSettings, type ViewerSettings } from './viewerSettings'
+import { firstVisitSettings } from '../settings/viewerSettings'
+import { noListFilters } from './globeScreen'
+import { useGlobeScreen } from './useGlobeScreen'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -29,18 +32,25 @@ function game(id: string, status: GameStatus, startTime: number): Game {
 const twelveLive = Array.from({ length: 12 }, (_, i) => game(`live-${i}`, 'Live', now - 60 * minutes))
 
 let root: Root | undefined
-// What the hook returned at each of the component's renders.
-let renders: Game[][]
+// The events on the globe at each of the component's renders.
+let renders: (readonly Game[] | null)[]
 
-function Shown({ games, settings, clock }: { games: readonly Game[]; settings: ViewerSettings; clock: BoardClock | null }) {
-  renders.push(useGamesOnGlobe(games, settings, clock))
+const noTour = { step: null, games: null, justHappened: null }
+const pins = pinnedEvents()
+
+function Shown({ games, clock }: { games: readonly Game[]; clock: BoardClock | null }) {
+  const screen = useGlobeScreen({
+    demo: false, board: games, changes: noneJustHappened, clock, tour: noTour, settings: firstVisitSettings, pins,
+    filters: noListFilters, waitingForGames: false, revealed: true, center: () => {},
+  })
+  renders.push(screen.events)
   return null
 }
 
 async function show(games: readonly Game[], clock: BoardClock | null = null) {
   root ??= createRoot(document.createElement('div'))
   const mounted = root
-  await act(() => mounted.render(createElement(Shown, { games, settings: firstVisitSettings, clock })))
+  await act(() => mounted.render(createElement(Shown, { games, clock })))
 }
 
 const seconds = (count: number) => act(() => vi.advanceTimersByTimeAsync(count * 1000))
@@ -58,7 +68,7 @@ afterEach(async () => {
   vi.useRealTimers()
 })
 
-describe('useGamesOnGlobe', () => {
+describe('useGlobeScreen at the board clock', () => {
   it('renders nothing over quiet seconds', async () => {
     await show([game('live', 'Live', now - 60 * minutes), game('kickoff', 'Upcoming', now + 180 * minutes)])
     const before = renders.length
@@ -83,8 +93,9 @@ describe('useGamesOnGlobe', () => {
   })
 
   it('adds an Upcoming game once it comes within 30 minutes of its start, rendering once', async () => {
-    await show([...twelveLive, game('kickoff', 'Upcoming', now + 31 * minutes)])
-    await seconds(50)
+    // Coming within 30 minutes half a minute in, clear of Past events' look at today each minute.
+    await show([...twelveLive, game('kickoff', 'Upcoming', now + 30.5 * minutes)])
+    await seconds(20)
     const before = renders.length
     expect(ids()).not.toContain('kickoff')
 

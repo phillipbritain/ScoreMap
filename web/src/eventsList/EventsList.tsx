@@ -3,14 +3,14 @@ import type { Game } from '../games/game'
 import { scorerOf, type JustHappened } from '../games/justHappened'
 import { boardTime, type BoardClock } from '../live/boardClock'
 import type { RevealPhase } from '../loading/revealPhase'
-import type { ListFilters, Screen, SectionName } from '../settings/screenModel'
+import type { GlobeScreen, ListFilters, SectionName } from '../screen/globeScreen'
 import { ListCard } from './ListCard'
 import { ListSearch } from './ListSearch'
 import './eventsList.css'
 
 interface EventsListProps {
-  /** The sections (see screenModel). */
-  screen: Pick<Screen, 'sections'>
+  /** The sections (see globeScreen). */
+  screen: Pick<GlobeScreen, 'sections'>
   filters: ListFilters
   onFiltersChange: (filters: ListFilters) => void
   /** An event's color (see gameColor), for its card's glow. */
@@ -35,7 +35,7 @@ const sectionTitle = (name: SectionName, past: boolean) => (name === 'Final' && 
 
 /**
  * The events list, in split view: its head with search, above the
- * events on the globe, Pinned first and then Live, Upcoming and Final (see screenModel), each section's
+ * events on the globe, Pinned first and then Live, Upcoming and Final (see globeScreen), each section's
  * title collapsing it for the visit.
  */
 export function EventsList({ screen, filters, onFiltersChange, colorOf, selectedGameId, justHappened, clock, onSelect, onPin, hidden, reveal, past }: EventsListProps) {

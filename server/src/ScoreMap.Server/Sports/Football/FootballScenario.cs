@@ -25,9 +25,12 @@ internal sealed class FootballScenario(League league) : SportScenario(league)
     /// <summary>The ends of the 1st and 3rd quarters: play carries on with the same team; halftime starts over with a kickoff.</summary>
     internal override bool KeepsPossessionThroughBreak(ProviderGame game) => game.Period is 1 or 3;
 
+    /// <summary>The play under way; now and then none with a down, as after an extra point, where ESPN gives no down.</summary>
     internal override ProviderSituation? Situation(ProviderGame game)
     {
         var random = SituationRandom(game);
+        if (random.Next(8) == 0)
+            return new ProviderSituation($"{Player(random)} extra point is GOOD, Center-{Player(random)}, Holder-{Player(random)}.");
         var sides = game.Sides();
         var (offense, defense) = random.Next(2) == 0 ? (sides.Home, sides.Away) : (sides.Away, sides.Home);
         var down = random.Next(1, 5);

@@ -603,12 +603,51 @@ public class EspnGameFeedProviderTests
         Assert.Equal(new ProviderSituation("Start of 1st Period"), game.Situation);
     }
 
-    [Fact]
-    public async Task Live_baseball_game_carries_its_count_outs_and_last_play()
-    {
-        var game = Assert.Single(await FetchFixtureAsync("mlb-live.json", "baseball/mlb"));
+    private const string ChourioPostseason =
+        "https://sports.core.api.espn.com/v2/sports/baseball/leagues/mlb/seasons/2026/types/3/athletes/4917869/statistics";
 
-        Assert.Equal(new ProviderSituation("Blake Snell pitches to Jackson Chourio", Balls: 0, Strikes: 0, Outs: 0), game.Situation);
+    /// <summary>The live MLB scoreboard, and the core API's statistics for its batter (or a failure, for <see cref="StubHttpHandler.ServerError"/>).</summary>
+    private static async Task<(ProviderGame Game, StubHttpHandler Handler)> LiveBaseballAsync(string statistics)
+    {
+        var body = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Espn", "mlb-live.json"));
+        var handler = StubHttpHandler.Serving(("https://espn.test/sports/", body), (ChourioPostseason, statistics));
+        var provider = new EspnGameFeedProvider(new HttpClient(handler) { BaseAddress = new Uri("https://espn.test/sports/") },
+            new FakeTimeProvider(new DateTimeOffset(2026, 10, 4, 18, 0, 0, TimeSpan.Zero)));
+        return (Assert.Single(await provider.FetchScoreboardAsync("baseball/mlb", CancellationToken.None)), handler);
+    }
+
+    private const string ChourioStatistics = """
+        {"splits": {"categories": [
+          {"name": "fielding", "stats": [{"abbreviation": "E", "displayValue": "1"}]},
+          {"name": "batting", "stats": [{"abbreviation": "AVG", "displayValue": ".274"}, {"abbreviation": "HR", "displayValue": "4"},
+            {"abbreviation": "RBI", "displayValue": "11"}]}]}}
+        """;
+
+    [Fact]
+    public async Task Live_baseball_game_carries_its_count_outs_last_play_batter_with_their_season_and_pitcher()
+    {
+        var (game, _) = await LiveBaseballAsync(ChourioStatistics);
+
+        Assert.Equal(new ProviderSituation("Blake Snell pitches to Jackson Chourio", Balls: 0, Strikes: 0, Outs: 0,
+            Batter: new SituationPlayer("Jackson Chourio", "MIL", "LF",
+                "https://a.espncdn.com/i/headshots/mlb/players/full/4917869.png", "0-0")
+            {
+                ShortName = "J. Chourio", Id = "4917869", Season = new SeasonBatting(".274", "4", "11"),
+            },
+            Pitcher: new SituationPlayer("Blake Snell", "LAD", "SP",
+                "https://a.espncdn.com/i/headshots/mlb/players/full/33748.png", "0.0 IP, 0 ER, 0 H, 0 BB")
+            {
+                ShortName = "B. Snell", Id = "33748",
+            }), game.Situation);
+    }
+
+    [Fact]
+    public async Task A_batter_whose_season_cant_be_had_still_bats()
+    {
+        var (game, handler) = await LiveBaseballAsync(StubHttpHandler.ServerError);
+
+        Assert.Equal(("Jackson Chourio", null), (game.Situation?.Batter?.Name, game.Situation?.Batter?.Season));
+        Assert.Contains(handler.Requests, request => request.RequestUri!.AbsoluteUri == ChourioPostseason);
     }
 
     [Fact]

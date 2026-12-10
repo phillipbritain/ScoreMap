@@ -61,7 +61,7 @@ describe('scoreCard', () => {
   })
 
   it('marks the side in possession of a Live game, and none once it is over', () => {
-    const situation = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false }
+    const situation = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null }
 
     expect(scoreCard({ ...arrowhead, situation }).rows.map((row) => row.possession)).toEqual([false, true])
     expect(scoreCard({ ...arrowhead, status: 'Final', situation }).rows.map((row) => row.possession)).toEqual([false, false])
@@ -259,27 +259,39 @@ describe('scoreCard for a fight card', () => {
   })
 
   describe('Detailed, with the Situation', () => {
-    const playing = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false }
+    const playing = { lastPlay: null, downAndDistance: '3rd & 7 at KC 34', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null }
     const batting = { ...playing, downAndDistance: null, possession: 'NYY', balls: 2, strikes: 1, outs: 2, onFirst: true, onSecond: false, onThird: true }
     const stadium: Game = { ...arrowhead, sport: 'Baseball', league: 'MLB', situation: batting }
 
     it("shows a Live football game's down and distance and spot", () => {
-      expect(scoreCard({ ...arrowhead, situation: playing }, eastern, true).situation).toEqual({ kind: 'football', down: '3rd & 7', spot: 'KC 34' })
+      expect(scoreCard({ ...arrowhead, situation: playing }, eastern, true).situation).toEqual({ kind: 'football', down: '3rd & 7', spot: 'KC 34', centered: false })
     })
 
     it('shortens "& Goal" to fit the room kept for the longest down', () => {
       const goal = { ...playing, downAndDistance: '1st & Goal at KC 4' }
 
-      expect(scoreCard({ ...arrowhead, situation: goal }, eastern, true).situation).toEqual({ kind: 'football', down: '1st & G', spot: 'KC 4' })
+      expect(scoreCard({ ...arrowhead, situation: goal }, eastern, true).situation).toEqual({ kind: 'football', down: '1st & G', spot: 'KC 4', centered: false })
     })
 
     it("shows a Live baseball game's count, outs and runners", () => {
-      expect(scoreCard(stadium, eastern, true).situation).toEqual({ kind: 'baseball', count: { balls: 2, strikes: 1, outs: 2, bases: [true, false, true] } })
+      expect(scoreCard(stadium, eastern, true).situation).toEqual({ kind: 'baseball', count: { balls: 2, strikes: 1, outs: 2, bases: [true, false, true] }})
     })
 
     it('keeps the line, blank, while a Live game is between plays, so the card keeps its size', () => {
-      expect(scoreCard({ ...arrowhead, situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null })
+      expect(scoreCard({ ...arrowhead, clock: 'Q2 4:12', situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null, centered: true })
       expect(scoreCard({ ...stadium, situation: { ...batting, balls: null, strikes: null } }, eastern, true).situation).toEqual({ kind: 'baseball', count: null })
+    })
+
+    it("centers a football game's clock line alone wherever it has no down, at halftime too, the card keeping the Situation's room", () => {
+      for (const clock of ['Q2 4:12', 'Halftime']) {
+        expect(scoreCard({ ...arrowhead, clock, situation: null }, eastern, true).situation).toEqual({ kind: 'football', down: null, spot: null, centered: true })
+      }
+    })
+
+    it("shows a baseball game's bases empty, the count 0-0 and no outs between innings, whatever the feed still says", () => {
+      for (const clock of ['Mid 5th', 'End 8th']) {
+        expect(scoreCard({ ...stadium, clock }, eastern, true).situation).toEqual({ kind: 'baseball', count: { balls: 0, strikes: 0, outs: 0, bases: [false, false, false] } })
+      }
     })
 
     it('shows none on a Compact card', () => {

@@ -149,7 +149,7 @@ const specs: GameSpec[] = [
       lastPlay: 'J. Warren rush to the right for 6 yards to the BAL 38',
       downAndDistance: '2nd & 4 at BAL 38',
       possession: 'PIT',
-      balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false,
+      balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null,
     },
     venue: { name: 'Acrisure Stadium', city: 'Pittsburgh', region: 'Pennsylvania', country: 'USA', latitude: 40.4468, longitude: -80.0158, timeZone: eastern, espnId: '3752' },
   },

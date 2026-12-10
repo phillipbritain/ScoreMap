@@ -22,7 +22,7 @@ public static partial class ScenarioGameDetails
         return details with
         {
             Leaders = Leaders(league.Sport, stats, sides),
-            Stars = league.Sport == Sport.Hockey ? Stars(stats) : [],
+            Goalies = league.Sport == Sport.Hockey ? Goalies(stats, sides) : [],
             TeamStats = SideStats(league.Sport, game, progress),
             PlayGroups = league.Sport switch
             {
@@ -46,7 +46,7 @@ public static partial class ScenarioGameDetails
         return new GamePredictor(away, Math.Round(100 - away, 1));
     }
 
-    /* ───────── Game Leaders and Stars of the Game, from the box score ───────── */
+    /* ───────── Game Leaders, from the box score ───────── */
 
     private sealed record LeaderCategory(string Name, string? Section, string Column, params string[] Summary);
 
@@ -59,6 +59,8 @@ public static partial class ScenarioGameDetails
             new("Receiving Yards", "Receiving", "YDS", "REC", "TD"),
         ],
         Sport.Basketball => [new("Points", null, "PTS", "FG", "FT"), new("Rebounds", null, "REB"), new("Assists", null, "AST")],
+        // ESPN's NHL leaders are goals, assists and points; a scenario's box score has no points column, so it leads in the first two.
+        Sport.Hockey => [new("Goals", null, "G", "S"), new("Assists", null, "A")],
         Sport.Soccer => [new("Total Shots", "Outfield Players", "SHOT", "SOG"), new("Fouls Committed", "Outfield Players", "FC")],
         _ => [],
     };
@@ -93,12 +95,16 @@ public static partial class ScenarioGameDetails
     private static string ShortName(string name) => name.Split(' ') is [var first, .. var rest] && rest.Length > 0
         ? $"{first[0]}. {string.Join(' ', rest)}" : name;
 
-    private static List<GameStar> Stars(IReadOnlyList<GameStatTeam> stats) =>
-        stats.SelectMany(team => team.Sections.Where(section => section.Name is "Forwards" or "Defense").SelectMany(section =>
-                section.Players.Select(player => new GameStar(team.Team, player.Name, player.Position, null,
-                    Number(player.Values[section.Columns.IndexOf("G")]), Number(player.Values[section.Columns.IndexOf("A")])))))
-            .Where(star => star.Goals + star.Assists > 0)
-            .OrderByDescending(star => 2 * star.Goals + star.Assists).Take(3).ToList();
+    /// <summary>Each side's goalie, the one in its box score, away first.</summary>
+    private static List<GameGoalie> Goalies(IReadOnlyList<GameStatTeam> stats, ProviderSides sides) =>
+        new[] { sides.Away, sides.Home }.Select(team => stats.FirstOrDefault(each => each.Team == team.Abbreviation)?.Sections
+                .FirstOrDefault(section => section.Name == "Goalies") is { Players: [var goalie, ..] } section
+                ? new GameGoalie(team.Abbreviation, goalie.Name, null, Value(section, goalie, "SV"), Value(section, goalie, "SA"), Value(section, goalie, "SV%"))
+                : null)
+            .OfType<GameGoalie>().ToList();
+
+    private static string? Value(GameStatSection section, GameStatPlayer player, string column) =>
+        section.Columns.IndexOf(column) is >= 0 and var at ? player.Values[at] : null;
 
     /* ───────── Team Stats ───────── */
 

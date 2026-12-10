@@ -107,6 +107,92 @@
   white-space: nowrap;
 }
 
+/* Player cards under the board, side by side: baseball's batter and pitcher, hockey's goalies. Each the
+   headshot (Game Leaders' size) beside the player over a row of figures, label over value, as a stadium's
+   board has them. */
+.event-tabs-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing);
+}
+
+.event-tabs-card {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
+  padding: var(--spacing) calc(1.5 * var(--spacing));
+  border-radius: var(--shape-border-radius);
+  background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
+}
+
+.event-tabs-card-text {
+  display: grid;
+  min-width: 0;
+}
+
+.event-tabs-card-role {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.event-tabs-card-stats {
+  display: flex;
+  gap: calc(2 * var(--spacing));
+  margin: 0;
+  margin-top: calc(0.5 * var(--spacing));
+  font-variant-numeric: tabular-nums;
+}
+
+.event-tabs-card-stats dt {
+  color: var(--palette-text-secondary);
+  font-size: var(--typography-caption-font-size);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.event-tabs-card-stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Baseball's last play, in football's box (see LastPlay), between the board and the batter and pitcher. */
+
+/* Hockey's Scoring Summary: a goal a row, its time, the scorer's headshot, the scorer over who assisted, and
+   the score after it at the right. */
+.event-tabs-goals {
+  display: grid;
+  gap: var(--spacing);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-tabs-goal {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-width: 0;
+}
+
+.event-tabs-goal-when {
+  flex-shrink: 0;
+  width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-tabs-goal .event-tabs-card-text {
+  flex: 1;
+}
+
+.event-tabs-goal-score {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Game Leaders: the category over its two leaders side by side. */
 .event-tabs-leaders {
   display: grid;
@@ -133,7 +219,6 @@
   gap: calc(1.5 * var(--spacing));
   min-width: 0;
   padding: var(--spacing);
-  border-left: 3px solid var(--team);
   border-radius: var(--shape-border-radius);
   background: color-mix(in srgb, var(--palette-text-primary) 4%, transparent);
 }
@@ -141,6 +226,28 @@
 .event-tabs-leader--none {
   justify-content: center;
   color: var(--palette-text-secondary);
+}
+
+/* A player's headshot with their team's logo off its lower right corner, on a disc of the panel's own
+   color so it reads over the photo. */
+.event-tabs-photo {
+  position: relative;
+  flex-shrink: 0;
+  margin-inline-end: 6px;
+  line-height: 0;
+}
+
+/* Mostly off the photo, clear of the face, the room it takes to the right kept by the photo's margin. */
+.event-tabs-photo-team {
+  position: absolute;
+  right: -10px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--palette-background-paper);
 }
 
 .event-tabs-headshot {
@@ -173,44 +280,6 @@
   white-space: nowrap;
 }
 
-.event-tabs-stars {
-  display: grid;
-  gap: var(--spacing);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.event-tabs-stars li {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: calc(1.5 * var(--spacing));
-}
-
-/* The stars side by side where the pane is wide enough for three (desktop), else one a row. */
-.event-tabs-stars-box {
-  container-type: inline-size;
-}
-
-@container (min-width: 540px) {
-  .event-tabs-stars {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: calc(3 * var(--spacing));
-  }
-}
-
-.event-tabs-star-rank {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--team);
-  color: #fff;
-  font-weight: 700;
-}
-
 /* Team Stats: each side's value either side of the label, a split bar under them. */
 .event-tabs-compare-head {
   display: grid;
@@ -232,10 +301,6 @@
 
 .event-tabs-compare > span:nth-child(3) {
   text-align: right;
-}
-
-.event-tabs-compare [data-better] {
-  font-weight: 700;
 }
 
 .event-tabs-compare-label {
@@ -432,12 +497,28 @@
   }
 }
 
+/* Gamecast's parts one even gap apart (none sets a margin of its own), a section's rule halfway
+   between it and the next. */
+.event-tabs-gamecast {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spacing));
+  padding-top: var(--spacing);
+}
+
+.event-tabs-gamecast > .event-tabs-section {
+  padding-block: 0 calc(2 * var(--spacing));
+}
+
+.event-tabs-gamecast > .event-tabs-section:last-child {
+  padding-bottom: 0;
+}
+
 /* The score by period at the top of the Gamecast, as ESPN's board: full width, a rule under the
    headings, the periods quiet and the total bold. */
 /* In a box with a thin edge and rounded corners, as today's line score card has. */
 .event-tabs-board {
   box-sizing: border-box;
-  margin-block: var(--spacing) calc(2 * var(--spacing));
   padding: var(--spacing) calc(3 * var(--spacing));
   border: 1px solid color-mix(in srgb, var(--palette-text-primary) 15%, transparent);
   border-radius: calc(3 * var(--shape-border-radius));

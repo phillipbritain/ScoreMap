@@ -31,18 +31,14 @@ public class EspnGameTabsTests
         var benched = boston.Sections[1].Players.Single(player => player.Note is not null);
         Assert.Equal(("DNP-COACH'S DECISION", 0), (benched.Note, benched.Values.Count));
         Assert.Equal("117", boston.Sections[1].Totals![1]);
-        Assert.Empty(details.Stars);
     }
 
     [Fact]
-    public async Task Hockey_has_its_three_stars_by_points_and_marks_shots_and_penalties()
+    public async Task Hockey_has_espns_game_leaders_and_marks_shots_and_penalties()
     {
         var details = await Details("nhl-tabs.json", "hockey/nhl", Sport.Hockey);
 
-        Assert.Equal([("Morgan Geekie", "BOS", 2, 1), ("Andrew Copp", "DET", 2, 0)],
-            details.Stars.Take(2).Select(star => (star.Name, star.Team, star.Goals, star.Assists)));
-        Assert.Equal(3, details.Stars.Count);
-        Assert.Equal("C", details.Stars[0].Position);
+        Assert.Equal(["Goals", "Assists", "Points"], details.Leaders.Select(category => category.Name));
         var plays = details.PlayGroups.SelectMany(group => group.Plays).ToList();
         Assert.Equal("Kirby Dach Hooking against Pavel Zacha", Assert.Single(plays, play => play.Kind == "Penalty").Text);
         Assert.All(plays.Where(play => play.Scoring), play => Assert.Equal("Shot", play.Kind));
@@ -103,6 +99,31 @@ public class EspnGameTabsTests
         var details = await Details("nba-predictor.json", "basketball/nba", Sport.Basketball);
 
         Assert.Equal(new GamePredictor(58.1, 41.9), details.Predictor);
+    }
+
+    [Fact]
+    public async Task Hockey_has_each_sides_goalie_in_net_and_each_goals_scorer_and_assists()
+    {
+        // Detroit changed goalies: Tarasov started, Gibson, on the ice at the end, finished.
+        var details = await Details("nhl-goalies.json", "hockey/nhl", Sport.Hockey);
+
+        Assert.Equal(
+        [
+            new GameGoalie("DET", "John Gibson", "https://a.espncdn.com/i/headshots/nhl/players/full/2590824.png", "9", "11", ".818"),
+            new GameGoalie("NJ", "Connor Hellebuyck", "https://a.espncdn.com/i/headshots/nhl/players/full/3020225.png", "25", "26", ".962"),
+        ], details.Goalies);
+        var scorer = details.Scoring[0].Scorer!;
+        Assert.Equal(("Ben Chiarot", 1, "https://a.espncdn.com/i/headshots/nhl/players/full/5246.png"), (scorer.Name, scorer.SeasonGoals, scorer.Headshot));
+        Assert.Equal([new GameAssist("Michael Brandsegg-Nygard", 9), new GameAssist("J.T. Compher", 5)], scorer.Assists);
+    }
+
+    [Fact]
+    public async Task Only_hockey_names_its_goal_scorers_and_goalies()
+    {
+        var details = await Details("nba-tabs.json", "basketball/nba", Sport.Basketball);
+
+        Assert.All(details.Scoring, play => Assert.Null(play.Scorer));
+        Assert.Empty(details.Goalies);
     }
 
     private static async Task<GameDetails> Details(string fixture, string key, Sport sport)

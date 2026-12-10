@@ -226,7 +226,7 @@ public sealed record Coordinates(double Latitude, double Longitude);
 /// the last play described; in football the down and distance ("3rd & 7 at DEN 34"); the side in
 /// possession (its abbreviation): football's team with the ball, cricket's batting side, tennis's server
 /// (baseball's batting side comes from the half inning, see <see cref="ProviderPeriodPhase"/>); in
-/// baseball the count, the outs and which bases have runners on.
+/// baseball the count, the outs, which bases have runners on, and the batter and pitcher.
 /// </summary>
 public sealed record ProviderSituation(
     string? LastPlay,
@@ -237,7 +237,29 @@ public sealed record ProviderSituation(
     int? Outs = null,
     bool OnFirst = false,
     bool OnSecond = false,
-    bool OnThird = false);
+    bool OnThird = false,
+    SituationPlayer? Batter = null,
+    SituationPlayer? Pitcher = null);
+
+/// <summary>
+/// A player in a Live baseball game's situation, the batter or the pitcher: their name ("Blake Snell"), team
+/// (its abbreviation; null when the feed doesn't say), position ("SP"), headshot, and their game so far as
+/// the feed sums it up ("0.0 IP, 0 ER, 0 H, 0 BB", a batter's "1-3, HR"). <see cref="ShortName"/> ("B. Snell")
+/// is the name the box score lists them by, where Gamecast finds their season average, ERA and pitch count.
+/// </summary>
+public sealed record SituationPlayer(string Name, string? Team, string? Position, string? Headshot, string? Summary)
+{
+    public string? ShortName { get; init; }
+
+    /// <summary>The feed's id for the player, to look up their season with; null in a scenario.</summary>
+    public string? Id { get; init; }
+
+    /// <summary>A batter's season so far, as a stadium's board shows it at each at-bat; null for a pitcher, or when the feed has none.</summary>
+    public SeasonBatting? Season { get; init; }
+}
+
+/// <summary>A batter's season so far: batting average (".285"), home runs and runs batted in, as the feed writes them.</summary>
+public sealed record SeasonBatting(string? Average, string? HomeRuns, string? RunsBattedIn);
 
 /// <summary>
 /// A score: the team that scored (its abbreviation), what happened, as the provider describes it

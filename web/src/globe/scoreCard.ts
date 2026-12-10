@@ -28,15 +28,22 @@ export interface ScoreCardRow {
 
 /**
  * A Live football game's Situation on a Detailed score card: its down and distance ("3rd & 8", or "1st & G"
- * for "1st & Goal") and the spot ("CLEM 11"), each null between plays.
+ * for "1st & Goal") and the spot ("CLEM 11"), each null when the feed gives no down. `centered` then: the
+ * clock line ("Q2 6:12", "Halftime") alone, centered in the room the clock line and the Situation take
+ * between them.
  */
 export interface FootballCardSituation {
   kind: 'football'
   down: string | null
   spot: string | null
+  centered: boolean
 }
 
-/** A Live baseball game's Situation on a Detailed score card: the count, the outs and the runners on first, second and third; null between at-bats. */
+/**
+ * A Live baseball game's Situation on a Detailed score card: the count, the outs and the runners on first,
+ * second and third; null between at-bats. Between innings ("Mid 7th", "End 7th") nobody's at bat: all
+ * nothing, whatever the feed still says.
+ */
 export interface BaseballCardSituation {
   kind: 'baseball'
   count: { balls: number; strikes: number; outs: number; bases: [boolean, boolean, boolean] } | null
@@ -97,8 +104,11 @@ function cardSituation(game: Game): ScoreCardSituation | undefined {
   if (game.status !== 'Live' || game.contest.kind !== 'sides' || !situationSports.has(game.sport)) return undefined
   const parts = situationParts(game)
   if (game.sport === 'Football') {
-    return parts?.kind === 'football' ? { kind: 'football', down: shortDown(parts.down), spot: parts.spot } : { kind: 'football', down: null, spot: null }
+    if (parts?.kind === 'football') return { kind: 'football', down: shortDown(parts.down), spot: parts.spot, centered: false }
+    // No down to show, whether between plays or in a break (Halftime): the clock line alone, centered.
+    return { kind: 'football', down: null, spot: null, centered: true }
   }
+  if (/^(Mid|End) /.test(game.clock ?? '')) return { kind: 'baseball', count: { balls: 0, strikes: 0, outs: 0, bases: [false, false, false] } }
   if (parts?.kind !== 'baseball') return { kind: 'baseball', count: null }
   const { balls, strikes, outs, bases } = parts
   return { kind: 'baseball', count: { balls, strikes, outs, bases } }

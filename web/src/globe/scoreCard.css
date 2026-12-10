@@ -163,6 +163,22 @@
   letter-spacing: 0.06em;
 }
 
+/* A football card's clock line alone, with no down (see FootballCardSituation.centered), centered in the room
+   the clock line and the blank Situation line under it take: that line's height (its padding and its 1em)
+   put either side of the clock instead, and the line kept no taller than nothing, still holding its width
+   for the longest down, so the card keeps its size. */
+.score-card__clock-line--centered {
+  padding-top: calc(0.625 * var(--spacing) + 0.5em);
+  padding-bottom: calc(0.125 * var(--spacing) + 0.5em);
+}
+
+.score-card__clock-line--centered + .score-card__situation {
+  min-height: 0;
+  height: 0;
+  padding-block: 0;
+  overflow: hidden;
+}
+
 /* A Detailed card's Situation (see ScoreCard.situation), a line under the clock line, centered, in the
    secondary text color: football's down and distance and spot, or baseball's bases, count and outs. Kept,
    blank, between plays. */

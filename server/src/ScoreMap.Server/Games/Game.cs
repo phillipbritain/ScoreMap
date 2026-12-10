@@ -181,7 +181,7 @@ public sealed record PhotoCredit(string Author, string License, string? LicenseU
 /// Where play stands in a Live game, each part null (or false) where it doesn't apply: the last play
 /// described; in football the down and distance ("3rd & 7 at DEN 34"); the side in possession (its
 /// abbreviation): football's team with the ball, baseball's and cricket's batting side, tennis's server;
-/// in baseball the count, the outs and which bases have runners on.
+/// in baseball the count, the outs, which bases have runners on, and the batter and pitcher.
 /// </summary>
 public sealed record GameSituation(
     string? LastPlay,
@@ -192,7 +192,9 @@ public sealed record GameSituation(
     int? Outs,
     bool OnFirst,
     bool OnSecond,
-    bool OnThird);
+    bool OnThird,
+    SituationPlayer? Batter = null,
+    SituationPlayer? Pitcher = null);
 
 /// <summary>A goal or card in soccer, or a score or card in rugby: what it was, the team (its abbreviation), the player and the minute ("23'").</summary>
 public sealed record KeyEvent(KeyEventKind Kind, string Team, string? Player, string? Clock);

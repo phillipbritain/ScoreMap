@@ -6,7 +6,7 @@ namespace ScoreMap.Server.GameFeed;
 
 /// <summary>
 /// The parts of ESPN's game summary for the event panel's tabs in football, basketball, hockey, baseball,
-/// soccer and rugby (see <see cref="GameDetails"/>): Game Leaders, Stars of the Game, the box score, Team
+/// soccer and rugby (see <see cref="GameDetails"/>): Game Leaders, the box score, Team
 /// Stats, Play-by-Play, commentary, lineups, the Matchup Predictor and rugby's table.
 /// </summary>
 public sealed partial class EspnGameFeedProvider
@@ -23,7 +23,7 @@ public sealed partial class EspnGameFeedProvider
         {
             Stats = league.Sport is Sport.Soccer or Sport.Rugby ? RosterStats(summary.Rosters, league.Sport) : BoxScore(summary.Boxscore, league.Sport),
             Leaders = Leaders(summary.Leaders, sides),
-            Stars = league.Sport == Sport.Hockey ? Stars(summary.Boxscore, sides) : [],
+            Goalies = league.Sport == Sport.Hockey ? Goalies(summary.Boxscore, summary.OnIce, sides) : [],
             TeamStats = TeamStats(summary.Boxscore, league.Sport, sides),
             PlayGroups = league.Sport switch
             {
@@ -53,7 +53,7 @@ public sealed partial class EspnGameFeedProvider
         public bool IsHome(string? id) => id is not null && (Home?.Team?.Id ?? Home?.Id) == id;
     }
 
-    /* ───────── Game Leaders and Stars of the Game ───────── */
+    /* ───────── Game Leaders ───────── */
 
     private static List<GameLeaderCategory> Leaders(List<SummaryLeaderTeam>? teams, Sides sides)
     {
@@ -78,34 +78,28 @@ public sealed partial class EspnGameFeedProvider
     private static string? Headshot(SummaryAthlete athlete) =>
         EspnAsset(athlete.Headshot?.Href, "a.espncdn.com", "/i/headshots/", ".png", ".jpg", ".jpeg", ".webp");
 
-    /// <summary>The three skaters with the most points, a goal counting double, from the box score.</summary>
-    private static List<GameStar> Stars(SummaryBoxscore? boxscore, Sides sides)
-    {
-        var skaters = new List<(GameStar Star, int Points)>();
-        foreach (var team in boxscore?.Players ?? [])
-        {
-            if (team.Team?.Abbreviation is not { Length: > 0 } abbreviation)
-                continue;
-            foreach (var group in team.Statistics ?? [])
-            {
-                if (group.Name is "goalies" or "skaters" || group.Labels is not { } labels)
-                    continue;
-                var (goals, assists) = (labels.IndexOf("G"), labels.IndexOf("A"));
-                if (goals < 0 || assists < 0)
-                    continue;
-                foreach (var row in group.Athletes ?? [])
-                {
-                    if (row.Athlete?.DisplayName is not { Length: > 0 } name || row.Stats is not { } stats || stats.Count != labels.Count)
-                        continue;
-                    var (g, a) = (Count(stats[goals]), Count(stats[assists]));
-                    if (g + a > 0)
-                        skaters.Add((new GameStar(abbreviation, name, row.Position?.Abbreviation ?? row.Athlete.Position?.Abbreviation, Headshot(row.Athlete), g, a), 2 * g + a));
-                }
-            }
-        }
-        return skaters.OrderByDescending(skater => skater.Points).Take(3).Select(skater => skater.Star).ToList();
+    /* ───────── Goalies ───────── */
 
-        static int Count(string value) => int.TryParse(value, CultureInfo.InvariantCulture, out var count) ? count : 0;
+    /// <summary>
+    /// Each hockey side's goalie in net, as the feed's players on the ice say, else the last of its goalies the
+    /// box score lists with a line (the net emptied, or play over); away first. None for a side with no goalie line.
+    /// </summary>
+    private static List<GameGoalie> Goalies(SummaryBoxscore? boxscore, List<SummaryOnIce>? onIce, Sides sides)
+    {
+        var goalies = new List<GameGoalie>();
+        foreach (var team in (boxscore?.Players ?? []).OrderBy(team => sides.IsHome(team.Team?.Id) ? 1 : 0))
+        {
+            var group = team.Statistics?.Find(section => section.Name == "goalies");
+            if (team.Team?.Abbreviation is not { Length: > 0 } abbreviation || group?.Labels is not { } labels)
+                continue;
+            var played = (group.Athletes ?? []).Where(row => row.Athlete?.DisplayName is { Length: > 0 } && row.Stats?.Count == labels.Count).ToList();
+            var onIceIds = onIce?.Find(entry => entry.TeamId == team.Team.Id)?.Entries?.Select(entry => entry.AthleteId).ToHashSet() ?? [];
+            if ((played.Find(row => onIceIds.Contains(row.Athlete!.Id)) ?? played.LastOrDefault()) is not { } goalie)
+                continue;
+            string? Stat(string label) => labels.IndexOf(label) is >= 0 and var at ? NullIfBlank(goalie.Stats![at]) : null;
+            goalies.Add(new GameGoalie(abbreviation, goalie.Athlete!.DisplayName!, Headshot(goalie.Athlete), Stat("SV"), Stat("SA"), Stat("SV%")));
+        }
+        return goalies;
     }
 
     /* ───────── Box Score and Player Stats ───────── */
@@ -351,7 +345,7 @@ public sealed partial class EspnGameFeedProvider
         }).Where(table => table.Rows.Count > 0).ToList();
     }
 
-    private sealed record SummaryAthlete(string? DisplayName, string? ShortName, SummaryHref? Headshot, SummaryPosition? Position);
+    private sealed record SummaryAthlete(string? DisplayName, string? ShortName, SummaryHref? Headshot, SummaryPosition? Position, string? Id = null);
     private sealed record SummaryHref(string? Href);
     private sealed record SummaryPosition(string? Abbreviation);
     private sealed record SummaryLeaderTeam(Team? Team, List<SummaryLeaderCategory>? Leaders);

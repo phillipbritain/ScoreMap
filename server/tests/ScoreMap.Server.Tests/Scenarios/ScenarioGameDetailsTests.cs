@@ -274,18 +274,19 @@ public class ScenarioGameDetailsTests
         Assert.Equal((61, 58), (details.PlayGroups.SelectMany(group => group.Plays).Max(play => play.AwayScore),
             details.PlayGroups.SelectMany(group => group.Plays).Max(play => play.HomeScore)));
         Assert.Contains(details.TeamStats, stat => stat.Label == "Field Goal %");
-        Assert.Empty(details.Stars);
     }
 
     [Fact]
-    public async Task A_hockey_game_has_its_stars_and_marks_its_shots_and_penalties()
+    public async Task A_hockey_game_has_its_goal_and_assist_leaders_goalies_and_scorers_and_marks_its_shots_and_penalties()
     {
         var details = await DetailsAsync(OneGame("NHL",
             """{ "name": "Boston Bruins", "abbreviation": "BOS", "score": 3 }""",
             """{ "name": "Detroit Red Wings", "abbreviation": "DET", "score": 2 }""",
             """ "startsIn": "-2h", "status": "final", "period": 3 """), "NHL");
 
-        Assert.InRange(details.Stars.Count, 1, 3);
+        Assert.Equal(["Goals", "Assists"], details.Leaders.Select(category => category.Name));
+        Assert.Equal(["DET", "BOS"], details.Goalies.Select(goalie => goalie.Team));
+        Assert.All(details.Scoring, play => Assert.StartsWith($"{play.Scorer!.Name} Goal ({play.Scorer.SeasonGoals}) ", play.Text));
         Assert.Equal(["Forwards", "Defense", "Goalies"], details.Stats[0].Sections.Select(section => section.Name));
         var plays = details.PlayGroups.SelectMany(group => group.Plays).ToList();
         Assert.Equal(5, plays.Count(play => play.Scoring));

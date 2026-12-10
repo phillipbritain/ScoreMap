@@ -259,7 +259,7 @@ public sealed partial class RunningGameBoard
             };
             return game.Situation is null && possession is null
                 ? null
-                : new GameSituation(s.LastPlay, s.DownAndDistance, possession, s.Balls, s.Strikes, s.Outs, s.OnFirst, s.OnSecond, s.OnThird);
+                : new GameSituation(s.LastPlay, s.DownAndDistance, possession, s.Balls, s.Strikes, s.Outs, s.OnFirst, s.OnSecond, s.OnThird, s.Batter, s.Pitcher);
         }
 
         /// <summary>A venue found nowhere (its lookup pending, or finished with nothing) goes out unplaced: no position or time zone.</summary>

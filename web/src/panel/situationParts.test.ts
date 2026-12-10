@@ -7,7 +7,7 @@ const team = (abbreviation: string) => ({ abbreviation }) as GameTeam
 
 const situation = (parts: Partial<GameSituation>): GameSituation => ({
   lastPlay: null, downAndDistance: null, possession: null, balls: null, strikes: null, outs: null,
-  onFirst: false, onSecond: false, onThird: false, ...parts,
+  onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null, ...parts,
 })
 
 const game = (parts: Partial<Game>): Game => ({

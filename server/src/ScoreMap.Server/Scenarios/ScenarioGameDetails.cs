@@ -125,7 +125,7 @@ public static partial class ScenarioGameDetails
     /// points, and both sides' scores after it.
     /// </summary>
     private sealed record ScoredPlay(int Period, double Elapsed, string? Clock, ProviderPeriodPhase Phase, bool Home, string Team,
-        string Text, int Points, int HomeScore, int AwayScore);
+        string Text, int Points, int HomeScore, int AwayScore, GameScorer? Scorer = null);
 
     /// <summary>The game's scores so far, in the order they came, made up to reach each side's score.</summary>
     private static List<ScoredPlay> ScoringEvents(League league, ProviderGame game, int periods)
@@ -134,7 +134,7 @@ public static partial class ScenarioGameDetails
             return [];
         var sport = ScenarioSports.For(league);
         var sides = game.Sides();
-        var plays = new List<(int Period, double Elapsed, bool Home, int Points, string Text, string? Clock, ProviderPeriodPhase Phase)>();
+        var plays = new List<(int Period, double Elapsed, bool Home, int Points, string Text, string? Clock, ProviderPeriodPhase Phase, GameScorer? Scorer)>();
         foreach (var (team, home) in new[] { (sides.Home, true), (sides.Away, false) })
         {
             var remaining = team.Score ?? 0;
@@ -150,9 +150,10 @@ public static partial class ScenarioGameDetails
                 var elapsed = random.NextDouble();
                 if (period == periods && game.Status != ProviderStatus.Final && ElapsedNow(league, game) is { } now)
                     elapsed *= now;
-                var text = PlayText(league.Sport, sport, points, random);
+                var scorer = league.Sport == Sport.Hockey ? HockeyScorer(league, team, random) : null;
+                var text = scorer is null ? PlayText(league.Sport, sport, points, random) : HockeyGoalText(scorer, random);
                 var (clock, phase) = ScoringClock(league, period, elapsed, home, random);
-                plays.Add((period, elapsed, home, points, text, clock, phase));
+                plays.Add((period, elapsed, home, points, text, clock, phase, scorer));
             }
         }
 
@@ -167,7 +168,8 @@ public static partial class ScenarioGameDetails
             else
                 awayRunning += play.Points;
             var team = play.Home ? sides.Home.Abbreviation : sides.Away.Abbreviation;
-            scored.Add(new ScoredPlay(play.Period, play.Elapsed, play.Clock, play.Phase, play.Home, team, play.Text, play.Points, homeRunning, awayRunning));
+            scored.Add(new ScoredPlay(play.Period, play.Elapsed, play.Clock, play.Phase, play.Home, team, play.Text, play.Points, homeRunning, awayRunning,
+                play.Scorer));
         }
         return scored;
     }
@@ -178,7 +180,29 @@ public static partial class ScenarioGameDetails
         var running = league.Sport != Sport.Cricket;
         return scored.Select(play => new GameScoringPlay(play.Team, play.Text,
             ClockLine.When(new ProviderScoringPlay(play.Team, play.Text, play.Period, play.Clock, play.Phase), league),
-            running ? play.HomeScore : null, running ? play.AwayScore : null)).ToList();
+            running ? play.HomeScore : null, running ? play.AwayScore : null) { Scorer = play.Scorer }).ToList();
+    }
+
+    /// <summary>
+    /// A hockey goal's scorer and up to two who assisted, skaters from the team's box score, each with a made-up
+    /// season's count, as ESPN's feed gives them.
+    /// </summary>
+    private static GameScorer HockeyScorer(League league, ProviderTeam team, Random random)
+    {
+        var skaters = Players(league, team, "Forwards").Concat(Players(league, team, "Defense")).Select(player => player.Name)
+            .OrderBy(_ => random.Next()).ToList();
+        int Season(string name, string what, int most) => Seeded(league.Key, $"{team.FullName} {name} {what}").Next(1, most);
+        var assists = skaters.Skip(1).Take(random.Next(3)).Select(name => new GameAssist(name, Season(name, "assists", 40))).ToList();
+        return new GameScorer(skaters[0], null, Season(skaters[0], "goals", 30), assists);
+    }
+
+    /// <summary>A hockey goal as ESPN's feed writes it ("Ben Chiarot Goal (1) Tip-In, assists: J.T. Compher (5)").</summary>
+    private static string HockeyGoalText(GameScorer scorer, Random random)
+    {
+        var shot = Pick(random, "Wrist Shot", "Snap Shot", "Slap Shot", "Backhand", "Tip-In", "Deflected");
+        var assists = scorer.Assists.Count == 0 ? ", unassisted"
+            : $", assists: {string.Join(", ", scorer.Assists.Select(assist => $"{assist.Name} ({assist.SeasonAssists})"))}";
+        return $"{scorer.Name} Goal ({scorer.SeasonGoals}) {shot}{assists}";
     }
 
     private static int NextScore(Sport sport, Random random) => sport switch
@@ -262,8 +286,17 @@ public static partial class ScenarioGameDetails
         /// <summary>Made of attempted ("7/12"), growing through the game; "-" between them unless the label has "/".</summary>
         Made,
 
+        /// <summary>Thrown and of them good, as baseball's pitches and strikes ("87-56"), growing through the game.</summary>
+        Thrown,
+
+        /// <summary>Innings pitched, whole and thirds as baseball writes them ("5.1", "6.2"), growing through the game.</summary>
+        Innings,
+
         /// <summary>A rate with one decimal ("142.5"), not growing.</summary>
         Rate,
+
+        /// <summary>An earned run average, to two decimals ("3.45"), not growing.</summary>
+        EarnedRunAverage,
 
         Percent,
 
@@ -302,8 +335,8 @@ public static partial class ScenarioGameDetails
         [
             new("Hitting", ["CF", "SS", "1B", "DH", "3B", "RF", "LF", "C", "2B"], new("AB", 3, 5), new("R", 0, 2), new("H", 0, 2.9), new("RBI", 0, 3),
                 new("HR", 0, 1.2), new("BB", 0, 2), new("K", 0, 3), new("AVG", 0.18, 0.33, Shape.Fraction)),
-            new("Pitching", ["SP", "RP", "RP"], new("IP", 1, 7), new("H", 0, 8), new("R", 0, 5), new("ER", 0, 5), new("BB", 0, 4), new("K", 0, 10),
-                new("ERA", 1.8, 5.5, Shape.Rate)),
+            new("Pitching", ["SP", "RP", "RP"], new("IP", 1, 7, Shape.Innings), new("H", 0, 8), new("R", 0, 5), new("ER", 0, 5), new("BB", 0, 4), new("K", 0, 10),
+                new("PC-ST", 15, 105, Shape.Thrown), new("ERA", 1.8, 5.5, Shape.EarnedRunAverage)),
         ],
         Sport.Hockey =>
         [
@@ -356,6 +389,24 @@ public static partial class ScenarioGameDetails
         }).ToList());
     }
 
+    /// <summary>
+    /// The players in one of a team's box score tables ("Hitting"), each with their position, as its box score
+    /// lists them in every game: so a scenario's situation can name the batter and pitcher it shows.
+    /// </summary>
+    internal static List<(string Name, string Position)> Players(League league, ProviderTeam team, string section)
+    {
+        var sections = Sections(league.Sport);
+        var roster = Roster(league, team.FullName, sections.Sum(s => s.Players));
+        var skip = 0;
+        foreach (var each in sections)
+        {
+            if (each.Name == section)
+                return roster.Skip(skip).Take(each.Players).Zip(each.Positions).ToList();
+            skip += each.Players;
+        }
+        return [];
+    }
+
     internal static List<string> Roster(League league, string team, int count)
     {
         var random = Seeded(league.Key, $"{team} roster");
@@ -378,8 +429,16 @@ public static partial class ScenarioGameDetails
                 var attempted = (int)Math.Round(value * progress);
                 var made = (int)Math.Round(attempted * (0.4 + random.NextDouble() * 0.35));
                 return $"{made}{(column.Label.Contains('/') ? "/" : "-")}{attempted}";
+            case Shape.Thrown:
+                var thrown = (int)Math.Round(value * progress);
+                return $"{thrown}-{(int)Math.Round(thrown * (0.58 + random.NextDouble() * 0.1))}";
+            case Shape.Innings:
+                var outs = (int)Math.Round(value * progress * 3);
+                return $"{outs / 3}.{outs % 3}";
             case Shape.Rate:
                 return value.ToString("0.0", CultureInfo.InvariantCulture);
+            case Shape.EarnedRunAverage:
+                return value.ToString("0.00", CultureInfo.InvariantCulture);
             case Shape.Count when column.Min < 0:
                 // A plus-minus, which isn't a count, so doesn't grow.
                 var plusMinus = (int)Math.Floor(value);

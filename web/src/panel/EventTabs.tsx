@@ -1,8 +1,10 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Game, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
+import { atBat } from './atBat'
 import { CurrentDrive } from './CurrentDrive'
+import { LastPlay } from './LastPlay'
 import type { DetailTab } from './detailTabs'
 import type { GameDetails, GameDrive, GamePlayGroup, GameStatSection, GameTeamStat } from './gameDetails'
 import { TeamSelector } from './TeamSelector'
@@ -68,13 +70,27 @@ function Logo({ team, size = 20 }: { team: GameTeam | undefined; size?: 16 | 20 
   return <TeamLogoImage team={team} className={className} markClassName="event-tabs-logo--mark" />
 }
 
+/**
+ * A player's headshot with their team's logo on its corner, so it's plain whose they are; their team's
+ * logo alone when there's no headshot.
+ */
+function PlayerPhoto({ headshot, team }: { headshot: string | null | undefined; team: GameTeam | undefined }) {
+  if (!headshot) return <Logo team={team} size={32} />
+  return (
+    <span className="event-tabs-photo">
+      <img className="event-tabs-headshot" src={headshot} alt="" />
+      {team && <span className="event-tabs-photo-team"><Logo team={team} size={16} /></span>}
+    </span>
+  )
+}
+
 const nameOf = (team: GameTeam) => team.nickname ?? team.fullName
 
 /** A side by its abbreviation, as the details name it. */
 const sideOf = (sides: GameTeam[], abbreviation: string | null) => sides.find((team) => team.abbreviation === abbreviation)
 
 /**
- * A side's color, for its leaders' edge and its share of a Team Stats bar: the home side's is the game's
+ * A side's color, for its share of a Team Stats bar: the home side's is the game's
  * own color and the away side's a light gray, as ScoreMap has no team colors.
  */
 const sideColor = (contest: GameSides, team: GameTeam) => (team === contest.home ? 'var(--game-color)' : '#c8ced6')
@@ -129,21 +145,126 @@ function Table({ head, rows, total, label, firstHead = '', rowClass }: {
 /* ───────── Gamecast ───────── */
 
 /**
- * Gamecast: before the game, the Matchup Predictor; after it starts, the score board, football's current
- * drive, hockey's Stars of the Game, the Game Leaders (not in baseball or hockey) and soccer's timeline.
- * Nothing another tab shows as is.
+ * Gamecast: before the game, the Matchup Predictor; after it starts, the score board (hockey's with shots on
+ * goal), baseball's last play and its batter and pitcher, hockey's goalies and Scoring Summary, football's current
+ * drive, the Game Leaders (not in baseball) and soccer's timeline. Nothing another tab shows as is.
  */
 function Gamecast(shared: Shared) {
   const { game, details, message } = shared
   if (game.status === 'Upcoming') return details.predictor ? <Predictor {...shared} /> : message('No preview available yet.')
   return (
-    <>
+    <div className="event-tabs-gamecast">
       <ScoreBoard {...shared} />
+      <BaseballLastPlay {...shared} />
+      <AtBat {...shared} />
+      {game.sport === 'Hockey' && <Goalies {...shared} />}
+      <ScoringSummary {...shared} />
       <CurrentDrive game={game} details={details} />
-      {game.sport === 'Hockey' && <Stars {...shared} />}
-      {!['Baseball', 'Hockey'].includes(game.sport) && <Leaders {...shared} />}
+      {game.sport !== 'Baseball' && <Leaders {...shared} />}
       {game.sport === 'Soccer' && <Timeline {...shared} />}
-    </>
+    </div>
+  )
+}
+
+/**
+ * A player's card, as the batter's, the pitcher's and a goalie's: the headshot with their team's logo on it,
+ * beside their role, name and position, and the figures a stadium's board shows, label over value.
+ */
+function PlayerCard({ role, name, position, headshot, team, stats }: {
+  role: string
+  name: string
+  position?: string | null
+  headshot: string | null
+  team: GameTeam | undefined
+  stats: { label: string; value: string | null }[]
+}) {
+  const shown = stats.filter((stat): stat is { label: string; value: string } => !!stat.value)
+  return (
+    <div className="event-tabs-card">
+      <PlayerPhoto headshot={headshot} team={team} />
+      <div className="event-tabs-card-text">
+        <div className="event-tabs-card-role">{role}</div>
+        <div className="event-tabs-leader-name">{name} {position && <span className="game-details-muted">{position}</span>}</div>
+        {shown.length > 0 && (
+          <dl className="event-tabs-card-stats">
+            {shown.map((stat) => (
+              <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** A Live baseball game's batter and pitcher (see atBat), the batter first. None when the feed names neither. */
+function AtBat({ game, sides, details }: Shared) {
+  const lines = atBat(game, details)
+  if (!lines.length) return null
+  return (
+    <section className="event-tabs-cards" aria-label="At bat">
+      {lines.map(({ role, player, team, stats }) => (
+        <PlayerCard key={role} role={role} name={player.name} position={player.position} headshot={player.headshot}
+          team={sideOf(sides, team)} stats={stats} />
+      ))}
+    </section>
+  )
+}
+
+/** A Live baseball game's last play, as the feed describes it ("Judge singled to left, Soto scored."), in football's box. */
+function BaseballLastPlay({ game }: Shared) {
+  const text = game.status === 'Live' && game.sport === 'Baseball' ? game.situation?.lastPlay : null
+  return text ? <LastPlay text={text} /> : null
+}
+
+/** Hockey's goalies in net, each side's under it, with their saves, shots against and save percentage. */
+function Goalies({ sides, details }: Shared) {
+  if (!details.goalies.length) return null
+  return (
+    <section className="event-tabs-cards" aria-label="Goalies">
+      {sides.map((team) => {
+        const goalie = details.goalies.find((each) => each.team === team.abbreviation)
+        return goalie
+          ? <PlayerCard key={team.abbreviation} role="Goalie" name={goalie.name} headshot={goalie.headshot} team={team}
+              stats={[{ label: 'SV', value: goalie.saves }, { label: 'SA', value: goalie.shotsAgainst }, { label: 'SV%', value: goalie.savePercentage }]} />
+          : <div key={team.abbreviation} />
+      })}
+    </section>
+  )
+}
+
+/**
+ * Hockey's goals in order, as ESPN's Scoring Summary has them: when, the scorer (with their goals this
+ * season) and who assisted, and the score after it, away's first. The feed's text where it names no scorer.
+ */
+function ScoringSummary({ game, sides, details }: Shared) {
+  if (game.sport !== 'Hockey' || !details.scoring.length) return null
+  return (
+    <Section title="Scoring Summary">
+      <ol className="event-tabs-goals">
+        {details.scoring.map((goal, i) => {
+          const { scorer } = goal
+          const assists = scorer?.assists.map(({ name, seasonAssists }) => (seasonAssists === null ? name : `${name} (${seasonAssists})`))
+          return (
+            <li key={i} className="event-tabs-goal">
+              <span className="event-tabs-goal-when game-details-muted">{goal.when}</span>
+              <PlayerPhoto headshot={scorer?.headshot} team={sideOf(sides, goal.team)} />
+              <div className="event-tabs-card-text">
+                {scorer ? (
+                  <>
+                    <div className="event-tabs-leader-name">
+                      {scorer.name}{scorer.seasonGoals !== null && <span className="game-details-muted"> ({scorer.seasonGoals})</span>}
+                    </div>
+                    <div className="game-details-muted event-tabs-leader-summary">{assists?.length ? `Assists: ${assists.join(', ')}` : 'Unassisted'}</div>
+                  </>
+                ) : <div>{goal.text}</div>}
+              </div>
+              {goal.awayScore !== null && goal.homeScore !== null && <strong className="event-tabs-goal-score">{goal.awayScore}–{goal.homeScore}</strong>}
+            </li>
+          )
+        })}
+      </ol>
+    </Section>
   )
 }
 
@@ -160,7 +281,8 @@ const boardLabel = (label: string) => /^[QPH](\d)$/.exec(label)?.[1] ?? label
 
 /**
  * The score by quarter, period or inning, as ESPN's board has it: each team by its logo and nickname, the
- * periods quiet and the total bold, the period being played lit while Live. None in soccer and rugby.
+ * periods quiet and the total bold, the period being played lit while Live, and hockey's shots on goal
+ * after the total. None in soccer and rugby.
  */
 function ScoreBoard({ game, contest, sides, details }: Shared) {
   if (!['Football', 'Basketball', 'Hockey', 'Baseball'].includes(game.sport)) return null
@@ -170,12 +292,15 @@ function ScoreBoard({ game, contest, sides, details }: Shared) {
   const current = game.status === 'Live' ? periods.findLastIndex((period) => period.home != null || period.away != null) : -1
   const score = (team: GameTeam, i: number) => (team === contest.home ? periods[i]?.home : periods[i]?.away) ?? ''
   const total = (team: GameTeam) => (team === contest.home ? details.homeTotal : details.awayTotal) ?? team.score ?? ''
+  // Hockey's shots on goal, from Team Stats, after the total as on an arena's board.
+  const shots = game.sport === 'Hockey' ? details.teamStats.find((stat) => stat.label === 'Shots') : undefined
   return (
     <div className="game-details-table-scroll event-tabs-board">
       <table aria-label="Score by period">
         <thead><tr><th scope="col" aria-label="Team" />
           {Array.from({ length: count }, (_, i) => <th key={i} scope="col" data-current={i === current || undefined}>{label(i)}</th>)}
           <th scope="col">{game.sport === 'Baseball' ? 'R' : 'T'}</th>
+          {shots && <th scope="col" aria-label="Shots on goal">SOG</th>}
         </tr></thead>
         <tbody>
           {sides.map((team) => (
@@ -183,6 +308,7 @@ function ScoreBoard({ game, contest, sides, details }: Shared) {
               <th scope="row"><span className="event-tabs-board-team"><Logo team={team} />{nameOf(team)}</span></th>
               {Array.from({ length: count }, (_, i) => <td key={i}>{score(team, i)}</td>)}
               <td className="event-tabs-board-total">{total(team)}</td>
+              {shots && <td>{(team === contest.home ? shots.home : shots.away) ?? ''}</td>}
             </tr>
           ))}
         </tbody>
@@ -204,8 +330,8 @@ function Leaders({ game, contest, sides, details }: Shared) {
               const leader = team === contest.home ? category.home : category.away
               if (!leader) return <div key={team.abbreviation} className="event-tabs-leader event-tabs-leader--none">–</div>
               return (
-                <div key={team.abbreviation} className="event-tabs-leader" style={{ '--team': sideColor(contest, team) } as CSSProperties}>
-                  {leader.headshot ? <img className="event-tabs-headshot" src={leader.headshot} alt="" /> : <Logo team={team} size={32} />}
+                <div key={team.abbreviation} className="event-tabs-leader">
+                  <PlayerPhoto headshot={leader.headshot} team={team} />
                   <div className="event-tabs-leader-text">
                     <div className="event-tabs-leader-name">{leader.name} <span className="game-details-muted">{leader.position}</span></div>
                     <div><strong className="event-tabs-leader-value">{leader.value}</strong> <span className="game-details-muted">{leader.label}</span></div>
@@ -221,43 +347,16 @@ function Leaders({ game, contest, sides, details }: Shared) {
   )
 }
 
-/** Hockey's Stars of the Game: the three skaters with the most points, goals counting double. */
-function Stars({ contest, sides, details }: Shared) {
-  if (!details.stars.length) return null
-  return (
-    <Section title="Stars of the Game">
-      <div className="event-tabs-stars-box">
-        <ol className="event-tabs-stars">
-          {details.stars.map((star, i) => {
-            const team = sideOf(sides, star.team)
-            return (
-              <li key={i} style={{ '--team': team ? sideColor(contest, team) : undefined } as CSSProperties}>
-                <span className="event-tabs-star-rank">{i + 1}</span>
-                {star.headshot ? <img className="event-tabs-headshot" src={star.headshot} alt="" /> : <Logo team={team} size={32} />}
-                <div>
-                  <div className="event-tabs-leader-name">{star.name} <span className="game-details-muted">{star.position}</span></div>
-                  <div className="game-details-muted">{star.team} · {star.goals} G, {star.assists} A</div>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </div>
-    </Section>
-  )
-}
-
-/** A stat compared: each side's value either side of its name, the better one bold, a bar split between them. */
+/** A stat compared: each side's value either side of its name, over a bar split between them by each side's share. */
 function CompareRow({ label, contest, sides, values }: { label: string; contest: GameSides; sides: GameTeam[]; values: (string | null)[] }) {
   const [a, b] = values.map((value) => Number.parseFloat(value ?? ''))
   const total = (a || 0) + (b || 0)
   const share = total > 0 && Number.isFinite(a) && Number.isFinite(b) ? (a / total) * 100 : 50
-  const better = a === b || !Number.isFinite(a) || !Number.isFinite(b) ? null : a > b ? 0 : 1
   return (
     <div className="event-tabs-compare">
-      <span data-better={better === 0 || undefined}>{values[0] ?? '–'}</span>
+      <span>{values[0] ?? '–'}</span>
       <span className="event-tabs-compare-label">{label}</span>
-      <span data-better={better === 1 || undefined}>{values[1] ?? '–'}</span>
+      <span>{values[1] ?? '–'}</span>
       <span className="event-tabs-compare-bar" aria-hidden="true">
         <span style={{ width: `${share}%`, background: sideColor(contest, sides[0]) }} />
         <span style={{ width: `${100 - share}%`, background: sideColor(contest, sides[1]) }} />

@@ -1,7 +1,6 @@
 /* A Live football game's drive under way, on Gamecast (see CurrentDrive.tsx). */
 .drive-card {
   box-sizing: border-box;
-  margin-block: 0 calc(3 * var(--spacing));
   padding: calc(3 * var(--spacing));
   border: 1px solid color-mix(in srgb, var(--palette-text-primary) 15%, transparent);
   border-radius: calc(3 * var(--shape-border-radius));
@@ -169,32 +168,4 @@
 
 .drive-last {
   margin-top: calc(3 * var(--spacing));
-  padding: calc(2.5 * var(--spacing)) calc(3 * var(--spacing));
-  border: 1px solid var(--palette-divider);
-  border-radius: calc(2 * var(--shape-border-radius));
-}
-
-.drive-last-head {
-  display: flex;
-  justify-content: space-between;
-  gap: calc(2 * var(--spacing));
-}
-
-.drive-last-when {
-  color: var(--palette-text-secondary);
-  font-size: var(--typography-footnote-font-size);
-  white-space: nowrap;
-}
-
-.drive-last-text {
-  margin: var(--spacing) 0 0;
-  font-size: var(--typography-body2-font-size);
-}
-
-.drive-last-label {
-  color: var(--palette-text-secondary);
-  font-size: var(--typography-footnote-font-size);
-  font-weight: var(--typography-overline-font-weight);
-  letter-spacing: var(--typography-overline-letter-spacing);
-  text-transform: uppercase;
 }

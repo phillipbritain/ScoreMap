@@ -188,6 +188,14 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             return ToFightCard(e, leagueKey) is { } fightCard ? [fightCard] : [];
         if (ToGame(e, leagueKey) is not { } game)
             return [];
+        if (game.Situation?.Batter is { Id: { } batterId } batter && e.Season is { Year: { } year, Type: { } type })
+            game = game with
+            {
+                Situation = game.Situation with
+                {
+                    Batter = batter with { Season = await SeasonBattingAsync(league, batterId, year, type, cancellationToken) },
+                },
+            };
         // The pin falls back to the home team's city only when there's no venue, so only then is it worth asking.
         if (game.Venue is null && game.Contest is ProviderSides sides && HomeTeamId(e) is { } teamId)
         {
@@ -635,6 +643,42 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
         }
     }
 
+    /// <summary>A batter's season looked up this long ago is asked for again, as each game adds to it.</summary>
+    internal static readonly TimeSpan SeasonBattingLifetime = TimeSpan.FromMinutes(30);
+
+    // Batters' seasons from the core API, by league, athlete and season, with when they're asked for afresh.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTimeOffset Until, SeasonBatting? Season)> _seasonBatting = new();
+
+    /// <summary>
+    /// A batter's season so far (average, home runs, runs batted in), which the scoreboard doesn't give: the core
+    /// API's statistics for the athlete in the event's season and type, so in the postseason, the postseason's.
+    /// Kept for <see cref="SeasonBattingLifetime"/>; a failed request gives none and is asked again next time.
+    /// </summary>
+    private async Task<SeasonBatting?> SeasonBattingAsync(string league, string athleteId, int year, int type, CancellationToken cancellationToken)
+    {
+        var key = $"{league}/{athleteId}/{year}/{type}";
+        var now = clock.GetUtcNow();
+        if (_seasonBatting.TryGetValue(key, out var known) && known.Until > now)
+            return known.Season;
+        try
+        {
+            if (league.Split('/', 2) is not [var sport, var name])
+                return null;
+            var statistics = await http.GetFromJsonAsync<CoreStatistics>(
+                $"{CoreApi}{sport}/leagues/{name}/seasons/{year}/types/{type}/athletes/{athleteId}/statistics", cancellationToken);
+            var batting = statistics?.Splits?.Categories?.FirstOrDefault(c => c.Name == "batting")?.Stats ?? [];
+            string? Stat(string abbreviation) => NullIfBlank(batting.FirstOrDefault(stat => stat.Abbreviation == abbreviation)?.DisplayValue);
+            var season = batting.Count == 0 ? null : new SeasonBatting(Stat("AVG"), Stat("HR"), Stat("RBI"));
+            _seasonBatting[key] = (now + SeasonBattingLifetime, season);
+            return season;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException
+            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// A NASCAR race's car numbers by driver id, which its scoreboard doesn't give: the core API's event lists
     /// each driver with their car. Asked for once per race while the server runs, once its field is listed; a
@@ -779,9 +823,21 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             situation.Outs,
             situation.OnFirst == true,
             situation.OnSecond == true,
-            situation.OnThird == true);
+            situation.OnThird == true,
+            ToSituationPlayer(situation.Batter, teams),
+            ToSituationPlayer(situation.Pitcher, teams));
         return found == new ProviderSituation(null) ? null : found;
     }
+
+    /// <summary>Baseball's batter or pitcher in the situation; null when the feed names no one.</summary>
+    private static SituationPlayer? ToSituationPlayer(SituationAthlete? player, Dictionary<string, string> teams) =>
+        player?.Athlete is { } athlete && NullIfBlank(athlete.DisplayName ?? athlete.ShortName) is { } name
+            ? new SituationPlayer(name,
+                athlete.Team?.Id is { } id ? teams.GetValueOrDefault(id) : null,
+                NullIfBlank(athlete.Position),
+                NullIfBlank(athlete.Headshot),
+                NullIfBlank(player.Summary)) { ShortName = NullIfBlank(athlete.ShortName), Id = NullIfBlank(athlete.Id) }
+            : null;
 
     private static string? NullIfBlank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
@@ -975,7 +1031,13 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record HeaderLeague(List<HeaderEvent>? Events);
     private sealed record HeaderEvent(string? Id, string? CompetitionId);
     private sealed record Event(string? Id, DateTimeOffset? Date, List<Competition>? Competitions, Status? Status,
-        string? Name, List<EventGrouping>? Groupings, Venue? Circuit, List<Link>? Links);
+        string? Name, List<EventGrouping>? Groupings, Venue? Circuit, List<Link>? Links, EventSeason? Season = null);
+    // The season an event is in: its year and type (2 the regular season, 3 the postseason).
+    private sealed record EventSeason(int? Year, int? Type);
+    private sealed record CoreStatistics(CoreSplits? Splits);
+    private sealed record CoreSplits(List<CoreCategory>? Categories);
+    private sealed record CoreCategory(string? Name, List<CoreStat>? Stats);
+    private sealed record CoreStat(string? Abbreviation, string? DisplayValue);
     private sealed record Link(List<string>? Rel, string? Href);
     private sealed record Competition(string? Id, DateTimeOffset? Date, Venue? Venue, List<Competitor>? Competitors, Status? Status,
         Situation? Situation, List<Detail>? Details, List<Note>? Notes, CompetitionType? Type, Format? Format,
@@ -1013,8 +1075,13 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record TeamRecord(string? Type, string? Summary);
     private sealed record CuratedRank(int? Current);
     private sealed record Situation(LastPlay? LastPlay, string? DownDistanceText, string? Possession,
-        int? Balls, int? Strikes, int? Outs, bool? OnFirst, bool? OnSecond, bool? OnThird);
+        int? Balls, int? Strikes, int? Outs, bool? OnFirst, bool? OnSecond, bool? OnThird,
+        SituationAthlete? Batter = null, SituationAthlete? Pitcher = null);
     private sealed record LastPlay(string? Text);
+    // Baseball's batter and pitcher: the athlete, and their game so far ("0.0 IP, 0 ER, 0 H, 0 BB").
+    private sealed record SituationAthlete(SituationAthleteDetail? Athlete, string? Summary);
+    // Position is a plain string here ("SP"), not the object the box score has.
+    private sealed record SituationAthleteDetail(string? Id, string? DisplayName, string? ShortName, string? Position, string? Headshot, TeamRef? Team);
     private sealed record Detail(Clock? Clock, TeamRef? Team, bool? ScoringPlay, bool? RedCard, bool? YellowCard,
         bool? PenaltyKick, bool? OwnGoal, bool? Shootout, List<Athlete>? AthletesInvolved, DetailType? Type);
     // MMA: what happened in a bout ("Takedown", "Unofficial Winner Kotko").
@@ -1024,7 +1091,10 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private sealed record Athlete(string? DisplayName);
     // Type and SummaryType are for Play-by-Play (see EspnGameFeedProvider.Tabs.cs).
     private sealed record Play(string? Text, bool? ScoringPlay, TeamRef? Team, PlayPeriod? Period, Clock? Clock,
-        int? HomeScore, int? AwayScore, PlayType? Type = null, string? SummaryType = null);
+        int? HomeScore, int? AwayScore, PlayType? Type = null, string? SummaryType = null, List<PlayParticipant>? Participants = null);
+    // Hockey's goal scorer ("scorer", with their goals this season) and those who assisted ("assister").
+    private sealed record PlayParticipant(PlayAthlete? Athlete, string? Type, int? YtdGoals = null, int? YtdAssists = null);
+    private sealed record PlayAthlete(string? DisplayName, SummaryHref? Headshot);
     // Text: hockey's "Shot", "Hooking"; Type: baseball's "play-result"; PenaltyType: hockey's "Minor" on a penalty.
     private sealed record PlayType(string? Text, string? Type, string? PenaltyType = null);
     private sealed record PlayPeriod(int? Number, string? Type);

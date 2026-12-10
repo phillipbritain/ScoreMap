@@ -597,6 +597,11 @@
   font-weight: var(--typography-subtitle1-font-weight);
 }
 
+/* Networks read as a list: "NBC, Peacock". */
+.game-details-networks li:not(:last-child)::after {
+  content: ',';
+}
+
 .game-details-tile--link {
   width: 88px;
 }

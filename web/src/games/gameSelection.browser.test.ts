@@ -309,6 +309,7 @@ it('opens Watch with broadcast networks and links above the highlights', async (
   expect([...networks.children].map((network) => network.textContent)).toEqual(['ESPN2', 'FOX'])
   const links = [...pane().querySelectorAll('a')].map((link) => link.href)
   expect(links).toEqual([
+    'https://www.foxone.com/',
     'https://streameast.test/nfl/game/1',
     'https://www.espn.com/nfl/game/_/gameId/1',
     'https://www.espn.com/video/clip?id=1',

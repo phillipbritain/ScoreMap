@@ -4,7 +4,7 @@ What draws the globe: MapLibre GL, the default, or our own WebGL2 renderer with 
 
 ## How it fits in
 
-The app holds a `RendererMap` (`rendererMap.ts`): the part of MapLibre's `Map` it calls, with the same names and behavior, and no more. `GlobeMap` gets one from `rendererMap` (`rendererChoice.ts`), which picks by the flag, and the rest of the app runs on it unchanged: the style from `globeStyle`, the place names, the pins, clusters and trails, the card layout, the horizon and the score cards. Score cards and pin pulses take their `Marker` from `marker.ts`, MapLibre's on a MapLibre map and ours on a `GlobeRenderer`.
+The app holds a `RendererMap` (`rendererMap.ts`): the part of MapLibre's `Map` it calls, with the same names and behavior, and no more. `GlobeMap` gets one from `rendererMap` (`rendererChoice.ts`), which picks by the flag (or, for the browser tests' run on our renderer, `GLOBE_RENDERER_TESTS`; `testedRenderer.ts` in `web/src/globe/`), and the rest of the app runs on it unchanged: the style from `globeStyle`, the place names, the pins, clusters and trails, the card layout, the horizon and the score cards. Score cards and pin pulses take their `Marker` from `marker.ts`, MapLibre's on a MapLibre map and ours on a `GlobeRenderer`.
 
 The types the app passes are our own, written for just what our renderer draws, so using anything else is a type error: `LngLat`, `Point` and `LngLatBounds` (`geometry.ts`), and the style's sources, layers, filters and expressions (`styleSpec.ts`). MapLibre reads the same values on its path. The few properties MapLibre draws and ours leaves out, kept so MapLibre's path looks as it did, say so in `styleSpec.ts`.
 
@@ -43,5 +43,4 @@ Add `?globeRenderer=1` to the URL for our renderer. ADR-0042 has the numbers it 
 - A lost GPU context, pixel-ratio changes, a resize mid-move, `loaded()`, the `zoom` and `data` events, `queryRenderedFeatures` for every layer type, unprojecting past the globe's edge, and names kept sharp through a zoom: #621.
 - The camera's limit on latitude: 85.05° where MapLibre lets a zoomed-out globe reach about 88.9°. Matching it is the owner's call.
 - Our own approximations of MapLibre's gestures, not yet matched: the drag (MapLibre turns the globe by a quaternion, slowing near the poles and the horizon), and the wheel and pinch zooming around the pointer (MapLibre blends toward a heuristic far from the center and near the horizon), with no coast of the zoom after a pinch, where MapLibre's glides on. A held arrow key's repeats are separate eases, each with its own move events, where MapLibre's run on as one.
-- The browser tests (ADR-0008) run on our renderer as well as MapLibre: #623.
 - No halo blur. Not checked: a real phone, Safari, Firefox.

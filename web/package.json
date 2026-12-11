@@ -13,7 +13,7 @@
     "page": "node scripts/page/page.ts",
     "preview": "vite preview",
     "test": "vitest run --project unit",
-    "test:browser": "vitest run --project browser",
+    "test:browser": "vitest run --project browser && vitest run --project browser-our-renderer",
     "test:watch": "vitest --project unit"
   },
   "dependencies": {

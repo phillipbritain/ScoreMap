@@ -1,5 +1,5 @@
 import { Marker } from './renderer/marker'
-import { mapLibreMap } from './renderer/mapLibre'
+import { testedMap } from './testedRenderer'
 import type { RendererMap } from './renderer/rendererMap'
 import type { StyleSpecification } from './renderer/styleSpec'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,7 +22,7 @@ beforeEach(() => {
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 400px; height: 300px'
   document.body.append(container)
-  map = mapLibreMap({ container, style: plainStyle, center: [0, 0], zoom: 3 })
+  map = testedMap({ container, style: plainStyle, center: [0, 0], zoom: 3 })
 })
 
 afterEach(() => {

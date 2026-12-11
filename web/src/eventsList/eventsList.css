@@ -297,10 +297,6 @@
     0 8px 24px color-mix(in srgb, var(--palette-background-default) 40%, transparent);
 }
 
-.list-card--final {
-  opacity: 0.8;
-}
-
 .list-card--selected {
   outline: var(--shape-border-width-medium) solid var(--selection-color);
   outline-offset: 1px;

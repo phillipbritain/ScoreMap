@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ComponentProps, type RefObject } from 'react'
-import { finishedWhileShown, noneCelebrated, withCelebrated, withoutCelebrated, type Celebrated, type SeenGame } from '../celebration/celebrated'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from 'react'
 import { fireworksInPanel } from '../celebration/celebration'
 import { teamColors } from '../celebration/teamColors'
-import { eventLinkId, serverEventLinks, sessionOpenEvents } from '../games/eventLink'
 import type { Game } from '../games/game'
 import { focusGameNavigation } from '../games/gameFocus'
-import { openingEventAfter, readOpeningEvent, startOpeningEvent, type OpeningEventMoment, type OpeningEventSources } from '../games/openingEventLifecycle'
 import { useLeaving } from '../motion/useLeaving'
 import { EventPanel, panelLeaveDuration } from '../panel/EventPanel'
 import { eventReference } from '../panel/eventReference'
 import { gameColor } from '../settings/gameColor'
+import {
+  celebrationLength,
+  noneCelebrated,
+  sessionOpenEvents,
+  startOpenEvent,
+  type Celebrated,
+  type FindEvent,
+  type OpenEventLifecycle,
+  type OpenEventPast,
+  type OpenEventState,
+} from './openEventLifecycle'
 
-/** From the finish to the panel closing itself, in milliseconds: the fireworks show and a moment after. */
-export const celebrationLength = 4200
+export { celebrationLength }
 
 /**
  * How long a panel closing itself after its event's celebration takes to go, in milliseconds: it slides
@@ -20,22 +27,91 @@ export const celebrationLength = 4200
  */
 export const celebratedPanelLeaveDuration = 550
 
-/**
- * What the open event holds on the globe, kept from before the globe screen is worked out: the events
- * whose celebration has closed their panel, which leave the globe, and the event being brought back
- * after a reload, which the globe must have (see openingEventLifecycle). useOpenEvent does the rest
- * once the events on the globe are known.
- */
-export function useOpenEventHold(board: readonly Game[] | null, past: OpeningEventSources['past'], demo: boolean) {
-  const [opening, send] = useReducer(openingEventAfter, sessionOpenEvents, (storage) => startOpeningEvent(storage.load()))
-  const [celebrated, setCelebrated] = useState<Celebrated>(noneCelebrated)
-  const boardGames = useMemo(() => board && withoutCelebrated(board, celebrated), [board, celebrated])
-  const findEvent = useMemo(() => serverEventLinks(demo), [demo])
-  const sources: OpeningEventSources = { games: board, boardGames, past }
-  return { opening, send, celebrated, setCelebrated, findEvent, sources, forced: readOpeningEvent(opening, sources).forcedGame }
+/** Looks events up by their event link on the server: the running game board's, or a demo's. */
+function serverEventLinks(demo: boolean): FindEvent {
+  return async (id, signal) => {
+    const query = new URLSearchParams({ id, ...(demo ? { demo: 'true' } : {}) })
+    const response = await fetch(`/api/event-link?${query}`, { signal })
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error('Event lookup failed')
+    return response.json()
+  }
 }
 
-export type OpenEventHold = ReturnType<typeof useOpenEventHold>
+const initialState: OpenEventState = {
+  selectedGameId: null,
+  celebrated: noneCelebrated,
+  forcedFor: () => null,
+  initialTab: () => undefined,
+  outsideBoard: () => false,
+}
+
+/** Opaque handle shared between the open-event hold (before globeScreen) and the panel adapter (after globeScreen). */
+export interface OpenEventSession {
+  readonly celebrated: Celebrated
+  readonly forced: Game | null
+  readonly _internal: {
+    state: OpenEventState
+    lifecycle: RefObject<OpenEventLifecycle | null>
+    setCallbacks: (next: SessionCallbacks) => void
+    board: readonly Game[] | null
+    past: OpenEventPast
+  }
+}
+
+interface SessionCallbacks {
+  pickDay: (day: string) => void
+  center: (gameId: string) => void
+  celebrateStart: (game: Game) => void
+  celebratedLeave: (gameId: string) => void
+}
+
+const noop = () => {}
+
+/**
+ * Starts the open-event lifecycle and projects its hold (`celebrated` and `forced`) synchronously for
+ * `globeScreen`. Pair with `useOpenEvent` once the events shown on the globe are known.
+ */
+export function useOpenEventSession(board: readonly Game[] | null, past: OpenEventPast, demo: boolean): OpenEventSession {
+  const [state, setState] = useState<OpenEventState>(initialState)
+  const lifecycle = useRef<OpenEventLifecycle | null>(null)
+  const callbacks = useRef<SessionCallbacks>({
+    pickDay: noop,
+    center: noop,
+    celebrateStart: noop,
+    celebratedLeave: noop,
+  })
+
+  useEffect(() => {
+    const started = startOpenEvent(
+      {
+        storage: sessionOpenEvents,
+        findEvent: serverEventLinks(demo),
+        onPickDay: (day) => callbacks.current.pickDay(day),
+        onCenter: (gameId) => callbacks.current.center(gameId),
+        onCelebrateStart: (game) => callbacks.current.celebrateStart(game),
+        onCelebratedLeave: (gameId) => callbacks.current.celebratedLeave(gameId),
+      },
+      setState,
+    )
+    lifecycle.current = started
+    setState(started.state)
+    return () => {
+      started.stop()
+      lifecycle.current = null
+    }
+  }, [demo])
+
+  const setCallbacks = useCallback((next: SessionCallbacks) => {
+    callbacks.current = next
+  }, [])
+
+  return {
+    celebrated: state.celebrated,
+    forced: state.forcedFor({ board, past }),
+    _internal: { state, lifecycle, setCallbacks, board, past },
+  }
+}
 
 interface OpenEventOptions {
   /** The events on the globe and in the events list: the open event is one of them, its panel closing once it isn't. */
@@ -77,105 +153,49 @@ export interface OpenEvent {
 }
 
 /**
- * The open event, once the events shown are known: the selection (the welcome tour's while it runs),
- * the keyboard's journey into its panel and back, bringing back what was open before a reload with its
- * tab and keeping what's open saved for the next, its celebration closing its panel, and the panel's
- * leaving. The open event is looked up among the events shown on every change, so its panel stays
- * current; it closes when the event leaves them, whether it left the Feed or the viewer's settings now
- * hide it, and doesn't come back if the event does.
+ * Thin React/DOM adapter over `openEventLifecycle.ts`: wires focus restoration, panel leaving
+ * transitions, and panel fireworks to the open-event lifecycle.
  */
-export function useOpenEvent(hold: OpenEventHold, { shown, revealed, demo, inTour, celebrates, pickDay, center }: OpenEventOptions): OpenEvent {
-  const { opening, send, celebrated, setCelebrated, findEvent, sources } = hold
-  const { game, element, selectGame, closeGame, opener } = useSelection(shown, inTour)
+export function useOpenEvent(
+  session: OpenEventSession,
+  { shown, revealed, demo, inTour, celebrates, pickDay, center }: OpenEventOptions,
+): OpenEvent {
+  const { state, lifecycle, setCallbacks, board, past } = session._internal
+  const game = inTour ? null : (shown.find((item) => item.id === state.selectedGameId) ?? null)
 
-  // Bringing back what was open before a reload, and keeping what's open saved for the next.
-  const moment: OpeningEventMoment = { ...sources, revealed, inTour, selectedGameId: game?.id ?? null }
-  const read = readOpeningEvent(opening, moment)
-  const settles = openingEventAfter(opening, { kind: 'seen', moment }) !== opening
-  useEffect(() => {
-    if (settles) send({ kind: 'seen', moment })
-  })
-
-  const { lookingUp } = read
-  useEffect(() => {
-    if (lookingUp === null) return
-    const controller = new AbortController()
-    void findEvent(lookingUp, controller.signal).then(
-      (found) => { if (!controller.signal.aborted) send({ kind: 'lookedUp', id: lookingUp, game: found, failed: false }) },
-      () => { if (!controller.signal.aborted) send({ kind: 'lookedUp', id: lookingUp, game: null, failed: true }) },
-    )
-    return () => controller.abort()
-  }, [findEvent, lookingUp, send])
-
-  // New each render, as Past events' pick is: the effect below uses the latest.
-  const globe = useRef({ pickDay, center })
-  useEffect(() => { globe.current = { pickDay, center } })
-  const { dayToPick, gameToCenter } = read
-  const remembering = !read.restoring && !inTour
-  const openId = game && eventLinkId(game)
-  const openStatus = game?.status
-  useEffect(() => {
-    if (dayToPick !== null) globe.current.pickDay(dayToPick)
-    // The globe has received the event and can now open its panel and turn to it.
-    else if (gameToCenter !== null) globe.current.center(gameToCenter)
-    else if (remembering) sessionOpenEvents.remember(openId, openStatus)
-  }, [dayToPick, gameToCenter, remembering, openId, openStatus])
-
-  // An event finishing while its panel is open celebrates there, then the panel closes itself and the
-  // event leaves the globe with it.
-  const celebrate = useCallback((gameId: string) => setCelebrated((before) => withCelebrated(before, gameId, sources.games ?? [])), [setCelebrated, sources.games])
-  usePanelCelebration(celebrates ? game : null, element, game && gameColor(game), celebrate)
-
-  const leaveDuration = useCallback((left: Game) => (celebrated.has(left.id) ? celebratedPanelLeaveDuration : panelLeaveDuration), [celebrated])
-  const { shown: panelGame, leaving, key } = useLeaving(game, leaveDuration)
-
-  return {
-    game,
-    open(gameId) {
-      if (!inTour) send({ kind: 'selected', gameId })
-      selectGame(gameId)
-    },
-    close: closeGame,
-    forget() {
-      send({ kind: 'cancelled' })
-      sessionOpenEvents.remember(null)
-    },
-    changeFeed(change) {
-      send({ kind: 'cancelled' })
-      closeGame({ restoreFocus: false })
-      change()
-    },
-    element,
-    panel: panelGame && {
-      key,
-      props: {
-        ref: leaving ? undefined : element,
-        game: panelGame,
-        reference: eventReference(panelGame, {
-          demo,
-          pastDay: sources.past.showing && sources.past.day ? { day: sources.past.day, timeZone: sources.past.timeZone } : null,
-          outsideBoard: read.outsideBoard(panelGame.id),
-        }),
-        initialTab: read.tabFor(panelGame.id),
-        onTabChange: inTour ? undefined : (tab) => sessionOpenEvents.rememberTab(eventLinkId(panelGame), tab),
-        opener,
-        onClose: closeGame,
-        leaving,
-      },
-    },
-  }
-}
-
-/** The selection, and the keyboard's journey into the event panel and back from it. */
-function useSelection(games: readonly Game[], inTour: boolean) {
-  const [selectedGameId, setSelectedGameId] = useState<string | null>(null)
   const element = useRef<HTMLElement>(null)
   const origin = useRef<HTMLElement | null>(null)
   const focusPanel = useRef(false)
   const focused = useRef<HTMLElement | null>(null)
-  const game = inTour ? null : (games.find((shown) => shown.id === selectedGameId) ?? null)
-  // Forget a hidden/removed selection so it cannot reopen if the game returns.
-  if (selectedGameId !== null && (inTour || !game)) setSelectedGameId(null)
+  const playedColor = useRef<string | null>(null)
+
+  const currentColor = game ? gameColor(game) : null
+  const currentStatus = game?.status ?? null
+  useEffect(() => {
+    if (currentStatus !== 'Final') playedColor.current = currentColor
+  }, [currentColor, currentStatus])
+
+  // Keep latest callbacks wired for the lifecycle's async effects and timers.
+  useEffect(() => {
+    setCallbacks({
+      pickDay,
+      center,
+      celebrateStart(finished) {
+        const panelEl = element.current
+        if (!panelEl) return
+        void teamColors(finished, playedColor.current ?? gameColor(finished) ?? '#ffffff').then((colors) => {
+          if (panelEl.isConnected) fireworksInPanel(panelEl, colors)
+        })
+      },
+      celebratedLeave() {
+        if (element.current) element.current.dataset.leave = 'celebrated'
+      },
+    })
+  })
+
+  useEffect(() => {
+    lifecycle.current?.sync({ board, past, shown, revealed, inTour, celebrates })
+  }, [lifecycle, state, board, past, shown, revealed, inTour, celebrates])
 
   useEffect(() => {
     const remember = (event: FocusEvent) => {
@@ -204,67 +224,61 @@ function useSelection(games: readonly Game[], inTour: boolean) {
     }
   })
 
-  const selectGame = useCallback((gameId: string) => {
+  const open = useCallback((gameId: string) => {
     const active = document.activeElement
     const activeForGame = active instanceof HTMLElement && active.dataset.gameId === gameId ? active : null
     const keyboard = activeForGame !== null && activeForGame.matches(':focus-visible')
     origin.current = activeForGame ?? document.querySelector<HTMLElement>(`.score-card[data-game-id="${CSS.escape(gameId)}"]`)
     focusPanel.current = keyboard
-    setSelectedGameId(gameId)
-    if (keyboard && gameId === selectedGameId) {
+    const alreadySelected = lifecycle.current?.state.selectedGameId === gameId
+    lifecycle.current?.open(gameId)
+    if (keyboard && alreadySelected) {
       element.current?.querySelector<HTMLElement>('.event-panel__close')?.focus({ preventScroll: true })
       focusPanel.current = false
     }
-  }, [selectedGameId, setSelectedGameId])
+  }, [lifecycle])
 
-  const closeGame = useCallback(({ restoreFocus = true } = {}) => {
-    setSelectedGameId(null)
+  const close = useCallback(({ restoreFocus = true } = {}) => {
+    lifecycle.current?.close()
     if (restoreFocus) returnFocus()
     else origin.current = null
-  }, [returnFocus, setSelectedGameId])
+  }, [lifecycle, returnFocus])
 
   const opener = useCallback(() => origin.current, [])
+  const leaveDuration = useCallback(
+    (left: Game) => (state.celebrated.has(left.id) ? celebratedPanelLeaveDuration : panelLeaveDuration),
+    [state.celebrated],
+  )
+  const { shown: panelGame, leaving, key } = useLeaving(game, leaveDuration)
 
-  return { game, element, selectGame, closeGame, opener }
-}
-
-/**
- * The event panel's part in an event's celebration (see GLOSSARY.md "Celebration"): when its event
- * finishes while it's open, a fireworks show inside it in the teams' colors (`color` and white where
- * they can't be read), then, `celebrationLength` after the finish, it closes itself, sliding down its own
- * way (its data-leave), as `onCelebrated` takes the event off the globe. Closing the panel first, or
- * picking another event, stops it. With reduce motion there's no show, but it still closes itself.
- */
-function usePanelCelebration(game: Game | null, panel: RefObject<HTMLElement | null>, color: string | null, onCelebrated: (gameId: string) => void): void {
-  const seen = useRef<SeenGame | null>(null)
-  // The latest, for the close to come: the callback changes as the events do.
-  const celebrated = useRef(onCelebrated)
-  useEffect(() => {
-    celebrated.current = onCelebrated
-  })
-  const id = game?.id ?? null
-  const status = game?.status ?? null
-  // The event's color as it played: a Final event takes Final's.
-  const played = useRef<string | null>(null)
-  useEffect(() => {
-    if (status !== 'Final') played.current = color
-  }, [color, status])
-
-  useEffect(() => {
-    const before = seen.current
-    seen.current = id && status ? { id, status } : null
-    if (!game || !id || !finishedWhileShown(before, seen.current)) return
-    const element = panel.current
-    if (!element) return
-    void teamColors(game, played.current ?? color ?? '#ffffff').then((colors) => {
-      if (element.isConnected) fireworksInPanel(element, colors)
-    })
-    const timer = setTimeout(() => {
-      element.dataset.leave = 'celebrated'
-      celebrated.current(id)
-    }, celebrationLength)
-    return () => clearTimeout(timer)
-    // Only the event and its status matter: a finish is a change of status.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, status])
+  return {
+    game,
+    open,
+    close,
+    forget() {
+      lifecycle.current?.forget()
+    },
+    changeFeed(change) {
+      origin.current = null
+      lifecycle.current?.changeFeed(change)
+    },
+    element,
+    panel: panelGame && {
+      key,
+      props: {
+        ref: leaving ? undefined : element,
+        game: panelGame,
+        reference: eventReference(panelGame, {
+          demo,
+          pastDay: past.showing && past.day ? { day: past.day, timeZone: past.timeZone } : null,
+          outsideBoard: state.outsideBoard(panelGame.id),
+        }),
+        initialTab: state.initialTab(panelGame.id),
+        onTabChange: inTour ? undefined : (tab) => lifecycle.current?.rememberTab(panelGame, tab),
+        opener,
+        onClose: close,
+        leaving,
+      },
+    },
+  }
 }

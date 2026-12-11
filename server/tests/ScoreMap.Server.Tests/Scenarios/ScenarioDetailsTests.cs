@@ -208,13 +208,17 @@ public sealed class ScenarioDetailsTests : IDisposable
             var (batting, fielding) = g.Game.Phase == ProviderPeriodPhase.InningBottom ? (home, away) : (away, home);
             var (batter, pitcher) = (g.Game.Situation!.Batter!, g.Game.Situation.Pitcher!);
             Assert.Equal((batting.Abbreviation, fielding.Abbreviation), (batter.Team, pitcher.Team));
-            var boxScore = ScenarioEventDetails.For(g.League, g.Game).Stats;
+            var details = ScenarioEventDetails.For(g.League, g.Game);
+            var boxScore = details.Stats;
             IEnumerable<(string, string?)> Listed(ProviderTeam team, string section) => boxScore.Single(each => each.Team == team.Abbreviation)
                 .Sections.Single(each => each.Name == section).Players.Select(player => (player.Name, player.Position));
             Assert.Contains((batter.Name, batter.Position), Listed(batting, "Hitting"));
             Assert.Contains((pitcher.Name, pitcher.Position), Listed(fielding, "Pitching"));
-            Assert.Equal((batter.Name, pitcher.Name), (batter.ShortName, pitcher.ShortName));
-            Assert.NotNull(batter.Season?.HomeRuns);
+            Assert.Equal(2, details.AtBat.Count);
+            Assert.Equal(("At bat", batter.Name, batting.Abbreviation), (details.AtBat[0].Role, details.AtBat[0].Name, details.AtBat[0].Team));
+            Assert.Contains(details.AtBat[0].Stats, stat => stat.Label == "HR");
+            Assert.Equal(("Pitching", pitcher.Name, fielding.Abbreviation), (details.AtBat[1].Role, details.AtBat[1].Name, details.AtBat[1].Team));
+            Assert.Contains(details.AtBat[1].Stats, stat => stat.Label == "ERA");
         });
     }
 

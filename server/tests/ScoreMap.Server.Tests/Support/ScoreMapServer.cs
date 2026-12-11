@@ -249,7 +249,9 @@ public sealed class ScoreMapServer(
     public RunningGameBoard CreateBoard(IHubContext<GamesHub> delivery)
     {
         var source = new BoardSource(FeedProvider ?? Feed, Clock,
-            Services.GetRequiredService<IOptions<PollingOptions>>().Value, Controls: null);
+            Services.GetRequiredService<IOptions<PollingOptions>>().Value,
+            Services.GetRequiredService<IStreamLinkSource>(),
+            BoardSource.RealTime(Clock));
         return ActivatorUtilities.CreateInstance<RunningGameBoard>(Services, source, delivery);
     }
 

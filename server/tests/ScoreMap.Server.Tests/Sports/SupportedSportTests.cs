@@ -41,11 +41,25 @@ public sealed class SupportedSportTests
         var game = new ProviderGame("card", league.Key, DateTimeOffset.UnixEpoch, new ProviderBouts([main]),
             ProviderStatus.InProgress, null, null, null);
 
-        Assert.Equal("R3", ClockLine.For(game, league));
-        Assert.True(HotGame.For(game, league));
+        var rules = SportRules.For(sport);
+        Assert.Equal("R3", rules.Clock(game, league));
+        Assert.True(rules.Hot(game, league));
         var final = game with { Status = ProviderStatus.Final, Contest = new ProviderBouts([
             main with { Status = ProviderStatus.Final, Method = BoutMethod.KnockOut }]) };
-        Assert.Equal("KO/TKO · R3", ClockLine.For(final, league));
-        Assert.False(HotGame.For(final, league));
+        Assert.Equal("KO/TKO · R3", rules.Clock(final, league));
+        Assert.False(rules.Hot(final, league));
+    }
+
+    [Theory]
+    [MemberData(nameof(EverySport))]
+    public void Every_sport_defines_detail_tabs_ending_with_watch(Sport sport)
+    {
+        var rules = SportRules.For(sport);
+        var upcoming = rules.DetailTabs(upcoming: true);
+        var live = rules.DetailTabs(upcoming: false);
+        Assert.NotEmpty(upcoming);
+        Assert.NotEmpty(live);
+        Assert.Equal(GameDetailTab.Watch, upcoming[^1]);
+        Assert.Equal(GameDetailTab.Watch, live[^1]);
     }
 }

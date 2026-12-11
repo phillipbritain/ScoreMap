@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Hubs;
 using ScoreMap.Server.Live;
+using ScenarioListing = ScoreMap.Server.Scenarios.ScenarioEndpoints.ScenarioListing;
 
 namespace ScoreMap.Server.Scenarios;
 
@@ -102,6 +105,41 @@ public sealed class ScenarioSwitcher : IGameFeedProvider
     /// <summary>The game board's clock: <see cref="Clock"/>'s reading.</summary>
     public TimeProvider BoardClock { get; }
 
+    /// <summary>The board clock sent to browsers: the scenario clock at its speed, or real time on real events.</summary>
+    public BoardClock CurrentBoardClock()
+    {
+        var anchor = Clock;
+        return new(anchor.At, anchor.Reads, RunningRealGames ? 1 : Speed.Times);
+    }
+
+    /// <summary>Current scenario controls snapshot for browsers.</summary>
+    internal ScenarioListing Listing() => new(
+        Running, Scenarios, Speed.Name, Speed.All, CanControlPlay, Clock, StartsSlowly: SlowStart > TimeSpan.Zero);
+
+    /// <summary>A coherent listing of the scenario controls, serialized with changes on <paramref name="board"/>.</summary>
+    public Task<ScenarioListing> ScenarioListingAsync(RunningGameBoard board, CancellationToken cancellationToken) =>
+        board.ReadUnderGateAsync(Listing, cancellationToken);
+
+    /// <summary>Starts <paramref name="name"/> afresh on <paramref name="board"/>, retiring old work and broadcasting under its gate.</summary>
+    public Task<ScenarioListing> StartAfreshAsync(
+        RunningGameBoard board, string name, Speed? speed, CancellationToken cancellationToken)
+    {
+        // Reading/validating a scenario file must not delay delivery or retire a working source on failure.
+        var scenario = ReadScenario(name);
+        return board.ReconfigureAsync(
+            () => (SwitchTo(name, scenario, speed), Listing()),
+            (viewers, listing, ct) => viewers.SendAsync(GamesHub.ScenarioChangedMessage, listing, ct),
+            cancellationToken);
+    }
+
+    /// <summary>Continues at <paramref name="speed"/> on <paramref name="board"/>, retiring old-clock work and broadcasting under its gate.</summary>
+    public Task<ScenarioListing> ChangeSpeedAsync(
+        RunningGameBoard board, Speed speed, CancellationToken cancellationToken) =>
+        board.ReconfigureAsync(
+            () => (ChangeSpeed(speed), Listing()),
+            (viewers, listing, ct) => viewers.SendAsync(GamesHub.ScenarioChangedMessage, listing, ct),
+            cancellationToken);
+
     /// <summary>The names of the scenario files, in order.</summary>
     public IReadOnlyList<string> Scenarios => _library.Names;
 
@@ -149,49 +187,32 @@ public sealed class ScenarioSwitcher : IGameFeedProvider
     /// <summary>Whether real games are running rather than a scenario.</summary>
     public bool RunningRealGames => IsRealGames(_running.Name);
 
-    /// <summary>The running source's games; a scenario's with their made-up ESPN pages (see <see cref="ScenarioLinks"/>).</summary>
-    public async Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken)
     {
-        Task<IReadOnlyList<ProviderGame>> fetch;
-        bool scenario;
         lock (_sourceGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            fetch = _running.Feed.FetchScoreboardAsync(leagueKey, cancellationToken);
-            scenario = !RunningRealGames;
+            return _running.Feed.FetchScoreboardAsync(leagueKey, cancellationToken);
         }
-        var games = await fetch;
-        return scenario ? games.Select(game => game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl }).ToList() : games;
     }
 
-    /// <summary>The running source's Past events; a scenario's with their made-up ESPN pages, as on the board.</summary>
-    public async Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+    public Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
         string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        Task<IReadOnlyList<ProviderGame>> fetch;
-        bool scenario;
         lock (_sourceGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            fetch = _running.Feed.FetchFinalGamesAsync(leagueKey, from, to, cancellationToken);
-            scenario = !RunningRealGames;
+            return _running.Feed.FetchFinalGamesAsync(leagueKey, from, to, cancellationToken);
         }
-        var games = await fetch;
-        return scenario ? games.Select(game => game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl }).ToList() : games;
     }
 
-    public async Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken)
+    public Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken)
     {
-        Task<ProviderGame?> fetch;
-        bool scenario;
         lock (_sourceGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            fetch = _running.Feed.FindEventAsync(leagueKey, id, parentId, cancellationToken);
-            scenario = !RunningRealGames;
+            return _running.Feed.FindEventAsync(leagueKey, id, parentId, cancellationToken);
         }
-        var game = await fetch;
-        return scenario && game is not null ? game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl } : game;
     }
 
     public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)

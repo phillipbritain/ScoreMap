@@ -3,7 +3,7 @@ import type { Game } from '../games/game'
 import type { JustHappened } from '../games/justHappened'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import { boardTime, type BoardClock } from '../live/boardClock'
-import { useOpenEvent, useOpenEventHold, type OpenEvent } from '../openEvent/useOpenEvent'
+import { useOpenEvent, useOpenEventSession, type OpenEvent } from '../openEvent/useOpenEvent'
 import { usePastEvents, type PastEvents } from '../pastEvents/usePastEvents'
 import type { ViewerSettings } from '../settings/viewerSettings'
 import { globeScreen, type GlobeScreen, type ListFilters, type ListSection, type ScreenSources } from './globeScreen'
@@ -55,22 +55,22 @@ export interface GlobeScreenNow extends GlobeScreen {
  */
 export function useGlobeScreen({ demo, board, changes, clock, touring, settings, pins, filters, waitingForGames, revealed, center }: GlobeScreenInput): GlobeScreenNow {
   const past = usePastEvents(demo, board, clock)
-  const hold = useOpenEventHold(board, past, demo)
+  const openSession = useOpenEventSession(board, past, demo)
   const pinned = useSyncExternalStore(pins.subscribe, pins.games)
   const screen = useScreenAtBoardTime({
     board,
     changes,
     past: { showing: past.showing, games: past.games, failed: past.failed, day: past.day, today: past.today },
     touring,
-    celebrated: hold.celebrated,
-    forced: hold.forced,
+    celebrated: openSession.celebrated,
+    forced: openSession.forced,
     settings,
     pinned,
     filters,
     waitingForGames,
     revealed,
   }, clock)
-  const openEvent = useOpenEvent(hold, {
+  const openEvent = useOpenEvent(openSession, {
     shown: screen.events ?? noGames, revealed, demo, inTour: touring, celebrates: screen.celebrates, pickDay: past.pick, center,
   })
 

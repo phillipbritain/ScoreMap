@@ -1,10 +1,13 @@
+import type { FeatureCollection } from 'geojson'
 import { describe, expect, it, vi } from 'vitest'
+import type { Game, GameSides, GameStatus } from '../games/game'
 import type { PlacedGame } from '../games/placedGames'
 import { cardComingDuration } from './cardComings'
 import { defaultScoreCardDisplay, scoreCardDisplay, type ScoreCardDisplaySettings } from './globeDisplay'
 import { globeSettling, maxSettlingFrames, type GlobeSettling } from './globeSettling'
 import type { ScreenOffset } from './cardLayout'
-import { scoreCardScene, type CardEntrance, type CardsOnPage, type SceneFrame, type ScoreCardScene } from './scoreCardScene'
+import type { DrawingSource } from './cardLayoutLayers'
+import { cardRank, nearCenter, scoreCardScene, type CardEntrance, type CardsOnPage, type SceneFrame, type ScoreCardScene } from './scoreCardScene'
 import type { TrailOnGlobe } from './trailLayer'
 
 const screen = { width: 1000, height: 600 }
@@ -24,7 +27,7 @@ interface CardShown {
   /** Whether it's done coming in or appearing (see CardsOnPage.cameIn). */
   cameIn: boolean
   /** Where the layout last put it, once it's been laid out. */
-  placed?: { offset: ScreenOffset; moved: boolean; inCardCluster: boolean; glides: boolean }
+  placed?: { offset: ScreenOffset; moved: boolean; inCardCluster: boolean; glides: boolean; trailDot: ScreenOffset | null }
 }
 
 /** A card's size on the fake page, unless given another. */
@@ -40,6 +43,8 @@ function fakePage() {
   /** Cards going out: how far in each started, and whether it's fading out of view rather than going. */
   const goingOut = new Map<string, { since: number; outOfView: boolean }>()
   let trailsShown: TrailOnGlobe[] = []
+  const drawings: FeatureCollection[] = []
+  const source: DrawingSource = { setData: (data) => drawings.push(data) }
   const page = {
     /** Whether each card drawn is redrawn, as a card whose clock changes every frame would be. */
     redraws: false,
@@ -47,6 +52,8 @@ function fakePage() {
     sizes: new Map<string, { width: number; height: number }>(),
     /** How many times the cards have been put where a layout has them, and the layout drawn. */
     layoutsDrawn: 0,
+    source,
+    drawings,
   }
   const shown = (gameId: string) => {
     const card = cardsShown.get(gameId)
@@ -68,10 +75,11 @@ function fakePage() {
       }
       return page.redraws
     },
-    placeCards: (cards, laidOut) => {
-      for (const { gameId, offset, moved, glide, inCardCluster } of cards) shown(gameId).placed = { offset, moved, inCardCluster, glides: glide !== undefined }
+    placeCards: (cards) => {
+      for (const { gameId, offset, moved, glide, inCardCluster, trailDot } of cards) {
+        shown(gameId).placed = { offset, moved, inCardCluster, glides: glide !== undefined, trailDot }
+      }
       page.layoutsDrawn++
-      return laidOut.map(({ gameId, lngLat }) => ({ gameId, color: 'red', venue: lngLat, start: { dx: 0, dy: -10 }, end: lngLat, dot: true }))
     },
     cameIn: (gameId) => {
       shown(gameId).cameIn = true
@@ -108,7 +116,7 @@ function sceneOnPage(syncCards = () => false, display: ScoreCardDisplaySettings 
  * A frame of the map on a flat globe, the camera over `pan` degrees of longitude: a degree is 100
  * pixels, the point under the camera in the middle of the screen, and past 90° from it behind the globe.
  */
-function frame(pan = 0): SceneFrame {
+function frame(pan = 0, source: DrawingSource = { setData() {} }): SceneFrame {
   const venueOf = ([longitude, latitude]: [number, number]) => ({ x: screen.width / 2 + (longitude - pan) * 100, y: screen.height / 2 - latitude * 100 })
   return {
     behindGlobe: ([longitude]) => Math.abs(longitude - pan) > 90,
@@ -117,6 +125,8 @@ function frame(pan = 0): SceneFrame {
       return x >= 0 && y >= 0 && x <= screen.width && y <= screen.height
     },
     venue: venueOf,
+    unproject: (x, y) => [pan + (x - screen.width / 2) / 100, (screen.height / 2 - y) / 100],
+    drawingSource: () => source,
     screen: () => screen,
     layoutScene: () => ({ venueGap: 10, names: [], cameraMoving: false, venueSizes: { dot: 5, venueCluster: 5, cardCluster: 20 } }),
   }
@@ -518,5 +528,95 @@ describe('scoreCardScene', () => {
       scene.showGames([game('A')])
       expect(goingOut.size).toBe(0)
     })
+  })
+
+  describe('drawing, trails, and drawn clusters', () => {
+    it('submits GeoJSON drawings through the drift submitter, sets trail dots on cards, and tracks small pins', () => {
+      const { scene, page, cardsShown, trailsShown } = sceneOnPage(() => false, scoreCardDisplay({ cardEvents: ['A'] }))
+      scene.showGames([game('A'), game('B')])
+      scene.frame(frame(0, page.source))
+
+      expect(page.drawings).toHaveLength(1)
+      expect(cardsShown.get('A')?.placed?.trailDot).not.toBeNull()
+      expect(cardsShown.get('B')?.placed?.trailDot).toBeNull()
+      expect(trailsShown().map(({ gameId }) => gameId)).toEqual(['A'])
+      expect(scene.smallPins).toEqual([{ gameId: 'B', lngLat: venues.B }])
+      expect(scene.cardClusters).toEqual([])
+
+      // An identical frame submits no duplicate GeoJSON to MapLibre.
+      scene.frame(frame(0, page.source))
+      expect(page.drawings).toHaveLength(1)
+    })
+  })
+})
+
+describe('cardRank and nearCenter', () => {
+  const sides: GameSides = {
+    kind: 'sides',
+    home: { abbreviation: 'KC', fullName: 'Kansas City Chiefs', logoUrl: null, score: '21', rank: null, record: null, conference: null },
+    away: { abbreviation: 'BUF', fullName: 'Buffalo Bills', logoUrl: null, score: '3', rank: null, record: null, conference: null },
+  }
+  const rankedGame = (changes: Partial<Game> = {}): Game => ({
+    id: '401',
+    league: 'NFL',
+    sport: 'Football',
+    startTime: '2026-10-04T17:00:00+00:00',
+    status: 'Live',
+    delayed: false,
+    endTime: null,
+    contest: sides,
+    clock: '4:12',
+    period: 3,
+    hot: false,
+    venue: { name: 'Arrowhead', city: 'Kansas City', region: 'Missouri', country: 'USA', latitude: 39, longitude: -94, timeZone: 'America/Chicago', photo: null, court: null },
+    streamLinks: [],
+    note: null,
+    situation: null,
+    keyEvents: [],
+    topEvent: false,
+    scoreline: null,
+    espnUrl: null,
+    tv: null,
+    ...changes,
+  })
+  const ranked = (home: number | null, away: number | null): GameSides => ({ ...sides, home: { ...sides.home, rank: home }, away: { ...sides.away, rank: away } })
+  const status = (status: GameStatus) => rankedGame({ status })
+  const byRank = (games: Record<string, Game | [Game, boolean]>) =>
+    Object.entries(games)
+      .map(([name, given]) => [name, Array.isArray(given) ? cardRank(...given) : cardRank(given, false)] as const)
+      .sort(([, a], [, b]) => a - b)
+      .map(([name]) => name)
+
+  it('orders near-center ahead of outer, then hot, Live, Upcoming, Final, with ranked teams forward within each tier', () => {
+    expect(byRank({ final: status('Final'), upcoming: status('Upcoming'), live: rankedGame(), hot: rankedGame({ hot: true }) })).toEqual([
+      'hot',
+      'live',
+      'upcoming',
+      'final',
+    ])
+    expect(
+      byRank({
+        hot: rankedGame({ hot: true }),
+        live: rankedGame(),
+        centeredFinal: [status('Final'), true],
+        centeredHot: [rankedGame({ hot: true }), true],
+      }),
+    ).toEqual(['centeredHot', 'centeredFinal', 'hot', 'live'])
+    expect(
+      byRank({
+        unranked: rankedGame(),
+        twentyFifth: rankedGame({ contest: ranked(25, null) }),
+        first: rankedGame({ contest: ranked(1, null) }),
+        both: rankedGame({ contest: ranked(1, 2) }),
+      }),
+    ).toEqual(['both', 'first', 'twentyFifth', 'unranked'])
+  })
+
+  it("counts a venue within a fifth of the screen's shorter side of its middle", () => {
+    expect(nearCenter(640, 400, 1280, 800)).toBe(true)
+    expect(nearCenter(640 + 160, 400, 1280, 800)).toBe(true)
+    expect(nearCenter(640, 400 - 161, 1280, 800)).toBe(false)
+    expect(nearCenter(195 + 78, 422, 390, 844)).toBe(true)
+    expect(nearCenter(195 + 79, 422, 390, 844)).toBe(false)
   })
 })

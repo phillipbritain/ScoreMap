@@ -1,4 +1,4 @@
-import { withoutCelebrated, type Celebrated } from '../celebration/celebrated'
+import { withoutCelebrated, type Celebrated } from '../openEvent/openEventLifecycle'
 import type { Game, GameStatus } from '../games/game'
 import { noneJustHappened, type JustHappened } from '../games/justHappened'
 import { dayIn, noPastEventsMessage } from '../pastEvents/pastEvents'
@@ -32,7 +32,7 @@ export interface ScreenSources {
   past: Pick<PastEvents, 'showing' | 'games' | 'failed' | 'day' | 'today'>
   /** Whether the welcome tour deck is currently open. */
   touring: boolean
-  /** The board's events whose celebration has closed their panel: they leave the globe (see celebration/celebrated.ts). */
+  /** The board's events whose celebration has closed their panel: they leave the globe (see openEvent/openEventLifecycle.ts). */
   celebrated: Celebrated
   /** The event the globe must have, whatever the Feed or the viewer's settings say: the open event being brought back. */
   forced: Game | null

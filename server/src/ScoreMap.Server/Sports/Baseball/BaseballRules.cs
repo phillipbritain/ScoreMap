@@ -10,6 +10,15 @@ internal sealed class BaseballRules : SportRule
     internal static readonly BaseballRules Instance = new();
     internal override string Name => "Baseball";
     internal override SportUsual Usual { get; } = new(9, null);
+    internal override bool HasLineScore => true;
+    internal override bool HasGamePageTabs => true;
+
+    internal override IReadOnlyList<GameDetailTab> DetailTabs(bool upcoming, bool hasScoreline = false) => upcoming
+        ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
+        : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.HalfInnings, GameDetailTab.Watch];
+
+    internal override string PeriodLabel(League league, int period) =>
+        period.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     protected override string? ClockInPlay(ProviderGame game, League league, int period) =>
         ClockFormat.Innings(game, period, league.Regulation);

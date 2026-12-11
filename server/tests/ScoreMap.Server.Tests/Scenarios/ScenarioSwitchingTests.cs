@@ -34,7 +34,7 @@ public class ScenarioSwitchingTests
         await using var server = new ScoreMapServer { Scenario = "first" };
         server.WriteScenario("first", OneGame("a"));
         var switcher = server.Services.GetRequiredService<ScenarioSwitcher>();
-        await server.Services.GetRequiredService<RunningGameBoard>().StartAfreshAsync("real", null, CancellationToken.None);
+        await switcher.StartAfreshAsync(server.Services.GetRequiredService<RunningGameBoard>(), "real", null, CancellationToken.None);
         using var oldGeneration = new CancellationTokenSource();
         oldGeneration.Cancel();
 

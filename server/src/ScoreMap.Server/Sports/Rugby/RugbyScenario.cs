@@ -76,12 +76,6 @@ internal sealed class RugbyScenario(League league) : SportScenario(league)
 
     protected override string[] Networks => ["Peacock", "CNBC", "ESPN+"];
     protected override string[] Moments => ["powers over for a try", "makes a try-saving tackle", "breaks the line"];
-    internal override bool HasGamePageTabs => true;
-    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) => game.Contest is ProviderSides
-        ? (upcoming
-            ? [GameDetailTab.Summary, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch]
-            : [GameDetailTab.Summary, GameDetailTab.MatchStats, GameDetailTab.PlayerStats, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch])
-        : base.Tabs(game, upcoming);
     protected override int NextScore(Random random) => OneOf(random, 7, 7, 5, 3, 3);
     internal override double? ElapsedNow(ProviderGame game) => ElapsedInHalf(game, Half);
 

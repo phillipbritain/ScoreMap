@@ -10,6 +10,11 @@ internal sealed class RugbyRules : SportRule
     internal static readonly RugbyRules Instance = new();
     internal override string Name => "Rugby";
     internal override SportUsual Usual { get; } = new(2, 40);
+    internal override bool HasGamePageTabs => true;
+
+    internal override IReadOnlyList<GameDetailTab> DetailTabs(bool upcoming, bool hasScoreline = false) => upcoming
+        ? [GameDetailTab.Summary, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch]
+        : [GameDetailTab.Summary, GameDetailTab.MatchStats, GameDetailTab.PlayerStats, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch];
 
     protected override string? ClockInPlay(ProviderGame game, League league, int period) =>
         ClockFormat.Halves(game, period, league.Regulation);

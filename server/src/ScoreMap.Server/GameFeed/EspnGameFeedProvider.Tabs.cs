@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Sports;
+using ScoreMap.Server.Sports.Shared;
 
 namespace ScoreMap.Server.GameFeed;
 
@@ -11,43 +13,20 @@ namespace ScoreMap.Server.GameFeed;
 /// </summary>
 public sealed partial class EspnGameFeedProvider
 {
-    private static bool HasLineScore(Sport sport) =>
-        sport is Sport.Football or Sport.Basketball or Sport.Hockey or Sport.Baseball;
-
-    private static IReadOnlyList<GameDetailTab> TabsFor(Sport sport, bool upcoming) => sport switch
-    {
-        Sport.Football => upcoming
-            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
-            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.Drives, GameDetailTab.TeamStats, GameDetailTab.Watch],
-        Sport.Basketball or Sport.Hockey => upcoming
-            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
-            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.PeriodPlays, GameDetailTab.TeamStats, GameDetailTab.Watch],
-        Sport.Baseball => upcoming
-            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
-            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.HalfInnings, GameDetailTab.Watch],
-        Sport.Soccer => upcoming
-            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
-            : [GameDetailTab.Gamecast, GameDetailTab.TeamStats, GameDetailTab.PlayerStats, GameDetailTab.Commentary, GameDetailTab.Watch],
-        Sport.Rugby => upcoming
-            ? [GameDetailTab.Summary, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch]
-            : [GameDetailTab.Summary, GameDetailTab.MatchStats, GameDetailTab.PlayerStats, GameDetailTab.Lineups, GameDetailTab.Table, GameDetailTab.Watch],
-        Sport.Cricket => [GameDetailTab.Scoring, GameDetailTab.Stats, GameDetailTab.Watch],
-        _ => [GameDetailTab.Stats, GameDetailTab.Watch],
-    };
-
     private static GameDetails WithTabs(GameDetails details, Summary summary, League league)
     {
+        var rules = SportRules.For(league.Sport);
         var competition = summary.Header?.Competitions?.FirstOrDefault();
         var upcoming = competition?.Status?.Type?.State == "pre";
-        var tabs = TabsFor(league.Sport, upcoming);
-        if (league.Sport is not (Sport.Football or Sport.Basketball or Sport.Hockey or Sport.Baseball or Sport.Soccer or Sport.Rugby))
+        var tabs = rules.DetailTabs(upcoming);
+        if (!rules.HasGamePageTabs)
             return details with { Tabs = tabs };
         var competitors = competition?.Competitors ?? [];
         var sides = new Sides(competitors);
         return details with
         {
             Tabs = tabs,
-            Regulation = HasLineScore(league.Sport) ? league.Regulation : null,
+            Regulation = rules.HasLineScore ? league.Regulation : null,
             Stats = league.Sport is Sport.Soccer or Sport.Rugby ? RosterStats(summary.Rosters, league.Sport) : BoxScore(summary.Boxscore, league.Sport),
             Leaders = league.Sport == Sport.Baseball ? [] : Leaders(summary.Leaders, sides),
             Goalies = league.Sport == Sport.Hockey ? Goalies(summary.Boxscore, summary.OnIce, sides) : [],
@@ -284,13 +263,11 @@ public sealed partial class EspnGameFeedProvider
 
     /* ───────── Play-by-Play ───────── */
 
-    private static string Ordinal(int n) => n + (n % 100 is > 10 and < 14 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
-
     /// <summary>Basketball's and hockey's plays, a group a period: hockey's overtime "OT" and shootout "SO", basketball's "OT", "OT2"…</summary>
     private static List<GamePlayGroup> PeriodPlays(List<Play>? plays, League league, Sides sides)
     {
         var hockey = league.Sport == Sport.Hockey;
-        string Name(int n) => n <= league.Regulation ? Ordinal(n)
+        string Name(int n) => n <= league.Regulation ? ClockFormat.Ordinal(n)
             : hockey ? (n == league.Regulation + 2 ? "SO" : "OT")
             : n == league.Regulation + 1 ? "OT" : $"OT{n - league.Regulation}";
         return (plays ?? []).Where(play => play.Period?.Number is not null && !string.IsNullOrWhiteSpace(play.Text))
@@ -316,7 +293,7 @@ public sealed partial class EspnGameFeedProvider
             {
                 var top = period.Type == "Top";
                 var (batting, fielding) = top ? (sides.Away, sides.Home) : (sides.Home, sides.Away);
-                groups.Add((key, $"{period.Type} {Ordinal(inning)}", batting?.Team?.Abbreviation, fielding?.Team?.Abbreviation, null, []));
+                groups.Add((key, $"{period.Type} {ClockFormat.Ordinal(inning)}", batting?.Team?.Abbreviation, fielding?.Team?.Abbreviation, null, []));
             }
             var group = groups[^1];
             if (play.Type?.Type == "start-batterpitcher" && group.Pitcher is null && play.Text?.Split(" pitches to ")[0] is { Length: > 0 } pitcher)

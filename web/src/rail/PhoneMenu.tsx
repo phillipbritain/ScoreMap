@@ -1,5 +1,5 @@
 import { ChevronRightIcon, FeedIcon, HomeIcon, RailIcon, SettingsIcon } from './railIcons'
-import type { PhoneSubPanel } from './railControls'
+import type { PhoneSubPanel } from './railPopover'
 import { TopEventsChoice } from './TopEventsChoice'
 
 interface PhoneMenuProps {

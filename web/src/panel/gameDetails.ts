@@ -31,6 +31,8 @@ export interface GameDetails {
   leaders: GameLeaderCategory[]
   /** Hockey's goalies in net, a side each. */
   goalies: GameGoalie[]
+  /** A Live baseball event's batter and pitcher, assembled on the server. */
+  atBat: GameAtBatLine[]
   /** Team Stats: a stat a row, each side's value (rugby's in groups). */
   teamStats: GameTeamStat[]
   /** Play-by-Play for basketball, hockey and baseball: a group a period (a half-inning in baseball), first to last. */
@@ -49,7 +51,7 @@ export interface GameDetails {
 export const emptyGameDetails: GameDetails = {
   tabs: [], regulation: null,
   periodScores: [], homeTotal: null, awayTotal: null, scoring: [], drives: [], stats: [], videos: [], broadcasts: [],
-  leaders: [], goalies: [], teamStats: [], playGroups: [], commentary: [], lineups: [], predictor: null, standings: [],
+  leaders: [], goalies: [], atBat: [], teamStats: [], playGroups: [], commentary: [], lineups: [], predictor: null, standings: [],
 }
 
 /** A stat category ("Passing Yards") and each side's leader in it, none where a side has none. */
@@ -146,6 +148,22 @@ export interface GameGoalie {
   savePercentage: string | null
 }
 
+/** One figure on an at-bat player's line, as a stadium's board labels it ("AVG", ".285"). */
+export interface GameAtBatStat {
+  label: string
+  value: string
+}
+
+/** A Live baseball event's batter ("At bat") or pitcher ("Pitching") with their figures for Gamecast. */
+export interface GameAtBatLine {
+  role: string
+  name: string
+  team: string | null
+  position: string | null
+  headshot: string | null
+  stats: GameAtBatStat[]
+}
+
 export interface GameDrive {
   team: string
   outcome: string | null
@@ -155,6 +173,12 @@ export interface GameDrive {
   duration: string | null
   start: string | null
   end: string | null
+  /** Where the drive started, in yards from the driving team's own goal line (0-100). */
+  startYard?: number | null
+  /** Where the drive currently stands or ended, in yards from the driving team's own goal line (0-100). */
+  endYard?: number | null
+  /** The line to gain on an active drive, in yards from the driving team's own goal line. */
+  lineToGain?: number | null
   /** Its plays, first to last. */
   playByPlay: GameDrivePlay[]
 }

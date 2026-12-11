@@ -2,10 +2,8 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using ScoreMap.Server.Games;
 using ScoreMap.Server.Hubs;
-using ScoreMap.Server.Scenarios;
+using ScoreMap.Server.Sports;
 using ScoreMap.Server.Venues;
-using ScoreMap.Server.WatchLinks;
-using ScenarioListing = ScoreMap.Server.Scenarios.ScenarioEndpoints.ScenarioListing;
 
 namespace ScoreMap.Server.Live;
 
@@ -30,23 +28,27 @@ public sealed partial class RunningGameBoard : BackgroundService
     private readonly IHubContext<GamesHub> _hub;
     private readonly TimeProvider _clock;
     private readonly ILogger<RunningGameBoard> _logger;
-    private readonly ScenarioSwitcher? _switcher;
+    private readonly Func<BoardClock> _readClock;
+    private readonly Func<bool> _isReal;
+    private readonly Func<TimeSpan> _slowStart;
     private readonly bool _demo;
     private TimeSpan _liveInterval;
     private TimeSpan _quietInterval;
 
     public RunningGameBoard(
         BoardSource source, VenueLocator venues, VenuePhotos photos,
-        IStreamLinkSource streams, IOptions<List<League>> leagues, TimeProvider clock,
+        IOptions<List<League>> leagues, TimeProvider clock,
         IHubContext<GamesHub> hub, ILogger<RunningGameBoard> logger)
-        : this(new BoardState(source.Feed, venues, photos, streams, leagues, source.GameClock),
+        : this(new BoardState(source.Feed, venues, photos, source.Streams, leagues, source.GameClock),
             new BrowserConnections(GamesHub.RealGamesGroup), hub, clock,
-            source.Polling, logger, source.Controls)
+            source.Polling, logger, source.ReadClock, source.IsReal ?? (() => true),
+            source.SlowStart ?? (() => TimeSpan.Zero))
     { }
 
     private RunningGameBoard(
         BoardState board, BrowserConnections connections, IHubContext<GamesHub> hub, TimeProvider clock,
-        PollingOptions polling, ILogger<RunningGameBoard> logger, ScenarioSwitcher? switcher = null, bool demo = false)
+        PollingOptions polling, ILogger<RunningGameBoard> logger,
+        Func<BoardClock> readClock, Func<bool> isReal, Func<TimeSpan> slowStart, bool demo = false)
     {
         _board = board;
         _connections = connections;
@@ -55,27 +57,30 @@ public sealed partial class RunningGameBoard : BackgroundService
         _liveInterval = polling.LiveInterval;
         _quietInterval = polling.QuietInterval;
         _logger = logger;
-        _switcher = switcher;
+        _readClock = readClock;
+        _isReal = isReal;
+        _slowStart = slowStart;
         _demo = demo;
     }
 
-    // Demo creation belongs here too: callers supply a source, never mutable board state or viewers.
+    // Demo creation belongs here too: callers supply a source and explicit dependencies, never mutable board state.
     internal static RunningGameBoard CreateDemo(
-        IServiceProvider services, BoardSource source, string group) =>
-        new(ActivatorUtilities.CreateInstance<BoardState>(services, source.Feed, source.GameClock),
-            new BrowserConnections(group), services.GetRequiredService<IHubContext<GamesHub>>(),
-            services.GetRequiredService<TimeProvider>(), source.Polling,
-            services.GetRequiredService<ILogger<RunningGameBoard>>(), source.Controls, demo: true);
+        BoardSource source, string group, VenueLocator venues, VenuePhotos photos,
+        IOptions<List<League>> leagues, TimeProvider clock,
+        IHubContext<GamesHub> hub, ILogger<RunningGameBoard> logger) =>
+        new(new BoardState(source.Feed, venues, photos, source.Streams, leagues, source.GameClock),
+            new BrowserConnections(group), hub, clock, source.Polling, logger,
+            source.ReadClock, () => false, () => TimeSpan.Zero, demo: true);
 
     /// <summary>A published immutable snapshot, safe to read while leagues update.</summary>
     public IReadOnlyList<Game> Games => _board.Games;
     public IReadOnlyList<League> Leagues => _board.Leagues;
 
-    /// <summary>Whether the board is a demo's (see <see cref="DemoBoard"/>).</summary>
+    /// <summary>Whether the board is a demo's (see <see cref="Scenarios.DemoBoard"/>).</summary>
     public bool IsDemo => _demo;
 
     /// <summary>Whether the board's events are real ones: not a demo's, nor a scenario's in their place.</summary>
-    public bool IsRealGameBoard => !_demo && (_switcher is null || _switcher.Running == ScenarioSwitcher.RealGames);
+    public bool IsRealGameBoard => !_demo && _isReal();
 
     /// <summary>
     /// The details of event <paramref name="id"/> in <paramref name="league"/>, for the event panel: with the
@@ -101,94 +106,50 @@ public sealed partial class RunningGameBoard : BackgroundService
         if (Games.FirstOrDefault(game => game.Id == id && game.League == league.Name) is not { } game)
             return (DetailsLookup.NotOnBoard, null);
         var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
-        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithTennisScoreTab(league, details, game.Scoreline is not null));
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, SportRules.For(league.Sport).WithScorelineTabs(details, game.Scoreline is not null));
     }
 
-    // ESPN serves no per-match summary for tennis, so the scoreboard's scoreline decides whether the Score tab shows.
-    private static GameDetails WithTennisScoreTab(League league, GameDetails details, bool hasScoreline) =>
-        league.Sport == Sport.Tennis && hasScoreline && !details.Tabs.Contains(GameDetailTab.Score)
-            ? details with { Tabs = [GameDetailTab.Score, .. details.Tabs] }
-            : details;
-
     /// <summary>How long each viewer waits before joining, in real time.</summary>
-    public TimeSpan SlowStart => _switcher?.SlowStart ?? TimeSpan.Zero;
+    public TimeSpan SlowStart => _slowStart();
 
     public bool IsWatching(string connectionId) => _connections.IsConnected(connectionId);
     public void Leave(string connectionId) => _connections.Disconnected(connectionId);
 
-    /// <summary>Starts afresh, canceling the old generation first, then publishes and returns the scenario listing under the gate.</summary>
-    public async Task<ScenarioListing> StartAfreshAsync(string name, Speed? speed, CancellationToken cancellationToken)
-    {
-        var switcher = _switcher ?? throw new InvalidOperationException("This board has no scenario controls");
-        // Reading/validating a scenario file must not delay delivery or retire a working source on failure.
-        var scenario = switcher.ReadScenario(name);
-        await _lock.WaitAsync(cancellationToken);
-        try
-        {
-            RetireGeneration();
-            SetPolling(switcher.SwitchTo(name, scenario, speed));
-            return await PublishScenarioAsync(cancellationToken);
-        }
-        finally { _lock.Release(); }
-    }
-
-    /// <summary>Continues at a new speed, retiring old-clock work first, then publishes and returns the scenario listing under the gate.</summary>
-    public async Task<ScenarioListing> ChangeSpeedAsync(Speed speed, CancellationToken cancellationToken)
-    {
-        var switcher = _switcher ?? throw new InvalidOperationException("This board has no scenario controls");
-        await _lock.WaitAsync(cancellationToken);
-        try
-        {
-            RetireGeneration();
-            SetPolling(switcher.ChangeSpeed(speed));
-            return await PublishScenarioAsync(cancellationToken);
-        }
-        finally { _lock.Release(); }
-    }
-
-    /// <summary>A coherent listing of the scenario controls, serialized with changes to them.</summary>
-    public async Task<ScenarioListing> ScenarioListingAsync(CancellationToken cancellationToken)
-    {
-        await _lock.WaitAsync(cancellationToken);
-        try { return ListScenario(); }
-        finally { _lock.Release(); }
-    }
-
-    private ScenarioListing ListScenario() => _switcher is { } switcher
-        ? new(switcher.Running, switcher.Scenarios, switcher.Speed.Name, Speed.All, switcher.CanControlPlay,
-            switcher.Clock, StartsSlowly: switcher.SlowStart > TimeSpan.Zero)
-        : new(ScenarioSwitcher.RealGames, [], Speed.Normal.Name, [], CanControlPlay: false, ClockAnchor.RealTime(_clock));
-
-    // Called under the board's gate: publication completes before the next control change takes effect,
-    // just as snapshots and game changes are ordered. No external fetch is awaited here.
-    private async Task<ScenarioListing> PublishScenarioAsync(CancellationToken cancellationToken)
-    {
-        var listing = ListScenario();
-        var viewers = _hub.Clients.Group(_connections.Group);
-        await viewers.SendAsync(GamesHub.ScenarioChangedMessage, listing, cancellationToken);
-        await viewers.SendAsync(GamesHub.BoardClockMessage, Clock(), cancellationToken);
-        return listing;
-    }
-
     /// <summary>
-    /// The board's clock as browsers are sent it: the scenario clock at its speed while a scenario runs,
-    /// here or in a demo, else the real time.
+    /// Reconfigures the board's source under its gate: retires the active fetch generation, applies
+    /// <paramref name="apply"/> to update polling and produce a result, optionally broadcasts to current
+    /// viewers, and publishes the updated <see cref="BoardClock"/> before releasing the gate.
     /// </summary>
-    private BoardClock Clock()
+    public async Task<T> ReconfigureAsync<T>(
+        Func<(PollingOptions Polling, T Result)> apply,
+        Func<IClientProxy, T, CancellationToken, Task>? notify,
+        CancellationToken cancellationToken)
     {
-        if (_switcher is { } switcher)
+        await _lock.WaitAsync(cancellationToken);
+        try
         {
-            var anchor = switcher.Clock;
-            return new(anchor.At, anchor.Reads, switcher.Running == ScenarioSwitcher.RealGames ? 1 : switcher.Speed.Times);
+            RetireGeneration();
+            var (polling, result) = apply();
+            SetPolling(polling);
+            var viewers = _hub.Clients.Group(_connections.Group);
+            if (notify is not null)
+                await notify(viewers, result, cancellationToken);
+            await viewers.SendAsync(GamesHub.BoardClockMessage, Clock(), cancellationToken);
+            return result;
         }
-        if (_board.GameClock is ScenarioClock scenario)
-        {
-            var anchor = scenario.Anchor;
-            return new(anchor.At, anchor.Reads, scenario.Speed.Times);
-        }
-        var now = _clock.GetUtcNow();
-        return new(now, now, 1);
+        finally { _lock.Release(); }
     }
+
+    /// <summary>Reads source state serialized with <see cref="ReconfigureAsync{T}"/>.</summary>
+    public async Task<T> ReadUnderGateAsync<T>(Func<T> read, CancellationToken cancellationToken)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try { return read(); }
+        finally { _lock.Release(); }
+    }
+
+    /// <summary>The board's clock as browsers are sent it (see <see cref="BoardSource.ReadClock"/>).</summary>
+    private BoardClock Clock() => _readClock();
 
     private void SetPolling(PollingOptions polling) =>
         (_liveInterval, _quietInterval) = (polling.LiveInterval, polling.QuietInterval);

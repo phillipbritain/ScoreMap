@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { noneCelebrated } from '../celebration/celebrated'
+import { noneCelebrated } from '../openEvent/openEventLifecycle'
 import type { Game, GameStatus } from '../games/game'
 import { noneJustHappened, recordJustHappened } from '../games/justHappened'
 import { firstVisitSettings } from '../settings/viewerSettings'

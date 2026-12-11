@@ -32,34 +32,8 @@ export function currentDrive(game: Game, details: GameDetails | null): GameDrive
   return drive && drive.outcome === null ? drive : null
 }
 
-/** A spot ("NAVY 36", "50") as yards from the driving team's own goal line; null if it can't be read. */
-export function yardsFromOwnGoal(spot: string | null, driving: string): number | null {
-  if (!spot) return null
-  const match = /^(?:(\S+) )?(\d+)$/.exec(spot.trim())
-  if (!match) return null
-  const yards = Number(match[2])
-  return match[1] === undefined || match[1] === driving ? yards : 100 - yards
-}
-
 /** The yards to go from "3rd & 7"; null for "& Goal", the goal line being the line to gain. */
 export function toGo(down: string): number | null {
   const match = /&\s*(\d+)/.exec(down)
   return match ? Number(match[1]) : null
-}
-
-const ordinals = ['1st', '2nd', '3rd', '4th']
-
-/**
- * The down after a drive's last play, from its down before it, the yards it gained and where the ball is
- * now (yards from the driving team's goal line): for a game whose Situation isn't the drive's, as in a
- * scenario. Null when it can't be read, or after a 4th down.
- */
-export function downAfter(before: string | null, gained: number | null, ball: number | null): string | null {
-  const match = before && /^(\d)\D+&\s*(Goal|\d+)/.exec(before)
-  if (!match || gained === null || ball === null) return null
-  const goal = match[2] === 'Goal'
-  const distance = goal ? 100 - (ball - gained) : Number(match[2])
-  if (gained >= distance) return ball + 10 >= 100 ? '1st & Goal' : '1st & 10'
-  const down = Number(match[1]) + 1
-  return down > 4 ? null : `${ordinals[down - 1]} & ${goal ? 'Goal' : distance - gained}`
 }

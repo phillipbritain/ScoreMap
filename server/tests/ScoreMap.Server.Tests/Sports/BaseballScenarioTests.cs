@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using ScoreMap.Server.Games;
 using ScoreMap.Server.Tests.Support;
 
@@ -17,12 +18,15 @@ public sealed class BaseballScenarioTests
         }
         """;
 
-    private static async Task<Game> ReceivedAsync(string scenario)
+    private static async Task<(Game Game, GameDetails Details)> ReceivedAsync(string scenario)
     {
         await using var server = new ScoreMapServer { Scenario = "test" };
         server.WriteScenario("test", scenario);
         await using var client = await server.ConnectClientAsync();
-        return Assert.Single(await client.NextSnapshotAsync(), game => game.Id == "yankees-red-sox");
+        var game = Assert.Single(await client.NextSnapshotAsync(), game => game.Id == "yankees-red-sox");
+        var details = await server.CreateClient().GetFromJsonAsync<GameDetails>(
+            $"/api/game-details?id={Uri.EscapeDataString(game.Id)}&league={Uri.EscapeDataString(game.League)}");
+        return (game, Assert.IsType<GameDetails>(details));
     }
 
     [Theory]
@@ -30,17 +34,18 @@ public sealed class BaseballScenarioTests
     [InlineData("inningEnd")]
     public async Task Between_innings_nobody_is_at_bat(string phase)
     {
-        var game = await ReceivedAsync(InFifth(phase));
+        var (game, details) = await ReceivedAsync(InFifth(phase));
 
         Assert.Null(game.Situation);
+        Assert.Empty(details.AtBat);
     }
 
     [Fact]
     public async Task During_a_half_inning_someone_is_at_bat()
     {
-        var game = await ReceivedAsync(InFifth("inningTop"));
+        var (game, details) = await ReceivedAsync(InFifth("inningTop"));
 
         Assert.NotNull(game.Situation?.Balls);
-        Assert.NotNull(game.Situation?.Batter);
+        Assert.Equal(2, details.AtBat.Count);
     }
 }

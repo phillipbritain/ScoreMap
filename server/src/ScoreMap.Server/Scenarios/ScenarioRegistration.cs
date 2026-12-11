@@ -32,15 +32,14 @@ public static class ScenarioRegistration
         services.Add(Keyed(realGames, ScenarioSwitcher.RealGamesKey));
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<ScenarioSwitcher>(sp, startWith, speed));
         services.Replace(ServiceDescriptor.Singleton<IGameFeedProvider>(sp => sp.GetRequiredService<ScenarioSwitcher>()));
-        // While a scenario runs its games get made-up stream links (ScenarioLinks); on real games, the real source's.
-        var realStreams = services.Last(d => d.ServiceType == typeof(IStreamLinkSource) && !d.IsKeyedService);
-        services.Add(Keyed(realStreams, ScenarioSwitcher.RealGamesKey));
-        services.Replace(ServiceDescriptor.Singleton<IStreamLinkSource>(sp => new ScenarioStreamLinks(
-            sp.GetRequiredKeyedService<IStreamLinkSource>(ScenarioSwitcher.RealGamesKey), sp.GetRequiredService<ScenarioSwitcher>())));
+        // Only the local running game board switches stream links with the pill; demos keep their own (ADR-0019).
         services.Replace(ServiceDescriptor.Singleton<BoardSource>(sp =>
         {
             var switcher = sp.GetRequiredService<ScenarioSwitcher>();
-            return new BoardSource(switcher, switcher.BoardClock, switcher.Polling, switcher);
+            var streams = new ScenarioStreamLinks(sp.GetRequiredService<IStreamLinkSource>(), switcher);
+            return new BoardSource(
+                switcher, switcher.BoardClock, switcher.Polling, streams,
+                switcher.CurrentBoardClock, () => switcher.RunningRealGames, () => switcher.SlowStart);
         }));
         return builder;
     }

@@ -11,7 +11,7 @@ import { pinnedEvents, type PinnedEvents } from '../games/pinnedEvents'
 import { gameColor } from '../settings/gameColor'
 import { theme } from '../theme/tokens'
 import type { Camera } from './camera'
-import { cardJump } from './cardJump'
+import { cardJump } from './cardLayout'
 import { cardMoveDuration } from './cardMoves'
 import { cardClusterLayer, cardLayoutSource, selectedPinLayer, smallPinLayer } from './gameLayers'
 import { cityLabelSettings } from './cityLabels'
@@ -1732,8 +1732,6 @@ describe('display settings', () => {
       onFirst: false,
       onSecond: false,
       onThird: false,
-      batter: null,
-      pitcher: null,
     },
   })
 

@@ -70,15 +70,21 @@ internal sealed class BaseballScenario(League league) : SportScenario(league)
 
     /* ───────── Event details ───────── */
 
+    internal override List<GameAtBatLine> AtBat(ProviderGame game, IReadOnlyList<GameStatTeam> stats)
+    {
+        if (game.Status != ProviderStatus.InProgress || game.Contest is not ProviderSides sides || game.Situation is not { } s)
+            return [];
+        var possession = game.Phase switch
+        {
+            ProviderPeriodPhase.InningTop => sides.Away.Abbreviation,
+            ProviderPeriodPhase.InningBottom => sides.Home.Abbreviation,
+            _ => s.Possession,
+        };
+        return GameAtBat.From(s.Batter, s.Pitcher, possession, sides.Home.Abbreviation, sides.Away.Abbreviation, stats);
+    }
+
     protected override string[] Networks => ["FOX", "FS1", "TBS", "ESPN", "MLB Network", "Apple TV", "NBC", "Netflix"];
     protected override string[] Moments => ["crushes a home run", "makes a diving stop", "strikes out the side"];
-    internal override bool HasLineScore => true;
-    internal override bool HasGamePageTabs => true;
-    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) => game.Contest is ProviderSides
-        ? (upcoming
-            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
-            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.HalfInnings, GameDetailTab.Watch])
-        : base.Tabs(game, upcoming);
     protected override int NextScore(Random random) => OneOf(random, 1, 1, 1, 1, 2, 2, 3, 4);
     protected override bool HomeScoresLast => true;
 
@@ -140,7 +146,7 @@ internal sealed class BaseballScenario(League league) : SportScenario(league)
                     var text = Pick(random, "struck out swinging.", "grounded out to second.", "flied out to center.", "lined out to short.", "struck out looking.");
                     events.Add((i == outs - 1 && !current ? 2 : random.NextDouble(), () => new GamePeriodPlay(null, $"{Batter()} {text}", batting.Abbreviation, a, h, false)));
                 }
-                if (random.Next(3) == 0)
+                if (random.Next(3) == 0 || (current && events.Count == 0))
                 {
                     var (h, a) = (homeScore, awayScore);
                     events.Add((random.NextDouble(), () => new GamePeriodPlay(null, $"{Batter()} {Pick(random, "walked.", "singled to left.")}", batting.Abbreviation, a, h, false)));

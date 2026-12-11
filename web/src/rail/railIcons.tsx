@@ -138,3 +138,22 @@ export function ChevronRightIcon() {
 export function CheckIcon() {
   return <path d="M20 6 9 17l-5-5" />
 }
+
+/** The name of one of the rail's or top rail's icon buttons. */
+export type RailButtonName = 'Zoom in' | 'Zoom out' | 'Home' | 'Settings' | 'Feed' | 'Top Events' | 'Menu' | 'Scenario'
+
+const railIconMap: Record<RailButtonName, ReactNode> = {
+  'Zoom in': <ZoomInIcon />,
+  'Zoom out': <ZoomOutIcon />,
+  Home: <HomeIcon />,
+  Settings: <SettingsIcon />,
+  Feed: <LiveIcon />,
+  'Top Events': <TopEventsIcon />,
+  Menu: <MenuIcon />,
+  Scenario: <ScenarioIcon />,
+}
+
+/** A rail button's icon, by its name. */
+export function RailButtonIcon({ name }: { name: RailButtonName }) {
+  return railIconMap[name]
+}

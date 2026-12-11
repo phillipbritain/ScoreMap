@@ -1,5 +1,9 @@
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Options;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Hubs;
 using ScoreMap.Server.Live;
+using ScoreMap.Server.Venues;
 
 namespace ScoreMap.Server.Scenarios;
 
@@ -11,7 +15,14 @@ namespace ScoreMap.Server.Scenarios;
 /// leaves, so the next one starts it afresh from the scenario's start (its seed and its clock).
 /// </summary>
 public sealed class DemoBoard(
-    ScenarioLibrary library, IServiceProvider services, TimeProvider realTime, ILogger<DemoBoard> logger) : IAsyncDisposable
+    ScenarioLibrary library,
+    VenueLocator venues,
+    VenuePhotos photos,
+    IOptions<List<League>> leagues,
+    TimeProvider realTime,
+    IHubContext<GamesHub> hub,
+    ILogger<RunningGameBoard> boardLogger,
+    ILogger<DemoBoard> logger) : IAsyncDisposable
 {
     /// <summary>The scenario a demo shows.</summary>
     public const string Scenario = "worldwide";
@@ -110,9 +121,12 @@ public sealed class DemoBoard(
     {
         var clock = new ScenarioClock(realTime, Speed.Normal);
         var feed = library.Start(library.Read(Scenario), clock);
-        var source = new BoardSource(feed, clock, ScenarioSwitcher.ScenarioPolling(Speed.Normal), Controls: null);
+        var source = new BoardSource(
+            feed, clock, ScenarioSwitcher.ScenarioPolling(Speed.Normal), ScenarioLinks.StreamSource,
+            () => { var a = clock.Anchor; return new(a.At, a.Reads, clock.Speed.Times); },
+            IsReal: () => false);
         // A fresh group prevents late delivery from a stopped run reaching the next one's viewers.
-        var board = RunningGameBoard.CreateDemo(services, source, $"demo-{++_runs}");
+        var board = RunningGameBoard.CreateDemo(source, $"demo-{++_runs}", venues, photos, leagues, realTime, hub, boardLogger);
         _ = board.StartAsync(CancellationToken.None);
         logger.LogInformation("Started the demo board");
         return board;

@@ -29,14 +29,17 @@ public static class ScenarioEventDetails
     /// <summary>Mux's public HLS test stream (Big Buck Bunny), which any site may load.</summary>
     private static readonly VideoPlayback SampleVideo = new("hls", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8");
 
-    public static GameDetails For(League league, ProviderGame game, int? tourFootballPlays = null)
+    public static GameDetails For(League league, ProviderGame game)
     {
+        var rules = SportRules.For(league.Sport);
         var sport = ScenarioSports.For(league);
         game = sport.WithWrittenScore(game);
         var broadcasts = sport.Broadcasts(game);
         var upcoming = game.Status == ProviderStatus.Scheduled;
-        var tabs = sport.Tabs(game, upcoming);
-        var regulation = game.Contest is ProviderSides && sport.HasLineScore ? league.Regulation : (int?)null;
+        var tabs = game.Contest is ProviderSides
+            ? rules.DetailTabs(upcoming, rules.Scoreline(game) is not null)
+            : [GameDetailTab.Stats, GameDetailTab.Watch];
+        var regulation = game.Contest is ProviderSides && rules.HasLineScore ? league.Regulation : (int?)null;
         if (!Started(game))
             return WithBeforeStartTabs(GameDetails.Empty with
             {
@@ -44,7 +47,7 @@ public static class ScenarioEventDetails
                 Regulation = regulation,
                 Videos = Videos(league, sport, game, progress: 0),
                 Broadcasts = broadcasts,
-            }, sport, game);
+            }, rules, sport, game);
 
         var progress = Progress(sport, game);
         var videos = Videos(league, sport, game, progress);
@@ -52,11 +55,11 @@ public static class ScenarioEventDetails
         {
             case ProviderSides sides:
                 var periods = PlayedPeriods(league, game);
-                var drives = sport.Drives(game, tourFootballPlays);
+                var drives = sport.Drives(game);
                 var scored = sport.ScoringPlays(game, periods);
                 var details = new GameDetails(
-                    PeriodScores(league, sport, game, periods, scored), sides.Home.Score?.ToString(CultureInfo.InvariantCulture),
-                    sides.Away.Score?.ToString(CultureInfo.InvariantCulture), Scoring(league, sport, scored),
+                    PeriodScores(league, rules, sport, game, periods, scored), sides.Home.Score?.ToString(CultureInfo.InvariantCulture),
+                    sides.Away.Score?.ToString(CultureInfo.InvariantCulture), Scoring(league, rules, sport, scored),
                     drives,
                     [TeamStats(sport, game, sides.Home, progress), TeamStats(sport, game, sides.Away, progress)],
                     videos, broadcasts)
@@ -64,7 +67,7 @@ public static class ScenarioEventDetails
                     Tabs = tabs,
                     Regulation = regulation,
                 };
-                return WithTabs(details, sport, game, sides, progress, periods, scored);
+                return WithTabs(details, rules, sport, game, sides, progress, periods, scored);
             case ProviderField field:
                 var leaders = sport.FieldStats(game, field);
                 return GameDetails.Empty with
@@ -118,24 +121,24 @@ public static class ScenarioEventDetails
     /// so it adds up to the game's score; none for a period not yet played, nor the home side's half of an
     /// inning it hasn't batted in yet.
     /// </summary>
-    private static List<GamePeriodScore> PeriodScores(League league, SportScenario sport, ProviderGame game, int periods, List<ScoredPlay> scored)
+    private static List<GamePeriodScore> PeriodScores(League league, SportRule rules, SportScenario sport, ProviderGame game, int periods, List<ScoredPlay> scored)
     {
-        if (!sport.HasLineScore)
+        if (!rules.HasLineScore)
             return [];
         var homeYetToBat = sport.HomeYetToBat(game);
         string Points(int period, bool home) =>
             scored.Where(play => play.Period == period && play.Home == home).Sum(play => play.Points).ToString(CultureInfo.InvariantCulture);
         return Enumerable.Range(1, Math.Max(periods, league.Regulation)).Select(period => new GamePeriodScore(
-            GamePeriodScore.LabelFor(league, period),
+            rules.PeriodLabel(league, period),
             period > periods || (period == periods && homeYetToBat) ? null : Points(period, home: true),
             period > periods ? null : Points(period, home: false))).ToList();
     }
 
-    private static List<GameScoringPlay> Scoring(League league, SportScenario sport, List<ScoredPlay> scored)
+    private static List<GameScoringPlay> Scoring(League league, SportRule rules, SportScenario sport, List<ScoredPlay> scored)
     {
         var running = sport.HasRunningScore;
         return scored.Select(play => new GameScoringPlay(play.Team, play.Text,
-            ClockLine.When(new ProviderScoringPlay(play.Team, play.Text, play.Period, play.Clock, play.Phase), league),
+            rules.When(new ProviderScoringPlay(play.Team, play.Text, play.Period, play.Clock, play.Phase), league),
             running ? play.HomeScore : null, running ? play.AwayScore : null) { Scorer = play.Scorer }).ToList();
     }
 
@@ -188,16 +191,17 @@ public static class ScenarioEventDetails
     /// events and players' stats, so a leader is the player with the most in the box score and a play's running
     /// score ends at the game's.
     /// </summary>
-    private static GameDetails WithTabs(GameDetails details, SportScenario sport, ProviderGame game, ProviderSides sides, double progress,
+    private static GameDetails WithTabs(GameDetails details, SportRule rules, SportScenario sport, ProviderGame game, ProviderSides sides, double progress,
         int periods, List<ScoredPlay> scored)
     {
-        if (!sport.HasGamePageTabs)
+        if (!rules.HasGamePageTabs)
             return details;
         var stats = details.Stats;
         return details with
         {
             Leaders = Leaders(sport, stats, sides),
             Goalies = sport.Goalies(stats, sides),
+            AtBat = sport.AtBat(game, stats),
             TeamStats = SideStats(sport, game, progress),
             PlayGroups = sport.PlayGroups(game, sides, periods, scored),
             Commentary = sport.Commentary(game, sides, scored),
@@ -207,22 +211,22 @@ public static class ScenarioEventDetails
     }
 
     /// <summary>The tab parts known before play begins: the Matchup Predictor, and rugby's lineups and table.</summary>
-    private static GameDetails WithBeforeStartTabs(GameDetails details, SportScenario sport, ProviderGame game)
+    private static GameDetails WithBeforeStartTabs(GameDetails details, SportRule rules, SportScenario sport, ProviderGame game)
     {
         if (game.Contest is not ProviderSides sides)
             return details;
         return details with
         {
-            Predictor = Predictor(sport, game),
+            Predictor = Predictor(rules, game),
             Lineups = sport.Lineups(sides),
             Standings = sport.Standings(game, sides),
         };
     }
 
     /// <summary>Each side's chance of winning, for a game with ESPN's game-page tabs not yet started.</summary>
-    private static GamePredictor? Predictor(SportScenario sport, ProviderGame game)
+    private static GamePredictor? Predictor(SportRule rules, ProviderGame game)
     {
-        if (game.Contest is not ProviderSides || !sport.HasGamePageTabs)
+        if (game.Contest is not ProviderSides || !rules.HasGamePageTabs)
             return null;
         var away = Math.Round(25 + Seeded(game.Id, "predictor").NextDouble() * 50, 1);
         return new GamePredictor(away, Math.Round(100 - away, 1));

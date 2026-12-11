@@ -33,6 +33,13 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     // Each NASCAR race's car numbers from the core endpoint, by league and event, then by driver (see CarNumbersAsync).
     private readonly MemoryCache _carNumbers = new(new MemoryCacheOptions { SizeLimit = 256 });
 
+    // Latest batter/pitcher seen on the scoreboard for Live baseball events, assembled into GameDetails.AtBat on panel open.
+    private readonly MemoryCache _liveAtBat = new(new MemoryCacheOptions { SizeLimit = 256 });
+
+    private sealed record LiveAtBatInfo(
+        SituationPlayer? Batter, SituationPlayer? Pitcher, string? Possession,
+        string HomeAbbr, string AwayAbbr, int? SeasonYear, int? SeasonType);
+
     private static readonly System.Text.Json.JsonSerializerOptions SavedJson =
         new(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -199,14 +206,26 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             return ToFightCard(e, leagueKey) is { } fightCard ? [fightCard] : [];
         if (ToGame(e, leagueKey) is not { } game)
             return [];
-        if (game.Situation?.Batter is { Id: { } batterId } batter && e.Season is { Year: { } year, Type: { } type })
-            game = game with
+        if (league.StartsWith("baseball/", StringComparison.Ordinal) && game.Contest is ProviderSides baseballSides)
+        {
+            var atBatKey = (league, game.Id);
+            if (game.Status == ProviderStatus.InProgress && game.Situation is { } s && (s.Batter is not null || s.Pitcher is not null))
             {
-                Situation = game.Situation with
+                var possession = game.Phase switch
                 {
-                    Batter = batter with { Season = await SeasonBattingAsync(league, batterId, year, type, cancellationToken) },
-                },
-            };
+                    ProviderPeriodPhase.InningTop => baseballSides.Away.Abbreviation,
+                    ProviderPeriodPhase.InningBottom => baseballSides.Home.Abbreviation,
+                    _ => s.Possession,
+                };
+                _liveAtBat.Set(atBatKey,
+                    new LiveAtBatInfo(s.Batter, s.Pitcher, possession, baseballSides.Home.Abbreviation, baseballSides.Away.Abbreviation, e.Season?.Year, e.Season?.Type),
+                    new MemoryCacheEntryOptions { Size = 1 });
+            }
+            else
+            {
+                _liveAtBat.Remove(atBatKey);
+            }
+        }
         // The pin falls back to the home team's city only when there's no venue, so only then is it worth asking.
         if (game.Venue is null && game.Contest is ProviderSides sides && HomeTeamId(e) is { } teamId)
         {

@@ -114,7 +114,7 @@ afterEach(async () => {
 })
 
 it('marks the side in possession of a Live event on its list card and in its event panel', async () => {
-  const live: Game = { ...game('A'), situation: { lastPlay: null, downAndDistance: '1st & 10 at KC 25', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null } }
+  const live: Game = { ...game('A'), situation: { lastPlay: null, downAndDistance: '1st & 10 at KC 25', possession: 'KC', balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false } }
   await show([live])
   const marked = (rows: string, name: string) => [...container.querySelectorAll(rows)].filter((row) => row.querySelector('.possession-dot')).map((row) => row.querySelector(name)!.textContent)
 

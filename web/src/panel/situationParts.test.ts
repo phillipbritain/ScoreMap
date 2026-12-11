@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Game, GameSituation, GameTeam } from '../games/game'
 import type { GameDetails, GameDrive } from './gameDetails'
-import { currentDrive, downAfter, situationParts, toGo, yardsFromOwnGoal } from './situationParts'
+import { currentDrive, situationParts, toGo } from './situationParts'
 
 const team = (abbreviation: string) => ({ abbreviation }) as GameTeam
 
 const situation = (parts: Partial<GameSituation>): GameSituation => ({
   lastPlay: null, downAndDistance: null, possession: null, balls: null, strikes: null, outs: null,
-  onFirst: false, onSecond: false, onThird: false, batter: null, pitcher: null, ...parts,
+  onFirst: false, onSecond: false, onThird: false, ...parts,
 })
 
 const game = (parts: Partial<Game>): Game => ({
@@ -48,33 +48,9 @@ describe('currentDrive', () => {
   })
 })
 
-describe('yardsFromOwnGoal', () => {
-  it("counts the driving team's own half up from its goal line and the other's down from 100", () => {
-    expect(yardsFromOwnGoal('KC 30', 'KC')).toBe(30)
-    expect(yardsFromOwnGoal('BUF 30', 'KC')).toBe(70)
-    expect(yardsFromOwnGoal('50', 'KC')).toBe(50)
-    expect(yardsFromOwnGoal('somewhere', 'KC')).toBeNull()
-  })
-})
-
 describe('toGo', () => {
   it('reads the yards to go, none to the goal line', () => {
     expect(toGo('3rd & 7')).toBe(7)
     expect(toGo('1st & Goal')).toBeNull()
-  })
-})
-
-describe('downAfter', () => {
-  it('moves to the next down, the distance less what was gained', () => {
-    expect(downAfter('1st & 10 at KC 25', 4, 29)).toBe('2nd & 6')
-  })
-
-  it('is a first down once the line is gained, first and goal inside the 10', () => {
-    expect(downAfter('3rd & 2 at KC 40', 5, 45)).toBe('1st & 10')
-    expect(downAfter('2nd & 5 at BUF 15', 7, 92)).toBe('1st & Goal')
-  })
-
-  it('is none after a 4th down short of the line', () => {
-    expect(downAfter('4th & 3 at BUF 40', 1, 61)).toBeNull()
   })
 })

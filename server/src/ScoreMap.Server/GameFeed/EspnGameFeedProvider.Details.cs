@@ -49,6 +49,11 @@ public sealed partial class EspnGameFeedProvider
                 var summary = await http.GetFromJsonAsync<Summary>($"{key.League}/summary?event={key.Game}");
                 var now = clock.GetUtcNow();
                 details = summary is null ? null : ToGameDetails(summary, league, now);
+                if (details is not null && league.Sport == Sport.Baseball
+                    && summary?.Header?.Competitions?.FirstOrDefault()?.Status?.Type?.State == "in")
+                {
+                    details = details with { AtBat = await LiveAtBatAsync(key, details.Stats) };
+                }
                 if (summary is not null && FinalFromBeforeYesterday(summary, now))
                     lifetime = FinishedDayLifetime;
             }
@@ -81,6 +86,20 @@ public sealed partial class EspnGameFeedProvider
     private static bool FinalFromBeforeYesterday(Summary summary, DateTimeOffset now) =>
         summary.Header?.Competitions?.FirstOrDefault() is { Status.Type.Completed: true, Date: { } start }
         && start < now.AddDays(-2);
+
+    private async Task<List<GameAtBatLine>> LiveAtBatAsync((string League, string Game) key, IReadOnlyList<GameStatTeam> stats)
+    {
+        if (!_liveAtBat.TryGetValue<LiveAtBatInfo>(key, out var live) || live is null)
+            return [];
+        var batter = live.Batter;
+        if (batter?.Id is { } batterId && live.SeasonYear is { } year && live.SeasonType is { } type)
+        {
+            var season = await SeasonBattingAsync(key.League, batterId, year, type, CancellationToken.None);
+            if (season is not null)
+                batter = batter with { Season = season };
+        }
+        return GameAtBat.From(batter, live.Pitcher, live.Possession, live.HomeAbbr, live.AwayAbbr, stats);
+    }
 
     private static DateTimeOffset? ParseDate(string? value) =>
         DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture,

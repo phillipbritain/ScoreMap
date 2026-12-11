@@ -1,7 +1,7 @@
 import type { Game, GameTeam } from '../games/game'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import type { GameDetails } from './gameDetails'
-import { currentDrive, downAfter, situationParts, toGo, yardsFromOwnGoal } from './situationParts'
+import { currentDrive, situationParts, toGo } from './situationParts'
 import { LastPlay } from './LastPlay'
 import './currentDrive.css'
 
@@ -20,13 +20,14 @@ export function CurrentDrive({ game, details }: { game: Game; details: GameDetai
   const other: GameTeam = team === home ? away : home
   const situation = situationParts(game)
   const last = drive.playByPlay.at(-1)
-  const start = yardsFromOwnGoal(drive.start, team.abbreviation)
-  const ball = yardsFromOwnGoal(drive.end, team.abbreviation)
-  // The game's down and spot when they're the drive's; else the drive's own, read from its last play.
+  const start = drive.startYard ?? null
+  const ball = drive.endYard ?? null
+  // Use the live situation's yards-to-go when it matches the drive's spot; else the server's lineToGain.
   const matches = situation?.kind === 'football' && situation.team?.abbreviation === team.abbreviation && situation.spot === drive.end
-  const down = matches ? situation.down : downAfter(last?.down ?? null, last?.yards ?? null, ball)
-  const go = down ? toGo(down) : null
-  const line = ball !== null && go !== null ? ball + go : null
+  const go = matches ? toGo(situation.down) : null
+  const line = matches
+    ? (ball !== null && go !== null ? ball + go : null)
+    : (drive.lineToGain ?? null)
   const summary = [
     drive.plays !== null && `${drive.plays} play${drive.plays === 1 ? '' : 's'}`,
     drive.yards !== null && `${drive.yards} yard${drive.yards === 1 ? '' : 's'}`,

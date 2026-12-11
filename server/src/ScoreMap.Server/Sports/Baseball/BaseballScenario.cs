@@ -70,6 +70,19 @@ internal sealed class BaseballScenario(League league) : SportScenario(league)
 
     /* ───────── Event details ───────── */
 
+    internal override List<GameAtBatLine> AtBat(ProviderGame game, IReadOnlyList<GameStatTeam> stats)
+    {
+        if (game.Status != ProviderStatus.InProgress || game.Contest is not ProviderSides sides || game.Situation is not { } s)
+            return [];
+        var possession = game.Phase switch
+        {
+            ProviderPeriodPhase.InningTop => sides.Away.Abbreviation,
+            ProviderPeriodPhase.InningBottom => sides.Home.Abbreviation,
+            _ => s.Possession,
+        };
+        return GameAtBat.From(s.Batter, s.Pitcher, possession, sides.Home.Abbreviation, sides.Away.Abbreviation, stats);
+    }
+
     protected override string[] Networks => ["FOX", "FS1", "TBS", "ESPN", "MLB Network", "Apple TV", "NBC", "Netflix"];
     protected override string[] Moments => ["crushes a home run", "makes a diving stop", "strikes out the side"];
     protected override int NextScore(Random random) => OneOf(random, 1, 1, 1, 1, 2, 2, 3, 4);

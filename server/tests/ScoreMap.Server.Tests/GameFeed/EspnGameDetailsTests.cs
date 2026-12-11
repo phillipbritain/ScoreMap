@@ -88,7 +88,11 @@ public class EspnGameDetailsTests
             "Q2 8:33", 0, 7), details.Scoring[0]);
         var drive = Assert.Single(details.Drives);
         Assert.Empty(drive.PlayByPlay);
-        Assert.Equal(new GameDrive("UL", "Punt", false, 3, 4, "1:28", "UL 25", "UL 29", drive.PlayByPlay), drive);
+        Assert.Equal(new GameDrive("UL", "Punt", false, 3, 4, "1:28", "UL 25", "UL 29", drive.PlayByPlay)
+        {
+            StartYard = 25,
+            EndYard = 29,
+        }, drive);
         var passing = Assert.Single(details.Stats.Single(team => team.Team == "UL").Sections);
         Assert.Equal("C/ATT", passing.Columns[0]);
         Assert.Equal("Lunch Winfield", Assert.Single(passing.Players).Name);
@@ -165,6 +169,20 @@ public class EspnGameDetailsTests
         Assert.Null(await provider.FetchGameDetailsAsync(Football, "404", cancellationToken));
         Assert.Same(GameDetails.Empty, await provider.FetchGameDetailsAsync(Football, "scenario-game", cancellationToken));
         Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
+    public void Football_drive_coordinates_turn_yard_labels_and_the_last_play_into_field_positions()
+    {
+        Assert.Equal(25, GameDrive.YardsFromOwnGoal("KC 25", "KC"));
+        Assert.Equal(65, GameDrive.YardsFromOwnGoal("BUF 35", "KC"));
+        Assert.Equal(50, GameDrive.YardsFromOwnGoal("50", "KC"));
+        Assert.Null(GameDrive.YardsFromOwnGoal(null, "KC"));
+
+        Assert.Equal(35, GameDrive.LineToGainFromLastPlay(new("Pass", "Q1 10:00", "1st & 10 at KC 25", 9, false, false), 34));
+        Assert.Equal(82, GameDrive.LineToGainFromLastPlay(new("Run", "Q1 9:30", "2nd & 6 at BUF 38", 10, false, false), 72));
+        Assert.Null(GameDrive.LineToGainFromLastPlay(new("Run", "Q1 9:00", "1st & Goal at BUF 6", 2, false, false), 96));
+        Assert.Null(GameDrive.LineToGainFromLastPlay(null, 34));
     }
 
     private static string Fixture(string filename) =>

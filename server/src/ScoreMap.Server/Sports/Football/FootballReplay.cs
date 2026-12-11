@@ -189,7 +189,12 @@ internal sealed record FootballReplay(List<GameDrive> Drives, ProviderSituation?
         {
             var seconds = _plays.Count * SecondsPerPlay;
             return new(Team, outcome, _plays[^1].Scored, _plays.Count, _ball - _start, FootballScoring.Clock(seconds),
-                Label(_start), Label(_ball), _plays);
+                Label(_start), Label(_ball), _plays)
+            {
+                StartYard = _start,
+                EndYard = _ball,
+                LineToGain = outcome is null && _firstDown < 100 ? _firstDown : null,
+            };
         }
     }
 

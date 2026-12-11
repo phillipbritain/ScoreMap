@@ -3,7 +3,6 @@ import type { Game, GameScoreline, GameSides, GameTeam } from '../games/game'
 import { sidesTopFirst } from '../games/sides'
 import { TeamLogoImage } from '../games/TeamLogoImage'
 import { RailIcon, TvIcon } from '../rail/railIcons'
-import { atBat } from './atBat'
 import { CurrentDrive } from './CurrentDrive'
 import type { GameDetails, GameDetailTab, GameDrive, GamePlayGroup, GameScoringPlay, GameStatSection, GameStatTeam, GameTeamStat } from './gameDetails'
 import { GameVideos } from './GameVideos'
@@ -271,14 +270,13 @@ function PlayerCard({ role, name, position, headshot, team, stats }: {
   )
 }
 
-/** A Live baseball game's batter and pitcher (see atBat), the batter first. None when the feed names neither. */
+/** A Live baseball event's batter and pitcher, assembled on the server. None when the feed names neither. */
 function AtBat({ game, sides, details }: Shared) {
-  const lines = atBat(game, details)
-  if (!lines.length) return null
+  if (game.status !== 'Live' || !details.atBat.length) return null
   return (
     <section className="event-tabs-cards" aria-label="At bat">
-      {lines.map(({ role, player, team, stats }) => (
-        <PlayerCard key={role} role={role} name={player.name} position={player.position} headshot={player.headshot}
+      {details.atBat.map(({ role, name, position, headshot, team, stats }) => (
+        <PlayerCard key={role} role={role} name={name} position={position} headshot={headshot}
           team={sideOf(sides, team)} stats={stats} />
       ))}
     </section>

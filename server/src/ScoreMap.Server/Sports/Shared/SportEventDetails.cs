@@ -204,6 +204,9 @@ internal abstract partial class SportScenario
     /// <summary>Each side's goalie on Gamecast, from its box score.</summary>
     internal virtual List<GameGoalie> Goalies(IReadOnlyList<GameStatTeam> stats, ProviderSides sides) => [];
 
+    /// <summary>A Live baseball event's batter and pitcher on Gamecast, from its box score.</summary>
+    internal virtual List<GameAtBatLine> AtBat(ProviderGame game, IReadOnlyList<GameStatTeam> stats) => [];
+
     /// <summary>The Team Stats tab's stats.</summary>
     internal virtual TeamStat[] TeamStats => [];
 

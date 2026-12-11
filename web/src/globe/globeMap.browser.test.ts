@@ -1732,8 +1732,6 @@ describe('display settings', () => {
       onFirst: false,
       onSecond: false,
       onThird: false,
-      batter: null,
-      pitcher: null,
     },
   })
 

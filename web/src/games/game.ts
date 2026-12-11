@@ -84,32 +84,6 @@ export interface GameSituation {
   onFirst: boolean
   onSecond: boolean
   onThird: boolean
-  batter: SituationPlayer | null
-  pitcher: SituationPlayer | null
-}
-
-/**
- * A player in a Live baseball game's situation, the batter or the pitcher: their name, team (its abbreviation;
- * null when the feed doesn't say), position ("SP"), headshot, and their game so far as the feed sums it up
- * ("0.0 IP, 0 ER, 0 H, 0 BB", a batter's "1-3, HR").
- */
-export interface SituationPlayer {
-  name: string
-  team: string | null
-  position: string | null
-  headshot: string | null
-  summary: string | null
-  /** The name the box score lists them by ("B. Snell"), where their game's figures are. */
-  shortName: string | null
-  /** A batter's season so far; null for a pitcher, or when the feed has none. */
-  season: SeasonBatting | null
-}
-
-/** A batter's season so far: average (".285"), home runs and runs batted in, as the feed writes them. */
-export interface SeasonBatting {
-  average: string | null
-  homeRuns: string | null
-  runsBattedIn: string | null
 }
 
 /** What a soccer or rugby key event was; a rugby penalty goal is a PenaltyGoal. */

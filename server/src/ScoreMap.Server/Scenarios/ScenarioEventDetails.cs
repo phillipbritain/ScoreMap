@@ -201,6 +201,7 @@ public static class ScenarioEventDetails
         {
             Leaders = Leaders(sport, stats, sides),
             Goalies = sport.Goalies(stats, sides),
+            AtBat = sport.AtBat(game, stats),
             TeamStats = SideStats(sport, game, progress),
             PlayGroups = sport.PlayGroups(game, sides, periods, scored),
             Commentary = sport.Commentary(game, sides, scored),

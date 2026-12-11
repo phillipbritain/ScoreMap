@@ -19,10 +19,20 @@ public sealed partial class EspnGameFeedProvider
         int? OffensivePlays, int? Yards, Clock? TimeElapsed, SummaryFieldPosition? Start, SummaryFieldPosition? End,
         List<SummaryDrivePlay>? Plays)
     {
-        public GameDrive? ToGameDrive(League league) => !string.IsNullOrWhiteSpace(Team?.Abbreviation)
-            ? new(Team.Abbreviation, DisplayResult, IsScore == true, OffensivePlays, Yards, TimeElapsed?.DisplayValue, Start?.Text, End?.Text,
-                (Plays ?? []).Select(play => play.ToGameDrivePlay(league)).OfType<GameDrivePlay>().ToList())
-            : null;
+        public GameDrive? ToGameDrive(League league)
+        {
+            if (string.IsNullOrWhiteSpace(Team?.Abbreviation))
+                return null;
+            var plays = (Plays ?? []).Select(play => play.ToGameDrivePlay(league)).OfType<GameDrivePlay>().ToList();
+            var startYard = GameDrive.YardsFromOwnGoal(Start?.Text, Team.Abbreviation);
+            var endYard = GameDrive.YardsFromOwnGoal(End?.Text, Team.Abbreviation);
+            return new(Team.Abbreviation, DisplayResult, IsScore == true, OffensivePlays, Yards, TimeElapsed?.DisplayValue, Start?.Text, End?.Text, plays)
+            {
+                StartYard = startYard,
+                EndYard = endYard,
+                LineToGain = DisplayResult is null ? GameDrive.LineToGainFromLastPlay(plays.LastOrDefault(), endYard) : null,
+            };
+        }
     }
 
     private sealed record SummaryFieldPosition(string? Text);

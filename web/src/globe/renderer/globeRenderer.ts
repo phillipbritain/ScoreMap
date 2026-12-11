@@ -3,7 +3,9 @@
 // queries, handlers), with MapLibre's names and behavior, so GlobeMap and everything it builds run on
 // it as on MapLibre. The whole globe goes to the GPU once; per frame only the camera changes, and the
 // score cards' few circles and the visible names are written. There are no tiles, no worker and no
-// symbol buckets.
+// symbol buckets. A lost GPU context is waited out and everything put back on the GPU when it
+// returns; a new pixel ratio (a window moved to another screen, the browser's zoom) sizes the canvas
+// and writes the names again for it.
 
 import { LngLat, LngLatBounds, Point, type LngLatLike, type PointLike } from './geometry'
 import { Gestures } from './gestures'
@@ -49,7 +51,13 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   private readonly container: HTMLElement
   private readonly canvasContainer: HTMLDivElement
   private readonly canvas: HTMLCanvasElement
-  private readonly painter: Painter
+  private readonly gl: WebGL2RenderingContext
+  private painter: Painter
+  /** The GPU context is lost: nothing is drawn until it's restored. */
+  private contextLost = false
+  /** The pixel ratio the canvas is sized for. */
+  private ratio = devicePixelRatioNow()
+  private unwatchPixelRatio = () => {}
   private readonly style: RendererStyle
   private readonly gestures: Gestures
   private readonly listeners = new Map<string, Set<Listener>>()
@@ -105,14 +113,51 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     container.append(this.canvasContainer)
     const gl = this.canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, stencil: true, depth: false })
     if (!gl) throw new Error('Globe renderer: no WebGL2')
+    this.gl = gl
     this.painter = new Painter(gl)
+    this.canvas.addEventListener('webglcontextlost', this.contextWasLost)
+    this.canvas.addEventListener('webglcontextrestored', this.contextWasRestored)
     this.style = new RendererStyle(this)
     this.style.attach(this.painter)
     this.measure()
     this.view = this.makeView()
     this.gestures = new Gestures(this, this.canvasContainer)
-    this.resizeObserver = new ResizeObserver(() => this.resize())
+    // Drawn again at once, in the frame the page is laid out in: a canvas resized is cleared, and
+    // would show blank until the next frame.
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.resized()) this.redraw()
+    })
     this.resizeObserver.observe(container)
+    this.watchPixelRatio()
+  }
+
+  /** The GPU dropped the context (a driver reset, too many contexts, a phone backgrounding the page): wait for it back. */
+  private readonly contextWasLost = (event: Event): void => {
+    // Without this, the browser never gives it back.
+    event.preventDefault()
+    this.contextLost = true
+    this.style.detach()
+  }
+
+  /** The context is back, empty: put the globe, names and all, back on the GPU, and draw it again. */
+  private readonly contextWasRestored = (): void => {
+    this.contextLost = false
+    this.painter = new Painter(this.gl)
+    this.style.attach(this.painter)
+    this.triggerRepaint()
+  }
+
+  /** Hears of the pixel ratio changing, as `resolution` stops matching the one it has now. */
+  private watchPixelRatio(): void {
+    const query = matchMedia(`(resolution: ${devicePixelRatioNow()}dppx)`)
+    const changed = () => {
+      this.unwatchPixelRatio()
+      if (this.removed) return
+      if (this.resized()) this.redraw()
+      this.watchPixelRatio()
+    }
+    query.addEventListener('change', changed)
+    this.unwatchPixelRatio = () => query.removeEventListener('change', changed)
   }
 
   // Events.
@@ -161,8 +206,9 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return this.canvas
   }
 
+  /** The pixel ratio the canvas is drawn at: the device's, as of the last resize. */
   getPixelRatio(): number {
-    return window.devicePixelRatio || 1
+    return this.ratio
   }
 
   pixelRatio(): number {
@@ -174,19 +220,40 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   }
 
   resize(): this {
-    const before = [this.width, this.height]
-    this.measure()
-    if (before[0] === this.width && before[1] === this.height) return this
-    this.setView()
-    this.fire('resize')
-    this.triggerRepaint()
+    this.resized()
     return this
+  }
+
+  /**
+   * Sizes the canvas to the container at the pixel ratio now, if either changed, as a move as
+   * MapLibre's does (or within the move going on): whether it changed.
+   */
+  private resized(): boolean {
+    const before = { width: this.width, height: this.height, ratio: this.ratio }
+    this.measure()
+    if (before.width === this.width && before.height === this.height && before.ratio === this.ratio) return false
+    if (before.ratio !== this.ratio) this.style.setPixelRatio(this.ratio)
+    this.setView()
+    const moving = this.isMoving()
+    if (!moving) this.fire('movestart').fire('move')
+    this.fire('resize')
+    if (!moving) this.fire('moveend')
+    this.triggerRepaint()
+    return true
+  }
+
+  /** Draws the next frame now, not waiting for the browser's next. */
+  private redraw(): void {
+    if (this.removed) return
+    if (this.frameId) cancelAnimationFrame(this.frameId)
+    this.frameId = 0
+    this.frame(performance.now())
   }
 
   private measure(): void {
     this.width = this.container.clientWidth
     this.height = this.container.clientHeight
-    const ratio = this.getPixelRatio()
+    const ratio = (this.ratio = devicePixelRatioNow())
     this.canvas.width = Math.max(1, Math.round(this.width * ratio))
     this.canvas.height = Math.max(1, Math.round(this.height * ratio))
     this.canvas.style.width = `${this.width}px`
@@ -198,6 +265,9 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.removed = true
     cancelAnimationFrame(this.frameId)
     this.resizeObserver.disconnect()
+    this.unwatchPixelRatio()
+    this.canvas.removeEventListener('webglcontextlost', this.contextWasLost)
+    this.canvas.removeEventListener('webglcontextrestored', this.contextWasRestored)
     this.gestures.destroy()
     this.fire('remove')
     this.style.destroy()
@@ -566,6 +636,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
         this.moving = false
         this.cameraChanged = false
         this.fire('moveend', data)
+        this.triggerRepaint()
       }
     }
     return this
@@ -675,10 +746,10 @@ export class GlobeRenderer implements RendererMap, StyleHost {
       this.fire('move', this.moveData)
     }
     this.repaintAsked = false
-    if (this.width > 0 && this.height > 0) {
+    if (this.width > 0 && this.height > 0 && !this.contextLost) {
       const started = performance.now()
-      this.painter.begin(this.view, this.getPixelRatio())
-      this.style.draw(this.view, this.zoom)
+      this.painter.begin(this.view, this.ratio)
+      this.style.draw(this.view, this.zoom, this.isZooming() ? 'zooming' : this.isMoving() ? 'panning' : 'still')
       this.stats.frames++
       this.stats.drawMs += performance.now() - started
       this.stats.lastSymbols = this.style.counts.symbols
@@ -695,6 +766,8 @@ export class GlobeRenderer implements RendererMap, StyleHost {
       this.moving = false
       this.endMove = false
       this.fire('moveend', ended ?? this.moveData)
+      // A frame at rest, to write the names drawn from near sizes while it moved at their own.
+      this.repaintAsked = true
     } else this.endMove = false
     if (this.animation || this.repaintAsked || this.cameraChanged) {
       if (!this.frameId) this.frameId = requestAnimationFrame(this.frame)
@@ -731,6 +804,10 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   currentView(): GlobeView {
     return this.view
   }
+}
+
+function devicePixelRatioNow(): number {
+  return window.devicePixelRatio || 1
 }
 
 /** The shorter way round from one longitude to another. */

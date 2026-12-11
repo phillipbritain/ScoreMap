@@ -21,10 +21,21 @@ The types the app passes are our own, written for just what our renderer draws, 
 | `meshes.ts` | Natural Earth polygons cut into 2° cells and triangulated with earcut; lines split to 1° |
 | `painter.ts` | WebGL2: the sea, fills, lines (instanced, antialiased, dashed, one stencil per layer), circles (MapLibre's shader) and sprites |
 | `labels.ts` | Names as sprites in an atlas; collision grid |
+| `spriteCache.ts` | Which sprite a name is drawn from: written at the size it's shown, within a frame's budget |
 | `style.ts` | The style: sources, layers, filters, feature state, symbol placement as MapLibre does it (top layer first, sort keys, overlap, perspective scaling) |
 | `expressions.ts` | The style expressions the app uses |
 | `gestures.ts` | Drag, wheel, pinch, inertia, keyboard, clicks |
 | `marker.ts` | Score cards and pulses as page elements, one transform write each per frame, at the end of it |
+
+## Robustness
+
+- **A lost GPU context** is waited out (the camera and events go on, nothing is drawn), and once it's restored everything is put back on the GPU: land and lines, both atlases, and the custom layers, which are added again.
+- **A new pixel ratio** (a window moved to another screen, the browser's zoom), heard through `matchMedia`, sizes the canvas for it and writes the names again at it.
+- **A resize** is a move as MapLibre's is (or part of the move going on), and the globe is drawn again in the same frame, not left blank until the next.
+- **`queryRenderedFeatures`** finds circles by their size, outline included, and symbols as placed in the last frame, by their names' and icons' boxes. The app queries only those two types.
+- **Names stay sharp**: each is written at the size it's shown and drawn as written, on whole device pixels, within a frame's budget for writing them, and near enough its own size while the camera moves (`spriteCache.ts`). A frame's new names are written on one canvas and copied to the GPU together (`labels.ts`).
+
+Left out, as nothing in the app or its browser tests uses them: `loaded()`, the `zoom` and `data` events, and querying fill or line layers. Nor is unprojecting past the globe's edge needed: a point off the globe gives the nearest place on its rim, and the app unprojects only card clusters' places, which are on it.
 
 ## Measuring
 
@@ -39,7 +50,6 @@ Add `?globeRenderer=1` to the URL for our renderer. ADR-0042 has the numbers it 
 ## Still to do before the switch
 
 - Land, lakes and lines built ahead of time, not on the main thread at load (380 ms at 4×): #620.
-- A lost GPU context, pixel-ratio changes, a resize mid-move, `loaded()`, the `zoom` and `data` events, `queryRenderedFeatures` for every layer type, unprojecting past the globe's edge, and names kept sharp through a zoom: #621.
 - The camera's moves matched to MapLibre's (the fly curve, inertia, the zoomed-out latitude limit, 85.05° against MapLibre's about 88.9°), with Node tests: #622.
 - The browser tests (ADR-0008) run on our renderer as well as MapLibre: #623.
 - No halo blur. Not checked: a real phone, Safari, Firefox.

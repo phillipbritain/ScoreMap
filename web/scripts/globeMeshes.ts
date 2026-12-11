@@ -10,7 +10,7 @@ import { writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import earcut from 'earcut'
 import type { Feature, Geometry, Position } from 'geojson'
-import { encodeMeshes, type MeshPart } from '../src/globe/renderer/meshes.ts'
+import { encodeMeshes, meshUnits, type MeshPart } from '../src/globe/renderer/meshes.ts'
 
 const folder = new URL('../src/globe/naturalEarth/', import.meta.url)
 
@@ -27,8 +27,8 @@ const maxEdge = 1
 // as MapLibre's tiles cut them, so no triangle is a long sliver whose edges leave the sphere's curve.
 const cell = 2
 
-/** Places in the mesh files' units: a hundred-thousandth of a degree (see meshes.ts). */
-const unit = (degrees: number) => Math.round(degrees * 1e5)
+/** A place's longitude or latitude in the mesh files' units. */
+const unit = (degrees: number) => Math.round(degrees * meshUnits)
 
 type LngLat = [number, number]
 

@@ -126,9 +126,12 @@ export class RendererStyle {
     const meshFile = typeof data === 'string' ? this.meshFiles[data] : undefined
     if (meshFile) {
       source.loaded = false
-      void this.meshesFrom(meshFile, source.id).then((meshes) => {
-        if (ticket === source.pending && this.sources.get(id) === source) this.loaded(source, [], meshes)
-      })
+      this.meshesFrom(meshFile, source.id).then(
+        (meshes) => {
+          if (ticket === source.pending && this.sources.get(id) === source) this.loaded(source, [], meshes)
+        },
+        (error: unknown) => this.host.fire('error', { error, sourceId: id }),
+      )
       return
     }
     if (typeof data === 'string') {
@@ -158,7 +161,7 @@ export class RendererStyle {
           this.meshMs[`${sourceId} file`] = Math.round(performance.now() - started)
           return read
         })
-      // A failed fetch is tried again the next time the file is asked for.
+      // A failed fetch is tried again when the source's data is set again.
       meshes.catch(() => this.readMeshes.delete(url))
       this.readMeshes.set(url, meshes)
     }
@@ -346,8 +349,8 @@ export class RendererStyle {
       // A source without a mesh file has no fills or lines to draw.
       if (!source.meshes) return null
       const started = performance.now()
-      const drawn = (properties: Record<string, unknown>) => passes(spec.filter, { zoom: 0, properties, state: emptyState })
-      layer.gpu = kind === 'fill' ? this.painter!.uploadFill(layerFill(source.meshes, drawn)) : this.painter!.uploadLine(layerLine(source.meshes, drawn))
+      const passesFilter = (properties: Record<string, unknown>) => passes(spec.filter, { zoom: 0, properties, state: emptyState })
+      layer.gpu = kind === 'fill' ? this.painter!.uploadFill(layerFill(source.meshes, passesFilter)) : this.painter!.uploadLine(layerLine(source.meshes, passesFilter))
       this.meshMs[layer.id] = Math.round(performance.now() - started)
     }
     return layer.gpu ?? null

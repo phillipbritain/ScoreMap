@@ -1,5 +1,6 @@
 // Loads the page on our renderer in a dev run, with the CPU slowed from the start, and prints how long
-// its fill and line layers' buffers took to make on the main thread (GlobeRenderer.meshTimes), per layer.
+// each mesh file took to read and each fill and line layer's buffers to make, on the main thread
+// (GlobeRenderer.meshTimes).
 import { chromium } from 'playwright'
 const [url, slow = '4', runs = '3'] = process.argv.slice(2)
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })

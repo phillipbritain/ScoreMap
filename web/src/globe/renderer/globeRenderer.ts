@@ -728,7 +728,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return { width: this.width, height: this.height }
   }
 
-  /** How long each fill and line layer's buffers took to make, in milliseconds (see RendererStyle.meshMs). */
+  /** How long the meshes took to load (see RendererStyle.meshMs). */
   meshTimes(): Record<string, number> {
     return this.style.meshMs
   }

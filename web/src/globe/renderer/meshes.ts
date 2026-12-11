@@ -15,11 +15,10 @@
 // used. Every value is zigzag-coded, so small numbers compress well (the build Brotli-compresses the
 // file, see vite.config.ts).
 
+/** How many units of a mesh file's places make a degree. */
+export const meshUnits = 1e5
 
-/** How many units of the file's places make a degree. */
-const scale = 1e5
-
-/** A part of a mesh file as the build writes it: places as longitude, latitude pairs in units of `scale`. */
+/** A part of a mesh file as the build writes it: places as longitude, latitude pairs in `meshUnits`. */
 export interface MeshPart {
   properties: Record<string, unknown>
   /** Its polygons, triangulated: their corners, and three corners' indices a triangle, counterclockwise seen from outside. */
@@ -29,7 +28,7 @@ export interface MeshPart {
 }
 
 interface Header {
-  parts: { properties: Record<string, unknown>; fill?: { places: number; corners: number }; lines?: { lines: number; places: number } }[]
+  parts: { properties: Record<string, unknown>; fill?: { places: number; corners: number }; lines?: { count: number; places: number } }[]
 }
 
 export interface FillMesh {
@@ -44,9 +43,9 @@ export interface LineMesh {
   count: number
 }
 
-/** A mesh file as read: each part's fill and lines, ready for the GPU. */
+/** A mesh file as read: each part's fill and lines, ready for the GPU (its lines once asked for). */
 export interface Meshes {
-  parts: { properties: Record<string, unknown>; fill?: FillMesh; line?: LineMesh }[]
+  parts: { properties: Record<string, unknown>; fill?: FillMesh; line?: () => LineMesh }[]
 }
 
 const zigzag = (v: number) => ((v << 1) ^ (v >> 31)) >>> 0
@@ -76,7 +75,7 @@ export function encodeMeshes(parts: readonly MeshPart[]): Uint8Array {
     parts: parts.map(({ properties, fill, lines }) => ({
       properties,
       ...(fill && { fill: { places: fill.lngLats.length / 2, corners: fill.triangles.length } }),
-      ...(lines && { lines: { lines: lines.counts.length, places: lines.lngLats.length / 2 } }),
+      ...(lines && { lines: { count: lines.counts.length, places: lines.lngLats.length / 2 } }),
     })),
   }
   const body: number[] = []
@@ -105,39 +104,71 @@ export function encodeMeshes(parts: readonly MeshPart[]): Uint8Array {
   return file
 }
 
-/** Reads a mesh file (see the format above). */
+/** Reads a mesh file (see the format above). A part's lines are read when a layer first draws them, as some (lakes' outlines) none does. */
 export function decodeMeshes(file: ArrayBuffer): Meshes {
   const view = new DataView(file)
   const length = view.getUint32(0, true)
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, length))) as Header
-  // Each body value in turn, read as a running sum of differences.
-  let at = 4 + length
-  const words = (count: number): Uint32Array => {
+  const body = new BodyReader(view, 4 + length)
+  return {
+    parts: header.parts.map((part) => {
+      const read: Meshes['parts'][number] = { properties: part.properties }
+      if (part.fill) {
+        const positions = body.places(part.fill.places)
+        read.fill = { positions, indices: body.corners(part.fill.corners) }
+      }
+      if (part.lines) {
+        const { count, places } = part.lines
+        const lines = new BodyReader(view, body.at)
+        body.at += (count + 2 * places) * 4
+        let line: LineMesh | undefined
+        read.line = () => (line ??= lineSegments(lines.deltas(count), lines.places(places)))
+      }
+      return read
+    }),
+  }
+}
+
+/** Reads a mesh file's body from a place in it, moving on past what it reads. */
+class BodyReader {
+  private readonly view: DataView
+  at: number
+  constructor(view: DataView, at: number) {
+    this.view = view
+    this.at = at
+  }
+
+  /** Values written as differences from the one before. */
+  deltas(count: number): Uint32Array {
     const out = new Uint32Array(count)
     let value = 0
     for (let i = 0; i < count; i++) {
-      value += unzigzag(view.getUint32(at, true))
+      value += unzigzag(this.view.getUint32(this.at, true))
       out[i] = value
-      at += 4
+      this.at += 4
     }
     return out
   }
-  const corners = (count: number): Uint32Array => {
+
+  /** Triangles' corners (see putCorners). */
+  corners(count: number): Uint32Array {
     const out = new Uint32Array(count)
     let highest = -1
     for (let i = 0; i < count; i++) {
-      out[i] = highest + 1 - unzigzag(view.getUint32(at, true))
+      out[i] = highest + 1 - unzigzag(this.view.getUint32(this.at, true))
       highest = Math.max(highest, out[i])
-      at += 4
+      this.at += 4
     }
     return out
   }
-  const places = (count: number): Float32Array => {
-    const lngs = new Int32Array(words(count).buffer)
-    const lats = new Int32Array(words(count).buffer)
+
+  /** Places, as points on the unit sphere. */
+  places(count: number): Float32Array {
+    const lngs = new Int32Array(this.deltas(count).buffer)
+    const lats = new Int32Array(this.deltas(count).buffer)
     const points = new Float32Array(count * 3)
     // projection's toVec without its array for each place: this runs for every place on the globe as it loads.
-    const radians = Math.PI / 180 / scale
+    const radians = Math.PI / 180 / meshUnits
     for (let i = 0; i < count; i++) {
       const l = lngs[i] * radians
       const p = lats[i] * radians
@@ -147,20 +178,6 @@ export function decodeMeshes(file: ArrayBuffer): Meshes {
       points[i * 3 + 2] = c * Math.cos(l)
     }
     return points
-  }
-  return {
-    parts: header.parts.map((part) => {
-      const read: Meshes['parts'][number] = { properties: part.properties }
-      if (part.fill) {
-        const positions = places(part.fill.places)
-        read.fill = { positions, indices: corners(part.fill.corners) }
-      }
-      if (part.lines) {
-        const counts = words(part.lines.lines)
-        read.line = lineSegments(counts, places(part.lines.places))
-      }
-      return read
-    }),
   }
 }
 
@@ -203,7 +220,7 @@ export function layerFill(meshes: Meshes, passes: (properties: Record<string, un
 
 /** A line layer's mesh: the lines of every part its filter passes, as one. */
 export function layerLine(meshes: Meshes, passes: (properties: Record<string, unknown>) => boolean): LineMesh {
-  const lines = meshes.parts.filter((part) => part.line && passes(part.properties)).map((part) => part.line!)
+  const lines = meshes.parts.filter((part) => part.line && passes(part.properties)).map((part) => part.line!())
   if (lines.length === 1) return lines[0]
   const segments = new Float32Array(lines.reduce((sum, line) => sum + line.segments.length, 0))
   let s = 0

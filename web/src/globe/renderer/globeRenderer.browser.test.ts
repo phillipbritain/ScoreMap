@@ -135,11 +135,13 @@ describe('GlobeRenderer', () => {
   it('finishes a camera move the page resized during, for the new size', async () => {
     const moves: string[] = []
     for (const type of ['movestart', 'moveend', 'resize'] as const) map.on(type, () => moves.push(type))
-    map.easeTo({ center: [20, 10], zoom: 3.5, duration: 300 })
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(map.isMoving()).toBe(true)
+    // Long enough that, on a busy machine too, the page resizes well within it.
+    map.easeTo({ center: [20, 10], zoom: 3.5, duration: 2000 })
+    await map.once('move')
 
     container.style.width = '500px'
+    await map.once('resize')
+    expect(map.isMoving()).toBe(true)
     await map.once('moveend')
 
     expect(moves).toEqual(['movestart', 'resize', 'moveend'])

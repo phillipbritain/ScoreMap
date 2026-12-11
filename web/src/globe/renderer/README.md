@@ -16,7 +16,8 @@ The types the app passes are our own, written for just what our renderer draws, 
 | `geometry.ts`, `styleSpec.ts` | The types the app passes it |
 | `rendererChoice.ts` | The flag, and the badge |
 | `mapLibre.ts` | The MapLibre path |
-| `globeRenderer.ts` | Our renderer as a `RendererMap`: camera moves (`jumpTo`, `easeTo`, `flyTo`, `cameraForBounds`...), events, frame loop |
+| `globeRenderer.ts` | Our renderer as a `RendererMap`: the camera, events, frame loop |
+| `cameraMotion.ts` | The camera's moves as MapLibre's globe makes them: eases, the fly curve, the coast after a drag, the keyboard's steps, `cameraForBounds`. Its Node tests replay the app's moves against MapLibre's own results in `mapLibreCamera.json` (cases in `mapLibreCameraCases.ts`), recorded by running MapLibre's camera in Node (`scripts/recordMapLibreCamera.test.ts`, which says how to rerun it). That recording script goes with maplibre-gl at the switch (#625); the JSON stays |
 | `projection.ts` | MapLibre's globe camera, to the hundredth of a pixel: radius, camera height (fov 36.87°), what faces the camera, project and unproject |
 | `meshes.ts` | Natural Earth polygons cut into 2° cells and triangulated with earcut; lines split to 1° |
 | `painter.ts` | WebGL2: the sea, fills, lines (instanced, antialiased, dashed, one stencil per layer), circles (MapLibre's shader) and sprites |
@@ -40,6 +41,7 @@ Add `?globeRenderer=1` to the URL for our renderer. ADR-0042 has the numbers it 
 
 - Land, lakes and lines built ahead of time, not on the main thread at load (380 ms at 4×): #620.
 - A lost GPU context, pixel-ratio changes, a resize mid-move, `loaded()`, the `zoom` and `data` events, `queryRenderedFeatures` for every layer type, unprojecting past the globe's edge, and names kept sharp through a zoom: #621.
-- The camera's moves matched to MapLibre's (the fly curve, inertia, the zoomed-out latitude limit, 85.05° against MapLibre's about 88.9°), with Node tests: #622.
+- The camera's limit on latitude: 85.05° where MapLibre lets a zoomed-out globe reach about 88.9°. Matching it is the owner's call.
+- Our own approximations of MapLibre's gestures, not yet matched: the drag (MapLibre turns the globe by a quaternion, slowing near the poles and the horizon), and the wheel and pinch zooming around the pointer (MapLibre blends toward a heuristic far from the center and near the horizon). A held arrow key's repeats are separate eases, each with its own move events, where MapLibre's run on as one.
 - The browser tests (ADR-0008) run on our renderer as well as MapLibre: #623.
 - No halo blur. Not checked: a real phone, Safari, Firefox.

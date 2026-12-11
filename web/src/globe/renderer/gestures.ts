@@ -4,6 +4,7 @@
 // map's clicks. The app's own double-click, double-tap and right-click zooms (zoomGestures.ts) sit on
 // top, as they do on MapLibre.
 
+import { keyEasing, keyMove, type DragSample } from './cameraMotion'
 import type { GlobeRenderer } from './globeRenderer'
 
 // How far a press may move before it's a drag, not a click: MapLibre's clickTolerance.
@@ -25,7 +26,8 @@ export class Gestures {
   private dragging = false
   private pressedAt: { x: number; y: number } | null = null
   private pinch: { distance: number; zoom: number } | null = null
-  private recent: { t: number; x: number; y: number }[] = []
+  /** The drag's movement, a pointer move at a time, for the coast after it (see GlobeRenderer.coast). */
+  private recent: DragSample[] = []
   private wheel: { total: number; done: number; start: number; around: { x: number; y: number }; frame: number } | null = null
 
   constructor(map: GlobeRenderer, element: HTMLElement) {
@@ -68,7 +70,7 @@ export class Gestures {
     this.pointers.set(event.pointerId, { id: event.pointerId, x: event.clientX, y: event.clientY })
     if (this.pointers.size === 1) {
       this.pressedAt = { x: event.clientX, y: event.clientY }
-      this.recent = [{ t: event.timeStamp, x: event.clientX, y: event.clientY }]
+      this.recent = [{ time: event.timeStamp, dx: 0, dy: 0 }]
     }
     if (this.pointers.size === 2) this.pinch = { distance: this.spread(), zoom: this.map.getZoom() }
   }
@@ -93,8 +95,8 @@ export class Gestures {
       this.map.zoomAt(this.map.getZoom() + Math.log2(ratio), this.map.pointOf({ clientX: after.x, clientY: after.y }), data)
     }
     this.map.gestureMoved(data)
-    this.recent.push({ t: event.timeStamp, x: after.x, y: after.y })
-    while (this.recent.length > 2 && event.timeStamp - this.recent[0].t > 160) this.recent.shift()
+    this.recent.push({ time: event.timeStamp, dx: after.x - before.x, dy: after.y - before.y })
+    while (this.recent.length > 2 && event.timeStamp - this.recent[0].time > 160) this.recent.shift()
   }
 
   private readonly up = (event: PointerEvent): void => {
@@ -103,8 +105,7 @@ export class Gestures {
     if (this.pointers.size === 1) {
       // From a pinch to one finger: carry on dragging from where it is, without a jump.
       this.pinch = null
-      const [left] = this.pointers.values()
-      this.recent = [{ t: event.timeStamp, x: left.x, y: left.y }]
+      this.recent = [{ time: event.timeStamp, dx: 0, dy: 0 }]
       return
     }
     if (this.pointers.size > 0) return
@@ -120,12 +121,7 @@ export class Gestures {
     }
     window.addEventListener('click', swallow, { capture: true, once: true })
     setTimeout(() => window.removeEventListener('click', swallow, true), 0)
-    const first = this.recent[0]
-    const last = this.recent[this.recent.length - 1]
-    const seconds = (last.t - first.t) / 1000
-    const still = event.timeStamp - last.t > 60
-    if (seconds <= 0 || still) this.map.finishGesture({ originalEvent: event })
-    else this.map.coast((last.x - first.x) / seconds, (last.y - first.y) / seconds, { originalEvent: event })
+    this.map.coast(this.recent, event.timeStamp, { originalEvent: event })
   }
 
   private centroid(): { x: number; y: number } {
@@ -177,35 +173,12 @@ export class Gestures {
     step()
   }
 
-  /** MapLibre's keyboard: arrows turn the globe 100 pixels, + and - zoom a step. */
+  /** MapLibre's keyboard (see cameraMotion.keyMove): arrows turn the globe 100 pixels, + and - zoom a step. */
   private readonly key = (event: KeyboardEvent): void => {
     if (!this.map.keyboard.enabled || event.altKey || event.ctrlKey || event.metaKey) return
-    const data = { originalEvent: event }
-    const zoomBy = (by: number) => this.map.easeTo({ zoom: this.map.getZoom() + by, duration: 300 }, data)
-    switch (event.key) {
-      case '=':
-      case '+':
-        zoomBy(event.shiftKey ? 2 : 1)
-        break
-      case '-':
-      case '_':
-        zoomBy(event.shiftKey ? -2 : -1)
-        break
-      case 'ArrowLeft':
-        this.map.panBy([-100, 0], { duration: 300 }, data)
-        break
-      case 'ArrowRight':
-        this.map.panBy([100, 0], { duration: 300 }, data)
-        break
-      case 'ArrowUp':
-        this.map.panBy([0, -100], { duration: 300 }, data)
-        break
-      case 'ArrowDown':
-        this.map.panBy([0, 100], { duration: 300 }, data)
-        break
-      default:
-        return
-    }
+    const target = keyMove(event.key, event.shiftKey, { lng: this.map.getCenter().lng, lat: this.map.getCenter().lat, zoom: this.map.getZoom() })
+    if (!target) return
     event.preventDefault()
+    this.map.easeTo({ ...target, duration: 300, easing: keyEasing }, { originalEvent: event })
   }
 }

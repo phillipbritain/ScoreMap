@@ -266,9 +266,9 @@
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: calc(2.5 * var(--spacing));
   margin-bottom: calc(2.5 * var(--spacing));
-  /* The cards' glow ends a little out at the sides, where a section title does (see
-     .events-list__section-title), so none shows beside a title, by the scrollbar, as a card scrolls under it. */
-  clip-path: inset(-50px calc(-1 * var(--spacing)));
+  /* The cards' glow reaches the list's edges at the sides, where it has faded out, so it's never cut off short
+     of them. */
+  clip-path: inset(-50px calc(-3 * var(--spacing)));
 }
 
 .events-list__empty {

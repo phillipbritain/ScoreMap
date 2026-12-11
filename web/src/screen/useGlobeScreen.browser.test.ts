@@ -35,12 +35,11 @@ let root: Root | undefined
 // The events on the globe at each of the component's renders.
 let renders: (readonly Game[] | null)[]
 
-const noTour = { step: null, games: null, justHappened: null }
 const pins = pinnedEvents()
 
 function Shown({ games, clock }: { games: readonly Game[]; clock: BoardClock | null }) {
   const screen = useGlobeScreen({
-    demo: false, board: games, changes: noneJustHappened, clock, tour: noTour, settings: firstVisitSettings, pins,
+    demo: false, board: games, changes: noneJustHappened, clock, touring: false, settings: firstVisitSettings, pins,
     filters: noListFilters, waitingForGames: false, revealed: true, center: () => {},
   })
   renders.push(screen.events)

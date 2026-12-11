@@ -1,11 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import type { Game } from '../games/game'
-import { tourGames } from '../welcomeTour/tourGames'
 import { detailsRequest, eventReference, type PastDay } from './eventReference'
 
-const tourGame = tourGames(Date.parse('2026-11-28T18:00:00Z'))[0]
-const { tourPlay: _tourPlay, ...example } = tourGame
-const game: Game = { ...example, id: '401', league: 'NFL', eventLinkId: 'nfl-401' }
+const game: Game = {
+  id: '401',
+  league: 'NFL',
+  sport: 'Football',
+  startTime: '2026-11-28T18:00:00Z',
+  status: 'Live',
+  delayed: false,
+  endTime: null,
+  contest: {
+    kind: 'sides',
+    home: { abbreviation: 'PIT', fullName: 'Pittsburgh Steelers', logoUrl: null, score: '13', rank: null, record: null, conference: null },
+    away: { abbreviation: 'BAL', fullName: 'Baltimore Ravens', logoUrl: null, score: '17', rank: null, record: null, conference: null },
+  },
+  clock: 'Q3 6:12',
+  period: 3,
+  hot: false,
+  venue: { name: 'Acrisure Stadium', city: 'Pittsburgh', region: 'Pennsylvania', country: 'USA', latitude: 40.4468, longitude: -80.0158, timeZone: 'America/New_York', photo: null, court: null },
+  streamLinks: [],
+  note: null,
+  situation: null,
+  keyEvents: [],
+  topEvent: true,
+  scoreline: null,
+  espnUrl: null,
+  tv: null,
+  eventLinkId: 'nfl-401',
+}
 const pastDay: PastDay = { day: '2026-11-28', timeZone: 'Europe/London' }
 
 const requestFor = (reference: Parameters<typeof eventReference>[1], on: Game = game) => detailsRequest(on, eventReference(on, reference))
@@ -35,21 +58,5 @@ describe('detailsRequest', () => {
   it('sends no event link for an event outside the board without one', () => {
     const { eventLinkId: _eventLinkId, ...unlinked } = game
     expect(query(requestFor({ demo: false, pastDay: null, outsideBoard: true }, unlinked).url)).toEqual({ id: '401', league: 'NFL' })
-  })
-
-  it('posts the facts a tour game details are made from, whatever the board', () => {
-    const reference = eventReference(tourGame, { demo: true, pastDay, outsideBoard: true })
-    expect(reference).toEqual({ kind: 'tour', game: tourGame })
-    const request = detailsRequest(tourGame, reference)
-    expect(request).toMatchObject({ url: '/api/tour-game-details', watchRefreshesFinal: false })
-    expect(JSON.parse(request.body!)).toMatchObject({ id: tourGame.id, league: tourGame.league, status: tourGame.status })
-  })
-
-  it('keeps a tour game the same key as its facts change, so its details stay shown', () => {
-    const later = { ...tourGame, note: 'Divisional round' }
-    const before = detailsRequest(tourGame, { kind: 'tour', game: tourGame })
-    const after = detailsRequest(later, { kind: 'tour', game: later })
-    expect(after.body).not.toBe(before.body)
-    expect(after.key).toBe(before.key)
   })
 })

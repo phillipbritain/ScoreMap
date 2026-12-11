@@ -1,5 +1,5 @@
 import type { Camera } from '../globe/camera'
-import { isTourProgress, progressAfterReload, type TourProgress } from '../welcomeTour/welcomeTour'
+import { progressFromSaved, type TourProgress } from '../welcomeTour/welcomeTour'
 import { firstVisitSettings, isCardCount, isCardPositionPriority, isScoreCardDetail, isView, type ViewerSettings } from './viewerSettings'
 
 /** The part of the browser's localStorage the store uses. */
@@ -78,10 +78,10 @@ export function settingsStore(storage: () => SettingsStorage): SettingsStore {
       try {
         saved = storage().getItem(tourKey)
         // No progress saved: a first visit, or a viewer from before the tour existed.
-        if (saved === null) return storage().getItem(key) === null ? 'welcome' : 'finished'
+        if (saved === null) return storage().getItem(key) === null ? 'active' : 'finished'
       } catch {
         // Nothing can be remembered, so every visit is a first one.
-        return 'welcome'
+        return 'active'
       }
       return tourProgressFromSaved(saved)
     },
@@ -134,9 +134,7 @@ export function unsavedSettingsStore(): SettingsStore {
  */
 function tourProgressFromSaved(saved: string): TourProgress {
   try {
-    const progress: unknown = JSON.parse(saved)
-    if (progress === 'panelWatch') return 'scoreCard'
-    return isTourProgress(progress) ? progressAfterReload(progress) : 'finished'
+    return progressFromSaved(JSON.parse(saved))
   } catch {
     return 'finished'
   }

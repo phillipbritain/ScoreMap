@@ -27,10 +27,6 @@ interface EventPanelProps {
   color: string
   /** The color of text on the panel's accent color, readable on it. */
   textOnColor: string
-  /** Whether its tabs can't be used yet: the welcome tour, until its Event details step. */
-  tabsLocked?: boolean
-  /** Whether the welcome tour owns this panel as part of the same Escape layer. */
-  inTour?: boolean
   /** The control that opened this panel, for returning focus on Escape. */
   opener?: () => HTMLElement | null
   onClose: (options?: { restoreFocus?: boolean }) => void
@@ -47,7 +43,7 @@ interface EventPanelProps {
  * The selected game's score and venue (for a game of two sides, MatchupTop) above a collapsible details pane. Venue photos stay
  * anchored to the header; the details and any sport-specific band scroll on short screens.
  */
-export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLocked = false, inTour = false, opener, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
+export function EventPanel({ game, reference, scorer, color, textOnColor, opener, onClose, leaving = false, ref, initialTab, onTabChange }: EventPanelProps) {
   const panelElement = useRef<HTMLElement | null>(null)
   const [fallbackOpener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const setPanelRef = useCallback((node: HTMLElement | null) => {
@@ -56,7 +52,7 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLo
     else if (ref) ref.current = node
   }, [ref])
   const layerId = useEscapeLayer({
-    open: !leaving && !inTour,
+    open: !leaving,
     close: () => onClose({ restoreFocus: false }),
     opener: () => (opener ? opener() : fallbackOpener),
     container: () => panelElement.current,
@@ -103,7 +99,7 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLo
       aria-hidden={leaving || undefined}
       inert={leaving}
       {...swipe}>
-      <EscapeLayerParentContext.Provider value={inTour ? undefined : layerId}>
+      <EscapeLayerParentContext.Provider value={layerId}>
       {/* Everything in the panel, clipped to its corners, the close button in its top right corner. */}
       <div className="event-panel__body">
         {/* Where it's a bottom sheet, a grabber says it can be swiped down. */}
@@ -133,7 +129,7 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, tabsLo
             )}
 
         <GameBand game={game} />
-        <GameDetailsPanel key={game.id} game={game} details={details} failed={failed} locked={tabsLocked}
+        <GameDetailsPanel key={game.id} game={game} details={details} failed={failed}
           initialTab={initialTab} onTabChange={onTabChange}
           onVideosVisibility={onVideosVisibility} />
 

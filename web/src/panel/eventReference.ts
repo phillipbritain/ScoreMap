@@ -1,5 +1,4 @@
-import type { Game, GameTeam } from '../games/game'
-import type { TourGame } from '../welcomeTour/tourGame'
+import type { Game } from '../games/game'
 
 /** A day of Past events, in the viewer's time zone, as the server takes it. */
 export interface PastDay {
@@ -8,21 +7,19 @@ export interface PastDay {
 }
 
 /**
- * Where the event panel's event lives, which its details are looked up by: the welcome tour's own
- * made-up game, or an event on the live or demo board, among a day's Past events for one of them
- * (`pastDay`), and shown from its event link alone when it has no place there (`eventLink`).
+ * Where the event panel's event lives, which its details are looked up by: on the live or demo board,
+ * among a day's Past events for one of them (`pastDay`), or shown from its event link alone when it
+ * has no place there (`eventLink`).
  */
-export type EventReference =
-  | { kind: 'tour'; game: TourGame }
-  | { kind: 'board'; demo: boolean; pastDay: PastDay | null; eventLink: string | null }
-
-function isTourGame(game: Game): game is TourGame {
-  return 'tourPlay' in game
+export interface EventReference {
+  kind: 'board'
+  demo: boolean
+  pastDay: PastDay | null
+  eventLink: string | null
 }
 
 /** The reference to `game`, as the page now shows it. */
 export function eventReference(game: Game, { demo, pastDay, outsideBoard }: { demo: boolean; pastDay: PastDay | null; outsideBoard: boolean }): EventReference {
-  if (isTourGame(game)) return { kind: 'tour', game }
   return { kind: 'board', demo, pastDay, eventLink: outsideBoard ? game.eventLinkId ?? null : null }
 }
 
@@ -37,32 +34,8 @@ export interface DetailsRequest {
   watchRefreshesFinal: boolean
 }
 
-function tourDetailsBody({ id, league, sport, status, period, note, contest, tourPlay }: TourGame): string {
-  const team = ({ abbreviation, fullName, logoUrl }: GameTeam) => ({ abbreviation, fullName, logoUrl })
-  const { phase, scores, clock } = tourPlay
-  return JSON.stringify({
-    id, league, status, period, note, phase,
-    contest: { kind: contest.kind, home: team(contest.home), away: team(contest.away) },
-    homeScore: scores.home, awayScore: scores.away,
-    minute: clock.kind === 'minute' ? clock.minute : null,
-    footballPlays: sport === 'Football' ? tourPlay.count : null,
-  })
-}
-
-/**
- * The request for the details of `game`, where `reference` says it lives: the facts they're made from
- * for a tour game, else its id on its board, day or event link.
- */
+/** The request for the details of `game`, where `reference` says it lives. */
 export function detailsRequest({ id, league }: Pick<Game, 'id' | 'league'>, reference: EventReference): DetailsRequest {
-  if (reference.kind === 'tour') {
-    const body = tourDetailsBody(reference.game)
-    return {
-      key: `tour:${new URLSearchParams({ id, league })}`,
-      url: '/api/tour-game-details',
-      body,
-      watchRefreshesFinal: false,
-    }
-  }
   const { demo, pastDay, eventLink } = reference
   const query = new URLSearchParams({
     id,

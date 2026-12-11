@@ -301,8 +301,8 @@ describe('settingsStore camera', () => {
 })
 
 describe('settingsStore welcome tour progress', () => {
-  it('starts a first-time visitor at Welcome', () => {
-    expect(settingsStore(() => memoryStorage()).loadTourProgress()).toBe('welcome')
+  it('starts a first-time visitor with the tour active', () => {
+    expect(settingsStore(() => memoryStorage()).loadTourProgress()).toBe('active')
   })
 
   it('counts a viewer with settings saved before the tour existed as finished', () => {
@@ -312,7 +312,7 @@ describe('settingsStore welcome tour progress', () => {
     expect(settingsStore(() => storage).loadTourProgress()).toBe('finished')
   })
 
-  it.each(['welcome', 'controls', 'scoreCard', 'finished'] as const)(
+  it.each(['active', 'finished'] as const)(
     'carries on at %s after a page reload, though settings are saved too',
     (progress) => {
       const storage = memoryStorage()
@@ -324,27 +324,20 @@ describe('settingsStore welcome tour progress', () => {
     },
   )
 
-  it('finishes the tour on a reload at All set', () => {
+  it('treats legacy in-progress tour steps as active and legacy allSet as finished', () => {
     const storage = memoryStorage()
-    const store = settingsStore(() => storage)
-    store.save({ ...firstVisitSettings, topEventsOnly: true })
-    store.saveTourProgress('allSet')
+    storage.setItem('scoremap.welcomeTour', JSON.stringify('controls'))
+    expect(settingsStore(() => storage).loadTourProgress()).toBe('active')
 
+    storage.setItem('scoremap.welcomeTour', JSON.stringify('allSet'))
     expect(settingsStore(() => storage).loadTourProgress()).toBe('finished')
-  })
-
-  it('returns to Click a score card when the removed panelWatch step was saved', () => {
-    const storage = memoryStorage()
-    storage.setItem('scoremap.welcomeTour', JSON.stringify('panelWatch'))
-
-    expect(settingsStore(() => storage).loadTourProgress()).toBe('scoreCard')
   })
 
   it('keeps the progress apart from the other settings', () => {
     const storage = memoryStorage()
     const store = settingsStore(() => storage)
     store.save({ ...firstVisitSettings, topEventsOnly: true })
-    store.saveTourProgress('controls')
+    store.saveTourProgress('active')
 
     expect(store.load()).toEqual({ ...firstVisitSettings, topEventsOnly: true })
   })
@@ -366,13 +359,13 @@ describe('settingsStore welcome tour progress', () => {
     expect([...items]).toEqual([[finishedTour.key, finishedTour.value]])
   })
 
-  it('still works when the browser blocks storage, showing the tour from Welcome', () => {
+  it('still works when the browser blocks storage, showing the tour', () => {
     const store = settingsStore(() => {
       throw new DOMException('The operation is insecure.', 'SecurityError')
     })
 
-    expect(() => store.saveTourProgress('controls')).not.toThrow()
-    expect(store.loadTourProgress()).toBe('welcome')
+    expect(() => store.saveTourProgress('active')).not.toThrow()
+    expect(store.loadTourProgress()).toBe('active')
   })
 })
 
@@ -400,7 +393,7 @@ describe('unsavedSettingsStore', () => {
     saved.saveTourProgress('finished')
     const store = unsavedSettingsStore()
 
-    store.saveTourProgress('scoreCard')
+    store.saveTourProgress('active')
 
     expect(store.loadTourProgress()).toBe('finished')
     expect(unsavedSettingsStore().loadTourProgress()).toBe('finished')

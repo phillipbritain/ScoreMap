@@ -54,7 +54,7 @@ function Screen({ storage, games }: { storage: SettingsStorage; games: Game[] })
   useEffect(() => store.save(settings), [store, settings])
   const screen = globeScreen({
     board: games, changes: noneJustHappened, past: { showing: false, games: null, failed: false, day: null, today: '2026-10-04' },
-    tour: { step: null, games: null, justHappened: null }, celebrated: noneCelebrated, forced: null,
+    touring: false, celebrated: noneCelebrated, forced: null,
     settings, pinned, filters: noListFilters, waitingForGames: false, revealed: true,
   }, Date.parse('2026-10-04T17:00:00Z'))
   return createElement('div', { className: `app app--${settings.view}`, style: { height: '500px' } },

@@ -3,8 +3,8 @@
 // each from a camera it could be at. A desktop view and a phone's; the zoom limits are near what
 // zoomLevels gives each.
 
-type Viewport = { width: number; height: number; minZoom: number; maxZoom: number }
-type Start = { lng: number; lat: number; zoom: number }
+import type { Camera, Viewport } from './cameraMotion'
+
 
 const desktop: Viewport = { width: 800, height: 600, minZoom: 1.6, maxZoom: 6 }
 const phone: Viewport = { width: 390, height: 844, minZoom: 0.9, maxZoom: 6 }
@@ -23,7 +23,7 @@ export interface Recording {
   flights: { name: string; duration: number; frames: Frame[] }[]
   coasts: { name: string; result: { center: [number, number]; duration: number } | null }[]
   keys: { name: string; duration: number; frames: Frame[] }[]
-  bounds: { name: string; result: Start | null }[]
+  bounds: { name: string; result: Camera | null }[]
   projections: { name: string; projected: number[][]; unprojected: number[][] }[]
 }
 
@@ -72,7 +72,7 @@ export const cases = {
     { name: '+', viewport: desktop, start: { lng: 20, lat: 30, zoom: 3 }, key: '+', shiftKey: false },
     { name: 'Shift -', viewport: desktop, start: { lng: 20, lat: 30, zoom: 5 }, key: '-', shiftKey: true },
   ],
-  // Fitting the games at one venue's neighbors (globeMap's splitVenues), with its 15% padding.
+  // Fitting the venues of events that share a pin (globeMap's venue flight), with its 15% padding.
   bounds: [
     { name: 'two London venues', viewport: desktop, start: { lng: 0, lat: 40, zoom: 2 }, bounds: [[-0.29, 51.48], [-0.07, 51.56]] as [[number, number], [number, number]], padding: { top: 90, bottom: 90, left: 120, right: 120 }, maxZoom: 6 },
     { name: 'across the antimeridian', viewport: desktop, start: { lng: 170, lat: -20, zoom: 2 }, bounds: [[175, -45], [-175, -15]] as [[number, number], [number, number]], padding: { top: 90, bottom: 90, left: 120, right: 120 }, maxZoom: 6 },

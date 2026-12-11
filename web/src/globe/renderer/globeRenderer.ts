@@ -343,13 +343,13 @@ export class GlobeRenderer implements RendererMap, StyleHost {
 
   setMinZoom(zoom: number): this {
     this.minZoom = zoom
-    this.setCamera(this.lng, this.lat, this.zoom)
+    this.setCamera(this.camera())
     return this
   }
 
   setMaxZoom(zoom: number): this {
     this.maxZoom = zoom
-    this.setCamera(this.lng, this.lat, this.zoom)
+    this.setCamera(this.camera())
     return this
   }
 
@@ -385,7 +385,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   }
 
   /** The camera's center and zoom, for its moves (see cameraMotion). */
-  private camera(): Camera {
+  camera(): Camera {
     return { lng: this.lng, lat: this.lat, zoom: this.zoom }
   }
 
@@ -403,7 +403,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   }
 
   /** Moves the camera now, to be heard of as a move in the next frame. */
-  private setCamera(lng: number, lat: number, zoom: number): void {
+  private setCamera({ lng, lat, zoom }: Camera): void {
     const held = constrain({ lng, lat, zoom }, this.viewport())
     const nextLat = held.lat
     const nextLng = wrapLng(lng)
@@ -424,14 +424,14 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const lng = this.lng - ((dx / (r * Math.max(0.05, Math.cos((this.lat * Math.PI) / 180)))) * 180) / Math.PI
     const zoom = this.zoom + Math.log2(Math.cos((lat * Math.PI) / 180) / Math.cos((this.lat * Math.PI) / 180))
     this.moveData = data
-    this.setCamera(lng, lat, zoom)
+    this.setCamera({ lng, lat, zoom })
   }
 
   /** Zooms to `zoom`, keeping the place at `point` on screen where it is (unless it's sky). */
   zoomAt(zoom: number, point: { x: number; y: number }, data: Record<string, unknown> = {}): void {
     const { lngLat, hit } = this.view.unproject(point.x, point.y)
     this.moveData = data
-    this.setCamera(this.lng, this.lat, zoom)
+    this.setCamera({ ...this.camera(), zoom })
     if (hit) this.hold(lngLat, point)
   }
 
@@ -451,7 +451,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const c = center ? LngLat.convert(center) : this.getCenter()
     const fire = !this.moving
     this.moveData = data
-    this.setCamera(c.lng, c.lat, zoom ?? this.zoom)
+    this.setCamera({ lng: c.lng, lat: c.lat, zoom: zoom ?? this.zoom })
     if (this.cameraChanged && fire) {
       this.cameraChanged = false
       this.fire('movestart', data).fire('move', data).fire('moveend', data)
@@ -516,7 +516,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   private animate(duration: number, zooming: boolean, data: Record<string, unknown>, easing: (t: number) => number, step: CameraStep): void {
     if (duration <= 0) {
       this.moveData = data
-      this.setCameraTo(step(this.camera(), 1))
+      this.setCamera(step(this.camera(), 1))
       if (this.cameraChanged) {
         this.cameraChanged = false
         this.fire('movestart', data).fire('move', data).fire('moveend', data)
@@ -526,10 +526,6 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.moveData = data
     this.animation = { start: performance.now(), duration, zooming, data, easing, step }
     this.triggerRepaint()
-  }
-
-  private setCameraTo({ lng, lat, zoom }: Camera): void {
-    this.setCamera(lng, lat, zoom)
   }
 
   /**
@@ -595,7 +591,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const animation = this.animation
     if (animation) {
       const t = Math.min(1, (now - animation.start) / animation.duration)
-      this.setCameraTo(animation.step(this.camera(), animation.easing(t)))
+      this.setCamera(animation.step(this.camera(), animation.easing(t)))
       if (t >= 1) {
         this.animation = null
         ended = animation.data

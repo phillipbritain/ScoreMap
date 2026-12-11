@@ -176,7 +176,7 @@ export class Gestures {
   /** MapLibre's keyboard (see cameraMotion.keyMove): arrows turn the globe 100 pixels, + and - zoom a step. */
   private readonly key = (event: KeyboardEvent): void => {
     if (!this.map.keyboard.enabled || event.altKey || event.ctrlKey || event.metaKey) return
-    const target = keyMove(event.key, event.shiftKey, { lng: this.map.getCenter().lng, lat: this.map.getCenter().lat, zoom: this.map.getZoom() })
+    const target = keyMove(event.key, event.shiftKey, this.map.camera())
     if (!target) return
     event.preventDefault()
     this.map.easeTo({ ...target, duration: 300, easing: keyEasing }, { originalEvent: event })

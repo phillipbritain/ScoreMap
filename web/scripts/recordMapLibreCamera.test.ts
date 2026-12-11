@@ -8,6 +8,7 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'vitest'
+import type { Camera as Start, Viewport } from '../src/globe/renderer/cameraMotion'
 import { cases, type Recording } from '../src/globe/renderer/mapLibreCameraCases'
 
 const output = fileURLToPath(new URL('../src/globe/renderer/mapLibreCamera.json', import.meta.url))
@@ -26,9 +27,6 @@ test.skipIf(!process.env.RECORD_MAPLIBRE_CAMERA)('records MapLibre\'s globe came
   const { LngLat } = await import(/* @vite-ignore */ `${source}/geo/lng_lat.ts`)
   const Point = (await import('@mapbox/point-geometry')).default
   Object.defineProperty(browser, 'prefersReducedMotion', { value: false })
-
-  type Viewport = { width: number; height: number; minZoom: number; maxZoom: number }
-  type Start = { lng: number; lat: number; zoom: number }
 
   const globeCamera = (viewport: Viewport, start: Start) => {
     const queue = new TaskQueue()

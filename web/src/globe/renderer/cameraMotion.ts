@@ -3,7 +3,7 @@
 // zoom, north up) and the view's size, so it's tested in Node against MapLibre's own results
 // (cameraMotion.test.ts); GlobeRenderer runs them frame by frame.
 
-import { clampLat, GlobeView, maxLatitude, toVec, type Vec3 } from './projection'
+import { clampLat, GlobeView, maxLatitude, toVec, wrapLng, type Vec3 } from './projection'
 
 export interface Camera {
   lng: number
@@ -60,10 +60,14 @@ export const inertiaEasing = bezier(0, 0, 0.3, 1)
 /** MapLibre's keyboard easing. */
 export const keyEasing = (t: number): number => t * (2 - t)
 
+/** The cosine of a latitude, as far as 85.05°: how much smaller the globe is drawn, at one zoom, centered at the equator than there. */
+function planetScale(lat: number): number {
+  return Math.cos(Math.min(Math.abs(lat), maxLatitude) * radians)
+}
+
 /** How much the zoom changes to keep the globe the same size on screen when the center moves from one latitude to another. */
 export function zoomAdjustment(fromLat: number, toLat: number): number {
-  const scale = (lat: number) => Math.cos(Math.min(Math.abs(lat), maxLatitude) * radians)
-  return Math.log2(scale(toLat) / scale(fromLat))
+  return Math.log2(planetScale(toLat) / planetScale(fromLat))
 }
 
 /**
@@ -92,10 +96,19 @@ function mod(n: number, m: number): number {
   return ((n % m) + m) % m
 }
 
-/** Wraps a longitude into -180 to 180, as MapLibre's LngLat.wrap does (-180 becomes 180). */
-function wrapLng(lng: number): number {
-  const wrapped = mod(lng + 180, 360) - 180
-  return wrapped === -180 ? 180 : wrapped
+/** The longitude, a turn either way, nearer `from`: MapLibre's normalizeCenter. */
+function nearerLng(lng: number, from: number): number {
+  if (lng - from > 180) return lng - 360
+  if (lng - from < -180) return lng + 360
+  return lng
+}
+
+/** The point on screen `offset` from the middle of the view, kept on it. */
+function offsetPoint(viewport: Viewport, offset: [number, number]): { x: number; y: number } {
+  return {
+    x: Math.max(0, Math.min(viewport.width, viewport.width / 2 + offset[0])),
+    y: Math.max(0, Math.min(viewport.height, viewport.height / 2 + offset[1])),
+  }
 }
 
 function remapSaturate(value: number, fromLow: number, fromHigh: number, toLow: number, toHigh: number): number {
@@ -109,8 +122,8 @@ function remapSaturate(value: number, fromLow: number, fromHigh: number, toLow: 
  */
 export function interpolateCenter(start: { lng: number; lat: number }, dLng: number, dLat: number, t: number): { lng: number; lat: number } {
   const lat = Math.max(-90, Math.min(90, start.lat + dLat * t))
-  const startLat = Math.max(-maxLatitude, Math.min(maxLatitude, start.lat))
-  const endLat = Math.max(-maxLatitude, Math.min(maxLatitude, start.lat + dLat))
+  const startLat = clampLat(start.lat)
+  const endLat = clampLat(start.lat + dLat)
   if (Math.abs(endLat - startLat) <= 1) return { lng: start.lng + dLng * t, lat }
   const integrateSec = (x: number) => Math.log(Math.sin(x / 2) + Math.cos(x / 2)) - Math.log(Math.cos(x / 2) - Math.sin(x / 2))
   const from = (Math.sign(endLat) !== Math.sign(startLat) ? -Math.abs(startLat) : Math.abs(startLat)) * radians
@@ -167,14 +180,14 @@ export function placeAtPoint(camera: Camera, viewport: Viewport, lngLat: [number
   const lng = best.lng / radians
   const lat = Math.max(-90, Math.min(90, best.lat / radians))
   const moved = lng !== camera.lng || lat !== camera.lat
-  const at = moved ? constrainTwice({ lng, lat, zoom: camera.zoom }, viewport) : camera
+  const at = moved ? heldCamera({ lng, lat, zoom: camera.zoom }, viewport) : camera
   const zoom = constrain({ ...at, zoom: at.zoom + zoomAdjustment(camera.lat, at.lat) }, viewport).zoom
-  if (zoom !== at.zoom) return constrainTwice({ ...at, zoom }, viewport)
+  if (zoom !== at.zoom) return heldCamera({ ...at, zoom }, viewport)
   return moved ? at : null
 }
 
-/** MapLibre's getConstrainedCamera: the center held, then the zoom held again at that center. */
-function constrainTwice(camera: Camera, viewport: Viewport): Camera {
+/** The camera held in its limits as MapLibre's getConstrainedCamera holds it: the center held, then the zoom again at that center. */
+function heldCamera(camera: Camera, viewport: Viewport): Camera {
   const held = constrain(camera, viewport)
   return { ...held, zoom: constrain(held, viewport).zoom }
 }
@@ -182,14 +195,14 @@ function constrainTwice(camera: Camera, viewport: Viewport): Camera {
 /** Sets the center, then holds the camera in its limits (MapLibre's setCenter). */
 function withCenter(camera: Camera, viewport: Viewport, lng: number, lat: number): Camera {
   if (lng === camera.lng && lat === camera.lat) return camera
-  return constrainTwice({ ...camera, lng, lat }, viewport)
+  return heldCamera({ ...camera, lng, lat }, viewport)
 }
 
 /** Sets the zoom, then holds the camera in its limits (MapLibre's setZoom). */
 function withZoom(camera: Camera, viewport: Viewport, zoom: number): Camera {
   const held = constrain({ ...camera, zoom }, viewport).zoom
   if (held === camera.zoom) return camera
-  return constrainTwice({ ...camera, zoom: held }, viewport)
+  return heldCamera({ ...camera, zoom: held }, viewport)
 }
 
 export interface EaseTarget {
@@ -213,19 +226,12 @@ export interface Ease {
 export function ease(start: Camera, viewport: Viewport, { center, zoom, offset, around }: EaseTarget): Ease {
   const asked = center ? { lng: center[0], lat: center[1] } : { lng: start.lng, lat: start.lat }
   const held = constrain({ ...asked, zoom: zoom ?? start.zoom }, viewport)
-  const target = { lng: held.lng, lat: held.lat }
-  // MapLibre's normalizeCenter: the shorter way round.
-  if (target.lng - start.lng > 180) target.lng -= 360
-  else if (target.lng - start.lng < -180) target.lng += 360
+  const target = { lng: nearerLng(held.lng, start.lng), lat: held.lat }
   let endCenter = target
   if (offset && Math.hypot(offset[0], offset[1]) > 0) {
     let end = withCenter(start, viewport, target.lng, target.lat)
     end = withZoom(end, viewport, zoom ?? start.zoom + zoomAdjustment(start.lat, asked.lat))
-    const point = {
-      x: Math.max(0, Math.min(viewport.width, viewport.width / 2 + offset[0])),
-      y: Math.max(0, Math.min(viewport.height, viewport.height / 2 + offset[1])),
-    }
-    endCenter = placeAtPoint(end, viewport, [target.lng, target.lat], point) ?? end
+    endCenter = placeAtPoint(end, viewport, [target.lng, target.lat], offsetPoint(viewport, offset)) ?? end
   }
   const endZoom = zoom ?? start.zoom + zoomAdjustment(start.lat, endCenter.lat)
   const fromZoom = start.zoom + zoomAdjustment(start.lat, 0)
@@ -278,14 +284,8 @@ export function flight(start: Camera, viewport: Viewport, { center, zoom, offset
   const targetZoom = zoom ?? start.zoom + zoomAdjustment(start.lat, held.lat)
   let end = withCenter(start, viewport, held.lng, held.lat)
   end = withZoom(end, viewport, targetZoom)
-  const point = {
-    x: Math.max(0, Math.min(viewport.width, viewport.width / 2 + offset[0])),
-    y: Math.max(0, Math.min(viewport.height, viewport.height / 2 + offset[1])),
-  }
-  const target = placeAtPoint(end, viewport, [held.lng, held.lat], point) ?? end
-  const targetCenter = { lng: target.lng, lat: target.lat }
-  if (targetCenter.lng - start.lng > 180) targetCenter.lng -= 360
-  else if (targetCenter.lng - start.lng < -180) targetCenter.lng += 360
+  const target = placeAtPoint(end, viewport, [held.lng, held.lat], offsetPoint(viewport, offset)) ?? end
+  const targetCenter = { lng: nearerLng(target.lng, start.lng), lat: target.lat }
 
   // How far the flight goes, in pixels at the start, and the zooms measured at the equator.
   const a = toVec(start.lng, start.lat)
@@ -297,6 +297,8 @@ export function flight(start: Camera, viewport: Viewport, { center, zoom, offset
   const minZoom = constrain({ ...targetCenter, zoom: Math.min(viewport.minZoom + zoomAdjustment(targetCenter.lat, 0), fromZoom, toZoom) + zoomAdjustment(0, targetCenter.lat) }, viewport).zoom
   const lowestZoom = minZoom + zoomAdjustment(targetCenter.lat, 0)
 
+  // The paper's names: w the view's span, u the distance along the ground, both in pixels at the
+  // start (0 at the start, 1 at the end), rho the curve, r the zoom-out factor, S the path's length.
   const w0 = Math.max(viewport.width, viewport.height)
   const w1 = w0 / 2 ** (toZoom - fromZoom)
   const wMax = w0 / 2 ** (lowestZoom - fromZoom)
@@ -375,7 +377,7 @@ export function coast(samples: readonly DragSample[], now: number, camera: Camer
 
   // MapLibre's computeGlobePanCenter: the longitude goes faster away from the equator, less so zoomed out.
   const equatorZoom = camera.zoom + zoomAdjustment(camera.lat, 0)
-  const scale = (lat: number) => Math.cos(Math.min(Math.abs(lat), maxLatitude) * radians)
+  const scale = planetScale
   const t = remapSaturate(equatorZoom, 7, 3, 0, 1)
   const lngSpeed = (1 - t) / scale(camera.lat) + t / scale(Math.min(Math.abs(camera.lat), 60))
   const degreesPerPixel = 360 / (2 * Math.PI * ((512 * 2 ** camera.zoom) / (2 * Math.PI) / scale(camera.lat)))
@@ -442,11 +444,10 @@ export function cameraForBounds(
   const mercatorX = (lng: number) => (180 + lng) / 360
   const mercatorY = (lat: number) => (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * radians) / 2))) / 360
   const latOf = (y: number) => (360 / Math.PI) * Math.atan(Math.exp(((180 - y * 360) * Math.PI) / 180)) - 90
-  const clampedLat = (lat: number) => Math.max(-maxLatitude, Math.min(maxLatitude, lat))
   const x0 = mercatorX(west)
   const x1 = mercatorX(east)
-  const y0 = mercatorY(clampedLat(north))
-  const y1 = mercatorY(clampedLat(south))
+  const y0 = mercatorY(clampLat(north))
+  const y1 = mercatorY(clampLat(south))
   const width = viewport.width - padding.left - padding.right
   const height = viewport.height - padding.top - padding.bottom
   const scaleX = width / ((x1 - x0) * 512)

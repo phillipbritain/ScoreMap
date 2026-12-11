@@ -3,7 +3,7 @@ import { gameLabel } from '../games/gameLabel'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import type { DrawnCardCluster, DrawnSmallPin } from './cardLayoutLayers'
 import { cardClusterReach } from './gameLayers'
-import { isBehindGlobe } from './horizon'
+import { behindGlobeTest } from './horizon'
 import {
   isArrowDirection,
   nextMarkerInDirection,
@@ -107,11 +107,12 @@ export class GlobeKeyboard {
 
     const onScreen = (x: number, y: number, marginX = 0, marginY = 0) =>
       x + marginX >= 0 && y + marginY >= 0 && x - marginX <= screen.width && y - marginY <= screen.height
+    const behindGlobe = behindGlobeTest(this.map)
 
     for (const [gameId, card] of placed) {
       const button = card.element as HTMLButtonElement
       // A hidden card keeps tabIndex -1: only the Tab stop has 0, and applyTabStops moves it off.
-      if (card.inCardCluster || !card.offset || !games.game(gameId) || isBehindGlobe(this.map, card.lngLat)) continue
+      if (card.inCardCluster || !card.offset || !games.game(gameId) || behindGlobe(card.lngLat)) continue
       const venue = this.map.project(card.lngLat)
       const cx = venue.x + card.offset.dx
       const cy = venue.y + card.offset.dy - card.height / 2
@@ -126,8 +127,8 @@ export class GlobeKeyboard {
     const clusterDiameter = 2 * cardClusterReach(theme)
     const pinDiameter = Math.max(12, 2 * (theme.pin.live.core.radius + theme.pin.live.core.ring))
 
-    this.syncSmallPins(smallPins, games, screen, pinDiameter, onScreen, markers)
-    this.syncCardClusters(cardClusters, clusterDiameter, onScreen, markers)
+    this.syncSmallPins(smallPins, games, screen, pinDiameter, onScreen, behindGlobe, markers)
+    this.syncCardClusters(cardClusters, clusterDiameter, onScreen, behindGlobe, markers)
 
     this.markers = markers
     this.reconcileFocus()
@@ -159,12 +160,13 @@ export class GlobeKeyboard {
     _screen: { width: number; height: number },
     diameter: number,
     onScreen: (x: number, y: number, mx?: number, my?: number) => boolean,
+    behindGlobe: (lngLat: [number, number]) => boolean,
     markers: GlobeMarker[],
   ): void {
     const keep = new Set<string>()
     for (const pin of smallPins) {
       const game = games.game(pin.gameId)
-      if (!game || isBehindGlobe(this.map, pin.lngLat)) continue
+      if (!game || behindGlobe(pin.lngLat)) continue
       const { x, y } = this.map.project(pin.lngLat)
       if (!onScreen(x, y, diameter / 2, diameter / 2)) continue
       const id = `pin:${pin.gameId}`
@@ -192,11 +194,12 @@ export class GlobeKeyboard {
     cardClusters: readonly DrawnCardCluster[],
     diameter: number,
     onScreen: (x: number, y: number, mx?: number, my?: number) => boolean,
+    behindGlobe: (lngLat: [number, number]) => boolean,
     markers: GlobeMarker[],
   ): void {
     const visible: { cluster: DrawnCardCluster; x: number; y: number; signature: string }[] = []
     for (const cluster of cardClusters) {
-      if (isBehindGlobe(this.map, cluster.lngLat)) continue
+      if (behindGlobe(cluster.lngLat)) continue
       const { x, y } = this.map.project(cluster.lngLat)
       if (!onScreen(x, y, diameter / 2, diameter / 2)) continue
       const signature = [...cluster.gameIds].sort().join(',')

@@ -106,26 +106,12 @@
 }
 
 /* On a desktop, and on a short screen on its side, which takes the desktop's strip (see "A short screen"
-   at the end), the score block is glass (ADR-0023's exception): the globe shows through it, unblurred, under
-   its colors as solid as the panel's frost, its outer edges lit by the panel's edge line. */
+   at the end), the score block is solid, as a game of two sides' top is (see .matchup). */
 @container event-panel (min-width: 961px) or ((orientation: landscape) and (max-height: 500px) and (min-width: 641px)) {
   .event-panel__score {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--event-panel-score-block-top) calc(0.55 * 100%), transparent),
-      color-mix(in srgb, #090b0e calc(0.55 * 100%), transparent)
-    );
-  }
-
-  /* Its scores on panes of the same glass, and its records lifted off it. */
-  .event-panel__score .event-panel__team-score {
-    background: color-mix(in srgb, var(--palette-text-primary) 12%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--palette-text-primary) 25%, transparent);
-  }
-
-  .event-panel__score .event-panel__record {
-    color: color-mix(in srgb, var(--palette-text-primary) 80%, transparent);
-    text-shadow: 0 1px 2px var(--palette-background-default);
+    background:
+      radial-gradient(ellipse at 85% 30%, #252a34, transparent 60%),
+      var(--palette-background-paper);
   }
 }
 
@@ -360,7 +346,7 @@
 /* The game clock at the top and the venue at the foot, over the venue's photo (see
    .event-panel__photo), or the faint glow that holds its place when there's none, on the panel's surface. It reaches back under
    the score block's slant, cut on that diagonal, and lies over the score block there, so the photo fills
-   the wedge and the glass can't tint it. */
+   the wedge. */
 .event-panel__details {
   position: relative;
   z-index: 2;

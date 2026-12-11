@@ -53,7 +53,7 @@ dotnet test server/ScoreMap.slnx
 npm --prefix web run lint
 npx --prefix web tsc -b web
 npm --prefix web test               # unit tests, in Node
-npm --prefix web run test:browser   # the globe map's tests, in headless Chromium (ADR-0008)
+npm --prefix web run test:browser   # the globe map's tests, in headless Chromium (ADR-0008); the globe's own run on both renderers (ADR-0042)
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these on every pull request.

@@ -26,7 +26,15 @@ Throwaway. It answers one question: would a globe renderer of our own, in place 
 
 ## Measured
 
-Worldwide scenario, 45 score cards, 1440×900 at 2×, built with `vite build` and the same scripts for both (`profile.mjs`, `trace.mjs`, `trace-msgs.mjs`), on `main` after #618 (the horizon read once a frame, less blur).
+Worldwide scenario, 45 score cards, 1440×900 at 2×, built with `vite build` and the same scripts for both, on `main` after #618 (the horizon read once a frame, less blur).
+
+The scripts are in `perf/`, with MapLibre's own runs on `main` in `perf/baseline/`. Build with `npx vite build --sourcemap` in `web/` (`profile.mjs` attributes time through the source map), serve the build with `npx vite preview --port 4799` while a run's server has the worldwide scenario going (preview proxies `/api` and `/hubs` as the dev server does), then from `web/`:
+
+- `node src/globe/globeProto/perf/profile.mjs dist <url> <cpu slowdown>`: frame times and main-thread time per second, and script time per module, for idle, a pan and a zoom.
+- `node src/globe/globeProto/perf/trace.mjs <url> <cpu slowdown>`: the browser's rendering phases on the main thread during a pan.
+- `node src/globe/globeProto/perf/trace-msgs.mjs <url> <cpu slowdown>`: the same, with the messages posted to MapLibre's worker counted.
+
+Add `?globeProto=1` to the URL for the prototype.
 
 | | MapLibre | Prototype |
 | --- | --- | --- |

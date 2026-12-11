@@ -1,0 +1,118 @@
+WebGL renderer: ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version) | cards: 46 | CPU slowdown 4
+Inclusive by nearest app module (ms per second):
+    51.6  no app frame (MapLibre own loop, GC, etc.)
+     4.6  app:globe/horizon
+     3.9  app:globe/trailLayer
+     2.9  app:globe/cardLayout
+     2.8  app:globe/placeNames
+     2.7  app:globeProto/marker
+     1.2  app:screen
+     1.2  app:globe/scoreCardDrawing
+     1.2  app:games
+     1.0  app:globe/scoreCardScene
+
+== idle (scores updating, animations) (6.0s) ==
+frames: 358 (60 fps)  p50 16.7ms  p95 16.8ms  p99 16.8ms  max 50.0ms  >25ms: 3
+main thread per second: task 227ms | script 72ms | style 23ms | layout 2ms
+JS profile self-time (ms per second of wall time):
+   829.0  ((idle))
+    91.3  ((program))
+    47.2  maplibre-gl
+     3.5  ((garbage collector))
+     3.0  react-dom
+     2.9  app:globe/cardLayout
+     2.7  app:globe/trailLayer
+     1.9  app:globe/placeNames
+     1.4  app:globe/horizon
+     1.2  (requestAnimationFrame)
+     1.2  app:screen
+     1.2  app:globe/scoreCardDrawing
+     1.2  app:games
+     1.1  (tick)
+     1.1  (bufferSubData)
+     0.9  @microsoft/signalr
+     0.7  app:globe/cityLabels
+     0.7  app:globe/scoreCardScene
+     0.6  app:globe/cardLayoutLayers
+     0.5  app:globe/geo
+     0.5  app:globe/globeKeyboard
+     0.5  app:eventsList
+  1000.3  TOTAL sampled
+Inclusive by nearest app module (ms per second):
+   453.4  no app frame (MapLibre own loop, GC, etc.)
+   100.6  app:globe/cardLayout
+    29.8  app:globe/crowdTrails
+    20.9  app:globe/horizon
+    19.9  app:globe/trailLayer
+    13.7  app:globe/placeNames
+    11.6  app:globeProto/marker
+    11.3  app:globe/placedCard
+     9.5  app:globe/scoreCardMarkers
+     8.7  app:globe/globeGlow
+
+== pan (continuous drag) (17.4s) ==
+frames: 582 (34 fps)  p50 33.3ms  p95 50.1ms  p99 66.7ms  max 66.8ms  >25ms: 324
+main thread per second: task 997ms | script 651ms | style 68ms | layout 16ms
+JS profile self-time (ms per second of wall time):
+   433.2  maplibre-gl
+   254.3  ((program))
+   100.6  app:globe/cardLayout
+    29.8  app:globe/crowdTrails
+    19.8  ((idle))
+    12.8  app:globe/trailLayer
+    10.0  ((garbage collector))
+     9.2  app:globe/placeNames
+     8.5  app:globe/scoreCardScene
+     6.5  (getBoundingClientRect)
+     6.3  react-dom
+     6.3  (postMessage)
+     5.3  app:globe/globeKeyboard
+     5.3  app:globe/geo
+     5.1  (bufferSubData)
+     4.4  app:globe/horizon
+     4.3  app:globe/placedCard
+     4.1  app:globe/cardLayoutLayers
+     3.1  (animate)
+     3.1  app:globe/scoreCardMarkers
+     2.8  (bindVertexArray)
+     2.8  (bufferData)
+  1000.2  TOTAL sampled
+Inclusive by nearest app module (ms per second):
+   398.9  no app frame (MapLibre own loop, GC, etc.)
+    27.7  app:globe/globeGlow
+    24.5  app:globe/cardLayout
+    18.5  app:globe/placeNames
+    16.1  app:globe/horizon
+    12.7  app:globe/placedCard
+    11.4  app:globe/scoreCardScene
+     5.6  app:globe/crowdTrails
+     5.0  app:globe/geo
+     4.8  app:globe/trailLayer
+
+== zoom (wheel in and out) (6.8s) ==
+frames: 356 (52 fps)  p50 16.7ms  p95 33.4ms  p99 66.6ms  max 66.7ms  >25ms: 39
+main thread per second: task 795ms | script 500ms | style 40ms | layout 17ms
+JS profile self-time (ms per second of wall time):
+   380.0  maplibre-gl
+   257.7  ((idle))
+   191.7  ((program))
+    24.5  app:globe/cardLayout
+    15.7  app:globe/placeNames
+    12.1  ((garbage collector))
+    11.9  app:globe/placedCard
+    11.6  app:globe/globeGlow
+    11.1  app:globe/scoreCardScene
+     5.6  app:globe/crowdTrails
+     5.1  react-dom
+     5.0  app:globe/geo
+     3.8  app:globe/trailLayer
+     3.0  app:globe/globeKeyboard
+     3.0  (postMessage)
+     2.8  app:globe/scoreCardMarkers
+     2.7  (uniformMatrix4fv)
+     2.5  (bufferData)
+     2.5  (bindVertexArray)
+     2.2  (bindBufferBase)
+     2.1  app:globe/horizon
+     2.1  (bufferSubData)
+  1000.4  TOTAL sampled

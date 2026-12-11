@@ -21,7 +21,9 @@ export const globeRendererChosen = flagOn || import.meta.env.GLOBE_RENDERER_TEST
 
 /** The map to draw the globe with: ours when chosen (see globeRendererChosen), else MapLibre's. */
 export function rendererMap(options: GlobeRendererOptions): RendererMap {
-  if (!globeRendererChosen) return mapLibreMap(options)
+  // MapLibre draws the GeoJSON files themselves.
+  const { meshFiles: _, ...mapLibreOptions } = options
+  if (!globeRendererChosen) return mapLibreMap(mapLibreOptions)
   const map = new GlobeRenderer(options)
   // Not in the tests, whose pages didn't ask for it.
   if (flagOn) showBadge(map)

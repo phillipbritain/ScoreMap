@@ -5,7 +5,8 @@
  * globeStyle). The shapes are Natural Earth's 1:50m ones (the state lines its 1:10m), simplified to
  * what the globe shows at its closest zoom; the names are where Natural Earth places them, each with
  * the zoom it starts showing at.
- * Run it with `npm run natural-earth` from `web/` to fetch them again and rewrite the files.
+ * Run it with `npm run natural-earth` from `web/` to fetch them again and rewrite the files, which
+ * also builds our renderer's meshes from them (scripts/globeMeshes.ts).
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 

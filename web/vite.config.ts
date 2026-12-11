@@ -33,8 +33,8 @@ const saveCardTrace: BrowserCommand<[json: string]> = async (_, json) => {
   await writeFile(process.env.CARD_TRACE!, json)
 }
 
-/** The built files worth compressing: text, not images or fonts, which are compressed already. */
-const compressible = /\.(js|css|json|svg|webmanifest|txt)$/
+/** The built files worth compressing: text, and the globe's mesh files (see src/globe/renderer/meshes.ts), not images or fonts, which are compressed already. */
+const compressible = /\.(js|css|json|svg|webmanifest|txt|bin)$/
 
 /**
  * Writes a Brotli (.br) and a gzip (.gz) copy beside each text file the build makes, once, at the

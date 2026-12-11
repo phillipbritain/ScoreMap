@@ -20,6 +20,11 @@ export interface GlobeRendererOptions {
   zoom: number
   minZoom?: number
   maxZoom?: number
+  /**
+   * The mesh file built for each GeoJSON file the style names, by the GeoJSON file's URL: the fills
+   * and lines drawn from it, fetched in its place (see meshes.ts). A source with none draws no fills or lines.
+   */
+  meshFiles?: Readonly<Record<string, string>>
 }
 
 type Listener = (event: Record<string, unknown> & { type: string }) => void
@@ -83,7 +88,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   readonly scrollZoom = { wheelZoomRate: 1 / 450, zoomRate: 1 / 100, setWheelZoomRate: (rate: number) => void (this.scrollZoom.wheelZoomRate = rate), setZoomRate: (rate: number) => void (this.scrollZoom.zoomRate = rate) }
   readonly touchZoomRotate = { disableRotation: () => {}, setZoomRate: (_rate: number) => {} }
 
-  constructor({ container, center, zoom, minZoom = 0, maxZoom = 22 }: GlobeRendererOptions) {
+  constructor({ container, center, zoom, minZoom = 0, maxZoom = 22, meshFiles }: GlobeRendererOptions) {
     this.container = container
     this.lng = center[0]
     this.lat = clampLat(center[1])
@@ -105,7 +110,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     container.classList.add('maplibregl-map')
     container.append(this.canvasContainer)
     this.painter = new Painter(gl)
-    this.style = new RendererStyle(this)
+    this.style = new RendererStyle(this, meshFiles)
     this.style.attach(this.painter)
     this.measure()
     this.view = this.makeView()
@@ -655,7 +660,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return { width: this.width, height: this.height }
   }
 
-  /** How long each fill and line layer's buffers took to make, in milliseconds (see RendererStyle.meshMs). */
+  /** How long the meshes took to load (see RendererStyle.meshMs). */
   meshTimes(): Record<string, number> {
     return this.style.meshMs
   }

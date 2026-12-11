@@ -277,8 +277,8 @@
 }
 
 /* A list card: uniform dark, a little lighter than the list, with its sport's color on the border, the same
-   for every event whatever its status or kind, but that a Live one glows in its sport's color. Solid:
-   there's nothing behind it but the list to see through to. */
+   for every event whatever its status or kind, but that a Live one's border is brighter and it glows in its
+   sport's color. Solid: there's nothing behind it but the list to see through to. */
 .list-card {
   position: relative;
   display: flex;
@@ -291,6 +291,7 @@
 }
 
 .list-card--live {
+  border-color: color-mix(in srgb, var(--sport) 78%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--palette-text-primary) 12%, transparent),
     0 0 14px color-mix(in srgb, var(--sport) calc(0.28 * 100%), transparent),

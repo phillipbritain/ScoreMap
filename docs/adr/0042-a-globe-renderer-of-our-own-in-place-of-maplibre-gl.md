@@ -17,6 +17,7 @@ A build without MapLibre is about 1.45 MB smaller minified, 335 KB with Brotli. 
 
 ## Choices
 
+- **Only what ScoreMap uses.** The renderer draws what the app draws and moves the camera as the app moves it; it isn't a port of MapLibre. What MapLibre does that the app never asked for (tiles, terrain, tilt, rotated or curved text, glyph servers, its worker) has no place in it, and where it differs from MapLibre in something the app doesn't depend on, it needn't match.
 - **Names are sprites.** Each name is written once by Canvas 2D, in the page's own Open Sans with its halo, into an atlas, and drawn as a quad. That gives the page's font, kerning and halo exactly, with no glyph SDFs or text shaping of our own; the price is that names can't rotate or curve, which ScoreMap never wants, and a name scaled while a zoom changes its size, to be kept sharp.
 - **No worker.** The app's GeoJSON is drawn straight from the main thread: `setData` swaps the data and asks for a frame. The card layout's `setData` traffic to MapLibre's worker (115–135 ms/s at 4×) goes with it.
 - **Score cards stay page elements**, as ADR-0010 has them: the card layout picks each card's spot, and each card's `transform` is written once a frame, after the globe is drawn. Drawing them on the GPU was weighed and dropped for now, since #618 cut their restyle to about 2 ms a frame, the same on either renderer.

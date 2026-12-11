@@ -38,6 +38,7 @@ import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, 
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
 import { splitZoom } from './clusterZoom'
+import { globeProtoOn, protoMap } from './globeProto/globeProto'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
 import { widenZoomRates, zoomOnDoubleGestures, zoomStep, type ZoomDirection } from './zoomGestures'
 
@@ -120,7 +121,10 @@ export class GlobeMap {
     this.display = display
     this.onSelect = onSelect
     this.onCameraMove = onCameraMove
-    const map = new MapLibreMap({
+    // PROTOTYPE: ?globeProto=1 draws the globe with ScoreMap's own renderer (see globeProto/).
+    const map = globeProtoOn
+      ? protoMap({ container, center: [startCamera.longitude, startCamera.latitude], zoom: startCamera.zoom, minZoom: display.zoomSettings.minZoom, maxZoom: display.zoomSettings.maxZoom })
+      : new MapLibreMap({
       container,
       center: [startCamera.longitude, startCamera.latitude],
       zoom: startCamera.zoom,

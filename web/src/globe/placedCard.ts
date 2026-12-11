@@ -1,4 +1,5 @@
-import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import { Marker } from './globeProto/marker'
 import { focusGameNavigation } from '../games/gameFocus'
 import type { Game } from '../games/game'
 import { gameLabel } from '../games/gameLabel'

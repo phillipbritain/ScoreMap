@@ -1,4 +1,5 @@
-import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import { Marker } from './globeProto/marker'
 import { isBehindGlobe } from './horizon'
 import type { PinAnimation } from './pinAnimation'
 

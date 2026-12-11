@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
 import type { LayoutScene, ScreenCard } from './cardLayout'
 import type { LoadingStage } from './globeMap'
 
@@ -22,7 +22,7 @@ interface GlobeLoading {
  * through the layout (see docs/agents/card-layout-replay.md), or wait to screenshot it.
  */
 interface LayoutTrace extends GlobeLoading {
-  map: MapLibreMap
+  map: RendererMap
   /** The latest frames, oldest first. */
   frames: LaidOutFrame[]
 }
@@ -37,7 +37,7 @@ declare global {
 const framesKept = 300
 
 /** Puts the map on `window.scoremap`, with how far the globe has loaded, in dev runs. */
-export function traceLayouts(map: MapLibreMap, loading: GlobeLoading): void {
+export function traceLayouts(map: RendererMap, loading: GlobeLoading): void {
   if (!import.meta.env.DEV) return
   window.scoremap = { map, frames: [], ...loading }
 }

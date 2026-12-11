@@ -34,7 +34,7 @@ Often a run is already going. Commands run from PowerShell or bash; where the tw
 
 **A white page** after renaming or deleting a file under `web/src`: Vite may hold a stale import, unseen by `console` and `errors`. Restart it with `aspire resource web restart --apphost $apphost`.
 
-**Vite failing to resolve a dependency** that is on disk (seen: `maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url` from `src/globe/globeMap.ts`): `npm ci` or `npm install` ran in a worktree while its run was going, emptying `node_modules` under Vite, which keeps failing once the files are back. Restart it with `aspire resource web restart --apphost $apphost`.
+**Vite failing to resolve a dependency** that is on disk (seen: `maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url` from `src/globe/renderer/mapLibre.ts`): `npm ci` or `npm install` ran in a worktree while its run was going, emptying `node_modules` under Vite, which keeps failing once the files are back. Restart it with `aspire resource web restart --apphost $apphost`.
 
 **Server `Finished` with "address already in use"** in `aspire logs server` (and `npm run page -- ready` timing out): a server left over from an earlier watch restart, often one that crashed on a half-made change, holds the port. Stop it (`Get-Process ScoreMap.Server | Stop-Process`; bash: `pkill -f "$(git rev-parse --show-toplevel)/server/src/ScoreMap.Server/bin/"`, which stops only this clone's), then `aspire resource server restart --apphost $apphost`.
 

@@ -1,4 +1,5 @@
-import type { GeoJSONSource, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
+import type { StyleSpecification } from './renderer/styleSpec'
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
@@ -180,7 +181,7 @@ function openGlobe(
   const globe = new GlobeMap(container, { style, display, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
   opened.push(globe)
   // MapLibre's own map, to see what it draws; the tests drive the globe only through GlobeMap.
-  const map = (globe as unknown as { map: MapLibreMap }).map
+  const map = (globe as unknown as { map: RendererMap }).map
   return { globe, map, display, onSelect, onCameraMove, onStage }
 }
 
@@ -188,7 +189,7 @@ function openGlobe(
  * What the map has drawn in a layer at a game's venue. Asked of a box around it: asked of no box or
  * the whole canvas, the globe projection leaves out circle layers.
  */
-function drawnAt(map: MapLibreMap, layer: string, { venue }: PlacedGame) {
+function drawnAt(map: RendererMap, layer: string, { venue }: PlacedGame) {
   // Nothing yet, until the style has loaded and the pins' layers are added.
   if (!map.getLayer(layer)) return []
   const { x, y } = map.project([venue.longitude, venue.latitude])
@@ -202,7 +203,7 @@ function drawnAt(map: MapLibreMap, layer: string, { venue }: PlacedGame) {
 }
 
 /** Waits until the map has drawn these games' small pins in a layer. */
-async function pinsDrawn(map: MapLibreMap, layer: string, ...games: PlacedGame[]) {
+async function pinsDrawn(map: RendererMap, layer: string, ...games: PlacedGame[]) {
   await vi.waitFor(() => expect(games.every((game) => drawnAt(map, layer, game).length > 0)).toBe(true), {
     timeout: 10_000,
   })
@@ -218,21 +219,21 @@ async function cardShown(gameId: string) {
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** What the map has been given to draw of the score cards' layout (see cardLayoutLayers): card clusters or footprints. */
-async function laidOut(map: MapLibreMap, kind: 'cardCluster' | 'footprint') {
-  const source = map.getSource<GeoJSONSource>(cardLayoutSource)
+async function laidOut(map: RendererMap, kind: 'cardCluster' | 'footprint') {
+  const source = map.getSource(cardLayoutSource)
   if (!source) return []
   const { features } = (await source.getData()) as FeatureCollection
   return features.filter((feature) => feature.properties?.kind === kind)
 }
 
 /** The moved cards' trails the map draws, where they are on screen now (see trailLayer). */
-function trailsDrawn(map: MapLibreMap): TrailOnScreen[] {
+function trailsDrawn(map: RendererMap): TrailOnScreen[] {
   const layer = map.getLayer(trailLayerId) as unknown as { implementation: TrailLayer } | undefined
   return layer?.implementation.drawn() ?? []
 }
 
 /** Where on the map a card cluster is drawn, once there is one. */
-async function cardClusterDrawn(map: MapLibreMap) {
+async function cardClusterDrawn(map: RendererMap) {
   let at = { x: 0, y: 0 }
   await vi.waitFor(
     async () => {
@@ -258,7 +259,7 @@ async function cardClusterDrawn(map: MapLibreMap) {
 const smallGlobe = { width: 400, height: 300 }
 
 /** Where a game's venue is on the page. */
-function venueOnPage(map: MapLibreMap, { venue }: PlacedGame) {
+function venueOnPage(map: RendererMap, { venue }: PlacedGame) {
   const { x, y } = map.project([venue.longitude, venue.latitude])
   const { left, top } = container.getBoundingClientRect()
   return { x: left + x, y: top + y }
@@ -1577,10 +1578,12 @@ describe('hot indicator', () => {
       const id = hotIndicatorImage(theme, theme.pin.hotIndicator, core.radius + core.ring)
       globe.show([game('CARD'), hot('A', { longitude: 3 })])
       await vi.waitFor(() => expect(map.hasImage(id)).toBe(true), { timeout: 10_000 })
-      const pixels = () => Array.from(map.getImage(id).data.data)
+      // MapLibre's own image store (see #623 for our renderer's).
+      const images = map as unknown as { getImage(id: string): { data: { data: Uint8Array }; userImage: unknown } }
+      const pixels = () => Array.from(images.getImage(id).data.data)
       const first = pixels()
       await vi.waitFor(() => expect(pixels()).not.toEqual(first))
-      const image = map.getImage(id).userImage
+      const image = images.getImage(id).userImage
 
       await commands.reduceMotion(true)
       // Let the media-change repaint settle before checking that the pixels stay still.
@@ -1591,7 +1594,7 @@ describe('hot indicator', () => {
 
       await commands.reduceMotion(false)
       await vi.waitFor(() => expect(pixels()).not.toEqual(still))
-      expect(map.getImage(id).userImage).toBe(image)
+      expect(images.getImage(id).userImage).toBe(image)
     } finally {
       await commands.reduceMotion(false)
     }
@@ -1695,7 +1698,7 @@ describe('the card layout', () => {
     await cardShown('A')
     await pinsDrawn(map, smallPinLayer, b)
     await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
-    const setData = vi.spyOn(map.getSource<GeoJSONSource>(cardLayoutSource)!, 'setData')
+    const setData = vi.spyOn(map.getSource(cardLayoutSource)!, 'setData')
 
     globe.show([game('A'), game('B', { longitude: 3, clock: '14:59', home: '7' })])
     await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
@@ -1830,7 +1833,7 @@ describe('display settings', () => {
     globe.show([])
     await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
     const labeledCount = async () => {
-      const source = map.getSource<GeoJSONSource>(cityNameSource)!
+      const source = map.getSource(cityNameSource)!
       return ((await source.getData()) as FeatureCollection).features.length
     }
     const before = await labeledCount()

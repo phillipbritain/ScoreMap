@@ -3,7 +3,8 @@
 // unless CARD_TRACE names where to save it. Edit the scene and the pan below to suit what you're
 // looking at; they start as the crowd of "keeps cards from jumping as they settle after the globe
 // stops panning across a crowd". See docs/agents/card-layout-replay.md.
-import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { RendererMap } from '../src/globe/renderer/rendererMap'
+import type { StyleSpecification } from '../src/globe/renderer/styleSpec'
 import { expect, it, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import '../src/index.css'
@@ -68,7 +69,7 @@ it('captures a pan across a scene for the card layout replay', async ({ skip }) 
   container.style.cssText = `position: relative; width: ${size.width}px; height: ${size.height}px`
   document.body.append(container)
   const globe = new GlobeMap(container, { style: plainStyle, startCamera: start, onSelect: () => {}, onCameraMove: () => {}, onStage: () => {} })
-  const map = (globe as unknown as { map: MapLibreMap }).map
+  const map = (globe as unknown as { map: RendererMap }).map
   try {
     globe.show(venues.map(game))
     await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })

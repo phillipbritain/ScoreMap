@@ -1,4 +1,5 @@
-import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
+import { Marker } from './renderer/marker'
+import type { RendererMap } from './renderer/rendererMap'
 import { focusGameNavigation } from '../games/gameFocus'
 import type { Game } from '../games/game'
 import { gameLabel } from '../games/gameLabel'
@@ -52,7 +53,7 @@ export interface CardDrawnFrom {
 export class PlacedCard {
   readonly gameId: string
 
-  private readonly map: MapLibreMap
+  private readonly map: RendererMap
   private readonly onReleaseFocus?: () => void
   /** MapLibre owns the marker element's classes and transform, so the card goes inside it. */
   private readonly marker: Marker
@@ -89,7 +90,7 @@ export class PlacedCard {
   private disposed = false
 
   /** Places a card for a game at its venue, empty until it's drawn. */
-  constructor(map: MapLibreMap, gameId: string, lngLat: [number, number], events: PlacedCardEvents) {
+  constructor(map: RendererMap, gameId: string, lngLat: [number, number], events: PlacedCardEvents) {
     this.map = map
     this.onReleaseFocus = events.releaseFocus
     this.gameId = gameId

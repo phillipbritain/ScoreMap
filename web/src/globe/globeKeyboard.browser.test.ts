@@ -1,4 +1,5 @@
-import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
+import type { StyleSpecification } from './renderer/styleSpec'
 import { afterEach, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { Game } from '../games/game'
@@ -70,7 +71,7 @@ function openGlobe(
     onOrbitChange,
     onStage: () => {},
   })
-  const map = (globe as unknown as { map: MapLibreMap }).map
+  const map = (globe as unknown as { map: RendererMap }).map
   return { globe, map, container, onSelect }
 }
 

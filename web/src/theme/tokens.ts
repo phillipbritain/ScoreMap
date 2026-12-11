@@ -95,7 +95,7 @@ export interface Theme {
     readonly coastlines: GlobeLine
     readonly countryBorders: GlobeLine
     readonly stateLines: GlobeLine
-    readonly disputedBorders: GlobeLine & { readonly dash: readonly number[] }
+    readonly disputedBorders: GlobeLine & { readonly dash: readonly [number, number] }
     readonly halo: {
       readonly inner: HaloGlow
       readonly outer: HaloGlow

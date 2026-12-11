@@ -1,4 +1,5 @@
-import type { Map as MapLibreMap, StyleImageInterface } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
+import type { StyleImageInterface } from './renderer/styleSpec'
 import { theme as defaultTheme, type HotIndicatorHalo, type HotIndicatorSpectrum, type Theme } from '../theme/tokens'
 
 // Smooth breathing aura: 120 frames, 50 ms apart, once through the spectrum in 6 s.
@@ -19,7 +20,7 @@ export function hotIndicatorImage(theme: Theme = defaultTheme, { size, opacity }
 }
 
 /** Draws hot indicator images as the map needs them; used images schedule their next animation frame. */
-export function drawHotIndicatorsOnDemand(map: MapLibreMap): void {
+export function drawHotIndicatorsOnDemand(map: RendererMap): void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const repaint = () => map.triggerRepaint()
   reducedMotion.addEventListener('change', repaint)

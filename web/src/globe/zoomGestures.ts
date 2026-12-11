@@ -1,4 +1,5 @@
-import { Point, type Map as MapLibreMap, type MapMouseEvent } from 'maplibre-gl'
+import { Point } from './renderer/geometry'
+import type { RendererMap, MapMouseEvent } from './renderer/rendererMap'
 
 /** How far apart the two clicks or taps can be, in screen pixels. */
 export const zoomGestureDistance = 12
@@ -23,7 +24,7 @@ const tapMove = 30
 const doubleTime = 500
 
 /** Makes the wheel, a trackpad and a pinch zoom as much faster as a zoom step is bigger. */
-export function widenZoomRates(map: MapLibreMap): void {
+export function widenZoomRates(map: RendererMap): void {
   map.scrollZoom.setWheelZoomRate(wheelZoomRate * zoomStep)
   map.scrollZoom.setZoomRate(trackpadZoomRate * zoomStep)
   map.touchZoomRotate.setZoomRate(zoomStep)
@@ -96,7 +97,7 @@ export class TapZooms {
  * double-click and double-tap zoom, which must be off. The two clicks or taps of a double are within
  * zoomGestureDistance of each other. Returns a function that stops it.
  */
-export function zoomOnDoubleGestures(map: MapLibreMap, zoom: (direction: ZoomDirection, point: Point) => void): () => void {
+export function zoomOnDoubleGestures(map: RendererMap, zoom: (direction: ZoomDirection, point: Point) => void): () => void {
   let lastClick: Point | undefined
   let nearbyClicks = false
   const click = ({ originalEvent, point }: MapMouseEvent) => {

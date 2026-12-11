@@ -1,5 +1,6 @@
 import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
-import type { GeoJSONSource, Map as MapLibreMap, SymbolLayerSpecification } from 'maplibre-gl'
+import type { GeoJSONSource, RendererMap } from './renderer/rendererMap'
+import type { SymbolLayerSpecification } from './renderer/styleSpec'
 import type { FeatureCollection } from 'geojson'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlacedGame } from '../games/placedGames'
@@ -123,7 +124,7 @@ describe('addPlaceNames', () => {
       off: () => map,
       queryRenderedFeatures: () => names.map((name) => ({ id: idOf(name), properties: { name } })),
       setFeatureState: ({ id }: { id: string | number }, state: Record<string, unknown>) => states.set(id, { ...states.get(id), ...state }),
-    } as unknown as MapLibreMap
+    } as unknown as RendererMap
     const gameCities = () => features!.features.filter((f) => f.properties!.game).map((f) => f.properties!.name as string)
     const writtenCities = () => features!.features.filter((f) => f.properties!.written).map((f) => f.properties!.name as string)
     let given = 0

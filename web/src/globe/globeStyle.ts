@@ -1,10 +1,5 @@
-import type {
-  GeoJSONSource,
-  GeoJSONSourceSpecification,
-  Map as MapLibreMap,
-  LineLayerSpecification,
-  StyleSpecification,
-} from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
+import type { GeoJSONSourceSpecification, LineLayerSpecification, StyleSpecification } from './renderer/styleSpec'
 import { theme as defaultTheme, zoomStops, type GlobeLine, type Theme } from '../theme/tokens'
 import bordersUrl from './naturalEarth/borders.json?url'
 import landUrl from './naturalEarth/land.json?url'
@@ -43,8 +38,8 @@ export const stateLinesLayer = 'state-lines'
 const stateLinesSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
 
 /** Fetches the state lines into the globe's style, which starts with none (see stateLinesSource). */
-export function showStateLines(map: Pick<MapLibreMap, 'getSource'>): void {
-  map.getSource<GeoJSONSource>(stateLinesSource)?.setData(stateLinesUrl)
+export function showStateLines(map: Pick<RendererMap, 'getSource'>): void {
+  map.getSource(stateLinesSource)?.setData(stateLinesUrl)
 }
 
 /**

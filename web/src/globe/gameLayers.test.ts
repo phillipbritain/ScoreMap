@@ -1,5 +1,5 @@
 import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
-import type { LayerSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import type { LayerSpecification, SymbolLayerSpecification } from './renderer/styleSpec'
 import { describe, expect, it } from 'vitest'
 import type { GameStatus } from '../games/game'
 import { openSansRegular } from '../theme/globeFonts'
@@ -52,10 +52,10 @@ function sizedTheme(): Theme {
 
 describe('gameLayers', () => {
   it('leaves no layer to switch by MapLibre’s zoom, which changes as the globe turns', () => {
+    // Nor by its visibility, which the style's types leave out (see styleSpec).
     for (const layer of allLayers(themeWith())) {
       expect(layer.minzoom, layer.id).toBeUndefined()
       expect(layer.maxzoom, layer.id).toBeUndefined()
-      expect(layer.layout?.visibility, layer.id).toBeUndefined()
     }
   })
 })

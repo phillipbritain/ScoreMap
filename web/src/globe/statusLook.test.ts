@@ -1,7 +1,8 @@
-import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
+import { createExpression, type ExpressionSpecification as MapLibreExpression } from '@maplibre/maplibre-gl-style-spec'
 import { describe, expect, it } from 'vitest'
 import { themeWith } from '../theme/testTheme'
 import type { Theme } from '../theme/tokens'
+import type { ExpressionSpecification } from './renderer/styleSpec'
 import {
   byStatus,
   groupStatus,
@@ -35,7 +36,7 @@ const theme = testTheme()
 
 /** What a style expression gives for a feature with these properties, as MapLibre works it out. */
 function evaluate(expression: ExpressionSpecification, properties: Record<string, unknown>): unknown {
-  const parsed = createExpression(expression, 'test')
+  const parsed = createExpression(expression as MapLibreExpression, 'test')
   if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
   return parsed.value.evaluate({ zoom: 0 }, { type: 'Point', properties } as never)
 }

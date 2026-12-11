@@ -1,11 +1,9 @@
-import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { mapLibreMap } from './renderer/mapLibre'
+import type { RendererMap } from './renderer/rendererMap'
+import type { StyleSpecification } from './renderer/styleSpec'
 import type { FeatureCollection, Point } from 'geojson'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fadedByHorizon, fadeNearHorizon, globeProjection, globeView, horizonFade } from './horizon'
-
-// MapLibre's default worker path doesn't survive Vite's bundling (see globeMap).
-setWorkerUrl(workerUrl)
 
 const source = 'pins'
 
@@ -29,7 +27,7 @@ function points(...at: [id: string, longitude: number, latitude: number][]): Fea
 }
 
 let container: HTMLElement
-let map: MapLibreMap
+let map: RendererMap
 // The fade each frame drew a feature at, by id, read before the fade is worked out for the next.
 let drawn: Map<string, (number | undefined)[]>
 
@@ -37,7 +35,7 @@ beforeEach(async () => {
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 800px; height: 600px'
   document.body.append(container)
-  map = new MapLibreMap({ container, style, center: [0, 0], zoom: 3, attributionControl: false, fadeDuration: 0 })
+  map = mapLibreMap({ container, style, center: [0, 0], zoom: 3 })
   drawn = new Map()
   // Before fadeNearHorizon's own, so it reads the fade the frame was drawn with.
   map.on('render', () => {
@@ -59,7 +57,7 @@ afterEach(() => {
 /** Gives the source these points and waits until a frame has drawn the one with this id. */
 async function show(data: FeatureCollection<Point>, id?: string) {
   drawn.clear()
-  map.getSource<GeoJSONSource>(source)!.setData(data)
+  map.getSource(source)!.setData(data)
   if (id) await vi.waitFor(() => expect(drawn.get(id)?.length).toBeGreaterThan(0))
   else await map.once('idle')
 }

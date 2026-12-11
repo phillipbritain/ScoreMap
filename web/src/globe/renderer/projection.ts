@@ -130,8 +130,3 @@ export function clampLat(lat: number): number {
   return Math.max(-maxLatitude, Math.min(maxLatitude, lat))
 }
 
-/** The angle between two places, in degrees. */
-export function degreesBetween(a: [number, number], b: [number, number]): number {
-  const d = dot(toVec(a[0], a[1]), toVec(b[0], b[1]))
-  return Math.acos(Math.max(-1, Math.min(1, d))) / radians
-}

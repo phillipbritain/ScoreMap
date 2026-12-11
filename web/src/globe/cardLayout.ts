@@ -310,31 +310,51 @@ function routePlacedCards(
   }
 }
 
-/** Hold existing positions on a still camera. Place new cards around them, or lay out afresh when the card count changes. */
-function positionCards(cards: readonly ScreenCard[], scene: CardScene, previous: ReadonlyMap<string, CardPlacement>): CardPlacements {
-  const moving = scene.moving === true || scene.cameraMoving === true
-  if (moving || scene.mostCardsChanged || !cards.some((card) => previous.has(card.gameId))) return placeCards(cards, scene, previous)
-  const placed = cards.every((card) => previous.has(card.gameId)) ? undefined : placeCards(cards, scene, previous)
-  const placements = new Map(placed?.cards)
-  for (const card of cards) {
-    const was = previous.get(card.gameId)
-    if (was) placements.set(card.gameId, was)
-  }
-  // The card clusters as before, of those still given, by rank as placing has them.
-  const cardClusters: Omit<CardCluster, 'status'>[] = []
+/**
+ * Gathers events with no room into card clusters, by rank then game id, joining each to the first
+ * cluster within reach (or only overlapping pins when `gatherOnlyOverlapping` is set). Status is
+ * worked out once from each cluster's final members.
+ */
+function gatherCardClusters(
+  cards: readonly ScreenCard[],
+  placements: ReadonlyMap<string, CardPlacement>,
+  scene: CardScene,
+): CardCluster[] {
+  const joinWithin = scene.gatherOnlyOverlapping ? 0 : cardClusterRadius
   const inCardClusters = cards
     .filter((card) => placements.get(card.gameId)!.inCardCluster)
     .sort((a, b) => rankOf(a, scene) - rankOf(b, scene) || (a.gameId < b.gameId ? -1 : a.gameId > b.gameId ? 1 : 0))
-  const joinWithin = scene.gatherOnlyOverlapping ? 0 : cardClusterRadius
-  for (const { gameId, venueX, venueY } of inCardClusters) {
-    const cardCluster = cardClusters.find((c) => Math.hypot(c.x - venueX, c.y - venueY) <= joinWithin)
-    if (cardCluster) cardCluster.gameIds.push(gameId)
-    else cardClusters.push({ gameIds: [gameId], x: venueX, y: venueY })
+  const gathered: { members: ScreenCard[]; x: number; y: number }[] = []
+  for (const card of inCardClusters) {
+    const cluster = gathered.find((c) => Math.hypot(c.x - card.venueX, c.y - card.venueY) <= joinWithin)
+    if (cluster) cluster.members.push(card)
+    else gathered.push({ members: [card], x: card.venueX, y: card.venueY })
   }
-  const statuses = new Map(cards.map((card) => [card.gameId, card.status]))
+  return gathered.map(({ members, x, y }) => ({
+    gameIds: members.map((card) => card.gameId),
+    status: groupStatus(members.map((card) => card.status)),
+    x,
+    y,
+  }))
+}
+
+/** Hold existing positions on a still camera. Place new cards around them, or lay out afresh when the card count changes. */
+function positionCards(cards: readonly ScreenCard[], scene: CardScene, previous: ReadonlyMap<string, CardPlacement>): CardPlacements {
+  const moving = scene.moving === true || scene.cameraMoving === true
+  let placements: Map<string, CardPlacement>
+  if (moving || scene.mostCardsChanged || !cards.some((card) => previous.has(card.gameId))) {
+    placements = placeCards(cards, scene, previous)
+  } else {
+    const placed = cards.every((card) => previous.has(card.gameId)) ? undefined : placeCards(cards, scene, previous)
+    placements = new Map(placed)
+    for (const card of cards) {
+      const was = previous.get(card.gameId)
+      if (was) placements.set(card.gameId, was)
+    }
+  }
   return {
     cards: placements,
-    cardClusters: cardClusters.map((cluster) => ({ ...cluster, status: groupStatus(cluster.gameIds.map((id) => statuses.get(id)!)) })),
+    cardClusters: gatherCardClusters(cards, placements, scene),
   }
 }
 
@@ -352,14 +372,13 @@ function positionCards(cards: readonly ScreenCard[], scene: CardScene, previous:
  * globe turns off screen pushes the cards in its way along rather than leave them, and a card looking
  * for room leaves others where they were, so cards don't jump about as the globe turns.
  */
-function placeCards(cards: readonly ScreenCard[], scene: CardScene, previous: ReadonlyMap<string, CardPlacement>): CardPlacements {
+function placeCards(cards: readonly ScreenCard[], scene: CardScene, previous: ReadonlyMap<string, CardPlacement>): Map<string, CardPlacement> {
   const sitting: CardPlacement = {
     trail: null,
     offset: { dx: 0, dy: -scene.venueGap },
     inCardCluster: false,
     moved: false,
   }
-  const statuses = new Map(cards.map((card) => [card.gameId, card.status]))
   const rank = (card: ScreenCard) => rankOf(card, scene)
   const boxes = cards
     .filter((card) => nearScreen(card.venueX, card.venueY, scene))
@@ -381,7 +400,7 @@ function placeCards(cards: readonly ScreenCard[], scene: CardScene, previous: Re
       }),
     )
   const names = (scene.names ?? []).filter((name) => nearScreen(name.x, name.y, scene))
-  const { shifts, cardClusters, lookedAgo } = arrange(pushOnScreen(boxes, scene), names, scene)
+  const { shifts, lookedAgo } = arrange(pushOnScreen(boxes, scene), names, scene)
   // Handed round, the cards with room, by rank and then game order as they're placed, each where it's centered.
   const withRoom = boxes
     .filter((box) => shifts.has(box.gameId))
@@ -423,10 +442,7 @@ function placeCards(cards: readonly ScreenCard[], scene: CardScene, previous: Re
       trail: null,
     })
   }
-  return {
-    cards: placements,
-    cardClusters: cardClusters.map((cluster) => ({ ...cluster, status: groupStatus(cluster.gameIds.map((id) => statuses.get(id)!)) })),
-  }
+  return placements
 }
 
 // Cards whose venues are this far off screen aren't laid out: nothing on screen can get in their way.
@@ -487,8 +503,6 @@ interface CardBox {
 interface Arrangement {
   /** How far each card that has room is moved from where it would sit. */
   shifts: Map<string, ScreenOffset>
-  /** The rest, grouped with others nearby. */
-  cardClusters: Omit<CardCluster, 'status'>[]
   /** For each card in a card cluster, how many layouts ago it last looked for room. */
   lookedAgo: Map<string, number>
 }
@@ -655,7 +669,6 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
   // From each card's center to its venue: the part outside the card is its trail.
   const trails: Segment[] = []
   const shifts = new Map<string, ScreenOffset>()
-  const cardClusters: Omit<CardCluster, 'status'>[] = []
 
   const visible = (card: CardBox, x: number, y: number) =>
     x + card.width / 2 > 0 && x - card.width / 2 < screen.width &&
@@ -668,12 +681,6 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
     if (visible(card, x, y)) shown++
     trails.push({ x1: x, y1: y, x2: card.venueX, y2: card.venueY })
   }
-  const joinWithin = screen.gatherOnlyOverlapping ? 0 : cardClusterRadius
-  const cluster = (card: CardBox) => {
-    const cardCluster = cardClusters.find((c) => Math.hypot(c.x - card.venueX, c.y - card.venueY) <= joinWithin)
-    if (cardCluster) cardCluster.gameIds.push(card.gameId)
-    else cardClusters.push({ gameIds: [card.gameId], x: card.venueX, y: card.venueY })
-  }
 
   for (const [index, card] of boxes.entries()) {
     // Past the card count: counted in a card cluster, without looking for room.
@@ -684,7 +691,6 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
       const overlaps = placed.some(other => Math.abs(x - other.x) < (card.width + other.width) / 2 &&
         Math.abs(y - other.y) < (card.height + other.height) / 2)
       if (!counted && visible(card, x, y) && !overlaps) place(card, card.locked)
-      else cluster(card)
       continue
     }
     // Only what's within reach of the card can get in its way.
@@ -843,10 +849,7 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
       markTakenSpots()
       const closest = closestTo(oldSpot, spotsFor(card), spotFits, fits(unmovedSpot) ? unmovedSpot : undefined)
       if (closest) place(card, closest)
-      else {
-        lookedAgo.set(card.gameId, 0)
-        cluster(card)
-      }
+      else lookedAgo.set(card.gameId, 0)
       continue
     }
 
@@ -892,9 +895,8 @@ function arrange(cards: readonly CardBox[], names: readonly ScreenBox[], screen:
       continue
     }
     lookedAgo.set(card.gameId, looks ? 0 : card.lookedAgo! + 1)
-    cluster(card)
   }
-  return { shifts, cardClusters, lookedAgo }
+  return { shifts, lookedAgo }
 }
 
 function closestTo(

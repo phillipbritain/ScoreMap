@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
 import { playwright } from '@vitest/browser-playwright'
-import type { BrowserCommand } from 'vitest/node'
+import type { BrowserCommand, BrowserConfigOptions } from 'vitest/node'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -12,8 +12,13 @@ import { defineConfig, type Plugin } from 'vite'
 // has none, so nothing reaches the server.
 const server = process.env.SERVER_HTTPS || process.env.SERVER_HTTP
 
-// Tests that need a real browser, with WebGL for MapLibre (ADR-0008).
+// Tests that need a real browser, with WebGL for the globe (ADR-0008).
 const browserTests = '{src,scripts}/**/*.browser.test.ts'
+// Of those, the globe's own, run on both renderers until the switch (ADR-0042).
+const globeBrowserTests = 'src/globe/*.browser.test.ts'
+
+// Prebundle React together so the first browser run uses one hooks dispatcher.
+const browserDeps = { include: ['react', 'react-dom/client', 'react/jsx-runtime'] }
 
 /** Turns the device's reduce motion setting on or off for the test page (see motion.browser.test.ts). */
 const reduceMotion: BrowserCommand<[reduce: boolean]> = async ({ page }, reduce) => {
@@ -59,6 +64,17 @@ function precompress(): Plugin {
   }
 }
 
+/** Headless Chromium, for the browser tests: a new one for each project, as Vitest names its instances in place. */
+const browser = (): BrowserConfigOptions => ({
+  enabled: true,
+  provider: playwright(),
+  headless: true,
+  // Room for the tests' 800 × 600 globe.
+  viewport: { width: 1024, height: 768 },
+  instances: [{ browser: 'chromium' }],
+  commands: { reduceMotion, cardTracePath, saveCardTrace },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), precompress()],
@@ -88,21 +104,18 @@ export default defineConfig({
       // `npm run test:browser`: globe and keyboard interactions, in headless Chromium.
       {
         extends: true,
-        // Prebundle React together so the first browser run uses one hooks dispatcher.
-        optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime'] },
-        test: {
-          name: 'browser',
-          include: [browserTests],
-          browser: {
-            enabled: true,
-            provider: playwright(),
-            headless: true,
-            // Room for the tests' 800 × 600 globe.
-            viewport: { width: 1024, height: 768 },
-            instances: [{ browser: 'chromium' }],
-            commands: { reduceMotion, cardTracePath, saveCardTrace },
-          },
-        },
+        optimizeDeps: browserDeps,
+        test: { name: 'browser', include: [browserTests], browser: browser() },
+      },
+      // `npm run test:browser` too: the globe's own tests again, on our renderer (ADR-0042) where the
+      // run above has MapLibre's, until the switch drops MapLibre's (see rendererChoice). Run after
+      // it, in a Vitest run of its own (package.json): the browser tests' timings don't allow for two
+      // browsers starting at once.
+      {
+        extends: true,
+        optimizeDeps: browserDeps,
+        define: { 'import.meta.env.GLOBE_RENDERER_TESTS': JSON.stringify('1') },
+        test: { name: 'browser-our-renderer', include: [globeBrowserTests], browser: browser() },
       },
     ],
   },

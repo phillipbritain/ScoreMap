@@ -1,11 +1,11 @@
 import { createElement, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
-import { MapLibreMapClass } from './renderer/mapLibre'
 import { noneJustHappened } from '../games/justHappened'
 import { Globe } from './Globe'
 import { globeDisplay } from './globeDisplay'
 import { type LoadingStage } from './globeMap'
+import { testedMapPrototype } from './testedRenderer'
 import { zoomSettings } from './zoomLevels'
 import { LoadingScreen } from '../loading/LoadingScreen'
 import { loadingPhrases } from '../loading/loadingPhrases'
@@ -79,8 +79,8 @@ it('explains WebGL failure and can start once WebGL becomes available', async ()
 })
 
 it('cleans up a partial map when initialization throws after map construction', async () => {
-  const remove = vi.spyOn(MapLibreMapClass.prototype, 'remove')
-  const setStyle = vi.spyOn(MapLibreMapClass.prototype, 'setStyle').mockImplementationOnce(() => {
+  const remove = vi.spyOn(testedMapPrototype, 'remove')
+  const setStyle = vi.spyOn(testedMapPrototype, 'setStyle').mockImplementationOnce(() => {
     throw new Error('Style setup failed')
   })
   open()
@@ -97,9 +97,9 @@ it('cleans up a partial map when initialization throws after map construction', 
 it('keeps a usable globe ready after a map source error', async () => {
   open()
   await vi.waitFor(ready, { timeout: 15_000 })
-  // MapLibre forwards source/tile errors through this documented event boundary.
-  const mapLibre = window.scoremap!.map as unknown as InstanceType<typeof MapLibreMapClass>
-  mapLibre.fire('error', { error: new Error('Tile unavailable'), sourceId: 'land' })
+  // MapLibre forwards source/tile errors through this documented event boundary; ours fires it the same way.
+  const map = window.scoremap!.map as unknown as { fire(type: string, data: object): void }
+  map.fire('error', { error: new Error('Tile unavailable'), sourceId: 'land' })
   expect(window.scoremap!.stage()).toBe('ready')
   ready()
   expect(retry()).toBeNull()
@@ -108,11 +108,11 @@ it('keeps a usable globe ready after a map source error', async () => {
 it('cleans up each failed retry before creating the next globe', async () => {
   const addListener = vi.spyOn(window, 'addEventListener')
   const removeListener = vi.spyOn(window, 'removeEventListener')
-  const remove = vi.spyOn(MapLibreMapClass.prototype, 'remove')
+  const remove = vi.spyOn(testedMapPrototype, 'remove')
   // The globe's own style fails to set up twice; MapLibre's setting of its own isn't the globe's.
-  const setUp = MapLibreMapClass.prototype.setStyle
+  const setUp = testedMapPrototype.setStyle
   let failures = 2
-  const setStyle = vi.spyOn(MapLibreMapClass.prototype, 'setStyle').mockImplementation(function (this: InstanceType<typeof MapLibreMapClass>, ...args) {
+  const setStyle = vi.spyOn(testedMapPrototype, 'setStyle').mockImplementation(function (this: typeof testedMapPrototype, ...args) {
     if (args[0] && failures-- > 0) throw new Error('Style setup failed')
     return setUp.apply(this, args)
   })

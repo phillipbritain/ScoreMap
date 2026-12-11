@@ -95,7 +95,6 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.minZoom = minZoom
     this.maxZoom = maxZoom
     this.zoom = zoom
-    container.classList.add('maplibregl-map')
     this.canvasContainer = document.createElement('div')
     this.canvasContainer.className = 'maplibregl-canvas-container maplibregl-interactive'
     this.canvasContainer.style.touchAction = 'none'
@@ -105,9 +104,11 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.canvas.setAttribute('role', 'region')
     this.canvas.setAttribute('aria-label', 'Map')
     this.canvasContainer.append(this.canvas)
-    container.append(this.canvasContainer)
     const gl = this.canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, stencil: true, depth: false })
+    // Nothing on the page without WebGL2, as MapLibre leaves nothing.
     if (!gl) throw new Error('Globe renderer: no WebGL2')
+    container.classList.add('maplibregl-map')
+    container.append(this.canvasContainer)
     this.painter = new Painter(gl)
     this.style = new RendererStyle(this, meshFiles)
     this.style.attach(this.painter)

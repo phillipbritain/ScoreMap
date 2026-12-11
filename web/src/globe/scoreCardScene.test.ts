@@ -305,20 +305,17 @@ describe('scoreCardScene', () => {
       expect(panned(scene, clock, 0.4)).not.toBe('held')
     })
 
-    it('hides a card come into view while the camera moves fast until the cards are laid out again', () => {
+    it('lays the cards out as a card comes into view, however fast the camera moves', () => {
       const { scene, clock, cardsShown } = sceneOnPage()
       // C's venue off screen until the camera pans a degree and more toward it.
       scene.showGames([game('A'), game('B'), game('C', [6, 0])])
       framesUntilSettled(scene)
+      expect(panned(scene, clock, 0.5)).toBe('held')
       expect(cardsShown.has('C')).toBe(false)
 
-      expect(panned(scene, clock, 1)).toBe('held')
-      expect(panned(scene, clock, 2)).toBe('held')
-      expect(cardsShown.get('C')?.placed).toMatchObject({ inCardCluster: true })
-
-      scene.cameraStopped()
-      scene.frame(frame(2))
+      expect(panned(scene, clock, 1.5)).not.toBe('held')
       expect(cardsShown.get('C')?.placed).toMatchObject({ inCardCluster: false })
+      expect(panned(scene, clock, 2)).toBe('held')
     })
   })
 

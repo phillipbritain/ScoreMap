@@ -208,7 +208,8 @@ export interface ScoreCardScene extends ShownGames {
    * whose venue is on screen on the side of the globe facing the viewer, and the selected event's, then
    * lays them out (see cardLayout), submits GeoJSON drawings when drift exceeds threshold, and updates
    * trails, unless holding the layout: having given up settling (see GlobeSettling.holdsLayout), or the
-   * camera moving the venues faster than fastCameraSpeed with nothing else changed since the last layout.
+   * camera moving the venues faster than fastCameraSpeed with nothing else changed since the last layout
+   * and no card come into view to lay out.
    * Gives back what the settling asks for: another frame, or nothing; `held` when the layout was held,
    * which tells the settling nothing.
    */
@@ -364,14 +365,6 @@ export function scoreCardScene({
       layoutTrails = layoutTrails.filter((trail) => trail.gameId !== gameId)
       trailsDue = true
     }
-  }
-
-  /** Hides the cards not yet laid out, while the layout is held, until it's next laid out. */
-  const hideUntilLaidOut = (wanted: readonly Card[]) => {
-    const waiting = wanted.filter(({ laidOut, inCardCluster }) => !laidOut && !inCardCluster)
-    if (waiting.length === 0) return
-    for (const card of waiting) card.inCardCluster = true
-    page.placeCards(waiting)
   }
 
   /** Lays out these cards, drawn and measured, submits GeoJSON drawing, and puts each where the layout has it: true if the layout differs from the frame before. */
@@ -616,12 +609,12 @@ export function scoreCardScene({
 
       // While the camera moves fast, the cards keep their places from their venues, moving with them, and
       // the trails, clusters and names theirs, until it slows or stops, or something else changes. A card
-      // come into view meanwhile waits hidden, to be laid out with the rest.
-      const fast = !layoutDue && fastest > fastCameraSpeed
-      if (fast) hideUntilLaidOut(wanted)
+      // come into view is laid out at once, with the rest, so it fades in as its venue comes into view.
+      const everyCardLaidOut = wanted.every(({ laidOut }) => laidOut)
+      const fast = !layoutDue && everyCardLaidOut && fastest > fastCameraSpeed
       // Having given up settling, the cards stay as the map last drew them and their trails, so the two
       // match, unless a card is new and has yet to be laid out (see GlobeSettling.holdsLayout).
-      const held = fast || settling.holdsLayout({ everyCardLaidOut: wanted.every(({ laidOut }) => laidOut) })
+      const held = fast || settling.holdsLayout({ everyCardLaidOut })
       if (!held && layOut(wanted, frame)) changed = true
 
       const at = now()

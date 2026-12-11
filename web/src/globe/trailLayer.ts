@@ -310,6 +310,35 @@ function writeInstances(out: TrailInstances, shapes: readonly TrailShape[], pixe
   }
 }
 
+/**
+ * Writes the next shape, in instanceAttributes' order: its ends or center and reach (a to d), its fill
+ * and stroke colors, each premultiplied by its opacity (no stroke when `stroke` is null), and its shape.
+ */
+function writeShape(
+  out: TrailInstances,
+  [a, b, c, d]: readonly [number, number, number, number],
+  fill: Rgba,
+  fillOpacity: number,
+  stroke: Rgba | null,
+  strokeOpacity: number,
+  [kind, sizeA, sizeB, sizeC]: readonly [number, number, number, number],
+): void {
+  const { floats } = out
+  const at = out.length
+  floats[at] = a
+  floats[at + 1] = b
+  floats[at + 2] = c
+  floats[at + 3] = d
+  writePremultiplied(floats, at + 4, fill, fillOpacity)
+  if (stroke) writePremultiplied(floats, at + 8, stroke, strokeOpacity)
+  else floats.fill(0, at + 8, at + 12)
+  floats[at + 12] = kind
+  floats[at + 13] = sizeA
+  floats[at + 14] = sizeB
+  floats[at + 15] = sizeC
+  out.length = at + instanceFloats
+}
+
 /** Writes a color, premultiplied by `opacity`, from `at`. */
 function writePremultiplied(floats: Float32Array, at: number, color: Rgba, opacity: number): void {
   const alpha = color[3] * opacity
@@ -325,42 +354,19 @@ function line(out: TrailInstances, { from, to, width, blur, color, opacity }: Ex
   if (halfWidth === 0 || (to.x === from.x && to.y === from.y)) return
   // MapLibre's line: half its width out each side, and a little more to smooth its edges.
   const outset = halfWidth + 1 / pixelRatio / 2
-  const { floats } = out
-  const at = out.length
-  floats[at] = from.x
-  floats[at + 1] = from.y
-  floats[at + 2] = to.x
-  floats[at + 3] = to.y
-  writePremultiplied(floats, at + 4, rgba(color), opacity)
-  floats.fill(0, at + 8, at + 12)
-  floats[at + 12] = lineKind
-  floats[at + 13] = outset
-  floats[at + 14] = blur
-  floats[at + 15] = 0
-  out.length = at + instanceFloats
+  writeShape(out, [from.x, from.y, to.x, to.y], rgba(color), opacity, null, 0, [lineKind, outset, blur, 0])
 }
 
 /**
  * A circle `radius` pixels across with a stroke `strokeWidth` wide outside it, blurred by `blur` (a
  * share of its radius), as MapLibre draws a circle layer's.
  */
-function circle(out: TrailInstances, { at: center, radius, strokeWidth, blur, color, opacity, stroke, strokeOpacity }: Extract<TrailShape, { kind: 'circle' }>, pixelRatio: number): void {
+function circle(out: TrailInstances, { at, radius, strokeWidth, blur, color, opacity, stroke, strokeOpacity }: Extract<TrailShape, { kind: 'circle' }>, pixelRatio: number): void {
   const reach = radius + strokeWidth
   if (reach <= 0) return
-  const { floats } = out
-  const at = out.length
-  floats[at] = center.x
-  floats[at + 1] = center.y
-  floats[at + 2] = reach
-  floats[at + 3] = 0
-  writePremultiplied(floats, at + 4, rgba(color), opacity)
-  writePremultiplied(floats, at + 8, rgba(stroke), strokeOpacity)
-  floats[at + 12] = circleKind
-  floats[at + 13] = radius / reach
   // MapLibre's circle smooths its edge over a pixel, or blurs it further.
-  floats[at + 14] = -Math.max(1 / pixelRatio / reach, blur)
-  floats[at + 15] = strokeWidth
-  out.length = at + instanceFloats
+  const antialiasBlur = -Math.max(1 / pixelRatio / reach, blur)
+  writeShape(out, [at.x, at.y, reach, 0], rgba(color), opacity, rgba(stroke), strokeOpacity, [circleKind, radius / reach, antialiasBlur, strokeWidth])
 }
 
 /** A CSS color as red, green, blue and alpha from 0 to 1, read back from a canvas, which knows every CSS color. */
@@ -397,11 +403,12 @@ out vec4 v_shape;
 void main() {
   vec2 pos;
   if (a_shape.x < 0.5) {
-    // A line: its corners out each side of each end by its outset, and where each is across it.
+    // A line: its corners out each side of each end by its outset, and where each is across it. Ends
+    // too near to tell apart here draw nothing, as the layer skips a line of no length.
     float outset = a_shape.y;
     vec2 along = a_ends.zw - a_ends.xy;
     float side = -a_corner.x;
-    pos = mix(a_ends.xy, a_ends.zw, (a_corner.y + 1.0) * 0.5) + vec2(-along.y, along.x) / length(along) * outset * side;
+    pos = mix(a_ends.xy, a_ends.zw, (a_corner.y + 1.0) * 0.5) + vec2(-along.y, along.x) / max(length(along), 1e-6) * outset * side;
     v_local = vec2(0.0, outset * side);
   } else {
     // A circle: the corners of its box, its reach out from its center.

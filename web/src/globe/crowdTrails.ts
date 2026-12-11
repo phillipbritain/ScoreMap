@@ -162,7 +162,7 @@ const keepLastRoute = { still: 90, moving: cost.ownCard / 2 }
 export function routeTrails(cards: readonly TrailCard[], moving = false): Map<string, Route> {
   const routes = new Map<string, Route>()
   const routed: Point[][] = []
-  // Each card's edges, kept clear of, worked out once: left, right, top and bottom.
+  // Each card's box, grown by what trails keep clear of it, worked out once (see grownBox).
   const boxes = new Float64Array(cards.length * 4)
   cards.forEach((card, i) => boxes.set(grownBox(card, clearOfCards), i * 4))
   for (let index = 0; index < cards.length; index++) {
@@ -253,12 +253,12 @@ function grownBox(box: { x: number; y: number; width: number; height: number }, 
   return [box.x - box.width / 2 - grow, box.x + box.width / 2 + grow, box.y - box.height / 2 - grow, box.y + box.height / 2 + grow]
 }
 
-/** How much of a line, in pixels, is inside the `box`th of these boxes (see grownBox), four numbers each. */
-function lengthWithin(a: Point, b: Point, boxes: Float64Array, box: number): number {
-  const left = boxes[box * 4]
-  const right = boxes[box * 4 + 1]
-  const top = boxes[box * 4 + 2]
-  const bottom = boxes[box * 4 + 3]
+/** How much of a line, in pixels, is inside the `index`th of these boxes (see grownBox), four numbers each. */
+function lengthWithin(a: Point, b: Point, boxes: Float64Array, index: number): number {
+  const left = boxes[index * 4]
+  const right = boxes[index * 4 + 1]
+  const top = boxes[index * 4 + 2]
+  const bottom = boxes[index * 4 + 3]
   // A line whose box doesn't overlap this one, or only touches it, is outside it.
   if (Math.max(a.x, b.x) <= left || Math.min(a.x, b.x) >= right || Math.max(a.y, b.y) <= top || Math.min(a.y, b.y) >= bottom) return 0
   // Where along the line, from 0 at `a` to 1 at `b`, it's inside the box: across, then down. A line

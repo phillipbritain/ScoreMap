@@ -6,7 +6,7 @@ import { boardTime, type BoardClock } from '../live/boardClock'
 import { useOpenEvent, useOpenEventHold, type OpenEvent } from '../openEvent/useOpenEvent'
 import { usePastEvents, type PastEvents } from '../pastEvents/usePastEvents'
 import type { ViewerSettings } from '../settings/viewerSettings'
-import { globeScreen, type GlobeScreen, type ListFilters, type ListSection, type ScreenSources, type TourOnScreen } from './globeScreen'
+import { globeScreen, type GlobeScreen, type ListFilters, type ListSection, type ScreenSources } from './globeScreen'
 
 // How often, in real time, the screen is looked at again, as Upcoming events come within 30 minutes of
 // their start or fill-in events' days end: each second, so a sped-up scenario keeps up.
@@ -24,8 +24,8 @@ export interface GlobeScreenInput {
   changes: JustHappened
   /** The running game board's clock (see boardClock); null until it's known. */
   clock: BoardClock | null
-  /** The welcome tour (see useWelcomeTour), with its hold on the open event while it runs. */
-  tour: TourOnScreen & { selection?: { gameId: string | null; onChange: (gameId: string | null) => void } }
+  /** Whether the welcome tour deck is currently open. */
+  touring: boolean
   settings: ViewerSettings
   /** The pinned events: those that leave the globe are dropped (see GlobeScreen.dropsPins). */
   pins: PinnedEvents
@@ -53,7 +53,7 @@ export interface GlobeScreenNow extends GlobeScreen {
  * in them is, so a quiet second renders nothing. Pinned events whose events have left the globe are
  * dropped.
  */
-export function useGlobeScreen({ demo, board, changes, clock, tour, settings, pins, filters, waitingForGames, revealed, center }: GlobeScreenInput): GlobeScreenNow {
+export function useGlobeScreen({ demo, board, changes, clock, touring, settings, pins, filters, waitingForGames, revealed, center }: GlobeScreenInput): GlobeScreenNow {
   const past = usePastEvents(demo, board, clock)
   const hold = useOpenEventHold(board, past, demo)
   const pinned = useSyncExternalStore(pins.subscribe, pins.games)
@@ -61,7 +61,7 @@ export function useGlobeScreen({ demo, board, changes, clock, tour, settings, pi
     board,
     changes,
     past: { showing: past.showing, games: past.games, failed: past.failed, day: past.day, today: past.today },
-    tour: { step: tour.step, games: tour.games, justHappened: tour.justHappened },
+    touring,
     celebrated: hold.celebrated,
     forced: hold.forced,
     settings,
@@ -71,7 +71,7 @@ export function useGlobeScreen({ demo, board, changes, clock, tour, settings, pi
     revealed,
   }, clock)
   const openEvent = useOpenEvent(hold, {
-    shown: screen.events ?? noGames, revealed, demo, tour: tour.selection, celebrates: screen.celebrates, pickDay: past.pick, center,
+    shown: screen.events ?? noGames, revealed, demo, inTour: touring, celebrates: screen.celebrates, pickDay: past.pick, center,
   })
 
   const { dropsPins, pinnedOnGlobe } = screen
@@ -126,8 +126,8 @@ function screenNow(sources: ScreenSources, clock: BoardClock | null): GlobeScree
 }
 
 function sameSources(a: ScreenSources, b: ScreenSources): boolean {
-  const { past, tour, ...rest } = a
-  return sameFields<Omit<ScreenSources, 'past' | 'tour'>>(rest, b) && sameFields(past, b.past) && sameFields(tour, b.tour)
+  const { past, ...rest } = a
+  return sameFields<Omit<ScreenSources, 'past'>>(rest, b) && sameFields(past, b.past)
 }
 
 /** Whether `b` has each of `a`'s fields the same. */

@@ -496,7 +496,7 @@
 /* A ranked college team's poll place, small and muted before its abbreviation, faded with the card's status. */
 .score-card__rank {
   color: color-mix(in srgb, var(--palette-text-secondary), var(--card-surface) var(--fade));
-  font-size: var(--score-card-line-font-size);
+  font-size: 7.5px;
   font-weight: var(--typography-tiny-font-weight);
 }
 

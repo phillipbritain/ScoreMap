@@ -51,7 +51,6 @@ function game(id: string): Game {
 
 let root: Root
 let container: HTMLElement
-const noTour = { step: null, games: null, justHappened: null }
 const splitView = { ...firstVisitSettings, view: 'split' as const }
 
 /**
@@ -64,7 +63,7 @@ function Selection({ games }: { games: Game[] }) {
   const [pins] = useState(() => pinnedEvents())
   const open = useRef<(gameId: string) => void>(() => {})
   const screen = useGlobeScreen({
-    demo: false, board: games, changes: noneJustHappened, clock: null, tour: noTour, settings: splitView, pins,
+    demo: false, board: games, changes: noneJustHappened, clock: null, touring: false, settings: splitView, pins,
     filters: noListFilters, waitingForGames: false, revealed: true, center: (gameId) => open.current(gameId),
   })
   const { openEvent } = screen

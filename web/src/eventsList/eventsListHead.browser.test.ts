@@ -41,7 +41,7 @@ function game(id: string, status: GameStatus, sport = 'Football', home = `Home $
 /** The events list's screen for a running game board of `games`, as the globe screen works it out. */
 const screenOf = (games: readonly Game[], { pinned = [] as readonly string[], view = 'split' as View, filters = noListFilters } = {}) => globeScreen({
   board: games, changes: noneJustHappened, past: { showing: false, games: null, failed: false, day: null, today: '2026-10-04' },
-  tour: { step: null, games: null, justHappened: null }, celebrated: noneCelebrated, forced: null,
+  touring: false, celebrated: noneCelebrated, forced: null,
   settings: { ...firstVisitSettings, view }, pinned, filters, waitingForGames: false, revealed: true,
 }, Date.parse('2026-10-04T17:00:00Z'))
 

@@ -21,7 +21,6 @@ afterEach(async () => {
 
 interface MountOptions {
   touring?: boolean
-  tourControls?: boolean
   camera?: Camera | null
   leagues?: readonly League[]
   settings?: ViewerSettings
@@ -34,7 +33,6 @@ interface MountOptions {
 async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Camera | null = null) {
   const {
     touring = false,
-    tourControls = false,
     camera = null,
     leagues = [],
     settings = firstVisitSettings,
@@ -61,7 +59,6 @@ async function mountRail(options: MountOptions | boolean = {}, legacyCamera: Cam
       onHome,
       orbit: 'orbit' in overrides ? overrides.orbit : orbit,
       touring: overrides.touring ?? touring,
-      tourControls: overrides.tourControls ?? tourControls,
       feedbackContext: () => { throw new Error('not sent') },
       onTourAgain,
       onInstall: 'onInstall' in overrides ? overrides.onInstall : onInstall,
@@ -370,13 +367,12 @@ describe('on phones', () => {
     expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
   })
 
-  it("keeps Menu usable during the welcome tour with only Settings enabled, only Extra's entries at its foot in reach, and opens/closes the list for Your controls", async () => {
+  it("keeps Menu usable during the welcome tour with only Settings enabled and Extra's entries at its foot in reach", async () => {
     await page.viewport(390, 844)
     const onInstall = vi.fn()
     const orbit = { active: false, toggle: vi.fn() }
-    const { onTourAgain, rerender } = await mountRail({
+    const { onTourAgain } = await mountRail({
       touring: true,
-      tourControls: false,
       camera: { longitude: 0, latitude: 0, zoom: 5 },
       orbit,
       onInstall,
@@ -397,12 +393,5 @@ describe('on phones', () => {
     }
     await act(() => popoverItem('Welcome tour').click())
     expect(onTourAgain).toHaveBeenCalledOnce()
-
-    // Entering Your controls automatically opens the Menu list, and leaving closes it.
-    await rerender({ touring: true, tourControls: true })
-    expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Menu')
-    expect(document.getElementById('rail-popover')?.hasAttribute('data-tour-showcase')).toBe(true)
-    await rerender({ touring: true, tourControls: false })
-    expect(button('Menu').getAttribute('aria-expanded')).toBe('false')
   })
 })

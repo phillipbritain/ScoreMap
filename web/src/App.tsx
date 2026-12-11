@@ -108,10 +108,9 @@ export default function App({ demo = false }: AppProps) {
   // welcome tour come in together as it fades away (see revealPhase).
   const reveal = revealPhase(stage, loadingScreenGone)
   const revealed = reveal !== 'hidden'
-  // The welcome tour, whose own events show in place of the Feed's while it runs (ADR-0027).
+  // The welcome tour visual feature deck, shown on a first visit or when opened from Settings.
   const tour = useWelcomeTour(store, revealed)
-  const { step: tourStep } = tour
-  const touring = tourStep !== null
+  const touring = tour.open
   // What the globe and the events list show, so they always agree, from the Feed (live or a day of Past
   // events) and the rest (see useGlobeScreen); and the open event, whose panel is open (see useOpenEvent).
   const screen = useGlobeScreen({
@@ -119,7 +118,7 @@ export default function App({ demo = false }: AppProps) {
     board: games,
     changes: liveChanges,
     clock: boardClock,
-    tour,
+    touring,
     settings: viewerSettings,
     pins: scoreCardPins,
     filters: listFilters,
@@ -130,7 +129,7 @@ export default function App({ demo = false }: AppProps) {
   // `past` is the Feed's Past events, for the rail's Feed and the globe.
   const { view, message, openEvent, feed: past, cardEvents, events: shownGames, changes: justHappened } = screen
   const { game: selectedGame, element: panel, open: onSelectGame } = openEvent
-  const [camera] = useState(() => tour.camera ?? openingCamera(store, zoom))
+  const [camera] = useState(() => openingCamera(store, zoom))
   const [cameraNow, setCameraNow] = useState<Camera>(camera)
   const colorOf = useCallback((game: Pick<Game, 'sport'>) => gameColor(game), [])
 
@@ -148,8 +147,6 @@ export default function App({ demo = false }: AppProps) {
         scorer={scorerOf(justHappened, shownPanel.props.game.id)}
         color={theme.palette.secondary.main}
         textOnColor={theme.palette.secondary.contrastText}
-        tabsLocked={tour.tabsLocked}
-        inTour={touring}
       />
     </div>
   )
@@ -187,7 +184,6 @@ export default function App({ demo = false }: AppProps) {
           'globe-area',
           `globe-area--${reveal}`,
           touring && 'globe-area--touring',
-          tour.railHidden && 'globe-area--rail-hidden',
           screen.past && 'globe-area--past',
         ]
           .filter(Boolean)
@@ -266,7 +262,6 @@ export default function App({ demo = false }: AppProps) {
             },
           }}
           touring={touring}
-          tourControls={tourStep === 'controls'}
           pastEvents={{ past, ready: revealed, onPick: past.pick, onLive: past.close }}
           feedbackContext={() =>
             feedbackContext({
@@ -282,8 +277,7 @@ export default function App({ demo = false }: AppProps) {
             tourOpener.current = globeArea.current?.querySelector<HTMLElement>('[data-popover-button="settings"], [data-popover-button="menu"]') ?? null
             globe.current?.stopOrbit()
             openEvent.forget()
-            const target = tour.restart()
-            globe.current?.flyTo(target)
+            tour.restart()
           }}
           onInstall={install}
         />
@@ -306,15 +300,12 @@ export default function App({ demo = false }: AppProps) {
           }
         />
         {/* Over the globe and the rail, which come before it. */}
-        {tourStep && (
+        {touring && (
           <WelcomeTourScreen
-            progress={tourStep}
-            onEvent={tour.onEvent}
             leagueList={leagueList}
             settings={viewerSettings}
             onChange={setViewerSettings}
-            scoreCards={() => globe.current?.shownScoreCards() ?? []}
-            gameToTry={tour.gameToTry}
+            onFinish={tour.finish}
             opener={() => tourOpener.current}
           />
         )}

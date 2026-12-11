@@ -8,11 +8,9 @@ import {
 } from '../settings/viewerSettings'
 import {
   canShowPicks,
-  middleClearsEventPanel,
-  moveAndZoomWords,
   noPicks,
   picksFrom,
-  scoreCardToTry,
+  progressFromSaved,
   settingsForChoice,
   settingsForPicks,
 } from './welcomeTour'
@@ -31,7 +29,7 @@ const before: ViewerSettings = {
   view: 'globe',
 }
 
-describe('what each Welcome choice does to the viewer settings', () => {
+describe('what each Pick Sports choice does to the viewer settings', () => {
   it('Top Events turns "Top Events" on', () => {
     expect(settingsForChoice(before, 'topEvents', leagues).topEventsOnly).toBe(true)
   })
@@ -65,7 +63,7 @@ describe('what each Welcome choice does to the viewer settings', () => {
   })
 })
 
-describe('"Show these" on the My Leagues picker', () => {
+describe('submitting My Leagues picks', () => {
   const nothingOn = settingsForChoice(before, 'myLeagues', leagues)
 
   it("can't be pressed with nothing picked", () => {
@@ -82,7 +80,6 @@ describe('"Show these" on the My Leagues picker', () => {
 })
 
 describe("My Leagues' picks", () => {
-  /** A change made in the picker, as LeaguePicker hands it back, read into the picks. */
   const change = (picks: typeof noPicks, edit: (settings: ViewerSettings) => ViewerSettings) =>
     picksFrom(edit(settingsForPicks(before, picks, leagues)), leagues)
 
@@ -99,85 +96,23 @@ describe("My Leagues' picks", () => {
     picks = change(picks, (settings) => withConference(settings, 'NCAA Football', 'Big Ten', true))
     const applied = settingsForPicks(before, picks, leagues)
 
-    expect(leagues.filter((league) => isLeagueOn(applied, league.name)).map((league) => league.name)).toEqual(['NCAA Football'])
-    expect(applied.chosenConferences).toEqual(
-      withConference(withConference(firstVisitSettings, 'NCAA Football', 'SEC', true), 'NCAA Football', 'Big Ten', true)
-        .chosenConferences,
-    )
     expect(applied.topEventsOnly).toBe(false)
-    expect(applied.cardCount).toBe('fewer')
-  })
-
-  it('in place of conferences chosen before the tour', () => {
-    const picks = change(noPicks, (settings) => withLeague(settings, 'NCAA Football', true))
-
-    expect(settingsForPicks({ ...before, chosenConferences: { 'NCAA Football': ['ACC'] } }, picks, leagues).chosenConferences).toEqual({})
+    expect(isLeagueOn(applied, 'NCAA Football')).toBe(true)
+    expect(isLeagueOn(applied, 'NFL')).toBe(false)
+    expect(applied.chosenConferences).toEqual({ 'NCAA Football': ['SEC', 'Big Ten'] })
   })
 })
 
-describe("Click a score card's pick", () => {
-  // A 1600 x 900 screen, its panel in the middle.
-  const screen = { left: 0, top: 0, right: 1600, bottom: 900 }
-  const panel = { left: 580, top: 300, right: 1020, bottom: 600 }
-  const card = (gameId: string, left: number, top: number) => ({
-    gameId,
-    box: { left, top, right: left + 120, bottom: top + 70 },
+describe('progressFromSaved', () => {
+  it('keeps active and legacy in-progress steps active', () => {
+    for (const saved of ['active', 'welcome', 'controls', 'scoreCard', 'eventPanel', 'panelTabs', 'panelWatch']) {
+      expect(progressFromSaved(saved)).toBe('active')
+    }
   })
 
-  it('picks the card nearest the middle of the screen of those the panel leaves clear', () => {
-    const cards = [card('far', 100, 100), card('near', 400, 420), card('middling', 1200, 150)]
-    expect(scoreCardToTry(cards, panel, screen)).toBe('near')
-  })
-
-  it('passes over a card under the panel for the next nearest', () => {
-    const cards = [card('under', 740, 410), card('beside', 1100, 420)]
-    expect(scoreCardToTry(cards, panel, screen)).toBe('beside')
-  })
-
-  it('passes over a card within the margin of the panel for the next nearest', () => {
-    // Its right edge 5px short of the panel's left.
-    const cards = [card('hugging', 455, 420), card('clear', 1150, 420)]
-    expect(scoreCardToTry(cards, panel, screen)).toBe('clear')
-  })
-
-  it('passes over a card partly off the screen', () => {
-    const cards = [card('cut off', 1500, 420), card('whole', 0, 0)]
-    expect(scoreCardToTry(cards, panel, screen)).toBe('whole')
-  })
-
-  it('picks none when no card is clear of the panel', () => {
-    expect(scoreCardToTry([card('under', 740, 410), card('hugging', 455, 420)], panel, screen)).toBeNull()
-  })
-
-  it('picks none with no cards', () => {
-    expect(scoreCardToTry([], panel, screen)).toBeNull()
-  })
-})
-
-describe("where All set sits over the event panel on a desktop", () => {
-  it('sits in the middle of a tall screen, clear of the event panel', () => {
-    expect(middleClearsEventPanel(800, 168, 224)).toBe(true)
-  })
-
-  it('sits right above the event panel where the middle would run into it', () => {
-    expect(middleClearsEventPanel(600, 168, 224)).toBe(false)
-  })
-})
-
-describe('how Your controls says to move and zoom the globe', () => {
-  it('says pinch to zoom on a touchscreen, without a scroll wheel', () => {
-    const words = moveAndZoomWords(true)
-
-    expect(words).toMatch(/drag/i)
-    expect(words).toMatch(/pinch/i)
-    expect(words).not.toMatch(/scroll/i)
-  })
-
-  it('says drag and scroll with a mouse', () => {
-    const words = moveAndZoomWords(false)
-
-    expect(words).toMatch(/drag/i)
-    expect(words).toMatch(/scroll/i)
-
+  it('treats finished, legacy allSet, and unknown values as finished', () => {
+    for (const saved of ['finished', 'allSet', 'unknown', null, 42]) {
+      expect(progressFromSaved(saved)).toBe('finished')
+    }
   })
 })

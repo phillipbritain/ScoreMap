@@ -5,7 +5,6 @@ import { dayIn, noPastEventsMessage } from '../pastEvents/pastEvents'
 import type { PastEvents } from '../pastEvents/usePastEvents'
 import { matchesSearch } from '../settings/eventSearch'
 import { chosenConferences, type View, type ViewerSettings } from '../settings/viewerSettings'
-import type { TourProgress } from '../welcomeTour/welcomeTour'
 
 /** What the viewer has narrowed the events list to: a search ('' for none), matching an event's teams, league, sport and venue. */
 export interface ListFilters {
@@ -23,16 +22,6 @@ export interface ListSection {
   games: readonly Game[]
 }
 
-/** The welcome tour as the screen takes it (see useWelcomeTour). */
-export interface TourOnScreen {
-  /** The step showing, or null when none does: before the reveal, and once the tour is finished. */
-  step: TourProgress | null
-  /** The tour's own events while it runs (ADR-0027), shown in place of the Feed's; null once it's finished. */
-  games: readonly Game[] | null
-  /** What just happened to them, while it runs. */
-  justHappened: JustHappened | null
-}
-
 /** What the globe screen is worked out from. */
 export interface ScreenSources {
   /** The running game board as served; null until its first snapshot. */
@@ -41,7 +30,8 @@ export interface ScreenSources {
   changes: JustHappened
   /** Past events, shown in place of the running game board while a day is picked (see usePastEvents). */
   past: Pick<PastEvents, 'showing' | 'games' | 'failed' | 'day' | 'today'>
-  tour: TourOnScreen
+  /** Whether the welcome tour deck is currently open. */
+  touring: boolean
   /** The board's events whose celebration has closed their panel: they leave the globe (see celebration/celebrated.ts). */
   celebrated: Celebrated
   /** The event the globe must have, whatever the Feed or the viewer's settings say: the open event being brought back. */
@@ -107,11 +97,10 @@ const statusOrder: readonly GameStatus[] = ['Live', 'Upcoming', 'Final']
  * zone (`timeZone`, the browser's unless given): see GlobeScreen.
  */
 export function globeScreen(sources: ScreenSources, now: number, timeZone?: string): GlobeScreen {
-  const { past, tour, settings, pinned, filters } = sources
-  const touring = tour.step !== null
+  const { past, touring, settings, pinned, filters } = sources
   const feed = feedEvents(sources, now, timeZone)
-  const events = tour.games ?? feed.games
-  const changes = tour.games ? (tour.justHappened ?? noneJustHappened) : past.showing ? noneJustHappened : sources.changes
+  const events = feed.games
+  const changes = past.showing ? noneJustHappened : sources.changes
   const view = touring ? 'globe' : settings.view
   return {
     events,

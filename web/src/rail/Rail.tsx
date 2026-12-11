@@ -56,11 +56,6 @@ interface RailProps {
    */
   touring?: boolean
   /**
-   * Whether the welcome tour is on Your controls: on a phone, opens the Menu list so the tour can
-   * light and explain each entry, then closes it when the viewer moves on.
-   */
-  tourControls?: boolean
-  /**
    * Past events (see usePastEvents): what the globe shows, live or a day, whether they can be picked yet
    * (not under the loading screen), and picking a day or going back to live.
    */
@@ -95,7 +90,6 @@ export function Rail({
   onHome,
   orbit,
   touring = false,
-  tourControls = false,
   pastEvents,
   feedbackContext,
   onTourAgain,
@@ -106,13 +100,7 @@ export function Rail({
   // A touchscreen pinches to zoom, so the camera group only needs Home.
   const [touch] = useState(() => window.matchMedia(touchPointer).matches)
   const zoom = camera ? canZoom(camera, zoomSettings) : { in: false, out: false }
-  const phoneTourControls = phone && tourControls
-  const [rawOpen, setRawOpen] = useState<RailPopover | null>(() => (phoneTourControls ? 'menu' : null))
-  const [prevPhoneTourControls, setPrevPhoneTourControls] = useState(phoneTourControls)
-  if (phoneTourControls !== prevPhoneTourControls) {
-    setPrevPhoneTourControls(phoneTourControls)
-    setRawOpen(phoneTourControls ? 'menu' : null)
-  }
+  const [rawOpen, setRawOpen] = useState<RailPopover | null>(null)
   const open = popoverForLayout(rawOpen, phone)
   // The Feedback panel's note, kept while it's closed, so Cancel or a click away keeps it for next time.
   const [feedbackDraft, setFeedbackDraft] = useState('')
@@ -189,12 +177,10 @@ export function Rail({
     }
   }
 
-  // While Your controls showcases the Menu list on a phone, clicks on the tour panel and Escape belong to the tour.
-  const tourShowcase = phoneTourControls && open === 'menu'
   const activeButtonKey = phone ? 'menu' : open === 'feedback' ? 'settings' : open
 
   useEscapeLayer({
-    open: open !== null && !tourShowcase,
+    open: open !== null,
     layerKey: open ?? undefined,
     close: () => {
       setRawOpen((current) => nextPopover(popoverForLayout(current, phone), 'escape'))
@@ -204,7 +190,7 @@ export function Rail({
   })
   // A popover's button isn't away from it: its own press opens or closes it.
   useClickAway(
-    open !== null && !tourShowcase,
+    open !== null,
     (target) => !!popover.current?.contains(target) || !!target.closest('[data-popover-button]'),
     () => {
       setRawOpen((current) => nextPopover(popoverForLayout(current, phone), 'outside'))
@@ -333,7 +319,7 @@ export function Rail({
       <div
         className="rail__buttons"
         onBlur={(event) => {
-          if (!open || open === 'feedback' || tourShowcase || !activeButtonKey) return
+          if (!open || open === 'feedback' || !activeButtonKey) return
           if (!(event.target as Element).closest(`[data-popover-button="${activeButtonKey}"]`)) return
           const next = event.relatedTarget
           if (!(next instanceof Node)) return
@@ -415,14 +401,13 @@ export function Rail({
           aria-modal={shown === 'feedback' || undefined}
           aria-label={popoverNames[shown]}
           aria-hidden={leaving || undefined}
-          data-tour-showcase={tourShowcase && !leaving ? '' : undefined}
           inert={leaving}
           onKeyDown={(event) => {
             if (shown === 'feedback') trapTab(event.nativeEvent, event.currentTarget)
             else moveByArrows(event.nativeEvent, event.currentTarget)
           }}
           onBlur={(event) => {
-            if (!open || open === 'feedback' || tourShowcase || !activeButtonKey) return
+            if (!open || open === 'feedback' || !activeButtonKey) return
             const next = event.relatedTarget
             if (!(next instanceof Node)) return
             if (event.currentTarget.contains(next)) return

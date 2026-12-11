@@ -50,14 +50,13 @@ function game(id: string, status: GameStatus = 'Live', { league = 'NFL', sport =
 }
 
 const live = { showing: false, games: null, failed: false, day: null, today: '2026-11-15' }
-const noTour = { step: null, games: null, justHappened: null }
 
 function sources(change: Partial<ScreenSources> = {}): ScreenSources {
   return {
     board: [],
     changes: noneJustHappened,
     past: live,
-    tour: noTour,
+    touring: false,
     celebrated: noneCelebrated,
     forced: null,
     settings: firstVisitSettings,
@@ -242,18 +241,17 @@ describe('globeScreen', () => {
   })
 
   describe('the welcome tour', () => {
-    const tourGames = [game('tour-a'), game('tour-b')]
-    const tourChanges = recordJustHappened(noneJustHappened, undefined, { kind: 'Added', game: tourGames[0] }, 0)
-    const touring = { step: 'controls' as const, games: tourGames, justHappened: tourChanges }
-
-    it('shows its own events and changes in globe view, with no message, keeping pinned events', () => {
-      const screen = screenOf({ board: [], tour: touring, settings: { ...firstVisitSettings, view: 'split' }, pinned: ['gone'] })
-      expect(screen).toMatchObject({ events: tourGames, changes: tourChanges, view: 'globe', message: null, dropsPins: false })
+    it('shows the live feed in globe view, with no empty message, keeping pinned events', () => {
+      const board = [game('live')]
+      const changes = recordJustHappened(noneJustHappened, undefined, { kind: 'Added', game: board[0] }, 0)
+      const screen = screenOf({ board, changes, touring: true, settings: { ...firstVisitSettings, view: 'split' }, pinned: ['gone'] })
+      expect(screen).toMatchObject({ events: board, changes, view: 'globe', message: null, dropsPins: false })
     })
 
-    it('hands back to the Feed once finished', () => {
+    it('restores the chosen view and pin pruning once finished', () => {
       const board = [game('live')]
-      expect(screenOf({ board, tour: noTour }).events).toEqual(board)
+      const screen = screenOf({ board, touring: false, settings: { ...firstVisitSettings, view: 'split' } })
+      expect(screen).toMatchObject({ events: board, view: 'split', dropsPins: true })
     })
   })
 

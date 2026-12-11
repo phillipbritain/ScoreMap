@@ -2,7 +2,7 @@ import { act, createElement } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
-import { tourGames } from '../welcomeTour/tourGames'
+import type { Game } from '../games/game'
 import { emptyGameDetails, type GameDetails, type GameVideo } from './gameDetails'
 import { GameDetailsPanel } from './GameDetailsPanel'
 
@@ -33,7 +33,17 @@ async function showVideos(videos: GameVideo[]) {
   document.body.append(container)
   const mounted = createRoot(container)
   root = mounted
-  const game = { ...tourGames(Date.now())[0], id: '401001234', league: 'NFL', streamLinks: [], espnUrl: null }
+  const game: Game = {
+    id: '401001234', league: 'NFL', sport: 'Football', startTime: '2026-11-28T18:00:00Z', status: 'Live', delayed: false, endTime: null,
+    contest: {
+      kind: 'sides',
+      home: { abbreviation: 'PIT', fullName: 'Pittsburgh Steelers', logoUrl: null, score: '13', rank: null, record: null, conference: null },
+      away: { abbreviation: 'BAL', fullName: 'Baltimore Ravens', logoUrl: null, score: '17', rank: null, record: null, conference: null },
+    },
+    clock: 'Q3 6:12', period: 3, hot: false,
+    venue: { name: 'Acrisure Stadium', city: 'Pittsburgh', region: 'Pennsylvania', country: 'USA', latitude: 40.4468, longitude: -80.0158, timeZone: 'America/New_York', photo: null, court: null },
+    streamLinks: [], note: null, situation: null, keyEvents: [], topEvent: true, scoreline: null, espnUrl: null, tv: null,
+  }
   const render = (next: GameVideo[]) => act(() => mounted.render(
     createElement(GameDetailsPanel, { game, details: { ...details, videos: next } satisfies GameDetails,
       failed: false }),

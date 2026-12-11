@@ -1,5 +1,7 @@
 # The welcome tour shows its own made-up games
 
+> **Superseded** by #604: the welcome tour was redesigned as a self-contained four-slide visual feature deck over a dimmed backdrop, with the real globe and live events behind it, removing the simulated Tour events and `/api/tour-game-details`.
+
 A first visit started the welcome tour over whatever real games were on: on a busy evening, dozens of score cards in card clusters across the US, before the viewer knew what a card was. With nothing on, Click a score card had no card to point at and drew a made-up example card in its panel instead. The owner wanted a first visit to start on a few cards, the same every time, so a new viewer gets their bearings before real games load in.
 
 The tour uses six fixed games, chosen in a prototype to start on a few recognizable cards, grouped around the eastern North American opening camera. It starts with an empty globe; once the viewer makes a choice on Welcome, whatever it is, it shows all six, simulated Live. Click a score card always points at the same one, Ravens v Steelers in Pittsburgh.

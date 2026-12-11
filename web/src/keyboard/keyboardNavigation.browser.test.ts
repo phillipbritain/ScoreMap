@@ -1,4 +1,4 @@
-import { act, createElement, useReducer, useState } from 'react'
+import { act, createElement, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -18,7 +18,6 @@ import { useGlobeScreen } from '../screen/useGlobeScreen'
 import { firstVisitSettings } from '../settings/viewerSettings'
 import { Tooltips } from '../tooltip/Tooltips'
 import { WelcomeTourScreen } from '../welcomeTour/WelcomeTourScreen'
-import { readWelcomeTour, startWelcomeTour, welcomeTourAfter } from '../welcomeTour/welcomeTourLifecycle'
 import { siteEscapeStack } from './escapeStack'
 import '../index.css'
 
@@ -128,7 +127,7 @@ it('closes layers in most-recently-opened order on Escape even after focusing th
     // The same board from render to render, as the running game board is.
     const [board] = useState(() => [game])
     const { openEvent } = useGlobeScreen({
-      demo: false, board, changes: noneJustHappened, clock: null, tour: { step: null, games: null, justHappened: null }, settings, pins,
+      demo: false, board, changes: noneJustHappened, clock: null, touring: false, settings, pins,
       filters: noListFilters, waitingForGames: false, revealed: true, center: () => {},
     })
     const shown = openEvent.panel
@@ -263,71 +262,28 @@ it('closes a rail popover on the first Escape, and keeps the Feedback draft', as
   expect(host!.querySelector<HTMLTextAreaElement>('#feedback-text')!.value).toBe('Keep this draft')
 })
 
-it('treats the welcome tour and its event panel as one Escape layer, closing layers opened on top first', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json(sampleDetails)))
-  const start = startWelcomeTour('scoreCard', Date.now(), 'wide')
-  const { gameToTry } = readWelcomeTour(start, true)
-  const onEventPanelStep = welcomeTourAfter(start, { kind: 'gameOpened', gameId: gameToTry })
-
+it('closes the welcome tour on Escape and returns focus to its opener', async () => {
   function TourHarness() {
-    const [state, send] = useReducer(welcomeTourAfter, onEventPanelStep)
-    const { step, games, openGameId, tabsLocked } = readWelcomeTour(state, true)
-    const touring = step !== null
-    const game = games?.find(({ id }) => id === openGameId)
+    const [open, setOpen] = useState(true)
+    const opener = useRef<HTMLButtonElement>(null)
     return createElement('div', null,
-      game && createElement(EventPanel, {
-        game,
-        reference: eventReference(game, onBoard),
-        color: '#d4ac63',
-        textOnColor: '#000e28',
-        tabsLocked,
-        inTour: touring,
-        onClose: () => send({ kind: 'gameClosed' }),
-      }),
-      createElement(Rail, {
-        leagues: [],
-        settings: firstVisitSettings,
-        onChange: () => {},
-        camera: { longitude: 0, latitude: 0, zoom: 4 },
-        zoomSettings,
-        onZoomIn: () => {},
-        onZoomOut: () => {},
-        onHome: () => {},
-        touring,
-        feedbackContext: unusedFeedbackContext,
-        onTourAgain: () => {},
-      }),
-      step && createElement(WelcomeTourScreen, {
-        progress: step,
-        onEvent: send,
+      createElement('button', { ref: opener, type: 'button', onClick: () => setOpen(true) }, 'Open tour'),
+      open && createElement(WelcomeTourScreen, {
         leagueList: { status: 'ready', leagues: [], retry: () => {} },
         settings: firstVisitSettings,
         onChange: () => {},
-        scoreCards: () => [],
-        gameToTry,
+        onFinish: () => setOpen(false),
+        opener: () => opener.current,
       }),
     )
   }
 
   await mount(createElement(TourHarness))
   expect(host!.querySelector('.welcome-tour')).not.toBeNull()
-  expect(host!.querySelector('.event-panel')).not.toBeNull()
 
-  // Open Settings on top of the tour's event panel: first Escape closes Settings only and focuses its button.
-  const settingsButton = host!.querySelector<HTMLButtonElement>('[data-popover-button="settings"]')!
-  await act(() => userEvent.click(settingsButton))
-  expect(document.getElementById('rail-popover')?.getAttribute('aria-label')).toBe('Settings')
-
-  await act(() => userEvent.keyboard('{Escape}'))
-  expect(document.getElementById('rail-popover')).toBeNull()
-  expect(document.activeElement).toBe(settingsButton)
-  expect(host!.querySelector('.welcome-tour')).not.toBeNull()
-  expect(host!.querySelector('.event-panel')).not.toBeNull()
-
-  // Next Escape finishes the tour and closes its event panel together.
   await act(() => userEvent.keyboard('{Escape}'))
   expect(host!.querySelector('.welcome-tour')).toBeNull()
-  expect(host!.querySelector('.event-panel')).toBeNull()
+  expect(document.activeElement).toBe(host!.querySelector('button'))
 })
 
 it('traps Tab inside Feedback and the video player dialogs', async () => {

@@ -12,49 +12,9 @@
   gap: var(--rail-group-gap);
 }
 
-/* Out of sight, yet still laid out (so the rail's clearance is measured), until the welcome tour's Your
-   controls step brings it in: all but Settings, and its popover, which stay in reach throughout the tour
-   (for Extra's entries at its foot). Until then Settings sits at the rail's top, rather than alone partway
-   down; it goes back to its place as the rest of the rail comes in. */
-.globe-area--rail-hidden > .rail {
-  visibility: hidden;
-}
-
-.globe-area--rail-hidden > .rail .rail__group--settings,
-.globe-area--rail-hidden > .rail .rail__group--menu,
-.globe-area--rail-hidden > .rail > .rail__popover {
-  visibility: visible;
-}
-
-.globe-area--rail-hidden > .rail .rail__group--settings {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-
-/* Settings' group holds Feed and Top Events or My Leagues too: until the rest of the rail comes in, they
-   wait out of sight with it, leaving Settings alone. */
-.globe-area--rail-hidden > .rail .rail__group--settings > .rail__button:not([data-popover-button='settings']) {
-  display: none;
-}
-
-/* While the welcome tour shows, the rail sits under it, dimmed and out of use, but for Settings (on
-   desktop/tablets, only Extra's entries at its foot in reach) or Menu (on phones), its popover and the Feedback panel, lifted above the tour
-   so they can be used (see Rail's touring). The rail has no layer of its own then, so they can rise
-   out of it. */
+/* During the welcome tour, the rail sits dimmed behind the tour backdrop. */
 .rail--touring {
-  z-index: auto;
-}
-
-.rail--touring .rail__group--settings,
-.rail--touring .rail__group--menu,
-.rail--touring > .rail__popover {
-  z-index: 3;
-}
-
-/* Feed and Top Events or My Leagues, lifted with Settings in its group, but out of use. */
-.rail--touring .rail__group--settings > [inert] {
-  opacity: var(--controls-off-opacity);
+  pointer-events: none;
 }
 
 /* The rail's buttons. The inner box's padding, reaching past them, leaves room for a badge's

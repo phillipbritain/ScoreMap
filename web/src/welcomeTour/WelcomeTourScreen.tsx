@@ -1,590 +1,374 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ScoreCard } from '../globe/scoreCard'
+import { ScoreCardDrawing } from '../globe/scoreCardDrawing'
 import { useEscapeLayer } from '../keyboard/useEscapeLayer'
-import { phoneMenuTourItems, shownRailButtons, type LiveRailButtonName, type PhoneMenuItemName } from '../rail/railButtons'
-import { RailIcon } from '../rail/railIcons'
-import { usePhoneRail } from '../rail/usePhoneRail'
-import type { ViewerSettings } from '../settings/viewerSettings'
 import { LeaguePicker } from '../rail/LeaguePicker'
+import { gameColor } from '../settings/gameColor'
 import type { LeagueList } from '../settings/leagues'
-import type { ShownScoreCard } from '../globe/scoreCardMarkers'
-import { TourPointer } from './TourPointer'
+import type { ViewerSettings } from '../settings/viewerSettings'
 import {
   canShowPicks,
-  eventPanelSteps,
-  overEventPanel,
-  middleClearsEventPanel,
   noPicks,
   picksFrom,
-  moveAndZoomWords,
-  scoreCardToTry,
   settingsForChoice,
-  touchPointer,
   settingsForPicks,
+  touchPointer,
   type TourChoice,
-  type TourEvent,
   type TourPicks,
-  type TourProgress,
 } from './welcomeTour'
 
+const slideTitles = ['Live Globe', 'Deep Details', 'Your Controls', 'Pick Sports'] as const
+
+const espnLogo = (league: string, team: string) => `https://a.espncdn.com/i/teamlogos/${league}/500-dark/${team}.png`
+
+const normalPreviewCard: ScoreCard = {
+  gameId: 'tour-preview-ncaaf',
+  status: 'Live',
+  rows: [
+    { label: 'CLEM', logoUrl: espnLogo('ncaa', '228'), mark: 'CLEM', score: '14', possession: false },
+    { label: 'SC', rank: '15', logoUrl: espnLogo('ncaa', '2579'), mark: 'SC', score: '28', possession: true },
+  ],
+  clockLine: 'Q3 6:12',
+  hotIndicator: false,
+  situation: { kind: 'football', down: '2nd & 4', spot: 'CLEM 24', centered: false },
+}
+
+const hotPreviewCard: ScoreCard = {
+  gameId: 'tour-preview-nfl-hot',
+  status: 'Live',
+  rows: [
+    { label: 'PHI', logoUrl: espnLogo('nfl', 'phi'), mark: 'PHI', score: '21', possession: false },
+    { label: 'DAL', logoUrl: espnLogo('nfl', 'dal'), mark: 'DAL', score: '24', possession: true },
+  ],
+  clockLine: 'Q4 1:42',
+  hotIndicator: true,
+  situation: { kind: 'football', down: '3rd & 6', spot: 'PHI 31', centered: false },
+}
+
+/** Renders a real globe score card via ScoreCardDrawing so the tour matches the live globe. */
+function TourScoreCard({ card, sport }: { card: ScoreCard; sport: string }) {
+  const host = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const element = host.current
+    if (!element) return
+    const drawing = new ScoreCardDrawing(element)
+    drawing.draw(card, gameColor({ sport }), false)
+  }, [card, sport])
+
+  return <div ref={host} />
+}
+
 interface WelcomeTourScreenProps {
-  /** The step on show: the app shows the tour only while it isn't finished. */
-  progress: Exclude<TourProgress, 'finished'>
-  /** Moves the tour on (see tourProgressAfter). */
-  onEvent: (event: TourEvent) => void
   leagueList: LeagueList
   settings: ViewerSettings
-  /** Sets the viewer settings, as Leagues on the rail would, for the choice made on Welcome. */
+  /** Sets the viewer settings, as Leagues on the rail would, for the choice made on Pick Sports. */
   onChange: (settings: ViewerSettings) => void
-  /** The score cards a viewer can see now, for Click a score card to point at (see GlobeMap.shownScoreCards). */
-  scoreCards: () => ShownScoreCard[]
-  /** The game whose card Click a score card points at, whatever else is on screen (see tourGameToTry). */
-  gameToTry: string
+  /** Closes and finishes the welcome tour. */
+  onFinish: () => void
   /** The control that started the tour (e.g. Settings or Menu on the rail when restarted), for returning focus on Escape. */
   opener?: () => HTMLElement | null
 }
 
 /**
- * The welcome tour (see GLOSSARY.md): its step's panel of glass in the middle of the screen, over a
- * light dim that keeps the globe and rail from being used beneath it. Each step moves on with its own
- * choice or button; its panel's ×, Welcome's Skip tour, or Escape closes the tour, which finishes it.
- * There are no dots. What each step does is welcomeTour's; this only draws it.
+ * The welcome tour (see GLOSSARY.md): a self-contained 4-slide visual feature deck over a dimmed
+ * backdrop, showcasing ScoreMap's features with live-styled mini-previews and finishing on a 1-tap
+ * starting view setup (Top Events, My Leagues with conferences, or Everything).
  */
-export function WelcomeTourScreen({ progress, onEvent, leagueList, settings, onChange, scoreCards, gameToTry, opener }: WelcomeTourScreenProps) {
-  const { leagues } = leagueList
-  const phone = usePhoneRail()
-  const choose = (choice: TourChoice) => {
-    // My Leagues applies its completed picks before making the choice.
-    if (choice !== 'myLeagues') onChange(settingsForChoice(settings, choice, leagues))
-    onEvent({ kind: 'chose', choice })
-  }
-  const close = () => onEvent({ kind: 'closed' })
+export function WelcomeTourScreen({ leagueList, settings, onChange, onFinish, opener }: WelcomeTourScreenProps) {
+  const [touch] = useState(() => window.matchMedia(touchPointer).matches)
+  const [slide, setSlide] = useState(0)
+  const [pickingLeagues, setPickingLeagues] = useState(false)
+  const [picks, setPicks] = useState<TourPicks>(noPicks)
   const screen = useRef<HTMLDivElement>(null)
-  useAboveEventPanel(screen, overEventPanel(progress))
-  useAroundPhoneMenu(screen, phone && progress === 'controls')
-  // The welcome tour and any event panel it opened count as one Escape layer; layers opened on top
-  // (Settings, Menu, Feedback, open event details, video player) push above it and close first.
+
   useEscapeLayer({
     open: true,
-    close,
+    close: onFinish,
     opener,
     container: () => screen.current,
   })
-  return (
-    <TourClose.Provider value={close}>
-      <div ref={screen} className={`welcome-tour welcome-tour--${progress}${overEventPanel(progress) ? ' welcome-tour--over-event-panel' : ''}`}>
-        {/* Catches every press, so nothing under the tour can be used. */}
-        <div className="welcome-tour__dim" />
-        {progress === 'welcome' && (
-          <WelcomeStep onChoose={choose} leagueList={leagueList} settings={settings} onChange={onChange} />
-        )}
-        {progress === 'controls' && <ControlsStep phone={phone} onNext={() => onEvent({ kind: 'next' })} />}
-        {progress === 'scoreCard' && (
-          <ScoreCardStep
-            scoreCards={scoreCards}
-            gameToTry={gameToTry}
-            onOpenGame={(gameId) => onEvent({ kind: 'gameOpened', gameId })}
-          />
-        )}
-        {isEventPanelStep(progress) && <EventPanelStep step={progress} onNext={() => onEvent({ kind: 'next' })} />}
-        {progress === 'allSet' && <AllSetStep onDone={() => onEvent({ kind: 'done' })} />}
-      </div>
-    </TourClose.Provider>
-  )
-}
 
-/** Closes the tour, for each step's panel's × and Skip tour. */
-const TourClose = createContext<() => void>(() => {})
-
-/** How long the note on why "Show these" can't go on stays (its fade is in the CSS, .welcome-tour__nothing-picked). */
-const nothingPickedDuration = 4000
-
-interface WelcomeStepProps {
-  onChoose: (choice: TourChoice) => void
-  leagueList: LeagueList
-  settings: ViewerSettings
-  onChange: (settings: ViewerSettings) => void
-}
-
-/**
- * Welcome: what ScoreMap is, and what to see first. My Leagues opens the rail's own LeaguePicker,
- * conferences and all, starting with nothing picked; only "Show these" applies the picks, so Back can
- * leave them without changing the viewer settings. "Show these" pressed with nothing picked says why it
- * can't go on, in a note over the picker that fades out.
- */
-function WelcomeStep({ onChoose, leagueList, settings, onChange }: WelcomeStepProps) {
   const { leagues, status, retry } = leagueList
-  const [picking, setPicking] = useState(false)
-  const [picks, setPicks] = useState<TourPicks>(noPicks)
   const pickedSettings = settingsForPicks(settings, picks, leagues)
-  const ready = status === 'ready' && leagues.length > 0
-  const canShow = ready && canShowPicks(pickedSettings, leagues)
-  // The note on why "Show these" can't go on yet, keyed afresh on each press so its fade starts again.
-  const [nothingPicked, setNothingPicked] = useState<number | null>(null)
-  useEffect(() => {
-    if (nothingPicked === null) return
-    const timer = setTimeout(() => setNothingPicked(null), nothingPickedDuration)
-    return () => clearTimeout(timer)
-  }, [nothingPicked])
-  const pickMyLeagues = () => {
-    setPicks(noPicks)
-    setNothingPicked(null)
-    setPicking(true)
+  const canShow = status === 'ready' && canShowPicks(pickedSettings, leagues)
+
+  const choose = (choice: TourChoice) => {
+    if (choice === 'myLeagues') {
+      setPicks(noPicks)
+      setPickingLeagues(true)
+      return
+    }
+    onChange(settingsForChoice(settings, choice, leagues))
+    onFinish()
   }
+
   return (
-    <TourPanel
-      heading="Welcome to ScoreMap!"
-      headingLevel="h2"
-      skippable
-      action={
-        picking && (
-          <>
-            <TourButton onClick={() => setPicking(false)} quiet>
-              Back
-            </TourButton>
-            {status === 'failed' && <TourButton onClick={retry}>Retry</TourButton>}
-            {nothingPicked !== null && !canShow && (
-              <p key={nothingPicked} className="welcome-tour__nothing-picked" role="status">
-                Pick at least one league first, so there&apos;s something to show. Or go Back for Top Events or Everything.
-              </p>
-            )}
-            <TourButton
-              onClick={() => {
-                if (!ready) return
-                if (!canShow) {
-                  setNothingPicked(Date.now())
-                  return
-                }
-                onChange(pickedSettings)
-                onChoose('myLeagues')
-              }}
-              // Loading, failed or empty, the picker says why already; with nothing picked, a press says why.
-              disabled={!ready}
-              unavailable={!canShow}
-            >
-              Show these
-            </TourButton>
-          </>
-        )
-      }
-    >
-      <p className="welcome-tour__text">
-        Live sporting events around the globe. See what&apos;s happening and where, in real time!
-      </p>
-      {picking ? (
-        <>
-          <h3 className="welcome-tour__question">Pick what you follow</h3>
-          <p className="welcome-tour__text welcome-tour__note welcome-tour__note--above">
-            You can change this any time in the Leagues settings on the right.
-          </p>
-          {status === 'loading' && <p className="welcome-tour__text" role="status">Loading leagues…</p>}
-          {status === 'failed' && (
-            <p className="welcome-tour__text" role="alert">Could not load leagues. Retry, or go back to choose another way to explore.</p>
-          )}
-          {status === 'ready' && leagues.length === 0 && (
-            <p className="welcome-tour__text" role="status">No leagues are available. Go back to choose another way to explore.</p>
-          )}
-          {status === 'ready' && leagues.length > 0 && (
-            <LeaguePicker
-              leagues={leagues}
-              settings={pickedSettings}
-              onChange={(next) => setPicks(picksFrom(next, leagues))}
-            />
-          )}
-        </>
-      ) : (
-        <>
-          <h3 className="welcome-tour__question">What would you like to see?</h3>
-          <div className="welcome-tour__choices">
-            <button type="button" className="welcome-tour__choice welcome-tour__choice--top-events" onClick={() => onChoose('topEvents')}>
-              <strong>Top Events</strong>
-              <span>The biggest events right now, in every sport</span>
-            </button>
-            <button type="button" className="welcome-tour__choice welcome-tour__choice--my-leagues" onClick={pickMyLeagues}>
-              <strong>My Leagues</strong>
-              <span>Pick the sports and leagues you follow</span>
-            </button>
-            <button type="button" className="welcome-tour__choice welcome-tour__choice--everything" onClick={() => onChoose('everything')}>
-              <strong>Everything</strong>
-              <span>Every league ScoreMap shows</span>
-            </button>
+    <div ref={screen} className="welcome-tour">
+      <div className="welcome-tour__backdrop" />
+
+      <section className="welcome-tour__deck" role="dialog" aria-modal="true" aria-label="Welcome to ScoreMap">
+        <header className="welcome-tour__top">
+          <div className="welcome-tour__tabs" role="tablist" aria-label="Tour slides">
+            {slideTitles.map((title, idx) => (
+              <button
+                key={title}
+                type="button"
+                role="tab"
+                aria-selected={slide === idx}
+                className={`welcome-tour__tab${slide === idx ? ' welcome-tour__tab--active' : ''}`}
+                onClick={() => {
+                  setPickingLeagues(false)
+                  setSlide(idx)
+                }}
+              >
+                <span className="welcome-tour__num">{idx + 1}</span>
+                <span>{title}</span>
+              </button>
+            ))}
           </div>
-          <p className="welcome-tour__text welcome-tour__note">
-            You can change this any time in the Leagues settings on the right.
-          </p>
-        </>
-      )}
-    </TourPanel>
-  )
-}
+          <button type="button" className="welcome-tour__close" onClick={onFinish} aria-label="Close tour">
+            ×
+          </button>
+        </header>
 
-/** A few words on each of the rail's buttons, which Your controls lists beside its icon. */
-const railButtonWords: Record<LiveRailButtonName, string> = {
-  'Zoom in': 'Zoom in',
-  'Zoom out': 'Zoom out',
-  Home: 'Home: back to your part of the world',
-  'Top Events': "Top Events or My Leagues: ESPN's top events right now in every sport, or your own leagues",
-  Settings: 'Settings: the map, how many score cards show, the sports, leagues and conferences you want to see, then Orbit, sending feedback and this tour again',
-  Feed: "Feed: live events, or a day's finished events, today or earlier",
-}
+        <div
+          className={`welcome-tour__body${slide === 0 ? ' welcome-tour__body--globe' : ''}${slide === 3 ? ' welcome-tour__body--setup' : ''}`}
+        >
+          {slide === 0 && (
+            <>
+              <div className="welcome-tour__stage welcome-tour__stage--globe" aria-hidden="true">
+                <div className="welcome-tour__card-cluster">
+                  <TourScoreCard card={normalPreviewCard} sport="Football" />
+                </div>
 
-/** A few words on each entry in the phone Menu list, which Your controls lists beside its icon. */
-const phoneMenuWords: Record<PhoneMenuItemName, string> = {
-  Home: railButtonWords.Home,
-  'Top Events': railButtonWords['Top Events'],
-  Settings: railButtonWords.Settings,
-  Feed: railButtonWords.Feed,
-}
+                <div className="welcome-tour__card-cluster">
+                  <span className="welcome-tour__card-caption">HOT EVENT</span>
+                  <TourScoreCard card={hotPreviewCard} sport="Football" />
+                </div>
+              </div>
 
-/** The rail's groups of buttons, which Your controls lights on desktop and tablets. */
-const railGroups = () => document.querySelectorAll('.rail__buttons-inner > .rail__group')
-
-/** The phone Menu button and its open list, which Your controls lights on a phone. */
-const phoneMenuTarget = () => document.querySelectorAll('.rail__group--menu, #rail-popover')
-
-/**
- * Your controls: how to move and zoom the globe, in words for the viewer's touchscreen or mouse, then
- * each of the rail's buttons (on desktop and tablets) or Menu entries (on phones) and what it's for,
- * with the rail or open Menu list lit (solid while it is, see .globe-area:has(> .welcome-tour--controls)).
- */
-function ControlsStep({ phone, onNext }: { phone: boolean; onNext: () => void }) {
-  const panel = useRef<HTMLElement>(null)
-  const [touch] = useState(() => window.matchMedia(touchPointer).matches)
-  return (
-    <>
-      <TourPointer panel={panel} target={phone ? phoneMenuTarget : railGroups} arrow={false} />
-      <TourPanel ref={panel} heading="Your controls" action={<TourButton onClick={onNext}>Next</TourButton>}>
-        <p className="welcome-tour__text welcome-tour__move">
-          {moveAndZoomWords(touch)}
-          {phone && ' Tap Menu at the top right for:'}
-        </p>
-        <ul className="welcome-tour__controls">
-          {phone
-            ? phoneMenuTourItems.map(({ name, icon }) => (
-                <li key={name} className="welcome-tour__control">
-                  <RailIcon className="welcome-tour__control-icon">{icon}</RailIcon>
-                  {phoneMenuWords[name]}
-                </li>
-              ))
-            : shownRailButtons(touch).map(({ name, icon }) => (
-                <li key={name} className="welcome-tour__control">
-                  <RailIcon className="welcome-tour__control-icon">{icon}</RailIcon>
-                  {railButtonWords[name]}
-                </li>
-              ))}
-        </ul>
-      </TourPanel>
-    </>
-  )
-}
-
-function isEventPanelStep(progress: TourProgress): progress is EventPanelStepName {
-  return (eventPanelSteps as readonly TourProgress[]).includes(progress)
-}
-
-/** A part of the open game's panel, for one of the event panel's steps to light. */
-const panelPart = (selector: string) => () => document.querySelectorAll(`.event-panel:not(.event-panel--leaving) ${selector}`)
-
-/**
- * The event panel's steps (see eventPanelSteps): each lights one part of the panel Click a score card
- * opened, dimming the rest of it with the globe. Event details rings the tabs and their content as
- * the viewer tries them. If the viewer closes the event panel, the step stays with nothing lit.
- */
-const eventPanelStepParts: Record<EventPanelStepName, { heading: string; part: string; words: string }> = {
-  // The tour plays the open game more often, so its score is seen to change (see tourPlayTick).
-  eventPanel: {
-    heading: 'The event panel',
-    part: '.matchup-teams',
-    words: "ScoreMap is live. Scores update here and on the event's score card as it happens. No need to refresh.",
-  },
-  panelTabs: {
-    heading: 'Event details',
-    part: '.game-details',
-    words: "Open a tab for the game at a glance, the box score, every play and the team stats. Watch shows where it's on, stream and ESPN links, and highlights.",
-  },
-}
-
-type EventPanelStepName = (typeof eventPanelSteps)[number]
-
-const panelParts = Object.fromEntries(
-  Object.entries(eventPanelStepParts).map(([step, { part }]) => [step, panelPart(part)]),
-) as Record<EventPanelStepName, () => NodeListOf<Element>>
-
-function EventPanelStep({ step, onNext }: { step: EventPanelStepName; onNext: () => void }) {
-  const panel = useRef<HTMLElement>(null)
-  const { heading, words } = eventPanelStepParts[step]
-  // Event details sits above the tabs and any content open with them.
-  useRightAbove(step === 'panelTabs', panel, panelParts[step])
-  return (
-    <>
-      <TourPointer key={step} panel={panel} target={panelParts[step]} arrow={false} ringed={step === 'panelTabs'} flush />
-      <TourPanel ref={panel} heading={heading} action={<TourButton onClick={onNext}>Next</TourButton>}>
-        <p className="welcome-tour__text">{words}</p>
-      </TourPanel>
-    </>
-  )
-}
-
-/** The least room between a step and the part of the event panel it sits right above, and the screen's edges. */
-const rightAboveGap = 12
-
-/**
- * While `on`, keeps a step's panel right above a part of the event panel (`part`), over the panel,
- * centered on the part as far as the room left of the rail allows (the tour's padding, see
- * .welcome-tour), as wide as a step's panel is in that room.
- */
-function useRightAbove(on: boolean, panel: RefObject<HTMLElement | null>, part: () => Iterable<Element>) {
-  useEffect(() => {
-    const element = panel.current
-    const layerElement = element?.closest<HTMLElement>('.welcome-tour')
-    if (!on || !element || !layerElement) return
-    let frame = 0
-    const look = () => {
-      frame = requestAnimationFrame(look)
-      const target = [...part()][0]?.getBoundingClientRect()
-      if (!target) return
-      const layer = layerElement.getBoundingClientRect()
-      const style = getComputedStyle(layerElement)
-      const roomLeft = parseFloat(style.paddingLeft)
-      const roomRight = layer.width - parseFloat(style.paddingRight)
-      element.style.position = 'absolute'
-      element.style.width = `min(calc(110 * var(--spacing)), ${roomRight - roomLeft}px)`
-      const width = element.offsetWidth
-      const middle = target.left - layer.left + target.width / 2
-      element.style.left = `${Math.max(roomLeft, Math.min(middle - width / 2, roomRight - width))}px`
-      element.style.top = `${Math.max(rightAboveGap, target.top - layer.top - rightAboveGap - element.offsetHeight)}px`
-    }
-    look()
-    return () => {
-      cancelAnimationFrame(frame)
-      for (const property of ['position', 'width', 'left', 'top']) element.style.removeProperty(property)
-    }
-  }, [on, panel, part])
-}
-
-/** All set: the end of the tour, over the game's panel the score card opened, until Done finishes it. */
-function AllSetStep({ onDone }: { onDone: () => void }) {
-  return (
-    <TourPanel heading="You're all set!" action={<TourButton onClick={onDone}>Done</TourButton>}>
-      <p className="welcome-tour__text">That's the end of the tour. Click Done to finish it and explore the events.</p>
-    </TourPanel>
-  )
-}
-
-/**
- * While `on`, sets the tour's --above-event-panel to how far up from its foot the open event panel's top
- * is, following it as it slides in or grows, so the step's panel sits right above it (see
- * .welcome-tour[data-above-event-panel]), and whether the middle of the screen is clear of it, for a
- * desktop's All set to sit there. With no event panel open, the step's panel stays in the middle.
- */
-function useAboveEventPanel(screen: RefObject<HTMLElement | null>, on: boolean) {
-  useEffect(() => {
-    const element = screen.current
-    if (!on || !element) return
-    let frame = 0
-    const look = () => {
-      frame = requestAnimationFrame(look)
-      const eventPanel = document.querySelector('.event-panel:not(.event-panel--leaving)')
-      const screenBox = element.getBoundingClientRect()
-      const above = eventPanel && screenBox.bottom - eventPanel.getBoundingClientRect().top
-      const step = element.querySelector('.welcome-tour__panel')?.getBoundingClientRect()
-      // Attributes rather than classes, which React would drop each time it renders the tour.
-      element.toggleAttribute('data-above-event-panel', Boolean(eventPanel))
-      element.toggleAttribute(
-        'data-middle-clears-event-panel',
-        Boolean(above && step && middleClearsEventPanel(screenBox.height, step.height, above)),
-      )
-      if (above) element.style.setProperty('--above-event-panel', `${above}px`)
-    }
-    look()
-    return () => {
-      cancelAnimationFrame(frame)
-      element.removeAttribute('data-above-event-panel')
-      element.removeAttribute('data-middle-clears-event-panel')
-      element.style.removeProperty('--above-event-panel')
-    }
-  }, [screen, on])
-}
-
-/**
- * While `on` (Your controls on a phone), tracks the open Menu list (#rail-popover) so the step's
- * panel sits cleanly below it on a portrait phone (--below-rail-popover) or to its left on a
- * landscape phone (--rail-popover-left-inset).
- */
-function useAroundPhoneMenu(screen: RefObject<HTMLElement | null>, on: boolean) {
-  useEffect(() => {
-    const element = screen.current
-    if (!on || !element) return
-    let frame = 0
-    const look = () => {
-      frame = requestAnimationFrame(look)
-      const popover = document.getElementById('rail-popover')
-      const screenBox = element.getBoundingClientRect()
-      element.toggleAttribute('data-below-rail-popover', Boolean(popover))
-      if (!popover) return
-      const box = popover.getBoundingClientRect()
-      element.style.setProperty('--below-rail-popover', `${Math.max(0, box.bottom - screenBox.top)}px`)
-      element.style.setProperty('--rail-popover-left-inset', `${Math.max(0, screenBox.right - box.left)}px`)
-    }
-    look()
-    return () => {
-      cancelAnimationFrame(frame)
-      element.removeAttribute('data-below-rail-popover')
-      element.style.removeProperty('--below-rail-popover')
-      element.style.removeProperty('--rail-popover-left-inset')
-    }
-  }, [screen, on])
-}
-
-interface ScoreCardStepProps {
-  onOpenGame: (gameId: string) => void
-  scoreCards: () => ShownScoreCard[]
-  gameToTry: string
-}
-
-/**
- * Click a score card: what a score card opens, pointing at the tour's game to try (Ravens v Steelers,
- * see tourGameToTry), lit and pressable as part of the tour, when it's clear of the panel (see
- * scoreCardToTry). The tour's camera keeps it so; on a screen where it isn't, the step says the same without pointing. Nothing moves the globe
- * to bring a card into view. It has no Done: pressing the card moves on to The event panel, and its × closes the tour.
- */
-function ScoreCardStep({ onOpenGame, scoreCards, gameToTry }: ScoreCardStepProps) {
-  const panel = useRef<HTMLElement>(null)
-  const toTry = useScoreCardToTry(panel, scoreCards, gameToTry)
-  const card = () => scoreCards().filter((shown) => shown.gameId === toTry?.gameId)
-  return (
-    <>
-      {toTry && (
-        <TourPointer
-          panel={panel}
-          target={() => card().map((shown) => shown.element)}
-          aim={() => card().flatMap((shown) => shown.rows)}
-          onTargetClick={() => onOpenGame(toTry.gameId)}
-          targetLabel={`Open ${toTry.label}`}
-        />
-      )}
-      <TourPanel ref={panel} heading="Click a score card">
-        {/* Neither wording until the panel has been measured and a card picked (or none). */}
-        {toTry === null && (
-          <p className="welcome-tour__text">
-            Each event shows as a score card. Click one to open a panel with details for the event, venue,
-            where to watch, and more
-          </p>
-        )}
-        {toTry && (
-          <p className="welcome-tour__text">
-            Try this one: it opens a panel with details for the event, venue, where to watch, and more
-          </p>
-        )}
-      </TourPanel>
-    </>
-  )
-}
-
-/** The score card Click a score card points at: its game, and its name as its own button gives it. */
-interface CardToTry {
-  gameId: string
-  label: string
-}
-
-/**
- * The score card for Click a score card to point at, following the cards as they're laid out: null
- * for none, undefined until the panel has been measured. Only `gameToTry`'s card is pointed at,
- * while it's clear of the panel; its name follows its game (a new score, say).
- */
-function useScoreCardToTry(panel: RefObject<HTMLElement | null>, scoreCards: () => ShownScoreCard[], gameToTry: string): CardToTry | null | undefined {
-  const [toTry, setToTry] = useState<CardToTry | null | undefined>(undefined)
-  const latest = useRef(scoreCards)
-  useEffect(() => {
-    latest.current = scoreCards
-  })
-  useEffect(() => {
-    let frame = 0
-    const look = () => {
-      frame = requestAnimationFrame(look)
-      const panelBox = panel.current?.getBoundingClientRect()
-      const screen = panel.current?.closest('.welcome-tour')?.getBoundingClientRect()
-      if (!panelBox || !screen) return
-      const cards = latest.current().filter((card) => card.gameId === gameToTry)
-      setToTry((current) => {
-        const gameId = scoreCardToTry(cards, panelBox, screen)
-        const picked = cards.find((card) => card.gameId === gameId)
-        if (!picked) return null
-        return current?.gameId === picked.gameId && current.label === picked.label ? current : { gameId: picked.gameId, label: picked.label }
-      })
-    }
-    look()
-    return () => cancelAnimationFrame(frame)
-  }, [panel, gameToTry])
-  return toTry
-}
-
-interface TourPanelProps {
-  heading: string
-  headingLevel?: 'h2' | 'h3'
-  children: ReactNode
-  /** The step's own buttons, in its action button panel at the panel's foot. */
-  action?: ReactNode
-  /** Whether the action button panel starts with Skip tour, which closes the tour as the × does: Welcome's only. */
-  skippable?: boolean
-  /** The panel itself, for a step's arrow to start from. */
-  ref?: Ref<HTMLElement>
-}
-
-/**
- * A step's panel: centered, labeled by its heading, with a × in its top right corner, as the event
- * panel's, that closes the tour, and on Welcome Skip tour, doing the same, first in its action button panel. Its
- * content scrolls between the heading and the step's buttons.
- */
-function TourPanel({ heading, headingLevel: Heading = 'h3', children, action, skippable = false, ref }: TourPanelProps) {
-  const headingId = useId()
-  const close = useContext(TourClose)
-  return (
-    <section ref={ref} className="welcome-tour__panel" role="dialog" aria-labelledby={headingId}>
-      <Heading id={headingId} className="welcome-tour__heading">
-        {heading}
-      </Heading>
-      {/* Scrolls on its own when it doesn't fit, so the heading and the step's buttons stay in view. */}
-      <div className="welcome-tour__body">{children}</div>
-      {(action || skippable) && (
-        <div className="welcome-tour__actions">
-          {skippable && (
-            <TourButton onClick={close} quiet skip>
-              Skip tour
-            </TourButton>
+              <div className="welcome-tour__copy">
+                <span className="welcome-tour__badge">REAL-TIME GLOBE</span>
+                <h2 className="welcome-tour__title">Every live event, where it&apos;s played</h2>
+                <p className="welcome-tour__subtitle">
+                  Score cards float above their real venues, color-coded by sport.
+                </p>
+                <ul className="welcome-tour__bullets">
+                  <li>
+                    <strong>Hot events</strong> glow with a rainbow sheen when an event comes down to the wire.
+                  </li>
+                  <li>
+                    <strong>{touch ? 'Long-press' : 'Right-click'} any score card</strong> to pin its event to the globe
+                    and the top of List view.
+                  </li>
+                  <li>
+                    <strong>Detailed cards</strong> in Settings add live down &amp; distance or baseball count right on
+                    the globe.
+                  </li>
+                </ul>
+              </div>
+            </>
           )}
-          {action}
+
+          {slide === 1 && (
+            <>
+              <div className="welcome-tour__stage" aria-hidden="true">
+                <div className="welcome-tour__mini-panel">
+                  <div className="welcome-tour__mini-panel-head">
+                    <span>CLEM 14</span>
+                    <span className="welcome-tour__live-pill">● Q3 6:12</span>
+                    <span>28 #15 SC</span>
+                  </div>
+                  <div className="welcome-tour__mini-panel-tabs">
+                    <span className="is-on">Gamecast</span>
+                    <span>Box Score</span>
+                    <span>Play-by-Play</span>
+                    <span>Watch</span>
+                  </div>
+                  <div className="welcome-tour__mini-panel-line">Current drive: 6 plays, 42 yds · ABC · ESPN+</div>
+                </div>
+
+                <div className="welcome-tour__mini-list">
+                  <div className="welcome-tour__mini-list-search">Search team, league, or city…</div>
+                  <div className="welcome-tour__mini-list-sec">PINNED (1)</div>
+                  <div className="welcome-tour__mini-list-item">#15 SC 28 – 14 CLEM · NCAA Football</div>
+                  <div className="welcome-tour__mini-list-sec">LIVE (5)</div>
+                  <div className="welcome-tour__mini-list-item">DAL 24 – 21 PHI · NFL</div>
+                </div>
+              </div>
+
+              <div className="welcome-tour__copy">
+                <span className="welcome-tour__badge">EVENT PANEL &amp; LIST VIEW</span>
+                <h2 className="welcome-tour__title">Open full stats, or scan every event</h2>
+                <p className="welcome-tour__subtitle">
+                  {touch ? 'Tap' : 'Click'} any score card to open its event panel with live Situation at the top, or
+                  switch to <strong>List view</strong> to browse everything alongside the globe.
+                </p>
+                <ul className="welcome-tour__bullets">
+                  <li>
+                    <strong>Gamecast &amp; Play-by-Play</strong> track drives, at-bats, shots, and key moments.
+                  </li>
+                  <li>
+                    <strong>Watch tab</strong> shows TV networks, streaming service links, and highlights.
+                  </li>
+                  <li>
+                    <strong>List view</strong> groups Pinned, Live, Upcoming, and Recently finished with instant search.
+                  </li>
+                </ul>
+              </div>
+            </>
+          )}
+
+          {slide === 2 && (
+            <>
+              <div className="welcome-tour__stage" aria-hidden="true">
+                <div className="welcome-tour__mini-control">
+                  <span className="welcome-tour__mini-control-pill welcome-tour__mini-control-pill--live">LIVE / PAST</span>
+                  <strong>Feed</strong>
+                  <span>Jump from live events to yesterday or any past day on the calendar</span>
+                </div>
+                <div className="welcome-tour__mini-control">
+                  <span className="welcome-tour__mini-control-pill welcome-tour__mini-control-pill--split">TOP / MY</span>
+                  <strong>Top Events or My Leagues</strong>
+                  <span>One split button flips between ESPN&apos;s biggest events and your leagues</span>
+                </div>
+                <div className="welcome-tour__mini-control">
+                  <span className="welcome-tour__mini-control-pill">ORBIT</span>
+                  <strong>Orbit mode</strong>
+                  <span>Hands-free tour of live regions around the globe — from Extra in Settings</span>
+                </div>
+              </div>
+
+              <div className="welcome-tour__copy">
+                <span className="welcome-tour__badge">YOUR CONTROLS</span>
+                <h2 className="welcome-tour__title">Past events, Top Events &amp; Orbit</h2>
+                <p className="welcome-tour__subtitle">
+                  Everything lives on the right rail (or the Menu button on phones) so the globe stays clean until you
+                  need it.
+                </p>
+                <ul className="welcome-tour__bullets">
+                  <li>
+                    <strong>Feed</strong> switches between live events and Past events from today, the last week, or any
+                    earlier day.
+                  </li>
+                  <li>
+                    <strong>Top Events or My Leagues</strong> flips in one tap between ESPN&apos;s biggest events and
+                    your own leagues.
+                  </li>
+                  <li>
+                    <strong>Orbit mode</strong> tours live regions hands-free — great on a second screen or TV.
+                  </li>
+                </ul>
+              </div>
+            </>
+          )}
+
+          {slide === 3 && (
+            <div className="welcome-tour__setup">
+              <span className="welcome-tour__badge">STEP 4 OF 4</span>
+              <h2 className="welcome-tour__title">What would you like to see first?</h2>
+              <p className="welcome-tour__subtitle">
+                Pick a starting view — you can switch between Top Events and My Leagues anytime in one tap.
+              </p>
+
+              {pickingLeagues ? (
+                <div className="welcome-tour__picker-wrap">
+                  <div className="welcome-tour__picker-scroll">
+                    <LeaguePicker
+                      leagues={leagues}
+                      settings={pickedSettings}
+                      onChange={(next) => setPicks(picksFrom(next, leagues))}
+                    />
+                  </div>
+                  <div className="welcome-tour__picker-actions">
+                    <button
+                      type="button"
+                      className="welcome-tour__btn welcome-tour__btn--quiet"
+                      onClick={() => setPickingLeagues(false)}
+                    >
+                      Back
+                    </button>
+                    {status === 'failed' && (
+                      <button type="button" className="welcome-tour__btn" onClick={retry}>
+                        Retry
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="welcome-tour__btn welcome-tour__btn--primary"
+                      disabled={!canShow}
+                      onClick={() => {
+                        onChange(pickedSettings)
+                        onFinish()
+                      }}
+                    >
+                      {picks.leagues.length > 0 ? `Show ${picks.leagues.length} selected` : 'Show these'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="welcome-tour__choices">
+                  <button
+                    type="button"
+                    className="welcome-tour__choice welcome-tour__choice--accent"
+                    onClick={() => choose('topEvents')}
+                  >
+                    <span className="welcome-tour__choice-title">Top Events</span>
+                    <span className="welcome-tour__choice-desc">
+                      ESPN&apos;s biggest events right now across every sport
+                    </span>
+                  </button>
+                  <button type="button" className="welcome-tour__choice" onClick={() => choose('myLeagues')}>
+                    <span className="welcome-tour__choice-title">My Leagues</span>
+                    <span className="welcome-tour__choice-desc">
+                      Pick your sports, leagues &amp; college conferences
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="welcome-tour__choice welcome-tour__choice--green"
+                    onClick={() => choose('everything')}
+                  >
+                    <span className="welcome-tour__choice-title">Everything</span>
+                    <span className="welcome-tour__choice-desc">Every live league ScoreMap tracks worldwide</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      )}
-      <button type="button" className="welcome-tour__close" onClick={close} aria-label="Close welcome tour">
-        ×
-      </button>
-    </section>
-  )
-}
 
-interface TourButtonProps {
-  onClick: () => void
-  disabled?: boolean
-  /** Shown as unavailable, but still pressable, to say why ("Show these" with nothing picked). */
-  unavailable?: boolean
-  /** A way back rather than on (Back): outlined but not lit, so the step's own button stands out beside it. */
-  quiet?: boolean
-  /** Skip tour: at the start of the action button panel, apart from the step's own buttons at its end. */
-  skip?: boolean
-  children: ReactNode
-}
+        <footer className="welcome-tour__foot">
+          <button type="button" className="welcome-tour__text-btn" onClick={onFinish}>
+            Skip tour
+          </button>
 
-function TourButton({ onClick, disabled, unavailable, quiet, skip, children }: TourButtonProps) {
-  const className = ['welcome-tour__button', quiet && 'welcome-tour__button--quiet', skip && 'welcome-tour__button--skip'].filter(Boolean).join(' ')
-  return (
-    <button
-      type="button"
-      className={className}
-      onClick={onClick}
-      disabled={disabled}
-      aria-disabled={unavailable || undefined}
-    >
-      {children}
-    </button>
+          <div className="welcome-tour__nav">
+            {slide > 0 && (
+              <button
+                type="button"
+                className="welcome-tour__btn welcome-tour__btn--quiet"
+                onClick={() => {
+                  setPickingLeagues(false)
+                  setSlide((s) => s - 1)
+                }}
+              >
+                Back
+              </button>
+            )}
+            {slide < 3 && (
+              <button
+                type="button"
+                className="welcome-tour__btn welcome-tour__btn--primary"
+                onClick={() => setSlide((s) => s + 1)}
+              >
+                Next
+              </button>
+            )}
+          </div>
+        </footer>
+      </section>
+    </div>
   )
 }

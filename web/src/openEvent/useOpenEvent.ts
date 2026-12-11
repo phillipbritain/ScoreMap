@@ -20,12 +20,6 @@ export const celebrationLength = 4200
  */
 export const celebratedPanelLeaveDuration = 550
 
-/** The welcome tour's hold on the open event while it runs (see useWelcomeTour). */
-interface TourSelection {
-  gameId: string | null
-  onChange: (gameId: string | null) => void
-}
-
 /**
  * What the open event holds on the globe, kept from before the globe screen is worked out: the events
  * whose celebration has closed their panel, which leave the globe, and the event being brought back
@@ -48,8 +42,8 @@ interface OpenEventOptions {
   shown: readonly Game[]
   revealed: boolean
   demo: boolean
-  /** The welcome tour's hold on the open event while it runs: what was open before a reload comes back once it's done. */
-  tour: TourSelection | undefined
+  /** Whether the welcome tour deck is currently open: what was open before a reload comes back once it's done. */
+  inTour: boolean
   /** Whether an event finishing while its panel is open celebrates there (see GlobeScreen.celebrates). */
   celebrates: boolean
   /** Shows Past events for a day. */
@@ -90,10 +84,9 @@ export interface OpenEvent {
  * current; it closes when the event leaves them, whether it left the Feed or the viewer's settings now
  * hide it, and doesn't come back if the event does.
  */
-export function useOpenEvent(hold: OpenEventHold, { shown, revealed, demo, tour, celebrates, pickDay, center }: OpenEventOptions): OpenEvent {
+export function useOpenEvent(hold: OpenEventHold, { shown, revealed, demo, inTour, celebrates, pickDay, center }: OpenEventOptions): OpenEvent {
   const { opening, send, celebrated, setCelebrated, findEvent, sources } = hold
-  const inTour = tour !== undefined
-  const { game, element, selectGame, closeGame, opener } = useSelection(shown, tour)
+  const { game, element, selectGame, closeGame, opener } = useSelection(shown, inTour)
 
   // Bringing back what was open before a reload, and keeping what's open saved for the next.
   const moment: OpeningEventMoment = { ...sources, revealed, inTour, selectedGameId: game?.id ?? null }
@@ -174,17 +167,15 @@ export function useOpenEvent(hold: OpenEventHold, { shown, revealed, demo, tour,
 }
 
 /** The selection, and the keyboard's journey into the event panel and back from it. */
-function useSelection(games: readonly Game[], tour: TourSelection | undefined) {
-  const [localGameId, setLocalGameId] = useState<string | null>(null)
-  const selectedGameId = tour ? tour.gameId : localGameId
-  const setSelectedGameId = tour?.onChange ?? setLocalGameId
+function useSelection(games: readonly Game[], inTour: boolean) {
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(null)
   const element = useRef<HTMLElement>(null)
   const origin = useRef<HTMLElement | null>(null)
   const focusPanel = useRef(false)
   const focused = useRef<HTMLElement | null>(null)
-  const game = games.find((shown) => shown.id === selectedGameId) ?? null
+  const game = inTour ? null : (games.find((shown) => shown.id === selectedGameId) ?? null)
   // Forget a hidden/removed selection so it cannot reopen if the game returns.
-  if (localGameId !== null && (tour || !game)) setLocalGameId(null)
+  if (selectedGameId !== null && (inTour || !game)) setSelectedGameId(null)
 
   useEffect(() => {
     const remember = (event: FocusEvent) => {

@@ -13,7 +13,7 @@ import { theme } from '../theme/tokens'
 import type { Camera } from './camera'
 import { cardJump } from './cardJump'
 import { cardMoveDuration } from './cardMoves'
-import { cardClusterLayer, cardLayoutSource, cardlessSelectedPinLayer, cardlessSmallPinLayer } from './cardLayoutLayers'
+import { cardClusterLayer, cardLayoutSource, selectedPinLayer, smallPinLayer } from './gameLayers'
 import { cityLabelSettings } from './cityLabels'
 import { globeDisplay, type GlobeDisplaySettings } from './globeDisplay'
 import { GlobeMap, type LoadingStage } from './globeMap'
@@ -734,13 +734,13 @@ describe('games not placed yet', () => {
     await cardShown('B')
 
     expect(card('A')).toBeNull()
-    for (const layer of [cardlessSmallPinLayer, cardClusterLayer]) expect(drawnAt(map, layer, nullIsland)).toEqual([])
+    for (const layer of [smallPinLayer, cardClusterLayer]) expect(drawnAt(map, layer, nullIsland)).toEqual([])
 
     const a = game('A', { longitude: 0, latitude: -20 })
     globe.show([a, b])
 
     await cardShown('A')
-    for (const layer of [cardlessSmallPinLayer, cardClusterLayer]) expect(drawnAt(map, layer, nullIsland)).toEqual([])
+    for (const layer of [smallPinLayer, cardClusterLayer]) expect(drawnAt(map, layer, nullIsland)).toEqual([])
   })
 
   it('gives a game not placed yet no score card, then gives it one once it is placed', async () => {
@@ -894,7 +894,7 @@ describe('revealing score cards', () => {
       return game(`G${index}`, { longitude, latitude, status: index === 20 ? 'Final' : index === 19 ? 'Upcoming' : 'Live' })
     })
     globe.show(games)
-    await pinsDrawn(map, cardlessSmallPinLayer, games[20])
+    await pinsDrawn(map, smallPinLayer, games[20])
     const visible = () => globe.shownScoreCards().map(({ gameId }) => gameId)
     expect(visible()).toHaveLength(20)
     expect(visible()).toContain('G19')
@@ -1439,7 +1439,7 @@ describe('animations', () => {
   it('plays over a game’s small pin, when it has no room for its card', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ home: '0' })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, smallPinLayer, pinned())
 
     globe.show([besideCard, pinned({ home: '7' })], changed('ScoreChanged', pinned()))
 
@@ -1479,7 +1479,7 @@ describe('animations', () => {
   it('does not animate a change the globe did not show, while the game was hidden', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ home: '0' })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, smallPinLayer, pinned())
     const watching = watchPulses()
 
     // Hidden by the viewer's settings as its score changes, then shown again. Straight after, so the
@@ -1487,7 +1487,7 @@ describe('animations', () => {
     const changes = changed('ScoreChanged', pinned())
     globe.show([besideCard], changes)
     globe.show([besideCard, pinned({ home: '7' })], changes)
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, smallPinLayer, pinned())
     await pause(500)
     watching.stop()
 
@@ -1497,7 +1497,7 @@ describe('animations', () => {
   it('does not animate games shown without changes, as a snapshot brings them', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ status: 'Upcoming', home: null, away: null })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, smallPinLayer, pinned())
     const watching = watchPulses()
 
     globe.show([besideCard, pinned({ status: 'Final', home: '7' })])
@@ -1510,7 +1510,7 @@ describe('animations', () => {
   it('plays a change once, however often the games are shown again (a redraw for the viewer’s settings)', async () => {
     const { globe, map } = openStrip()
     globe.show([besideCard, pinned({ home: '0' })])
-    await pinsDrawn(map, cardlessSmallPinLayer, pinned())
+    await pinsDrawn(map, smallPinLayer, pinned())
     const watching = watchPulses()
 
     const changes = changed('ScoreChanged', pinned())
@@ -1693,7 +1693,7 @@ describe('the card layout', () => {
     const b = game('B', { longitude: 3, clock: '15:00' })
     globe.show([game('A'), b])
     await cardShown('A')
-    await pinsDrawn(map, cardlessSmallPinLayer, b)
+    await pinsDrawn(map, smallPinLayer, b)
     await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
     const setData = vi.spyOn(map.getSource<GeoJSONSource>(cardLayoutSource)!, 'setData')
 
@@ -1702,7 +1702,7 @@ describe('the card layout', () => {
     expect(setData).not.toHaveBeenCalled()
 
     globe.show([game('A'), game('B', { longitude: 3, status: 'Final', home: '7' })])
-    await vi.waitFor(() => expect(drawnAt(map, cardlessSmallPinLayer, b).map((pin) => pin.properties.status)).toEqual(['Final']), { timeout: 10_000 })
+    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, b).map((pin) => pin.properties.status)).toEqual(['Final']), { timeout: 10_000 })
   })
 
   it('rings the selected game’s small pin when it has no room for its score card', async () => {
@@ -1711,11 +1711,11 @@ describe('the card layout', () => {
     const b = game('B', { longitude: 3 })
     globe.show([game('A'), b])
     await cardShown('A')
-    await pinsDrawn(map, cardlessSmallPinLayer, b)
+    await pinsDrawn(map, smallPinLayer, b)
 
     globe.select('B')
 
-    await vi.waitFor(() => expect(drawnAt(map, cardlessSelectedPinLayer, b).map((f) => f.properties.gameId)).toEqual(['B']))
+    await vi.waitFor(() => expect(drawnAt(map, selectedPinLayer, b).map((f) => f.properties.gameId)).toEqual(['B']))
   })
 })
 
@@ -1746,11 +1746,11 @@ describe('display settings', () => {
     )
     globe.show([a, f])
     await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
-    await pinsDrawn(map, cardlessSmallPinLayer, f)
+    await pinsDrawn(map, smallPinLayer, f)
 
     expect(globe.shownScoreCards().map(({ gameId }) => gameId)).toEqual(['A'])
     expect(card('A')!.querySelector('.score-card__situation')?.textContent).toContain('3rd & 7')
-    expect(drawnAt(map, cardlessSmallPinLayer, f)[0].properties.color).toBe(gameColor(f, theme))
+    expect(drawnAt(map, smallPinLayer, f)[0].properties.color).toBe(gameColor(f, theme))
   })
 
   it('toggles Detailed score cards on and off through setDisplay', async () => {
@@ -1773,16 +1773,16 @@ describe('display settings', () => {
       { display: { cardEvents: [] } },
     )
     globe.show([finalGame])
-    await pinsDrawn(map, cardlessSmallPinLayer, finalGame)
+    await pinsDrawn(map, smallPinLayer, finalGame)
     const sportColor = gameColor(finalGame, theme)
     const dimmed = dimmedColor(theme, sportColor, 'Final')
-    expect(drawnAt(map, cardlessSmallPinLayer, finalGame)[0].properties.color).toBe(dimmed)
+    expect(drawnAt(map, smallPinLayer, finalGame)[0].properties.color).toBe(dimmed)
 
     globe.setDisplay({ ...display, pastEvents: true })
-    await vi.waitFor(() => expect(drawnAt(map, cardlessSmallPinLayer, finalGame)[0].properties.color).toBe(sportColor))
+    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, finalGame)[0].properties.color).toBe(sportColor))
 
     globe.setDisplay({ ...display, pastEvents: false })
-    await vi.waitFor(() => expect(drawnAt(map, cardlessSmallPinLayer, finalGame)[0].properties.color).toBe(dimmed))
+    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, finalGame)[0].properties.color).toBe(dimmed))
   })
 
   it('switches cardEvents between restricted and unrestricted through setDisplay', async () => {

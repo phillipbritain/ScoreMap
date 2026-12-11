@@ -162,7 +162,11 @@ const keepLastRoute = { still: 90, moving: cost.ownCard / 2 }
 export function routeTrails(cards: readonly TrailCard[], moving = false): Map<string, Route> {
   const routes = new Map<string, Route>()
   const routed: Point[][] = []
-  for (const card of cards) {
+  // Each card's edges, kept clear of, worked out once: left, right, top and bottom.
+  const boxes = new Float64Array(cards.length * 4)
+  cards.forEach((card, i) => boxes.set(grownBox(card, clearOfCards), i * 4))
+  for (let index = 0; index < cards.length; index++) {
+    const card = cards[index]
     const { end, held } = card
     const facing = facingEdge(card, end)
     const ownVenue = end.x === card.venueX && end.y === card.venueY
@@ -201,8 +205,8 @@ export function routeTrails(cards: readonly TrailCard[], moving = false): Map<st
         for (let i = 1; i < corners.length; i++) {
           const a = corners[i - 1]
           const b = corners[i]
-          nearOwn += lengthWithin(a, b, card, clearOfCards)
-          for (const other of cards) if (other !== card && lengthWithin(a, b, other, clearOfCards) > 0) total += cost.card
+          nearOwn += lengthWithin(a, b, boxes, index)
+          for (let other = 0; other < cards.length; other++) if (other !== index && lengthWithin(a, b, boxes, other) > 0) total += cost.card
           for (const trail of routed) for (let j = 1; j < trail.length; j++) if (linesCross(a, b, trail[j - 1], trail[j])) total += cost.trail
           total += Math.hypot(b.x - a.x, b.y - a.y) * cost.pixel
         }
@@ -244,12 +248,17 @@ function opposite(one: number, other: number): boolean {
   return (one > 0 && other < 0) || (one < 0 && other > 0)
 }
 
-/** How much of a line, in pixels, is inside a box, given by its center and size, grown by `grow` pixels each way. */
-function lengthWithin(a: Point, b: Point, box: { x: number; y: number; width: number; height: number }, grow: number): number {
-  const left = box.x - box.width / 2 - grow
-  const right = box.x + box.width / 2 + grow
-  const top = box.y - box.height / 2 - grow
-  const bottom = box.y + box.height / 2 + grow
+/** A box's edges, given by its center and size, grown by `grow` pixels each way: left, right, top and bottom. */
+function grownBox(box: { x: number; y: number; width: number; height: number }, grow: number): [number, number, number, number] {
+  return [box.x - box.width / 2 - grow, box.x + box.width / 2 + grow, box.y - box.height / 2 - grow, box.y + box.height / 2 + grow]
+}
+
+/** How much of a line, in pixels, is inside the `box`th of these boxes (see grownBox), four numbers each. */
+function lengthWithin(a: Point, b: Point, boxes: Float64Array, box: number): number {
+  const left = boxes[box * 4]
+  const right = boxes[box * 4 + 1]
+  const top = boxes[box * 4 + 2]
+  const bottom = boxes[box * 4 + 3]
   // A line whose box doesn't overlap this one, or only touches it, is outside it.
   if (Math.max(a.x, b.x) <= left || Math.min(a.x, b.x) >= right || Math.max(a.y, b.y) <= top || Math.min(a.y, b.y) >= bottom) return 0
   // Where along the line, from 0 at `a` to 1 at `b`, it's inside the box: across, then down. A line

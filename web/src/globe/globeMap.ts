@@ -17,11 +17,10 @@ import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
 import { gameColor } from '../settings/gameColor'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
-import { addBlankImage } from './blankImage'
 import type { Camera } from './camera'
 import { CameraMoves, type SelectionIntent } from './cameraMoves'
 import { loadCityList } from './cityLabels'
-import { gameLayers } from './gameLayers'
+import { cardClusterLayer, cardLayoutSource, mountGameLayers, setSelectedSmallPin, smallPinLayer } from './gameLayers'
 import { defaultGlobeDisplay, sameCityLabels, sameZoomSettings, type GlobeDisplaySettings } from './globeDisplay'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
 import { GlobeKeyboard } from './globeKeyboard'
@@ -35,16 +34,6 @@ import { pinAnimation, type PinAnimation } from './pinAnimation'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import { cardPinMenu } from './cardPinMenu'
 import { drawHotIndicatorsOnDemand } from './hotIndicator'
-import {
-  cardClusterLayer,
-  cardlessSelectedPinLayer,
-  cardlessSmallPinLayer,
-  cardFootprint,
-  cardLayoutSource,
-  cardLayoutSourceSpec,
-  overTrails,
-} from './cardLayoutLayers'
-import { clusterFootprint, pinFootprint, selectedPin } from './pinLayers'
 import { addPlaceNames, cityNameSource, firstPlaceNameLayer, gameCityNameLayer, showStateNames, type PlaceNames } from './placeNames'
 import { ScoreCardMarkers, type ShownScoreCard } from './scoreCardMarkers'
 import { trailLayer, type TrailLayer } from './trailLayer'
@@ -437,24 +426,20 @@ export class GlobeMap {
    * selected game's small pin ringed.
    */
   private readonly addGameLayers = () => {
-    const map = this.map
-    map.setProjection(globeProjection)
-    map.addSource(cardLayoutSource, cardLayoutSourceSpec)
-    addBlankImage(map, cardFootprint.image, cardFootprint.width, cardFootprint.height)
-    addBlankImage(map, clusterFootprint.image, clusterFootprint.size, clusterFootprint.size)
-    const smallPin = pinFootprint(this.theme)
-    addBlankImage(map, smallPin.image, smallPin.size, smallPin.size)
-    const layers = gameLayers(this.theme, this.selectedGameId)
-    const belowNames = firstPlaceNameLayer(map.getStyle())
-    for (const layer of layers.belowNames) map.addLayer(layer, belowNames)
-    // Beneath the venue clusters and card clusters, as their trails end at them.
-    map.addLayer(this.trails, overTrails)
-    for (const layer of layers.belowGameNames) map.addLayer(layer, gameCityNameLayer)
+    this.map.setProjection(globeProjection)
+    mountGameLayers(
+      this.map,
+      this.theme,
+      this.selectedGameId,
+      this.trails,
+      firstPlaceNameLayer(this.map.getStyle()),
+      gameCityNameLayer,
+    )
   }
 
-  /** Rings this game's small pin, if it shows as one, or none (see cardlessPins). */
+  /** Rings this game's small pin, if it shows as one, or none. */
   private ringCardlessPin(gameId: string | null): void {
-    if (this.map.getLayer(cardlessSelectedPinLayer)) this.map.setFilter(cardlessSelectedPinLayer, selectedPin(gameId))
+    setSelectedSmallPin(this.map, gameId)
   }
 
   /**
@@ -476,7 +461,7 @@ export class GlobeMap {
    * it needn't be hit exactly, a finger least of all.
    */
   private markerNear(point: PointLike & { x: number; y: number }, reach: number): MapGeoJSONFeature | undefined {
-    const layers = [cardClusterLayer, cardlessSmallPinLayer].filter((layer) => this.map.getLayer(layer))
+    const layers = [cardClusterLayer, smallPinLayer].filter((layer) => this.map.getLayer(layer))
     if (layers.length === 0) return undefined
     const box: [PointLike, PointLike] = [[point.x - reach, point.y - reach], [point.x + reach, point.y + reach]]
     const markers = this.map.queryRenderedFeatures(box, { layers }).flatMap((feature) => {
@@ -492,7 +477,7 @@ export class GlobeMap {
     if (originalEvent.target !== this.map.getCanvas()) return
     const touch = originalEvent instanceof PointerEvent && originalEvent.pointerType === 'touch'
     const marker = this.markerNear(point, touch ? touchReach : mouseReach)
-    if (marker?.layer.id === cardlessSmallPinLayer) this.clickSmallPin(marker)
+    if (marker?.layer.id === smallPinLayer) this.clickSmallPin(marker)
     else if (marker?.layer.id === cardClusterLayer) this.clickCardCluster(marker)
   }
 

@@ -65,20 +65,20 @@ describe('SpriteCache', () => {
     expect(written).toEqual(['York@12'])
   })
 
-  it('while the camera zooms, draws a name from a size within 3% of its own, written at its own once the camera stops', () => {
+  it('while the camera zooms, draws a name from a size within 2% of its own, written at its own once the camera stops', () => {
     const { sprites, written, draw } = cache()
     sprites.beginFrame()
     draw('Leeds', 12)
 
     written.length = 0
     sprites.beginFrame({ camera: 'zooming' })
-    expect(draw('Leeds', 12.3)).toEqual({ name: 'Leeds', size: 12 })
-    expect(draw('Leeds', 12.5)).toEqual({ name: 'Leeds', size: 12.5 })
+    expect(draw('Leeds', 12.1)).toEqual({ name: 'Leeds', size: 12 })
+    expect(draw('Leeds', 12.25)).toEqual({ name: 'Leeds', size: 12.25 })
     expect(sprites.behind).toBe(false)
 
     sprites.beginFrame()
-    expect(draw('Leeds', 12.3)).toEqual({ name: 'Leeds', size: 12.25 })
-    expect(written).toEqual(['Leeds@12.5', 'Leeds@12.25'])
+    expect(draw('Leeds', 12.1)).toEqual({ name: 'Leeds', size: 12.125 })
+    expect(written).toEqual(['Leeds@12.25', 'Leeds@12.125'])
   })
 
   it("while the camera pans, which changes a name's size only by its perspective, draws it from a size within 15% of its own", () => {

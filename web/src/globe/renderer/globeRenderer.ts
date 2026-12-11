@@ -125,7 +125,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     // Drawn again at once, in the frame the page is laid out in: a canvas resized is cleared, and
     // would show blank until the next frame.
     this.resizeObserver = new ResizeObserver(() => {
-      if (this.resized()) this.redraw()
+      if (this.fitToContainer()) this.redraw()
     })
     this.resizeObserver.observe(container)
     this.watchPixelRatio()
@@ -153,7 +153,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const changed = () => {
       this.unwatchPixelRatio()
       if (this.removed) return
-      if (this.resized()) this.redraw()
+      if (this.fitToContainer()) this.redraw()
       this.watchPixelRatio()
     }
     query.addEventListener('change', changed)
@@ -220,7 +220,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   }
 
   resize(): this {
-    this.resized()
+    this.fitToContainer()
     return this
   }
 
@@ -228,7 +228,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
    * Sizes the canvas to the container at the pixel ratio now, if either changed, as a move as
    * MapLibre's does (or within the move going on): whether it changed.
    */
-  private resized(): boolean {
+  private fitToContainer(): boolean {
     const before = { width: this.width, height: this.height, ratio: this.ratio }
     this.measure()
     if (before.width === this.width && before.height === this.height && before.ratio === this.ratio) return false
@@ -727,6 +727,8 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   private drawFrame(now: number): void {
     this.frameId = 0
     if (this.removed) return
+    // Not every change is heard of through matchMedia (see watchPixelRatio): a frame checks too.
+    if (devicePixelRatioNow() !== this.ratio) this.fitToContainer()
     let ended: Record<string, unknown> | null = null
     const animation = this.animation
     if (animation) {

@@ -271,8 +271,7 @@ export class RendererStyle {
       if (image.at) atlas.upload(image.at.x, image.at.y, image)
     } else if (image.at && image.render?.()) atlas.upload(image.at.x, image.at.y, image)
     if (!image.at) return null
-    const s = atlas.size
-    return { u0: image.at.x / s, v0: image.at.y / s, u1: (image.at.x + image.width) / s, v1: (image.at.y + image.height) / s }
+    return atlas.uvOf({ ...image.at, width: image.width, height: image.height })
   }
 
   // Drawing.
@@ -535,7 +534,9 @@ export class RendererStyle {
         found.push({ ...asGeoJson(feature), layer: { id: layer.id }, source: source.id })
       }
       if (spec.type === 'symbol') {
-        for (const { feature, x0, y0, x1, y1 } of layer.placed ?? []) if (source.features.includes(feature)) hit(feature, x0, y0, x1, y1)
+        // Not one the source's data has since replaced.
+        const current = new Set(source.features)
+        for (const { feature, x0, y0, x1, y1 } of layer.placed ?? []) if (current.has(feature)) hit(feature, x0, y0, x1, y1)
         continue
       }
       if (spec.type !== 'circle') continue

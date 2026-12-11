@@ -29,13 +29,15 @@ The types the app passes are our own, written for just what our renderer draws, 
 
 ## Robustness
 
-- **A lost GPU context** is waited out (the camera and events go on, nothing is drawn), and once it's restored everything is put back on the GPU: land and lines, both atlases, and the custom layers, which are added again.
-- **A new pixel ratio** (a window moved to another screen, the browser's zoom), heard through `matchMedia`, sizes the canvas for it and writes the names again at it.
-- **A resize** is a move as MapLibre's is (or part of the move going on), and the globe is drawn again in the same frame, not left blank until the next.
-- **`queryRenderedFeatures`** finds circles by their size, outline included, and symbols as placed in the last frame, by their names' and icons' boxes. The app queries only those two types.
-- **Names stay sharp**: each is written at the size it's shown and drawn as written, on whole device pixels, within a frame's budget for writing them, and near enough its own size while the camera moves (`spriteCache.ts`). A frame's new names are written on one canvas and copied to the GPU together (`labels.ts`).
+What our renderer copes with, each said more fully where it's done:
 
-Left out, as nothing in the app or its browser tests uses them: `loaded()`, the `zoom` and `data` events, and querying fill or line layers. Nor is unprojecting past the globe's edge needed: a point off the globe gives the nearest place on its rim, and the app unprojects only card clusters' places, which are on it.
+- A lost GPU context, waited out and everything put back on the GPU when it returns (`globeRenderer.ts`, `style.ts`).
+- A new pixel ratio, from a window moved to another screen or the browser's zoom: the canvas sized and the names written again for it (`globeRenderer.ts`).
+- A resize, as a move as MapLibre's is, or within the move going on, drawn again in the same frame (`globeRenderer.ts`).
+- `queryRenderedFeatures` on circle and symbol layers, the only types the app queries (`style.ts`).
+- Names kept sharp through a zoom (`spriteCache.ts`, `labels.ts`).
+
+Left out, as nothing in the app or its browser tests uses them: `loaded()`, the `zoom` and `data` events, and querying fill or line layers. Unprojecting a point off the globe gives the nearest place on its rim, as before: what the app needs of a double-click in the sky (`GlobeMap.zoomAround`), whose place projects back away from the click, so it holds nothing still.
 
 ## Measuring
 

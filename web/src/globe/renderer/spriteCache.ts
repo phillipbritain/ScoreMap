@@ -14,7 +14,7 @@ const stepsPerPixel = 4
 export type CameraMotion = 'still' | 'panning' | 'zooming'
 
 /** How much bigger or smaller than its own size a name may be drawn from, as the camera does this. */
-const tolerance: Record<CameraMotion, number> = { still: 0, zooming: 0.03, panning: 0.15 }
+const tolerance: Record<CameraMotion, number> = { still: 0, zooming: 0.02, panning: 0.15 }
 
 export interface CachedSprite {
   /** The size it was written at, in CSS pixels. */

@@ -34,6 +34,12 @@ export class Atlas {
     return texture
   }
 
+  /** A rectangle's place in the texture, 0 to 1. */
+  uvOf({ x, y, width, height }: { x: number; y: number; width: number; height: number }): { u0: number; v0: number; u1: number; v1: number } {
+    const s = this.size
+    return { u0: x / s, v0: y / s, u1: (x + width) / s, v1: (y + height) / s }
+  }
+
   /** How much of the texture's height its shelves take, 0 to 1. */
   get filled(): number {
     return this.top / this.size
@@ -230,12 +236,9 @@ export class TextSprites {
       this.cache.clear()
       return
     }
-    const s = this.atlas.size
     kept.forEach((sprite, i) => {
-      const { x, y } = placed[i]
-      const { width, height } = sprite.at
-      sprite.at = { x, y, width, height }
-      sprite.uv = { u0: x / s, v0: y / s, u1: (x + width) / s, v1: (y + height) / s }
+      sprite.at = { ...sprite.at, ...placed[i] }
+      sprite.uv = this.atlas.uvOf(sprite.at)
     })
   }
 
@@ -253,34 +256,49 @@ export class TextSprites {
     const height = lines.length * lineHeight * size + 2 * pad
     const pw = Math.ceil(width * ratio)
     const ph = Math.ceil(height * ratio)
+    // Too big for the atlas even empty (at a very high browser zoom): not drawn, rather than make
+    // room for it every frame.
+    if (pw >= this.atlas.size || ph >= this.atlas.size) return null
+    const at = this.atlas.allocate(pw, ph)
+    if (!at) {
+      this.full = true
+      return null
+    }
+    const draw = (c: CanvasRenderingContext2D, x0: number, y0: number) => {
+      c.setTransform(ratio, 0, 0, ratio, x0, y0)
+      c.font = font
+      c.letterSpacing = `${look.letterSpacing * size}px`
+      c.textBaseline = 'middle'
+      c.lineJoin = 'round'
+      c.lineWidth = look.haloWidth * 2
+      c.strokeStyle = look.haloColor
+      c.fillStyle = look.color
+      lines.forEach((line, i) => {
+        const x = look.justify === 'left' ? pad : look.justify === 'right' ? pad + textWidth - widths[i] : pad + (textWidth - widths[i]) / 2
+        const y = pad + (i + 0.5) * lineHeight * size
+        if (look.haloWidth > 0) c.strokeText(line, x, y)
+        c.fillText(line, x, y)
+      })
+    }
     let staged = this.staging.allocate(pw, ph)
     if (!staged) {
       this.copyWritten()
       staged = this.staging.allocate(pw, ph)
     }
-    const at = staged && this.atlas.allocate(pw, ph)
-    if (!staged || !at) {
-      this.full = true
-      return null
+    if (staged) {
+      draw(c, staged.x, staged.y)
+      this.stagedTo.push({ x: staged.x, y: staged.y, width: pw, height: ph, to: at })
+    } else {
+      // Wider or taller than the staging canvas: written on a canvas of its own and copied alone.
+      const own = document.createElement('canvas')
+      own.width = pw
+      own.height = ph
+      draw(own.getContext('2d')!, 0, 0)
+      this.atlas.upload(at.x, at.y, { width: pw, height: ph, canvas: own })
     }
-    c.setTransform(ratio, 0, 0, ratio, staged.x, staged.y)
-    c.font = font
-    c.letterSpacing = `${look.letterSpacing * size}px`
-    c.textBaseline = 'middle'
-    c.lineJoin = 'round'
-    c.lineWidth = look.haloWidth * 2
-    c.strokeStyle = look.haloColor
-    c.fillStyle = look.color
-    lines.forEach((line, i) => {
-      const x = look.justify === 'left' ? pad : look.justify === 'right' ? pad + textWidth - widths[i] : pad + (textWidth - widths[i]) / 2
-      const y = pad + (i + 0.5) * lineHeight * size
-      if (look.haloWidth > 0) c.strokeText(line, x, y)
-      c.fillText(line, x, y)
-    })
-    this.stagedTo.push({ x: staged.x, y: staged.y, width: pw, height: ph, to: at })
     this.written++
-    const s = this.atlas.size
-    return { uv: { u0: at.x / s, v0: at.y / s, u1: (at.x + pw) / s, v1: (at.y + ph) / s }, at: { x: at.x, y: at.y, width: pw, height: ph }, width: pw / ratio, height: ph / ratio, pad, size }
+    const sprite = { at: { x: at.x, y: at.y, width: pw, height: ph }, width: pw / ratio, height: ph / ratio, pad, size }
+    return { ...sprite, uv: this.atlas.uvOf(sprite.at) }
   }
 }
 

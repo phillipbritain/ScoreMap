@@ -1,7 +1,14 @@
 import type { FeatureCollection, Point } from 'geojson'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { commands } from 'vitest/browser'
 import { GlobeRenderer } from './globeRenderer'
 import type { CustomLayerInterface, StyleSpecification } from './styleSpec'
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    devicePixelRatio: (ratio: number | null) => Promise<void>
+  }
+}
 
 const names = 'names'
 
@@ -50,10 +57,8 @@ beforeEach(async () => {
   await settled()
 })
 
-afterEach(() => {
-  Object.defineProperty(window, 'devicePixelRatio', { value: undefined, configurable: true })
-  // @ts-expect-error: back to the window's own
-  delete window.devicePixelRatio
+afterEach(async () => {
+  await commands.devicePixelRatio(null)
   map.remove()
   container.remove()
 })
@@ -110,19 +115,21 @@ describe('GlobeRenderer', () => {
     expect(added).toEqual([gl(), gl()])
   })
 
-  it('sizes the canvas for a new pixel ratio, and writes the names again at it', async () => {
-    const written = map.stats.namesWritten
+  // Emulated, the new ratio isn't heard of through matchMedia, as it is in a real browser, but in the next frame.
+  it('sizes the canvas for a new pixel ratio, and writes the names again at it, as the window moves to another screen', async () => {
     let resized = 0
     map.on('resize', () => resized++)
 
-    Object.defineProperty(window, 'devicePixelRatio', { value: 3, configurable: true })
-    map.resize()
-    await settled()
+    for (const ratio of [3, 1.5]) {
+      const written = map.stats.namesWritten
+      await commands.devicePixelRatio(ratio)
+      await settled()
 
-    expect([map.getCanvas().width, map.getCanvas().height]).toEqual([1200, 900])
-    expect(map.getPixelRatio()).toBe(3)
-    expect(resized).toBe(1)
-    expect(map.stats.namesWritten - written).toBe(3)
+      expect([map.getCanvas().width, map.getCanvas().height]).toEqual([400 * ratio, 300 * ratio])
+      expect(map.getPixelRatio()).toBe(ratio)
+      expect(map.stats.namesWritten - written).toBe(3)
+    }
+    expect(resized).toBe(2)
   })
 
   it('finishes a camera move the page resized during, for the new size', async () => {

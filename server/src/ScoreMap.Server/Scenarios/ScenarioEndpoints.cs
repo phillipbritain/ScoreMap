@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using ScoreMap.Server.Live;
 
 namespace ScoreMap.Server.Scenarios;
@@ -32,16 +33,19 @@ public static class ScenarioEndpoints
     /// </summary>
     public static WebApplication MapScenarios(this WebApplication app)
     {
-        app.MapGet("/api/scenarios", (RunningGameBoard board, CancellationToken cancellationToken) =>
-            board.ScenarioListingAsync(cancellationToken));
+        app.MapGet("/api/scenarios", (RunningGameBoard board, TimeProvider clock, [FromServices] ScenarioSwitcher? switcher, CancellationToken cancellationToken) =>
+            switcher is not null
+                ? switcher.ScenarioListingAsync(board, cancellationToken)
+                : Task.FromResult(new ScenarioListing(
+                    ScenarioSwitcher.RealGames, [], Speed.Normal.Name, [], CanControlPlay: false, ClockAnchor.RealTime(clock))));
 
         // The running board owns cancellation, source/clock changes and fresh delivery. The listing
         // is sent immediately; switching does not wait for any external fetch.
         app.MapPut("/api/scenarios/running", async (
-            ScenarioSwitch request, IServiceProvider services, RunningGameBoard board,
+            ScenarioSwitch request, RunningGameBoard board, [FromServices] ScenarioSwitcher? switcher,
             CancellationToken cancellationToken) =>
         {
-            if (services.GetService<ScenarioSwitcher>() is not { } switcher)
+            if (switcher is null)
                 return Results.NotFound("Scenarios are only available when ScoreMap runs locally");
             if (request.Name is not { } name || !switcher.Has(name))
                 return Results.NotFound($"There is no scenario \"{request.Name}\"");
@@ -50,7 +54,7 @@ public static class ScenarioEndpoints
                 return NoSuchSpeed(request.Speed);
             try
             {
-                return Results.Ok(await board.StartAfreshAsync(name, speed, cancellationToken));
+                return Results.Ok(await switcher.StartAfreshAsync(board, name, speed, cancellationToken));
             }
             catch (ScenarioFileException e)
             {
@@ -60,16 +64,16 @@ public static class ScenarioEndpoints
 
         // Carries on from the current scenario time at the new speed, in every browser.
         app.MapPut("/api/scenarios/speed", async (
-            SpeedChange request, IServiceProvider services, RunningGameBoard board,
+            SpeedChange request, RunningGameBoard board, [FromServices] ScenarioSwitcher? switcher,
             CancellationToken cancellationToken) =>
         {
-            if (services.GetService<ScenarioSwitcher>() is null)
+            if (switcher is null)
                 return Results.NotFound("Scenarios are only available when ScoreMap runs locally");
             if (Speed.Named(request.Speed) is not { } speed)
                 return NoSuchSpeed(request.Speed);
             try
             {
-                return Results.Ok(await board.ChangeSpeedAsync(speed, cancellationToken));
+                return Results.Ok(await switcher.ChangeSpeedAsync(board, speed, cancellationToken));
             }
             catch (InvalidOperationException e)
             {

@@ -250,7 +250,8 @@ public sealed class ScoreMapServer(
     {
         var source = new BoardSource(FeedProvider ?? Feed, Clock,
             Services.GetRequiredService<IOptions<PollingOptions>>().Value,
-            Services.GetRequiredService<IStreamLinkSource>(), Controls: null);
+            Services.GetRequiredService<IStreamLinkSource>(),
+            BoardSource.RealTime(Clock));
         return ActivatorUtilities.CreateInstance<RunningGameBoard>(Services, source, delivery);
     }
 

@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
 using ScoreMap.Server.Live;
-using ScoreMap.Server.Scenarios;
 
 namespace ScoreMap.Server.Hubs;
 
@@ -9,11 +8,10 @@ namespace ScoreMap.Server.Hubs;
 /// (including every automatic reconnect), through the running board's join operation.
 /// Change events are pushed to it by the <see cref="RunningGameBoard"/>. Run locally on a scenario with a slow
 /// start, it holds back the snapshot that long first, so the loading screen can be watched (ADR-0009).
-/// A browser that connects with <see cref="DemoQuery"/> in the hub's address watches the
-/// <see cref="DemoBoard"/> instead of the real game board (ADR-0019).
+/// A browser that connects with <see cref="DemoQuery"/> in the hub's address watches the demo board
+/// instead of the real game board (ADR-0019).
 /// </summary>
-public sealed class GamesHub(
-    RunningGameBoard board, DemoBoard demo, TimeProvider realTime) : Hub
+public sealed class GamesHub(GameBoards boards, TimeProvider realTime) : Hub
 {
     public const string Path = "/hubs/games";
 
@@ -47,35 +45,31 @@ public sealed class GamesHub(
 
     public override async Task OnConnectedAsync()
     {
-        if (Context.GetHttpContext()?.Request.Query.ContainsKey(DemoQuery) == true)
-        {
+        var demo = Context.GetHttpContext()?.Request.Query.ContainsKey(DemoQuery) == true;
+        if (demo)
             Context.Items[WatchesDemo] = true;
-            var run = demo.Join(Context.ConnectionId);
-            try
-            {
-                await ConnectAsync(run, slowStart: TimeSpan.Zero);
-            }
-            catch
-            {
-                // SignalR doesn't call OnDisconnectedAsync when this throws.
-                demo.Leave(Context.ConnectionId);
-                throw;
-            }
-        }
-        else
+        var (target, slowStart) = boards.JoinHub(Context.ConnectionId, demo);
+        try
         {
-            await ConnectAsync(board, board.SlowStart);
+            await ConnectAsync(target, slowStart);
+        }
+        catch
+        {
+            // SignalR doesn't call OnDisconnectedAsync when this throws.
+            if (demo)
+                boards.LeaveHub(Context.ConnectionId, demo: true);
+            throw;
         }
         await base.OnConnectedAsync();
     }
 
-    private async Task ConnectAsync(RunningGameBoard board, TimeSpan slowStart)
+    private async Task ConnectAsync(RunningGameBoard target, TimeSpan slowStart)
     {
         try
         {
             if (slowStart > TimeSpan.Zero)
                 await Task.Delay(slowStart, realTime, Context.ConnectionAborted);
-            await board.JoinAsync(Context.ConnectionId, Context.ConnectionAborted);
+            await target.JoinAsync(Context.ConnectionId, Context.ConnectionAborted);
         }
         catch (OperationCanceledException) when (Context.ConnectionAborted.IsCancellationRequested)
         {
@@ -87,10 +81,7 @@ public sealed class GamesHub(
 
     public override Task OnDisconnectedAsync(Exception? exception)
     {
-        if (Context.Items.ContainsKey(WatchesDemo))
-            demo.Leave(Context.ConnectionId);
-        else
-            board.Leave(Context.ConnectionId);
+        boards.LeaveHub(Context.ConnectionId, Context.Items.ContainsKey(WatchesDemo));
         return base.OnDisconnectedAsync(exception);
     }
 }

@@ -37,7 +37,9 @@ public static class ScenarioRegistration
         {
             var switcher = sp.GetRequiredService<ScenarioSwitcher>();
             var streams = new ScenarioStreamLinks(sp.GetRequiredService<IStreamLinkSource>(), switcher);
-            return new BoardSource(switcher, switcher.BoardClock, switcher.Polling, streams, switcher);
+            return new BoardSource(
+                switcher, switcher.BoardClock, switcher.Polling, streams,
+                switcher.CurrentBoardClock, () => switcher.RunningRealGames, () => switcher.SlowStart);
         }));
         return builder;
     }

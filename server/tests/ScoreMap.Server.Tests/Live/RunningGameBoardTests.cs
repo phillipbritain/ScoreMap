@@ -61,30 +61,6 @@ public class RunningGameBoardTests
     }
 
     [Fact]
-    public async Task A_board_without_controls_refuses_to_switch_scenarios()
-    {
-        await using var server = new ScoreMapServer { Environment = "Production" };
-        var board = server.Services.GetRequiredService<RunningGameBoard>();
-
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            board.StartAfreshAsync("missing", null, CancellationToken.None));
-
-        Assert.Equal("This board has no scenario controls", error.Message);
-    }
-
-    [Fact]
-    public async Task A_board_without_controls_refuses_to_change_speed()
-    {
-        await using var server = new ScoreMapServer { Environment = "Production" };
-        var board = server.Services.GetRequiredService<RunningGameBoard>();
-
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            board.ChangeSpeedAsync(Speed.Normal, CancellationToken.None));
-
-        Assert.Equal("This board has no scenario controls", error.Message);
-    }
-
-    [Fact]
     public async Task A_board_without_controls_has_no_slow_start()
     {
         await using var server = new ScoreMapServer { Environment = "Production" };
@@ -100,13 +76,14 @@ public class RunningGameBoardTests
         server.WriteScenario("slow", """{ "slowStart": "12s", "games": [] }""");
         server.WriteScenario("quick", """{ "games": [] }""");
         var board = server.Services.GetRequiredService<RunningGameBoard>();
+        var switcher = server.Services.GetRequiredService<ScenarioSwitcher>();
 
         Assert.Equal(TimeSpan.FromSeconds(12), board.SlowStart);
-        await board.StartAfreshAsync("quick", null, CancellationToken.None);
+        await switcher.StartAfreshAsync(board, "quick", null, CancellationToken.None);
         Assert.Equal(TimeSpan.Zero, board.SlowStart);
-        await board.StartAfreshAsync("slow", null, CancellationToken.None);
+        await switcher.StartAfreshAsync(board, "slow", null, CancellationToken.None);
         Assert.Equal(TimeSpan.FromSeconds(12), board.SlowStart);
-        await board.StartAfreshAsync("real", null, CancellationToken.None);
+        await switcher.StartAfreshAsync(board, "real", null, CancellationToken.None);
         Assert.Equal(TimeSpan.Zero, board.SlowStart);
     }
 
@@ -124,19 +101,20 @@ public class RunningGameBoardTests
         var switcher = server.Services.GetRequiredService<ScenarioSwitcher>();
         var delivery = new JoinDelivery { HoldScenarioChange = true };
         var source = new BoardSource(switcher, switcher.BoardClock, switcher.Polling,
-            server.Services.GetRequiredService<ScoreMap.Server.WatchLinks.IStreamLinkSource>(), switcher);
+            server.Services.GetRequiredService<ScoreMap.Server.WatchLinks.IStreamLinkSource>(),
+            switcher.CurrentBoardClock, () => switcher.RunningRealGames, () => switcher.SlowStart);
         using var board = ActivatorUtilities.CreateInstance<RunningGameBoard>(server.Services, source, delivery);
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var first = firstChangesSpeed
-            ? board.ChangeSpeedAsync(Speed.Fast, cancellationToken)
-            : board.StartAfreshAsync("slow", Speed.Paused, cancellationToken);
+            ? switcher.ChangeSpeedAsync(board, Speed.Fast, cancellationToken)
+            : switcher.StartAfreshAsync(board, "slow", Speed.Paused, cancellationToken);
         try
         {
             await delivery.Publishing.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
             var second = secondChangesSpeed
-                ? board.ChangeSpeedAsync(Speed.Faster, cancellationToken)
-                : board.StartAfreshAsync("real", Speed.Normal, cancellationToken);
+                ? switcher.ChangeSpeedAsync(board, Speed.Faster, cancellationToken)
+                : switcher.StartAfreshAsync(board, "real", Speed.Normal, cancellationToken);
             // These calls run up to their first await: the second change is waiting on the held publication.
             Assert.False(first.IsCompleted);
             Assert.False(second.IsCompleted);

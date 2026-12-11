@@ -95,9 +95,15 @@ builder.Services.TryAddSingleton<IStreamLinkSource, NoStreamLinks>();
 
 // The running board owns shared games, viewers and ordered live delivery.
 builder.Services.Configure<PollingOptions>(builder.Configuration.GetSection("Polling"));
-builder.Services.AddSingleton(sp => new BoardSource(
-    sp.GetRequiredService<IGameFeedProvider>(), sp.GetRequiredService<TimeProvider>(),
-    sp.GetRequiredService<IOptions<PollingOptions>>().Value, sp.GetRequiredService<IStreamLinkSource>(), Controls: null));
+builder.Services.AddSingleton(sp =>
+{
+    var clock = sp.GetRequiredService<TimeProvider>();
+    return new BoardSource(
+        sp.GetRequiredService<IGameFeedProvider>(), clock,
+        sp.GetRequiredService<IOptions<PollingOptions>>().Value,
+        sp.GetRequiredService<IStreamLinkSource>(),
+        BoardSource.RealTime(clock));
+});
 builder.Services.AddSingleton<RunningGameBoard>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<RunningGameBoard>());
 // Demos (ADR-0019): the worldwide scenario on a game board of its own, for whoever opens one.

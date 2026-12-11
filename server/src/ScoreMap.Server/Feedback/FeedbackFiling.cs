@@ -15,7 +15,7 @@ public sealed record FeedbackResult(FeedbackOutcome Outcome, string? IssueUrl = 
 /// toward the allowances; a failed submission returns exactly the day and send it reserved.
 /// </summary>
 public sealed class FeedbackFiling(
-    TimeProvider clock, IFeedbackSink sink, RunningGameBoard board, GameBoards boards, ILogger<FeedbackFiling> logger)
+    TimeProvider clock, IFeedbackSink sink, GameBoards boards, ILogger<FeedbackFiling> logger)
 {
     public const int PerVisitorLimit = 3;
     public static readonly TimeSpan PerVisitorWindow = TimeSpan.FromMinutes(10);
@@ -53,7 +53,7 @@ public sealed class FeedbackFiling(
         try
         {
             var context = submission.Context ?? new FeedbackContext();
-            var issue = FeedbackIssue.Write(text, context, userAgent, board.Leagues,
+            var issue = FeedbackIssue.Write(text, context, userAgent, boards.Leagues,
                 boards.For(context.Demo)?.Games ?? []);
             var url = await sink.FileAsync(issue, cancellationToken);
             filed = true;

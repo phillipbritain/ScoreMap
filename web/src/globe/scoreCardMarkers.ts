@@ -5,8 +5,7 @@ import type { PlacedGame } from '../games/placedGames'
 import { noneJustHappened, scorerOf, type JustHappened } from '../games/justHappened'
 import type { PinnedEvents } from '../games/pinnedEvents'
 import type { Theme } from '../theme/tokens'
-import type { CardLayout, Showing, VenueSizes } from './cardLayout'
-import { CardLayoutSubmitter, cardLayoutDrawing, type CardOnGlobe, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
+import type { Showing, VenueSizes } from './cardLayout'
 import { cardClusterReach, cardLayoutSource } from './gameLayers'
 import { cardDisplayRestyled, type ScoreCardDisplaySettings } from './globeDisplay'
 import type { GlobeKeyboard } from './globeKeyboard'
@@ -19,8 +18,8 @@ import { pulse } from './pinPulse'
 import { isBehindGlobe } from './horizon'
 import { traceLayout } from './layoutTrace'
 import type { GlobeSettling } from './globeSettling'
-import type { TrailLayer, TrailOnGlobe } from './trailLayer'
-import { scoreCardScene, type CardLaidOut, type CardsOnPage, type ScoreCardScene } from './scoreCardScene'
+import type { TrailLayer } from './trailLayer'
+import { scoreCardScene, type CardsOnPage, type ScoreCardScene } from './scoreCardScene'
 
 /**
  * A score card on the page now that a viewer can see, for pointing at it (Click a score card). Its
@@ -89,13 +88,7 @@ export class ScoreCardMarkers {
   /** The globe's settling, which the cards and their scene report to, and which syncs them (see GlobeSettling). */
   private readonly settling: GlobeSettling
   private readonly scoreCardPins?: PinnedEvents
-  /** The card clusters as last drawn, for pulses and keyboard navigation (see cardLayoutDrawing). */
-  private cardClustersDrawn: DrawnCardCluster[] = []
-  /** The small pins as last drawn, for keyboard navigation (see cardLayoutDrawing). */
-  private smallPinsDrawn: DrawnSmallPin[] = []
   private readonly keyboard?: GlobeKeyboard
-  /** Gives the map each layout's drawing when it has changed enough to show (see CardLayoutSubmitter). */
-  private readonly submitter: CardLayoutSubmitter
   /**
    * The map's size on screen, until it's resized: reading it from the page for each game each frame
    * would have the browser work out the cards' styles, just moved, there and then. MapLibre watches its
@@ -114,10 +107,11 @@ export class ScoreCardMarkers {
     this.scoreCardPins = scoreCardPins
     this.keyboard = keyboard
     this.settling = settling
-    this.submitter = new CardLayoutSubmitter((lngLat) => map.project(lngLat))
     this.scene = scoreCardScene({
       page: this.page,
       settling,
+      colorOf,
+      theme,
       display,
       pinned: scoreCardPins?.games(),
       reducedMotion: () => this.reducedMotion.matches,
@@ -192,6 +186,8 @@ export class ScoreCardMarkers {
         return x >= 0 && y >= 0 && x <= width && y <= height
       },
       venue: (lngLat) => map.project(lngLat),
+      unproject: (x, y) => map.unproject([x, y]).toArray(),
+      drawingSource: () => map.getSource<GeoJSONSource>(cardLayoutSource) ?? null,
       screen,
       layoutScene: () => ({
         venueGap: this.theme.scoreCard.size.venueGap,
@@ -203,8 +199,8 @@ export class ScoreCardMarkers {
     this.keyboard?.afterSync({
       placed: this.placed,
       games: this.scene,
-      cardClusters: this.cardClustersDrawn,
-      smallPins: this.smallPinsDrawn,
+      cardClusters: this.scene.cardClusters,
+      smallPins: this.scene.smallPins,
       screen: screen(),
     })
     return true
@@ -249,14 +245,14 @@ export class ScoreCardMarkers {
       }
       return redrawn
     },
-    placeCards: (cards, laidOut, layout, moving) => {
-      for (const { gameId, offset, moved, glide, inCardCluster } of cards) {
+    placeCards: (cards) => {
+      for (const { gameId, offset, moved, glide, inCardCluster, trailDot } of cards) {
         const placed = this.placed.get(gameId)!
         placed.placeAt(offset, moved)
         if (glide) placed.glide(glide)
         placed.setInCardCluster(inCardCluster)
+        placed.showTrailDot(trailDot)
       }
-      return this.drawLayout(laidOut, layout, moving)
     },
     cameIn: (gameId) => this.placed.get(gameId)?.cameIn(),
     showTrails: (trails) => this.trails.show(trails),
@@ -295,31 +291,6 @@ export class ScoreCardMarkers {
     return from
   }
 
-  /**
-   * Gives the trail layer the moved cards' trails, and the map the venue clusters, card clusters and
-   * footprints of a layout (see cardLayoutLayers), when they've changed enough to show (see
-   * CardLayoutSubmitter). The trail layer draws the trails each frame where the cards are then. Gives
-   * back the moved cards' trails, or null if the map has no source for the layout yet.
-   */
-  private drawLayout(laidOut: readonly CardLaidOut[], layout: CardLayout, moving: boolean): TrailOnGlobe[] | null {
-    const { hotIndicator, pastEvents } = this.scene.display
-    const cards = laidOut.map((card): CardOnGlobe => {
-      const game = this.scene.game(card.gameId)!
-      return { ...card, color: this.colorOf(game), hotIndicator: hotIndicator && game.hot }
-    })
-    const drawing = cardLayoutDrawing(cards, layout, (x, y) => this.map.unproject([x, y]).toArray(), this.theme, pastEvents)
-    const { trails, cardClusters, smallPins } = drawing
-    this.cardClustersDrawn = cardClusters
-    this.smallPinsDrawn = smallPins
-    const source = this.map.getSource<GeoJSONSource>(cardLayoutSource)
-    if (!source) return null
-    // A dot on each card where its trail meets it, so it's plain which card a trail is.
-    const starts = new Map(trails.map(({ gameId, start }) => [gameId, start]))
-    for (const { gameId } of cards) this.placed.get(gameId)?.showTrailDot(starts.get(gameId) ?? null)
-    this.submitter.submit(drawing, source, moving)
-    return trails
-  }
-
   /** Takes a game's card off the layout, its hover with it, for it to be disposed or go out: the one way a card laid out leaves. */
   private takeOff(gameId: string): PlacedCard | undefined {
     const placed = this.placed.get(gameId)
@@ -348,7 +319,7 @@ export class ScoreCardMarkers {
     const game = this.scene.game(gameId)
     const placed = this.placed.get(gameId)
     if (showing.as === 'inCardCluster' && game) {
-      const drawn = this.cardClustersDrawn.find(({ gameIds }) => gameIds[0] === showing.cardCluster[0])
+      const drawn = this.scene.cardClusters.find(({ gameIds }) => gameIds[0] === showing.cardCluster[0])
       if (drawn) pulse(this.map, this.colorOf(game), drawn.lngLat, animation, 'cluster')
       return drawn !== undefined
     }
@@ -385,8 +356,6 @@ export class ScoreCardMarkers {
   clear(): void {
     this.scene.clear()
     this.hover(null)
-    this.cardClustersDrawn = []
-    this.smallPinsDrawn = []
     this.keyboard?.clear()
   }
 }

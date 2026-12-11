@@ -1,15 +1,15 @@
 // The globe's style as the renderer keeps it: GeoJSON sources, and the layers drawn from them in
 // order (background, fill, line, circle, symbol and custom), each made from the same style
 // specification MapLibre takes (globeStyle, gameLayers, placeNameLayers), with the expressions they
-// use (see expressions.ts). Fills and lines are made into static buffers when their source's data
-// arrives; circles and symbols are placed and written each frame, symbols giving way to those placed
+// use (see expressions.ts). Fills and lines are drawn from the mesh files built ahead of time for the
+// GeoJSON files a source names (see meshes.ts), uploaded once when they arrive; circles and symbols are placed and written each frame, symbols giving way to those placed
 // before them as MapLibre's do.
 
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import { globeFonts } from '../../theme/globeFonts'
 import { evaluate, isFeatureDependent, rgba, type ExpressionContext } from './expressions'
 import { CollisionIndex, TextSprites, Atlas, type TextLook } from './labels'
-import { fillMesh, lineMesh } from './meshes'
+import { decodeMeshes, layerFill, layerLine, type Meshes } from './meshes'
 import { toVec, type GlobeView, type Vec3 } from './projection'
 import type { CustomLayerInterface, GeoJSONFeature, GeoJSONSourceSpecification, LayerSpecification, MapGeoJSONFeature } from './styleSpec'
 import { Painter, QuadBatch, circleQuad, circleStride, premultiplied, spriteQuad, spriteStride, type GpuFill, type GpuLine } from './painter'
@@ -34,6 +34,8 @@ interface Source {
   arrivals: (() => void)[]
   /** The property that is each feature's id, if not the feature's own (see GeoJSONSourceSpecification.promoteId). */
   promoteId?: string
+  /** Its fills and lines, when its data is a GeoJSON file with a mesh file built for it (see RendererStyle.meshFiles); it then has no features. */
+  meshes?: Meshes
 }
 
 interface Layer {
@@ -87,11 +89,19 @@ export class RendererStyle {
   private readonly circles = new QuadBatch(circleStride)
   missingImage: ((id: string) => void) | null = null
   counts: FrameCounts = { symbols: 0, circles: 0, namesWritten: 0 }
-  /** How long each fill and line layer's buffers took to make, in milliseconds, on the main thread. */
+  /**
+   * How long each fill and line layer's buffers took to make, and each mesh file to read (keyed
+   * `<source> file`), in milliseconds, on the main thread.
+   */
   readonly meshMs: Record<string, number> = {}
+  /** The mesh file built for each GeoJSON file, by the GeoJSON file's URL: fills and lines are drawn only from these. */
+  private readonly meshFiles: Readonly<Record<string, string>>
+  /** Each mesh file as read, by its URL, so a style set again doesn't read it again. */
+  private readonly readMeshes = new Map<string, Promise<Meshes>>()
 
-  constructor(host: StyleHost) {
+  constructor(host: StyleHost, meshFiles: Readonly<Record<string, string>> = {}) {
     this.host = host
+    this.meshFiles = meshFiles
   }
 
   attach(painter: Painter): void {
@@ -113,6 +123,14 @@ export class RendererStyle {
     const source = this.sources.get(id)
     if (!source) return
     const ticket = ++source.pending
+    const meshFile = typeof data === 'string' ? this.meshFiles[data] : undefined
+    if (meshFile) {
+      source.loaded = false
+      void this.meshesFrom(meshFile, source.id).then((meshes) => {
+        if (ticket === source.pending && this.sources.get(id) === source) this.loaded(source, [], meshes)
+      })
+      return
+    }
     if (typeof data === 'string') {
       source.loaded = false
       void fetch(data)
@@ -125,18 +143,48 @@ export class RendererStyle {
     this.load(source, data)
   }
 
+  /** A mesh file, fetched and read once. */
+  private meshesFrom(url: string, sourceId: string): Promise<Meshes> {
+    let meshes = this.readMeshes.get(url)
+    if (!meshes) {
+      meshes = fetch(url)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Globe renderer: fetching ${url} failed: ${response.status}`)
+          return response.arrayBuffer()
+        })
+        .then((file) => {
+          const started = performance.now()
+          const read = decodeMeshes(file)
+          this.meshMs[`${sourceId} file`] = Math.round(performance.now() - started)
+          return read
+        })
+      // A failed fetch is tried again the next time the file is asked for.
+      meshes.catch(() => this.readMeshes.delete(url))
+      this.readMeshes.set(url, meshes)
+    }
+    return meshes
+  }
+
   private load(source: Source, data: unknown): void {
     const collection = data as FeatureCollection | Feature
     const features = collection.type === 'FeatureCollection' ? collection.features : [collection as Feature]
-    source.features = features.map((feature) => {
-      const g = feature.geometry
-      return {
-        id: source.promoteId === undefined ? feature.id : (feature.properties?.[source.promoteId] as string | number | undefined),
-        geometry: g,
-        properties: (feature.properties ?? {}) as Record<string, unknown>,
-        vec: g.type === 'Point' ? toVec(g.coordinates[0], g.coordinates[1]) : undefined,
-      }
-    })
+    this.loaded(
+      source,
+      features.map((feature) => {
+        const g = feature.geometry
+        return {
+          id: source.promoteId === undefined ? feature.id : (feature.properties?.[source.promoteId] as string | number | undefined),
+          geometry: g,
+          properties: (feature.properties ?? {}) as Record<string, unknown>,
+          vec: g.type === 'Point' ? toVec(g.coordinates[0], g.coordinates[1]) : undefined,
+        }
+      }),
+    )
+  }
+
+  private loaded(source: Source, features: StyleFeature[], meshes?: Meshes): void {
+    source.features = features
+    source.meshes = meshes
     source.version++
     source.loaded = true
     for (const arrived of source.arrivals.splice(0)) arrived()
@@ -293,10 +341,13 @@ export class RendererStyle {
     if (!source?.loaded) return layer.gpu ?? null
     if (layer.builtFor !== source.version) {
       if (layer.gpu) this.painter!.release(layer.gpu)
-      const started = performance.now()
-      const features = source.features.filter((f) => passes(spec.filter, { zoom: 0, properties: f.properties, state: emptyState })).map(asGeoJson)
-      layer.gpu = kind === 'fill' ? this.painter!.uploadFill(fillMesh(features)) : this.painter!.uploadLine(lineMesh(features))
+      layer.gpu = undefined
       layer.builtFor = source.version
+      // A source without a mesh file has no fills or lines to draw.
+      if (!source.meshes) return null
+      const started = performance.now()
+      const drawn = (properties: Record<string, unknown>) => passes(spec.filter, { zoom: 0, properties, state: emptyState })
+      layer.gpu = kind === 'fill' ? this.painter!.uploadFill(layerFill(source.meshes, drawn)) : this.painter!.uploadLine(layerLine(source.meshes, drawn))
       this.meshMs[layer.id] = Math.round(performance.now() - started)
     }
     return layer.gpu ?? null

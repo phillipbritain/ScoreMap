@@ -18,7 +18,7 @@ The types the app passes are our own, written for just what our renderer draws, 
 | `mapLibre.ts` | The MapLibre path |
 | `globeRenderer.ts` | Our renderer as a `RendererMap`: camera moves (`jumpTo`, `easeTo`, `flyTo`, `cameraForBounds`...), events, frame loop |
 | `projection.ts` | MapLibre's globe camera, to the hundredth of a pixel: radius, camera height (fov 36.87°), what faces the camera, project and unproject |
-| `meshes.ts` | Natural Earth polygons cut into 2° cells and triangulated with earcut; lines split to 1° |
+| `meshes.ts` | The land, lakes and lines, read from the mesh files built ahead of time beside Natural Earth's (`npm run globe-meshes`, `web/scripts/globeMeshes.ts`: polygons cut into 2° cells and triangulated with earcut, lines split to 1°), which the renderer fetches in place of the GeoJSON files (`globeMeshFiles` in `globeStyle.ts`) |
 | `painter.ts` | WebGL2: the sea, fills, lines (instanced, antialiased, dashed, one stencil per layer), circles (MapLibre's shader) and sprites |
 | `labels.ts` | Names as sprites in an atlas; collision grid |
 | `style.ts` | The style: sources, layers, filters, feature state, symbol placement as MapLibre does it (top layer first, sort keys, overlap, perspective scaling) |
@@ -31,14 +31,14 @@ The types the app passes are our own, written for just what our renderer draws, 
 The scripts are in `perf/`, with MapLibre's own runs on `main` after #618 in `perf/baseline/`. Build with `npx vite build --sourcemap` in `web/` (`profile.mjs` attributes time through the source map), serve the build with `npx vite preview --port 4799` while a run's server has the worldwide scenario going (preview proxies `/api` and `/hubs` as the dev server does), then from `web/`:
 
 - `node src/globe/renderer/perf/profile.mjs dist <url> <cpu slowdown>`: frame times and main-thread time per second, and script time per module, for idle, a pan and a zoom.
-- `node src/globe/renderer/perf/trace.mjs <url> <cpu slowdown>`: the browser's rendering phases on the main thread during a pan.
+- `node src/globe/renderer/perf/trace.mjs <url> <cpu slowdown>`: the browser's rendering phases on the main thread during a pan, whole and their own time, which splits the profile's "(program)" into what the browser was doing.
+- `node src/globe/renderer/perf/load.mjs <url> <cpu slowdown> <runs>`: on a dev run (it reads `window.scoremap`), how long the mesh files take to read and each fill and line layer to upload, on the main thread, with the CPU slowed from the start.
 - `node src/globe/renderer/perf/trace-msgs.mjs <url> <cpu slowdown>`: the same, with the messages posted to MapLibre's worker counted.
 
 Add `?globeRenderer=1` to the URL for our renderer. ADR-0042 has the numbers it was chosen on.
 
 ## Still to do before the switch
 
-- Land, lakes and lines built ahead of time, not on the main thread at load (380 ms at 4×): #620.
 - A lost GPU context, pixel-ratio changes, a resize mid-move, `loaded()`, the `zoom` and `data` events, `queryRenderedFeatures` for every layer type, unprojecting past the globe's edge, and names kept sharp through a zoom: #621.
 - The camera's moves matched to MapLibre's (the fly curve, inertia, the zoomed-out latitude limit, 85.05° against MapLibre's about 88.9°), with Node tests: #622.
 - The browser tests (ADR-0008) run on our renderer as well as MapLibre: #623.

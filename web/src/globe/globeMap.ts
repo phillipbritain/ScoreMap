@@ -14,7 +14,7 @@ import { cardClusterLayer, cardLayoutSource, mountGameLayers, setSelectedSmallPi
 import { defaultGlobeDisplay, sameCityLabels, sameZoomSettings, type GlobeDisplaySettings } from './globeDisplay'
 import { addGlobeGlow, type GlobeGlow } from './globeGlow'
 import { GlobeKeyboard } from './globeKeyboard'
-import { globeStyle, showStateLines } from './globeStyle'
+import { globeMeshFiles, globeStyle, showStateLines } from './globeStyle'
 import { fadeNearHorizon, globeProjection } from './horizon'
 import { traceLayouts } from './layoutTrace'
 import { globeSettling, type GlobeSettling } from './globeSettling'
@@ -114,6 +114,7 @@ export class GlobeMap {
       zoom: startCamera.zoom,
       minZoom: display.zoomSettings.minZoom,
       maxZoom: display.zoomSettings.maxZoom,
+      meshFiles: globeMeshFiles,
     })
     this.map = map
     this.theme = theme

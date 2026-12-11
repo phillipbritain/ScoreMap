@@ -14,7 +14,9 @@ export const globeRendererChosen = typeof location !== 'undefined' && new URLSea
 
 /** The map to draw the globe with: ours with the flag on (see globeRendererChosen), else MapLibre's. */
 export function rendererMap(options: GlobeRendererOptions): RendererMap {
-  if (!globeRendererChosen) return mapLibreMap(options)
+  // MapLibre draws the GeoJSON files themselves.
+  const { meshFiles: _, ...mapLibreOptions } = options
+  if (!globeRendererChosen) return mapLibreMap(mapLibreOptions)
   const map = new GlobeRenderer(options)
   showBadge(map)
   return map

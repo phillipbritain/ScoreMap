@@ -2,8 +2,11 @@ import type { RendererMap } from './renderer/rendererMap'
 import type { GeoJSONSourceSpecification, LineLayerSpecification, StyleSpecification } from './renderer/styleSpec'
 import { theme as defaultTheme, zoomStops, type GlobeLine, type Theme } from '../theme/tokens'
 import bordersUrl from './naturalEarth/borders.json?url'
+import bordersMeshUrl from './naturalEarth/borders.mesh.bin?url'
 import landUrl from './naturalEarth/land.json?url'
+import landMeshUrl from './naturalEarth/land.mesh.bin?url'
 import stateLinesUrl from './naturalEarth/stateLines.json?url'
+import stateLinesMeshUrl from './naturalEarth/stateLines.mesh.bin?url'
 import {
   cityNameSource,
   cityNameSourceSpec,
@@ -25,6 +28,16 @@ import {
 const landSource = 'land'
 const borderSource = 'borders'
 const fetched = (data: string): GeoJSONSourceSpecification => ({ type: 'geojson', data })
+
+/**
+ * The meshes our renderer draws the map's fills and lines from in place of its GeoJSON files, by the
+ * file each stands in for: built ahead of time by `npm run globe-meshes` (scripts/globeMeshes.ts).
+ */
+export const globeMeshFiles: Readonly<Record<string, string>> = {
+  [landUrl]: landMeshUrl,
+  [bordersUrl]: bordersMeshUrl,
+  [stateLinesUrl]: stateLinesMeshUrl,
+}
 
 /**
  * State and province lines: the United States' and Canada's only, at every zoom (ADR-0026). These are

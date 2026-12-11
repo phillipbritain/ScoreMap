@@ -163,7 +163,7 @@ The page behind the globe and the list, the events list and its list cards, and 
 | --- | --- | --- |
 | `components.Page.background.top`, `.bottom` | The page behind the globe and the events list, shading from its top left to its bottom right | `#08090c`, `#020305` |
 | `components.Page.glow.start`, `.end` | A subtle glow from the page's top left corner, and another from its bottom right | `#08101c`, `#0c0e12` |
-| `components.EventsList.surface` | The events list (shading into the page's bottom color) and its sticky section titles | `#090a0d` |
+| `components.EventsList.surface` | The events list (shading into the page's bottom color) | `#090a0d` |
 | `components.EventsList.line` | The thin lines: between the list and the globe, under its head, round its head's buttons and cards and across a card's foot | `#ffffff1f` (white at 12%) |
 | `components.EventsList.muted` | Quieter text: a list card's league, status and foot, section titles' chevrons, counts, menu headings | `#949ca8` |
 | `components.EventsList.live` | Live's blinking dot and its glow, in Feed's live icon and on the Feed's Live now | `#ff334b` |

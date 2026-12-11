@@ -70,12 +70,13 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
   let map: RendererMap | null = null
   let program: WebGLProgram | null = null
   let buffer: WebGLBuffer | null = null
+  let cornerBuffer: WebGLBuffer | null = null
   let vao: WebGLVertexArrayObject | null = null
   let uniforms: { viewport: WebGLUniformLocation | null; pixelRatio: WebGLUniformLocation | null } | null = null
   let trails: readonly TrailOnGlobe[] = []
   let hovered: string | null = null
   let selected: string | null = null
-  const triangles = trailVertices()
+  const instances = trailInstances()
   // How many floats the buffer holds room for.
   let bufferFloats = 0
 
@@ -86,7 +87,9 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
       const opacity = coming ? comingOpacity(coming, now) : 1
       const lag = move ? moveLag(move, now) : { dx: 0, dy: 0 }
       const from = { x: at.x + start.dx + lag.dx, y: at.y + start.dy + lag.dy }
-      const trail: TrailOnScreen = { gameId, from, to: map!.project(end), dot, opacity }
+      // Projecting is much of a frame's work: a trail ending at its own venue projects it once.
+      const to = end[0] === venue[0] && end[1] === venue[1] ? at : map!.project(end)
+      const trail: TrailOnScreen = { gameId, from, to, dot, opacity }
       return firstLeg ? { ...trail, firstLeg } : trail
     })
   }
@@ -101,14 +104,21 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
       program = linkProgram(context)
       buffer = context.createBuffer()
       bufferFloats = 0
+      cornerBuffer = context.createBuffer()
       vao = context.createVertexArray()
       context.bindVertexArray(vao)
+      context.bindBuffer(context.ARRAY_BUFFER, cornerBuffer)
+      context.bufferData(context.ARRAY_BUFFER, quadCorners, context.STATIC_DRAW)
+      const corner = context.getAttribLocation(program, 'a_corner')
+      context.enableVertexAttribArray(corner)
+      context.vertexAttribPointer(corner, 2, context.FLOAT, false, 0, 0)
       context.bindBuffer(context.ARRAY_BUFFER, buffer)
       let offset = 0
-      for (const [name, size] of attributes) {
+      for (const [name, size] of instanceAttributes) {
         const location = context.getAttribLocation(program, name)
         context.enableVertexAttribArray(location)
-        context.vertexAttribPointer(location, size, context.FLOAT, false, vertexFloats * 4, offset * 4)
+        context.vertexAttribPointer(location, size, context.FLOAT, false, instanceFloats * 4, offset * 4)
+        context.vertexAttribDivisor(location, 1)
         offset += size
       }
       context.bindVertexArray(null)
@@ -118,8 +128,9 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
     onRemove(_removed, context) {
       context.deleteProgram(program)
       context.deleteBuffer(buffer)
+      context.deleteBuffer(cornerBuffer)
       context.deleteVertexArray(vao)
-      map = program = buffer = vao = uniforms = null
+      map = program = buffer = cornerBuffer = vao = uniforms = null
     },
 
     render(context) {
@@ -129,22 +140,22 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
       // While a trail fades in or out with its card, or glides with it, each frame draws it a little further along.
       if (trails.some(({ coming, move }) => (coming && stillComing(coming, now)) || (move && stillMoving(move, now)))) map.triggerRepaint()
       const shapes = trailShapes(onScreen(now), trails.map(({ color }) => color), [hovered, selected], theme)
-      writeVertices(triangles, shapes, pixelRatio)
-      if (triangles.length === 0) return
+      writeInstances(instances, shapes, pixelRatio)
+      if (instances.length === 0) return
       context.useProgram(program)
       context.uniform2f(uniforms.viewport, map.getCanvas().width / pixelRatio, map.getCanvas().height / pixelRatio)
       context.uniform1f(uniforms.pixelRatio, pixelRatio)
       context.bindVertexArray(vao)
       context.bindBuffer(context.ARRAY_BUFFER, buffer)
-      // The buffer is made over only when the vertices outgrow it, as large as their array.
-      if (bufferFloats < triangles.floats.length) {
-        bufferFloats = triangles.floats.length
+      // The buffer is made over only when the shapes outgrow it, as large as their array.
+      if (bufferFloats < instances.floats.length) {
+        bufferFloats = instances.floats.length
         context.bufferData(context.ARRAY_BUFFER, bufferFloats * 4, context.DYNAMIC_DRAW)
       }
-      context.bufferSubData(context.ARRAY_BUFFER, 0, triangles.floats, 0, triangles.length)
+      context.bufferSubData(context.ARRAY_BUFFER, 0, instances.floats, 0, instances.length)
       context.disable(context.DEPTH_TEST)
       context.disable(context.STENCIL_TEST)
-      context.drawArrays(context.TRIANGLES, 0, triangles.length / vertexFloats)
+      context.drawArraysInstanced(context.TRIANGLE_STRIP, 0, quadCorners.length / 2, instances.length / instanceFloats)
       context.bindVertexArray(null)
     },
 
@@ -196,16 +207,20 @@ const sameField: { [Field in keyof TrailOnGlobe]-?: (a: TrailOnGlobe[Field], b: 
 }
 const trailFields = Object.keys(sameField) as (keyof TrailOnGlobe)[]
 
-// Each vertex: where it is on screen (2), where it is in its shape (2), its fill color (4, premultiplied),
-// its stroke color (4, premultiplied), and its shape (4: kind, then the kind's sizes).
-const attributes: [string, number][] = [
-  ['a_pos', 2],
-  ['a_local', 2],
+// Each shape, one instance of the quad: a line's ends or a circle's center and reach (4), its fill color
+// (4, premultiplied), its stroke color (4, premultiplied), and its shape (4: kind, then the kind's sizes).
+const instanceAttributes: [string, number][] = [
+  ['a_ends', 4],
   ['a_fill', 4],
   ['a_stroke', 4],
   ['a_shape', 4],
 ]
-const vertexFloats = attributes.reduce((sum, [, size]) => sum + size, 0)
+const instanceFloats = instanceAttributes.reduce((sum, [, size]) => sum + size, 0)
+
+// The quad's corners, drawn as a strip of two triangles: across, then down, each -1 or 1. A circle's
+// are its box's top left, top right, bottom left and bottom right; a line's, its start out one side
+// then the other, then its end the same.
+const quadCorners = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])
 
 const lineKind = 0
 const circleKind = 1
@@ -272,24 +287,21 @@ export function trailShapes(
 }
 
 /**
- * The trail shader's vertices, written in place each frame into an array kept from frame to frame,
- * which grows when a frame needs more: a pan draws every frame, and building them afresh each time
- * was most of the layer's work.
+ * The trail shader's shapes, one instance each, written in place each frame into an array kept from frame
+ * to frame, which grows when a frame needs more: a pan draws every frame, and building them afresh each
+ * time was most of the layer's work. Each shape's quad is worked out from its instance by the vertex shader.
  */
-interface TrailVertices {
+interface TrailInstances {
   floats: Float32Array
-  /** How many of the floats this frame's vertices fill. */
+  /** How many of the floats this frame's shapes fill. */
   length: number
 }
 
-const trailVertices = (): TrailVertices => ({ floats: new Float32Array(0), length: 0 })
+const trailInstances = (): TrailInstances => ({ floats: new Float32Array(0), length: 0 })
 
-// Each shape is a quad of two triangles, six vertices.
-const quadFloats = 6 * vertexFloats
-
-/** Writes the triangles for these shapes, for the trail shader, over those of the frame before. */
-function writeVertices(out: TrailVertices, shapes: readonly TrailShape[], pixelRatio: number): void {
-  const most = shapes.length * quadFloats
+/** Writes these shapes, for the trail shader, over those of the frame before. */
+function writeInstances(out: TrailInstances, shapes: readonly TrailShape[], pixelRatio: number): void {
+  const most = shapes.length * instanceFloats
   if (out.floats.length < most) out.floats = new Float32Array(Math.max(most, out.floats.length * 2))
   out.length = 0
   for (let i = 0; i < shapes.length; i++) {
@@ -299,90 +311,63 @@ function writeVertices(out: TrailVertices, shapes: readonly TrailShape[], pixelR
   }
 }
 
-// The shape being written's fill color, stroke color and shape, the same for each of its vertices.
-const shapeFloats = new Float32Array(vertexFloats - 4)
-
-// The shape being written's corners, each where it is on screen then where it is in the shape (x, y, local x, local y).
-const corners = new Float64Array(16)
-
-function setCorner(corner: number, x: number, y: number, localX: number, localY: number): void {
-  corners[corner * 4] = x
-  corners[corner * 4 + 1] = y
-  corners[corner * 4 + 2] = localX
-  corners[corner * 4 + 3] = localY
-}
-
-// The quad of corners `a b c d` (`a b` along one side, `c d` the other) as two triangles, `a b c` and `c b d`.
-const quadCorners = [0, 1, 2, 2, 1, 3]
-
-/** Writes the shape being written, from its corners and shapeFloats, as two triangles. */
-function quad(out: TrailVertices): void {
+/**
+ * Writes the next shape, in instanceAttributes' order: its ends or center and reach (a to d), its fill
+ * and stroke colors, each premultiplied by its opacity (no stroke when `stroke` is null), and its shape.
+ */
+function writeShape(
+  out: TrailInstances,
+  [a, b, c, d]: readonly [number, number, number, number],
+  fill: Rgba,
+  fillOpacity: number,
+  stroke: Rgba | null,
+  strokeOpacity: number,
+  [kind, sizeA, sizeB, sizeC]: readonly [number, number, number, number],
+): void {
   const { floats } = out
-  let at = out.length
-  for (let v = 0; v < quadCorners.length; v++) {
-    const corner = quadCorners[v] * 4
-    for (let i = 0; i < 4; i++) floats[at + i] = corners[corner + i]
-    for (let i = 0; i < shapeFloats.length; i++) floats[at + 4 + i] = shapeFloats[i]
-    at += vertexFloats
-  }
-  out.length = at
+  const at = out.length
+  floats[at] = a
+  floats[at + 1] = b
+  floats[at + 2] = c
+  floats[at + 3] = d
+  writePremultiplied(floats, at + 4, fill, fillOpacity)
+  if (stroke) writePremultiplied(floats, at + 8, stroke, strokeOpacity)
+  else floats.fill(0, at + 8, at + 12)
+  floats[at + 12] = kind
+  floats[at + 13] = sizeA
+  floats[at + 14] = sizeB
+  floats[at + 15] = sizeC
+  out.length = at + instanceFloats
 }
 
-/** Sets a color, premultiplied by `opacity`, into shapeFloats from `at`. */
-function setPremultiplied(at: number, color: Rgba, opacity: number): void {
+/** Writes a color, premultiplied by `opacity`, from `at`. */
+function writePremultiplied(floats: Float32Array, at: number, color: Rgba, opacity: number): void {
   const alpha = color[3] * opacity
-  shapeFloats[at] = color[0] * alpha
-  shapeFloats[at + 1] = color[1] * alpha
-  shapeFloats[at + 2] = color[2] * alpha
-  shapeFloats[at + 3] = alpha
-}
-
-/** Sets the shape, its kind then the kind's sizes, into shapeFloats. */
-function setShape(kind: number, a: number, b: number, c: number): void {
-  shapeFloats[8] = kind
-  shapeFloats[9] = a
-  shapeFloats[10] = b
-  shapeFloats[11] = c
+  floats[at] = color[0] * alpha
+  floats[at + 1] = color[1] * alpha
+  floats[at + 2] = color[2] * alpha
+  floats[at + 3] = alpha
 }
 
 /** A line `width` pixels wide with butt ends, its edges blurred over `blur` pixels, as MapLibre draws a line layer's. */
-function line(out: TrailVertices, { from, to, width, blur, color, opacity }: Extract<TrailShape, { kind: 'line' }>, pixelRatio: number): void {
+function line(out: TrailInstances, { from, to, width, blur, color, opacity }: Extract<TrailShape, { kind: 'line' }>, pixelRatio: number): void {
   const halfWidth = width / 2
-  const length = Math.hypot(to.x - from.x, to.y - from.y)
-  if (halfWidth === 0 || length === 0) return
+  if (halfWidth === 0 || (to.x === from.x && to.y === from.y)) return
   // MapLibre's line: half its width out each side, and a little more to smooth its edges.
   const outset = halfWidth + 1 / pixelRatio / 2
-  const nx = (-(to.y - from.y) / length) * outset
-  const ny = ((to.x - from.x) / length) * outset
-  setPremultiplied(0, rgba(color), opacity)
-  shapeFloats.fill(0, 4, 8)
-  setShape(lineKind, outset, blur, 0)
-  // Its corners: each end, out one side then the other.
-  setCorner(0, from.x + nx, from.y + ny, 0, outset)
-  setCorner(1, from.x - nx, from.y - ny, 0, -outset)
-  setCorner(2, to.x + nx, to.y + ny, 0, outset)
-  setCorner(3, to.x - nx, to.y - ny, 0, -outset)
-  quad(out)
+  writeShape(out, [from.x, from.y, to.x, to.y], rgba(color), opacity, null, 0, [lineKind, outset, blur, 0])
 }
 
 /**
  * A circle `radius` pixels across with a stroke `strokeWidth` wide outside it, blurred by `blur` (a
  * share of its radius), as MapLibre draws a circle layer's.
  */
-function circle(out: TrailVertices, { at, radius, strokeWidth, blur, color, opacity, stroke, strokeOpacity }: Extract<TrailShape, { kind: 'circle' }>, pixelRatio: number): void {
+function circle(out: TrailInstances, { at, radius, strokeWidth, blur, color, opacity, stroke, strokeOpacity }: Extract<TrailShape, { kind: 'circle' }>, pixelRatio: number): void {
   const reach = radius + strokeWidth
   if (reach <= 0) return
-  setPremultiplied(0, rgba(color), opacity)
-  setPremultiplied(4, rgba(stroke), strokeOpacity)
   // MapLibre's circle smooths its edge over a pixel, or blurs it further.
   const antialiasBlur = -Math.max(1 / pixelRatio / reach, blur)
-  setShape(circleKind, radius / reach, antialiasBlur, strokeWidth)
-  // Its corners: top left, top right, bottom left, bottom right.
-  setCorner(0, at.x - reach, at.y - reach, -1, -1)
-  setCorner(1, at.x + reach, at.y - reach, 1, -1)
-  setCorner(2, at.x - reach, at.y + reach, -1, 1)
-  setCorner(3, at.x + reach, at.y + reach, 1, 1)
-  quad(out)
+  writeShape(out, [at.x, at.y, reach, 0], rgba(color), opacity, rgba(stroke), strokeOpacity, [circleKind, radius / reach, antialiasBlur, strokeWidth])
 }
 
 /** A CSS color as red, green, blue and alpha from 0 to 1, read back from a canvas, which knows every CSS color. */
@@ -406,8 +391,8 @@ const parsed = new Map<string, Rgba>()
 let parsing: OffscreenCanvasRenderingContext2D | null | undefined
 
 const vertexShader = `#version 300 es
-in vec2 a_pos;
-in vec2 a_local;
+in vec2 a_corner;
+in vec4 a_ends;
 in vec4 a_fill;
 in vec4 a_stroke;
 in vec4 a_shape;
@@ -417,11 +402,24 @@ out vec4 v_fill;
 out vec4 v_stroke;
 out vec4 v_shape;
 void main() {
-  v_local = a_local;
+  vec2 pos;
+  if (a_shape.x < 0.5) {
+    // A line: its corners out each side of each end by its outset, and where each is across it. Ends
+    // too near to tell apart here draw nothing, as the layer skips a line of no length.
+    float outset = a_shape.y;
+    vec2 along = a_ends.zw - a_ends.xy;
+    float side = -a_corner.x;
+    pos = mix(a_ends.xy, a_ends.zw, (a_corner.y + 1.0) * 0.5) + vec2(-along.y, along.x) / max(length(along), 1e-6) * outset * side;
+    v_local = vec2(0.0, outset * side);
+  } else {
+    // A circle: the corners of its box, its reach out from its center.
+    pos = a_ends.xy + a_corner * a_ends.z;
+    v_local = a_corner;
+  }
   v_fill = a_fill;
   v_stroke = a_stroke;
   v_shape = a_shape;
-  gl_Position = vec4(a_pos.x / u_viewport.x * 2.0 - 1.0, 1.0 - a_pos.y / u_viewport.y * 2.0, 0.0, 1.0);
+  gl_Position = vec4(pos.x / u_viewport.x * 2.0 - 1.0, 1.0 - pos.y / u_viewport.y * 2.0, 0.0, 1.0);
 }`
 
 // A line's edges and a circle's as MapLibre's own line and circle shaders work them out.

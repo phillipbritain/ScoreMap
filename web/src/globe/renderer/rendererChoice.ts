@@ -9,14 +9,24 @@ import type { RendererMap } from './rendererMap'
 /** The query flag that draws the globe with our renderer. */
 const flag = 'globeRenderer'
 
-/** Whether this page draws the globe with our renderer: `?globeRenderer=1`. */
-export const globeRendererChosen = typeof location !== 'undefined' && new URLSearchParams(location.search).get(flag) === '1'
+/** Whether this page asked for our renderer: `?globeRenderer=1`. */
+const flagOn = typeof location !== 'undefined' && new URLSearchParams(location.search).get(flag) === '1'
 
-/** The map to draw the globe with: ours with the flag on (see globeRendererChosen), else MapLibre's. */
+/**
+ * Whether this page draws the globe with our renderer: the flag on, or the browser tests' run on our
+ * renderer, which defines GLOBE_RENDERER_TESTS (see vite.config.ts): with no VITE_ prefix, no
+ * environment variable can set it in a build.
+ */
+export const globeRendererChosen = flagOn || import.meta.env.GLOBE_RENDERER_TESTS === '1'
+
+/** The map to draw the globe with: ours when chosen (see globeRendererChosen), else MapLibre's. */
 export function rendererMap(options: GlobeRendererOptions): RendererMap {
-  if (!globeRendererChosen) return mapLibreMap(options)
+  // MapLibre draws the GeoJSON files themselves.
+  const { meshFiles: _, ...mapLibreOptions } = options
+  if (!globeRendererChosen) return mapLibreMap(mapLibreOptions)
   const map = new GlobeRenderer(options)
-  showBadge(map)
+  // Not in the tests, whose pages didn't ask for it.
+  if (flagOn) showBadge(map)
   return map
 }
 

@@ -1,4 +1,6 @@
-// Traces a pan and sums the browser's rendering phases on the main thread (renderer) per second.
+// Traces a pan and sums the browser's rendering phases on the main thread (renderer) per second: each
+// phase's whole time (its nested phases in it), then each one's own time, less what's nested in it, which
+// splits the profile's "(program)" (main-thread time running no script) into what the browser was doing.
 import { chromium } from 'playwright'
 const [url, slow = '4'] = process.argv.slice(2)
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
@@ -36,6 +38,17 @@ for (const e of events) {
 }
 console.log(`wall ${wall.toFixed(1)}s, CPU ${slow}x; renderer main thread, ms per second (count):`)
 for (const [k, v] of Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${(v / wall).toFixed(1).padStart(7)}  ${k} (${count[k]})`)
+const nested = events.filter((e) => `${e.pid}:${e.tid}` === main && e.ph === 'X' && e.dur).sort((a, b) => a.ts - b.ts || b.dur - a.dur)
+const own = {}, open = []
+for (const e of nested) {
+  while (open.length && open.at(-1).ts + open.at(-1).dur <= e.ts) open.pop()
+  const parent = open.at(-1)
+  if (parent) own[parent.name] -= Math.min(e.dur, parent.ts + parent.dur - e.ts) / 1000
+  own[e.name] = (own[e.name] ?? 0) + e.dur / 1000
+  open.push(e)
+}
+console.log('Own time, ms per second (FunctionCall is script; the rest is the browser\'s):')
+for (const [k, v] of Object.entries(own).sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${(v / wall).toFixed(1).padStart(7)}  ${k} (${count[k]})`)
 if (elements.length) console.log('UpdateLayoutTree elementCount: median', elements.sort((a, b) => a - b)[elements.length >> 1], 'max', elements.at(-1))
 console.log('DOM elements:', await page.evaluate(() => document.querySelectorAll('*').length))
 await browser.close()

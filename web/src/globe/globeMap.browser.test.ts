@@ -20,6 +20,7 @@ import { globeDisplay, type GlobeDisplaySettings } from './globeDisplay'
 import { GlobeMap, type LoadingStage } from './globeMap'
 import { zoomStep } from './zoomGestures'
 import { hotIndicatorImage } from './hotIndicator'
+import { isMapLibreMap } from './renderer/mapLibre'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
 import { cityNameSource, cityNameSourceSpec, type PlaceNames } from './placeNames'
@@ -180,7 +181,7 @@ function openGlobe(
   const display = globeDisplay({ zoomSettings: testZoom, ...displayOverrides })
   const globe = new GlobeMap(container, { style, display, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
   opened.push(globe)
-  // MapLibre's own map, to see what it draws; the tests drive the globe only through GlobeMap.
+  // The renderer's own map, to see what it draws; the tests drive the globe only through GlobeMap.
   const map = (globe as unknown as { map: RendererMap }).map
   return { globe, map, display, onSelect, onCameraMove, onStage }
 }
@@ -228,8 +229,9 @@ async function laidOut(map: RendererMap, kind: 'cardCluster' | 'footprint') {
 
 /** The moved cards' trails the map draws, where they are on screen now (see trailLayer). */
 function trailsDrawn(map: RendererMap): TrailOnScreen[] {
-  const layer = map.getLayer(trailLayerId) as unknown as { implementation: TrailLayer } | undefined
-  return layer?.implementation.drawn() ?? []
+  // MapLibre wraps a custom layer in its own, the layer given as its implementation; ours gives back the layer itself.
+  const layer = map.getLayer(trailLayerId) as unknown as ({ implementation?: TrailLayer } & Partial<TrailLayer>) | undefined
+  return layer ? (layer.implementation ?? (layer as TrailLayer)).drawn() : []
 }
 
 /** Where on the map a card cluster is drawn, once there is one. */
@@ -293,6 +295,13 @@ function between(color: string, from: string, to: string): boolean {
   )
   return channelsBetween && [0, 1, 2].some((i) => b[i] !== c[i])
 }
+
+it('draws on the renderer its test run is for', ({ task }) => {
+  const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
+  // The run on our renderer (see vite.config.ts) is named for it; every other run is MapLibre's.
+  const ours = task.file.projectName?.startsWith('browser-our-renderer') === true
+  expect(isMapLibreMap(map)).toBe(!ours)
+})
 
 describe('score cards', () => {
   it('fades a Final game’s card by color into its fill, not by opacity', async () => {
@@ -1043,7 +1052,10 @@ describe('loading stage', () => {
     const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
     globe.show([game('A')])
     await cardShown('A')
-    await new Promise((resolve) => map.once('idle', resolve))
+    // The map may have gone idle already, drawing nothing more: a frame asked for brings idle again.
+    const idle = new Promise((resolve) => map.once('idle', resolve))
+    map.triggerRepaint()
+    await idle
     await pause(300)
     expect(globe.stage()).toBe('drawing')
 
@@ -1578,12 +1590,18 @@ describe('hot indicator', () => {
       const id = hotIndicatorImage(theme, theme.pin.hotIndicator, core.radius + core.ring)
       globe.show([game('CARD'), hot('A', { longitude: 3 })])
       await vi.waitFor(() => expect(map.hasImage(id)).toBe(true), { timeout: 10_000 })
-      // MapLibre's own image store (see #623 for our renderer's).
-      const images = map as unknown as { getImage(id: string): { data: { data: Uint8Array }; userImage: unknown } }
-      const pixels = () => Array.from(images.getImage(id).data.data)
+      // The map's own image store: MapLibre's keeps the image given it as its userImage, and its pixels
+      // in an image of its own; ours keeps them, in one image, as long as the image is in the style.
+      const images = map as unknown as { getImage(id: string): { data: Uint8Array | { data: Uint8Array }; userImage?: unknown } }
+      const stored = () => images.getImage(id)
+      const pixels = () => {
+        const { data } = stored()
+        return Array.from('data' in data ? data.data : data)
+      }
+      const kept = () => stored().userImage ?? stored()
       const first = pixels()
       await vi.waitFor(() => expect(pixels()).not.toEqual(first))
-      const image = images.getImage(id).userImage
+      const image = kept()
 
       await commands.reduceMotion(true)
       // Let the media-change repaint settle before checking that the pixels stay still.
@@ -1594,7 +1612,7 @@ describe('hot indicator', () => {
 
       await commands.reduceMotion(false)
       await vi.waitFor(() => expect(pixels()).not.toEqual(still))
-      expect(images.getImage(id).userImage).toBe(image)
+      expect(kept()).toBe(image)
     } finally {
       await commands.reduceMotion(false)
     }
@@ -1899,9 +1917,11 @@ describe('destroy', () => {
     globe.destroy()
     opened.splice(0)
 
-    const listeners = (spy: typeof added) => spy.mock.calls.map(([type, listener]) => ({ type, listener }))
-    expect(listeners(added).length).toBeGreaterThan(0)
-    expect(listeners(removed)).toEqual(expect.arrayContaining(listeners(added)))
+    const listeners = (calls: typeof added.mock.calls) => calls.map(([type, listener]) => ({ type, listener }))
+    // A listener added with a signal is removed by aborting it, as our renderer's are.
+    const aborted = ([, , options]: (typeof added.mock.calls)[number]) => typeof options === 'object' && options.signal?.aborted === true
+    expect(added.mock.calls.length).toBeGreaterThan(0)
+    expect(listeners(removed.mock.calls)).toEqual(expect.arrayContaining(listeners(added.mock.calls.filter((call) => !aborted(call)))))
     expect(container.querySelector('canvas, .globe-glow, .score-card')).toBeNull()
     added.mockRestore()
     removed.mockRestore()

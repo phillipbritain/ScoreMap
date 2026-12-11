@@ -1,4 +1,4 @@
-import { mapLibreMap } from './renderer/mapLibre'
+import { testedMap } from './testedRenderer'
 import type { RendererMap } from './renderer/rendererMap'
 import type { StyleSpecification } from './renderer/styleSpec'
 import type { FeatureCollection, Point } from 'geojson'
@@ -35,7 +35,7 @@ beforeEach(async () => {
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 800px; height: 600px'
   document.body.append(container)
-  map = mapLibreMap({ container, style, center: [0, 0], zoom: 3 })
+  map = testedMap({ container, style, center: [0, 0], zoom: 3 })
   drawn = new Map()
   // Before fadeNearHorizon's own, so it reads the fade the frame was drawn with.
   map.on('render', () => {

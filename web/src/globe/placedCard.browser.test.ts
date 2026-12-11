@@ -193,10 +193,18 @@ describe('a placed card', () => {
     card.placeAt({ dx: 0, dy: -40 }, true)
     card.showTrailDot({ dx: 0, dy: -10 })
     expect(card.element.hasAttribute('data-trail-dot')).toBe(true)
-    expect(card.element.style.getPropertyValue('--trail-dot-x')).toBe(`${card.width / 2}px`)
-    expect(card.element.style.getPropertyValue('--trail-dot-y')).toBe(`${card.height + 30}px`)
+    const dotAt = () => {
+      const dot = card.element.querySelector<HTMLElement>('.score-card__trail-dot')!
+      return [dot.style.getPropertyValue('--trail-dot-x'), dot.style.getPropertyValue('--trail-dot-y')]
+    }
+    expect(dotAt()).toEqual([`${card.width / 2}px`, `${card.height + 30}px`])
     card.draw(drawnFrom({ game: game({ score: '28' }) }))
     expect(card.element.hasAttribute('data-trail-dot')).toBe(true)
+    expect(dotAt()).toEqual([`${card.width / 2}px`, `${card.height + 30}px`])
+    // Drawn afresh, as when something else has changed what's in it.
+    card.element.replaceChildren()
+    card.draw(drawnFrom({ game: game({ score: '35' }) }))
+    expect(dotAt()).toEqual([`${card.width / 2}px`, `${card.height + 30}px`])
     card.showTrailDot(null)
     expect(card.element.hasAttribute('data-trail-dot')).toBe(false)
   })

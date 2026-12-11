@@ -234,9 +234,7 @@ export class PlacedCard {
     const element = this.element
     const at = start && this.placedAt ? cardDotAt(start, this.placedAt, this.measured) : null
     element.toggleAttribute('data-trail-dot', at !== null)
-    if (!at) return
-    element.style.setProperty('--trail-dot-x', `${at.x}px`)
-    element.style.setProperty('--trail-dot-y', `${at.y}px`)
+    if (at) this.drawing.placeTrailDot(at)
   }
 
   /**

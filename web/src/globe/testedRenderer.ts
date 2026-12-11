@@ -1,7 +1,6 @@
 // The renderer the globe's browser tests run on: MapLibre's, or ours in their run on our renderer
 // (`browser-our-renderer` in vite.config.ts), until the switch drops MapLibre's (ADR-0042).
 
-import { it } from 'vitest'
 import { GlobeRenderer } from './renderer/globeRenderer'
 import { mapLibreMap, MapLibreMapClass, type MapLibreOptions } from './renderer/mapLibre'
 import { globeRendererChosen } from './renderer/rendererChoice'
@@ -20,11 +19,3 @@ export function testedMap({ style, ...options }: MapLibreOptions): RendererMap {
 
 /** What every map on the renderer under test inherits, for the tests that spy on its methods. */
 export const testedMapPrototype = (onOurRenderer ? GlobeRenderer : MapLibreMapClass).prototype as unknown as RendererMap
-
-/**
- * `it` for a test our renderer fails until the issue named is done: on our renderer it's expected to
- * fail, so once the issue's fix makes it pass it fails, and the fix takes this off. On MapLibre's, plain `it`.
- */
-export function itUntilOurRendererFixes(_issue: number): typeof it | typeof it.fails {
-  return onOurRenderer ? it.fails : it
-}

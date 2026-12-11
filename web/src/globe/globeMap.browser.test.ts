@@ -20,7 +20,6 @@ import { globeDisplay, type GlobeDisplaySettings } from './globeDisplay'
 import { GlobeMap, type LoadingStage } from './globeMap'
 import { zoomStep } from './zoomGestures'
 import { hotIndicatorImage } from './hotIndicator'
-import { itUntilOurRendererFixes } from './testedRenderer'
 import { isMapLibreMap } from './renderer/mapLibre'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
@@ -558,8 +557,7 @@ describe('selection', () => {
     expect(moved).toBe(false)
   })
 
-  // easeTo with an offset ends at another zoom on our renderer (#622).
-  itUntilOurRendererFixes(622)('centers a game picked from the list above the panel, the globe the same size', async () => {
+  it('centers a game picked from the list above the panel, the globe the same size', async () => {
     const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
     const a = game('A', { longitude: 30, latitude: 10 })
     globe.show([a])
@@ -579,8 +577,7 @@ describe('selection', () => {
     await cardShown('A')
   })
 
-  // easeTo with an offset ends at another zoom on our renderer (#622).
-  itUntilOurRendererFixes(622)('centers a game far from the equator above the panel, the globe the same size', async () => {
+  it('centers a game far from the equator above the panel, the globe the same size', async () => {
     // Zoomed in far enough that turning south stays clear of the furthest out.
     const { globe, map } = openGlobe({ longitude: 0, latitude: 30, zoom: countryZoom })
     const sizeBefore = zoomAtEquator({ zoom: countryZoom, latitude: 30 })
@@ -639,8 +636,7 @@ describe('camera movement lifetime', () => {
     ...Array.from({ length: 40 }, (_, i) => game(`V${i}`)),
   ]
 
-  // easeTo with an offset ends at another zoom on our renderer (#622).
-  itUntilOurRendererFixes(622)('opens a list pick before turning to center it with the rendered panel at the same zoom, and centers a repeated pick', async () => {
+  it('opens a list pick before turning to center it with the rendered panel at the same zoom, and centers a repeated pick', async () => {
     const { globe, map, onSelect } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
     const a = game('A', { longitude: 30, latitude: 10 })
     globe.show([a])

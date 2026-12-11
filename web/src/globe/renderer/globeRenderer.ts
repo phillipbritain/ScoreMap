@@ -5,9 +5,10 @@
 // score cards' few circles and the visible names are written. There are no tiles, no worker and no
 // symbol buckets.
 
-import { LngLat, LngLatBounds, Point, type LngLatLike, type PointLike } from './geometry'
+import { cameraForBounds, coast, constrain, defaultEasing, ease, flight, inertiaEasing, type Camera, type CameraStep, type DragSample, type Viewport } from './cameraMotion'
+import { LngLat, Point, type LngLatLike, type PointLike } from './geometry'
 import { Gestures } from './gestures'
-import { clampLat, degreesBetween, fieldOfView, GlobeView, toLngLat, toVec, wrapLng } from './projection'
+import { clampLat, fieldOfView, GlobeView, toVec, wrapLng } from './projection'
 import { Painter } from './painter'
 import type { CameraOptions, CenterZoomBearing, EaseToOptions, GeoJSONSource, MapEventType, PaddingOptions, RendererMap } from './rendererMap'
 import { RendererStyle, type StyleHost, type StyleImage } from './style'
@@ -28,13 +29,10 @@ interface Animation {
   duration: number
   zooming: boolean
   data: Record<string, unknown>
-  /** Sets the camera this far through, 0 to 1. */
-  step: (t: number) => void
+  easing: (t: number) => number
+  /** The camera this far through, eased: 0 to 1. */
+  step: CameraStep
 }
-
-// MapLibre's default easing for eases, and for the coast after a drag.
-const ease = bezier(0.25, 0.1, 0.25, 1)
-const inertiaEase = bezier(0, 0, 0.3, 1)
 
 /** Frame timings our renderer keeps for itself, for the badge (see rendererChoice): how long each draw took on the main thread. */
 export interface RendererStats {
@@ -346,13 +344,13 @@ export class GlobeRenderer implements RendererMap, StyleHost {
 
   setMinZoom(zoom: number): this {
     this.minZoom = zoom
-    this.setCamera(this.lng, this.lat, this.zoom)
+    this.setCamera(this.camera())
     return this
   }
 
   setMaxZoom(zoom: number): this {
     this.maxZoom = zoom
-    this.setCamera(this.lng, this.lat, this.zoom)
+    this.setCamera(this.camera())
     return this
   }
 
@@ -387,10 +385,14 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return (this.animation?.zooming ?? false) || this.gestures.zooming()
   }
 
-  /** The zoom limits at this latitude: the furthest out is measured at the equator (see zoomLevels.furthestOutZoom). */
-  private clampZoom(zoom: number, lat: number): number {
-    const lowest = this.minZoom + Math.log2(Math.cos((lat * Math.PI) / 180))
-    return Math.max(lowest, Math.min(this.maxZoom, zoom))
+  /** The camera's center and zoom, for its moves (see cameraMotion). */
+  camera(): Camera {
+    return { lng: this.lng, lat: this.lat, zoom: this.zoom }
+  }
+
+  /** The view the camera moves in, and its zoom limits. */
+  private viewport(): Viewport {
+    return { width: this.width, height: this.height, minZoom: this.minZoom, maxZoom: this.maxZoom }
   }
 
   private makeView(): GlobeView {
@@ -402,10 +404,11 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   }
 
   /** Moves the camera now, to be heard of as a move in the next frame. */
-  private setCamera(lng: number, lat: number, zoom: number): void {
-    const nextLat = clampLat(lat)
+  private setCamera({ lng, lat, zoom }: Camera): void {
+    const held = constrain({ lng, lat, zoom }, this.viewport())
+    const nextLat = held.lat
     const nextLng = wrapLng(lng)
-    const nextZoom = this.clampZoom(zoom, nextLat)
+    const nextZoom = held.zoom
     if (nextLng === this.lng && nextLat === this.lat && nextZoom === this.zoom) return
     this.lng = nextLng
     this.lat = nextLat
@@ -422,14 +425,14 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const lng = this.lng - ((dx / (r * Math.max(0.05, Math.cos((this.lat * Math.PI) / 180)))) * 180) / Math.PI
     const zoom = this.zoom + Math.log2(Math.cos((lat * Math.PI) / 180) / Math.cos((this.lat * Math.PI) / 180))
     this.moveData = data
-    this.setCamera(lng, lat, zoom)
+    this.setCamera({ lng, lat, zoom })
   }
 
   /** Zooms to `zoom`, keeping the place at `point` on screen where it is (unless it's sky). */
   zoomAt(zoom: number, point: { x: number; y: number }, data: Record<string, unknown> = {}): void {
     const { lngLat, hit } = this.view.unproject(point.x, point.y)
     this.moveData = data
-    this.setCamera(this.lng, this.lat, zoom)
+    this.setCamera({ ...this.camera(), zoom })
     if (hit) this.hold(lngLat, point)
   }
 
@@ -444,25 +447,12 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     }
   }
 
-  /** The center that puts `lngLat` at `point` on screen at this zoom, the zoom measured at the equator held as it turns. */
-  private centerPlacing(lngLat: [number, number], point: { x: number; y: number }, zoom: number): { lng: number; lat: number; zoom: number } {
-    const saved = { lng: this.lng, lat: this.lat, zoom: this.zoom, view: this.view, changed: this.cameraChanged }
-    this.lng = lngLat[0]
-    this.lat = clampLat(lngLat[1])
-    this.zoom = this.clampZoom(zoom, this.lat)
-    this.view = this.makeView()
-    this.hold(lngLat, point)
-    const result = { lng: this.lng, lat: this.lat, zoom: this.zoom }
-    Object.assign(this, { lng: saved.lng, lat: saved.lat, zoom: saved.zoom, view: saved.view, cameraChanged: saved.changed })
-    return result
-  }
-
   jumpTo({ center, zoom }: CameraOptions, data: Record<string, unknown> = {}): this {
     this.stop()
     const c = center ? LngLat.convert(center) : this.getCenter()
     const fire = !this.moving
     this.moveData = data
-    this.setCamera(c.lng, c.lat, zoom ?? this.zoom)
+    this.setCamera({ lng: c.lng, lat: c.lat, zoom: zoom ?? this.zoom })
     if (this.cameraChanged && fire) {
       this.cameraChanged = false
       this.fire('movestart', data).fire('move', data).fire('moveend', data)
@@ -470,93 +460,45 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return this
   }
 
+  /** MapLibre's globe easeTo (see cameraMotion.ease). */
   easeTo(target: EaseToOptions, data: Record<string, unknown> = {}): this {
     this.stop()
-    const from = { lng: this.lng, lat: this.lat, zoom: this.zoom }
-    const end = this.endOf(target)
-    const around = target.around ? LngLat.convert(target.around) : null
-    const aroundPoint = around ? this.view.project(around.lng, around.lat) : null
-    const easing = target.easing ?? ease
-    const dLng = shortest(end.lng - from.lng)
-    let done = 0
-    this.animate(target.animate === false ? 0 : (target.duration ?? 500), end.zoom !== from.zoom, data, (t) => {
-      const k = easing(t)
-      if (around && aroundPoint) {
-        // A step at a time, as holding the place still turns the globe, which changes the zoom with the latitude.
-        this.setCamera(this.lng, this.lat, this.zoom + (end.zoom - from.zoom) * (k - done))
-        this.hold([around.lng, around.lat], aroundPoint)
-      } else this.setCamera(from.lng + dLng * k, from.lat + (end.lat - from.lat) * k, from.zoom + (end.zoom - from.zoom) * k)
-      done = k
+    const motion = ease(this.camera(), this.viewport(), {
+      center: target.center ? LngLat.convert(target.center).toArray() : undefined,
+      zoom: target.zoom,
+      offset: target.offset ? pair(target.offset) : undefined,
+      around: target.around ? LngLat.convert(target.around).toArray() : undefined,
     })
+    this.animate(target.animate === false ? 0 : (target.duration ?? 500), motion.zooming, data, target.easing ?? defaultEasing, motion.step)
     return this
   }
 
+  /** MapLibre's flyTo on the globe (see cameraMotion.flight); an ease when there's nowhere to fly, as MapLibre's. */
   flyTo(target: EaseToOptions, data: Record<string, unknown> = {}): this {
     this.stop()
-    const from = { lng: this.lng, lat: this.lat, zoom: this.zoom }
-    const end = this.endOf(target)
-    const a = toVec(from.lng, from.lat)
-    const b = toVec(end.lng, end.lat)
-    const angle = degreesBetween([from.lng, from.lat], [end.lng, end.lat])
-    // Out and back in, by as much as the distance is wide on screen (MapLibre's flight, roughly).
-    const across = ((angle * Math.PI) / 180) * this.view.radius
-    const dip = Math.max(0, Math.log2(across / Math.max(this.width, this.height)) + 0.5)
-    const duration = target.animate === false ? 0 : (target.duration ?? Math.min(2500, 700 + angle * 12))
-    this.animate(duration, true, data, (t) => {
-      const k = ease(t)
-      const [lng, lat] = toLngLat(slerp(a, b, k))
-      const zoom = from.zoom + (end.zoom - from.zoom) * k - dip * 4 * k * (1 - k)
-      this.setCamera(lng, lat, zoom)
-    })
+    const center = LngLat.convert(target.center ?? this.getCenter()).toArray()
+    const offset = target.offset ? pair(target.offset) : undefined
+    const motion = flight(this.camera(), this.viewport(), { center, zoom: target.zoom, offset, duration: target.duration })
+    if (!motion) return this.easeTo(target, data)
+    this.animate(target.animate === false ? 0 : motion.duration, true, data, target.easing ?? defaultEasing, motion.step)
     return this
   }
 
+  /** MapLibre's panBy: an ease to the center, put `offset` back from the middle. */
   panBy(offset: PointLike, options: EaseToOptions = {}, data: Record<string, unknown> = {}): this {
     const { x, y } = Point.convert(offset)
-    const [lng, lat] = this.view.unproject(this.width / 2 + x, this.height / 2 + y).lngLat
-    const zoom = this.zoom + Math.log2(Math.cos((lat * Math.PI) / 180) / Math.cos((this.lat * Math.PI) / 180))
-    return this.easeTo({ ...options, center: [lng, lat], zoom }, data)
+    return this.easeTo({ center: this.getCenter(), offset: [-x, -y], ...options }, data)
   }
 
   zoomTo(zoom: number, options: EaseToOptions = {}, data: Record<string, unknown> = {}): this {
-    return this.easeTo({ ...options, zoom }, data)
+    return this.easeTo({ zoom, ...options }, data)
   }
 
-  /** Where an ease or flight ends: the center put at the offset from the middle, if one's given. */
-  private endOf({ center, zoom, offset }: EaseToOptions): { lng: number; lat: number; zoom: number } {
-    const c = center ? LngLat.convert(center) : this.getCenter()
-    const z = zoom ?? this.zoom + Math.log2(Math.cos((clampLat(c.lat) * Math.PI) / 180) / Math.cos((this.lat * Math.PI) / 180))
-    if (!offset) return { lng: c.lng, lat: clampLat(c.lat), zoom: this.clampZoom(z, clampLat(c.lat)) }
-    const { x, y } = Point.convert(offset)
-    return this.centerPlacing([c.lng, c.lat], { x: this.width / 2 + x, y: this.height / 2 + y }, z)
-  }
-
-  /** The center and zoom that fit these bounds in the view, inside the padding, no closer than maxZoom. */
-  cameraForBounds([southWest, northEast]: [LngLatLike, LngLatLike], { padding, maxZoom = this.maxZoom }: { padding?: PaddingOptions; maxZoom?: number; bearing?: number } = {}): CenterZoomBearing {
-    const pad = padding ?? { top: 0, bottom: 0, left: 0, right: 0 }
-    const bounds = new LngLatBounds(southWest, northEast)
-    const sw = bounds.getSouthWest()
-    const ne = bounds.getNorthEast()
-    const center = bounds.getCenter()
-    const corners = [sw, ne, new LngLat(sw.lng, ne.lat), new LngLat(ne.lng, sw.lat)]
-    const fits = (zoom: number) => {
-      const view = new GlobeView(center.lng, center.lat, zoom, this.width, this.height)
-      return corners.every(({ lng, lat }) => {
-        const v = toVec(lng, lat)
-        if (!view.faces(v)) return false
-        const { x, y } = view.projectVec(v)
-        return x >= pad.left && x <= this.width - pad.right && y >= pad.top && y <= this.height - pad.bottom
-      })
-    }
-    let low = this.clampZoom(-5, center.lat)
-    let high = Math.min(maxZoom, this.maxZoom)
-    if (fits(high)) low = high
-    for (let i = 0; i < 30 && high - low > 0.001; i++) {
-      const mid = (low + high) / 2
-      if (fits(mid)) low = mid
-      else high = mid
-    }
-    return { center, zoom: low, bearing: 0 }
+  /** The center and zoom that fit these bounds in the view, inside the padding, no closer than maxZoom (see cameraMotion.cameraForBounds). */
+  cameraForBounds([southWest, northEast]: [LngLatLike, LngLatLike], { padding, maxZoom = this.maxZoom }: { padding?: PaddingOptions; maxZoom?: number; bearing?: number } = {}): CenterZoomBearing | undefined {
+    const bounds: [[number, number], [number, number]] = [LngLat.convert(southWest).toArray(), LngLat.convert(northEast).toArray()]
+    const fitted = cameraForBounds(this.camera(), this.viewport(), bounds, padding, maxZoom)
+    return fitted ? { center: new LngLat(fitted.lng, fitted.lat), zoom: fitted.zoom, bearing: 0 } : undefined
   }
 
   stop(): this {
@@ -572,10 +514,10 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return this
   }
 
-  private animate(duration: number, zooming: boolean, data: Record<string, unknown>, step: (t: number) => void): void {
+  private animate(duration: number, zooming: boolean, data: Record<string, unknown>, easing: (t: number) => number, step: CameraStep): void {
     if (duration <= 0) {
       this.moveData = data
-      step(1)
+      this.setCamera(step(this.camera(), 1))
       if (this.cameraChanged) {
         this.cameraChanged = false
         this.fire('movestart', data).fire('move', data).fire('moveend', data)
@@ -583,34 +525,23 @@ export class GlobeRenderer implements RendererMap, StyleHost {
       return
     }
     this.moveData = data
-    this.animation = { start: performance.now(), duration, zooming, data, step }
+    this.animation = { start: performance.now(), duration, zooming, data, easing, step }
     this.triggerRepaint()
   }
 
-  /** A gesture's coast after the pointer lets go (MapLibre's inertia): from this velocity, in pixels a second. */
-  coast(vx: number, vy: number, data: Record<string, unknown>): void {
-    const speed = Math.min(1400, Math.hypot(vx, vy))
-    if (speed < 30) {
+  /**
+   * A drag's coast after the pointer lets go (MapLibre's pan inertia, see cameraMotion.coast): from the
+   * drag's last moments, an ease on to where it slows to a stop, or the end of the move if it had stopped.
+   */
+  coast(samples: readonly DragSample[], now: number, data: Record<string, unknown>): void {
+    const target = coast(samples, now, this.camera())
+    if (!target) {
       this.finishGesture(data)
       return
     }
-    const scale = speed / Math.hypot(vx, vy)
-    const linearity = 0.3
-    const duration = speed / (2500 * linearity)
-    const dx = vx * scale * duration * linearity * 0.5
-    const dy = vy * scale * duration * linearity * 0.5
-    let done = 0
-    this.animation = {
-      start: performance.now(),
-      duration: duration * 1000,
-      zooming: false,
-      data,
-      step: (t) => {
-        const k = inertiaEase(t)
-        this.panPixels(dx * (k - done), dy * (k - done), data)
-        done = k
-      },
-    }
+    const motion = ease(this.camera(), this.viewport(), { center: target.center })
+    this.moveData = data
+    this.animation = { start: performance.now(), duration: target.duration, zooming: motion.zooming, data, easing: inertiaEasing, step: motion.step }
     this.triggerRepaint()
   }
 
@@ -661,7 +592,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const animation = this.animation
     if (animation) {
       const t = Math.min(1, (now - animation.start) / animation.duration)
-      animation.step(t)
+      this.setCamera(animation.step(this.camera(), animation.easing(t)))
       if (t >= 1) {
         this.animation = null
         ended = animation.data
@@ -734,37 +665,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   }
 }
 
-/** The shorter way round from one longitude to another. */
-function shortest(d: number): number {
-  return ((((d + 180) % 360) + 360) % 360) - 180
-}
-
-function slerp(a: number[], b: number[], t: number): [number, number, number] {
-  const d = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))
-  const omega = Math.acos(d)
-  if (omega < 1e-6) return [a[0], a[1], a[2]]
-  const s = Math.sin(omega)
-  const ka = Math.sin((1 - t) * omega) / s
-  const kb = Math.sin(t * omega) / s
-  return [a[0] * ka + b[0] * kb, a[1] * ka + b[1] * kb, a[2] * ka + b[2] * kb]
-}
-
-/** A cubic bezier easing, as CSS's (and MapLibre's). */
-function bezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
-  const at = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
-  return (x) => {
-    if (x <= 0) return 0
-    if (x >= 1) return 1
-    let low = 0
-    let high = 1
-    let t = x
-    for (let i = 0; i < 20; i++) {
-      const v = at(x1, x2, t)
-      if (Math.abs(v - x) < 1e-5) break
-      if (v < x) low = t
-      else high = t
-      t = (low + high) / 2
-    }
-    return at(y1, y2, t)
-  }
+function pair(point: PointLike): [number, number] {
+  const { x, y } = Point.convert(point)
+  return [x, y]
 }

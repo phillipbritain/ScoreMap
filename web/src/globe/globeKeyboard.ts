@@ -1,7 +1,8 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { gameLabel } from '../games/gameLabel'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
-import { cardClusterReach, type DrawnCardCluster, type DrawnSmallPin } from './cardLayoutLayers'
+import type { DrawnCardCluster, DrawnSmallPin } from './cardLayoutLayers'
+import { cardClusterReach } from './gameLayers'
 import { isBehindGlobe } from './horizon'
 import {
   isArrowDirection,

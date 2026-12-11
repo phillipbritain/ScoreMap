@@ -42,7 +42,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
   }
   return (
     <article
-      className={selected ? 'list-card list-card--selected' : 'list-card'}
+      className={['list-card', live && 'list-card--live', selected && 'list-card--selected'].filter(Boolean).join(' ')}
       style={{ '--sport': color } as CSSProperties}
     >
       {/* A button in role, not in tag: a browser selects no text in a <button>, and its names and scores are

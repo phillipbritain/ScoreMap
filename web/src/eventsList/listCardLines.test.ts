@@ -45,13 +45,6 @@ describe('listCardRows', () => {
     ])
   })
 
-  it('fades the losing side once the event is Final, and neither while it is Live or level', () => {
-    expect(listCardRows(game({ status: 'Final' })).map((row) => row.lost)).toEqual([true, false])
-    expect(listCardRows(game()).map((row) => row.lost)).toEqual([false, false])
-    const level = game({ status: 'Final', contest: { kind: 'sides', home: team('A', 'A', '1'), away: team('B', 'B', '1') } })
-    expect(listCardRows(level).map((row) => row.lost)).toEqual([false, false])
-  })
-
   it("shows a field's top three, as its score card does", () => {
     const entrant = (position: number, shortName: string) => ({ position, name: shortName, shortName, flagUrl: null, score: null, logoUrl: null })
     const race = game({ sport: 'Racing', league: 'NASCAR', contest: { kind: 'field', entries: [entrant(1, 'K. Larson'), entrant(2, 'D. Hamlin'), entrant(3, 'C. Bell'), entrant(4, 'R. Blaney')] } })

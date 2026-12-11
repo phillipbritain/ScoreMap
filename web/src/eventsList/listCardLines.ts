@@ -5,8 +5,7 @@ import { scoreCard } from '../globe/scoreCard'
 
 /**
  * A row of a list card: a team (drawn with its logo, or its mark without one), or a field's entrant or a
- * bout's side (its flag or logo by address), with its name, its poll place and its score. A losing side
- * of a Final event is faded, so the winner stands out.
+ * bout's side (its flag or logo by address), with its name, its poll place and its score.
  */
 export interface ListCardRow {
   key: string
@@ -15,7 +14,6 @@ export interface ListCardRow {
   score: string
   team: GameTeam | null
   logoUrl: string | null
-  lost: boolean
 }
 
 /**
@@ -31,11 +29,9 @@ export function listCardRows(game: Game): ListCardRow[] {
       score: row.score,
       team: null,
       logoUrl: row.logoUrl,
-      lost: false,
     }))
   }
   const sides = sidesTopFirst(game.sport, game.contest)
-  const loser = game.status === 'Final' ? losingSide(sides) : null
   return sides.map((team, i) => ({
     key: team.abbreviation || String(i),
     name: team.fullName,
@@ -43,15 +39,7 @@ export function listCardRows(game: Game): ListCardRow[] {
     score: team.score ?? '',
     team,
     logoUrl: team.logoUrl,
-    lost: i === loser,
   }))
-}
-
-/** Which of two sides lost: the one with the lower score; none when level or either score isn't a number. */
-function losingSide([top, bottom]: [GameTeam, GameTeam]): number | null {
-  const [a, b] = [top, bottom].map((team) => Number.parseFloat(team.score ?? ''))
-  if (Number.isNaN(a) || Number.isNaN(b) || a === b) return null
-  return a < b ? 0 : 1
 }
 
 /**

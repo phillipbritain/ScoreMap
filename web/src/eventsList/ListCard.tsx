@@ -67,7 +67,7 @@ export const ListCard = memo(function ListCard({ game, color, pinned, selected, 
         {game.note && <span className="list-card__note" data-tooltip={game.note} data-tooltip-when-clipped data-tooltip-no-tap>{game.note}</span>}
         <span className="list-card__rows">
           {rows.map((row) => (
-            <span key={row.key} className={row.lost ? 'list-card__row list-card__row--lost' : 'list-card__row'}>
+            <span key={row.key} className="list-card__row">
               {row.team ? (
                 <TeamLogoImage team={row.team} className="list-card__logo" markClassName="list-card__logo--mark" />
               ) : row.logoUrl ? (

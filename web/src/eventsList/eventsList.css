@@ -366,9 +366,6 @@
   gap: calc(2.5 * var(--spacing));
 }
 
-.list-card__row--lost {
-  opacity: 0.45;
-}
 
 .list-card__logo {
   width: 28px;

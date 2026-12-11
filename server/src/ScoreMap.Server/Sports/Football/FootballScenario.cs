@@ -25,13 +25,6 @@ internal sealed class FootballScenario(League league) : SportScenario(league)
 
     protected override string[] Networks => ["ESPN", "ABC", "FOX", "CBS", "NBC", "ESPN2", "NFL Network", "Prime Video", "Netflix", "YouTube"];
     protected override string[] Moments => ["breaks free for a big gain", "makes a diving catch", "strips the ball loose"];
-    internal override bool HasLineScore => true;
-    internal override bool HasGamePageTabs => true;
-    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) => game.Contest is ProviderSides
-        ? (upcoming
-            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
-            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.Drives, GameDetailTab.TeamStats, GameDetailTab.Watch])
-        : base.Tabs(game, upcoming);
 
     /// <summary>The replay's scores (see <see cref="FootballScoring"/>), each with the running score after it.</summary>
     internal override List<ScoredPlay> ScoringPlays(ProviderGame game, int periods)

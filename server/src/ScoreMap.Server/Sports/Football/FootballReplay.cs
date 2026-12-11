@@ -70,7 +70,7 @@ internal sealed record FootballReplay(List<GameDrive> Drives, ProviderSituation?
     }
 
     private static string? When(League league, int period, string clock) =>
-        ClockLine.When(new ProviderScoringPlay("", "", period, clock), league);
+        SportRules.For(league.Sport).When(new ProviderScoringPlay("", "", period, clock), league);
 
     private sealed class DrivesInPlay(League league, ProviderGame game)
     {
@@ -100,7 +100,7 @@ internal sealed record FootballReplay(List<GameDrive> Drives, ProviderSituation?
 
         internal void Score(FootballScore score)
         {
-            var when = ClockLine.When(score.Play, league);
+            var when = SportRules.For(league.Sport).When(score.Play, league);
             if (_home != score.Home)
             {
                 Current.Fumble(when);

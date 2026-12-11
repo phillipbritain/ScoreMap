@@ -34,13 +34,6 @@ internal sealed class BasketballScenario(League league) : SportScenario(league)
 
     protected override string[] Networks => ["ESPN", "ABC", "TNT", "NBA TV", "ESPN2", "CBS", "NBC", "Peacock", "Prime Video"];
     protected override string[] Moments => ["throws down a huge dunk", "buries a deep three", "swats it away"];
-    internal override bool HasLineScore => true;
-    internal override bool HasGamePageTabs => true;
-    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) => game.Contest is ProviderSides
-        ? (upcoming
-            ? [GameDetailTab.Gamecast, GameDetailTab.Watch]
-            : [GameDetailTab.Gamecast, GameDetailTab.BoxScore, GameDetailTab.PeriodPlays, GameDetailTab.TeamStats, GameDetailTab.Watch])
-        : base.Tabs(game, upcoming);
     protected override int NextScore(Random random) => OneOf(random, 2, 2, 2, 2, 3, 3, 1, 1);
 
     internal override BoxScoreSection[] BoxScore =>

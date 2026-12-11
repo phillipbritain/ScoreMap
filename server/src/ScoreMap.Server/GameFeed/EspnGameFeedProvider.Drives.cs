@@ -1,4 +1,5 @@
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Sports;
 
 namespace ScoreMap.Server.GameFeed;
 
@@ -32,7 +33,7 @@ public sealed partial class EspnGameFeedProvider
     {
         public GameDrivePlay? ToGameDrivePlay(League league) => string.IsNullOrWhiteSpace(Text)
             ? null
-            : new(Text.Trim(), ClockLine.When(new ProviderScoringPlay("", Text, Period?.Number, Clock?.DisplayValue), league),
+            : new(Text.Trim(), SportRules.For(league.Sport).When(new ProviderScoringPlay("", Text, Period?.Number, Clock?.DisplayValue), league),
                 NullIfBlank(Start?.DownDistanceText), StatYardage, ScoringPlay == true, IsTurnover == true);
     }
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using ScoreMap.Server.Games;
 using ScoreMap.Server.Hubs;
 using ScoreMap.Server.Scenarios;
+using ScoreMap.Server.Sports;
 using ScoreMap.Server.Venues;
 using ScoreMap.Server.WatchLinks;
 using ScenarioListing = ScoreMap.Server.Scenarios.ScenarioEndpoints.ScenarioListing;
@@ -101,14 +102,8 @@ public sealed partial class RunningGameBoard : BackgroundService
         if (Games.FirstOrDefault(game => game.Id == id && game.League == league.Name) is not { } game)
             return (DetailsLookup.NotOnBoard, null);
         var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
-        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithTennisScoreTab(league, details, game.Scoreline is not null));
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, SportRules.For(league.Sport).WithScorelineTabs(details, game.Scoreline is not null));
     }
-
-    // ESPN serves no per-match summary for tennis, so the scoreboard's scoreline decides whether the Score tab shows.
-    private static GameDetails WithTennisScoreTab(League league, GameDetails details, bool hasScoreline) =>
-        league.Sport == Sport.Tennis && hasScoreline && !details.Tabs.Contains(GameDetailTab.Score)
-            ? details with { Tabs = [GameDetailTab.Score, .. details.Tabs] }
-            : details;
 
     /// <summary>How long each viewer waits before joining, in real time.</summary>
     public TimeSpan SlowStart => _switcher?.SlowStart ?? TimeSpan.Zero;

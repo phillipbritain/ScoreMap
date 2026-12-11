@@ -81,9 +81,6 @@ internal abstract partial class SportScenario
 
     /* ───────── Line score and scoring plays ───────── */
 
-    /// <summary>Whether the sport's Gamecast has the score by period.</summary>
-    internal virtual bool HasLineScore => false;
-
     /// <summary>Whether the home side hasn't batted yet in the period under way (baseball's top of an inning).</summary>
     internal virtual bool HomeYetToBat(ProviderGame game) => false;
 
@@ -200,18 +197,6 @@ internal abstract partial class SportScenario
     internal static List<GameStatSection> BoutStats(ProviderGame game, ProviderBouts card) => FightCardPlay.Instance.Stats(game, card);
 
     /* ───────── ESPN's game-page tabs ───────── */
-
-    /// <summary>The tabs of the event panel's details for <paramref name="game"/>, in order.</summary>
-    internal virtual IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) =>
-        game.Contest is ProviderSides
-            ? [GameDetailTab.Scoring, GameDetailTab.Stats, GameDetailTab.Watch]
-            : [GameDetailTab.Stats, GameDetailTab.Watch];
-
-    /// <summary>
-    /// Whether a game of two sides has ESPN's game-page tabs (see <see cref="GameDetails"/>): the Matchup
-    /// Predictor before it starts, then Game Leaders, Team Stats and the rest of what the sport has.
-    /// </summary>
-    internal virtual bool HasGamePageTabs => false;
 
     /// <summary>Gamecast's Game Leaders, each led by the player with the most of it in the box score.</summary>
     internal virtual LeaderCategory[] LeaderCategories => [];

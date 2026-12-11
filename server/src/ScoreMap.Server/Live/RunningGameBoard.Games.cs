@@ -3,6 +3,7 @@ using GeoTimeZone;
 using Microsoft.Extensions.Options;
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Sports;
 using ScoreMap.Server.Venues;
 using ScoreMap.Server.WatchLinks;
 
@@ -218,6 +219,7 @@ public sealed partial class RunningGameBoard
 
         private Game ToGame(ProviderGame game, GameStatus status, DateTimeOffset? endTime, League league, VenueLocation location)
         {
+            var rules = SportRules.For(league.Sport);
             return new Game(
                 game.Id,
                 league.Name,
@@ -227,9 +229,9 @@ public sealed partial class RunningGameBoard
                 game.Status == ProviderStatus.Delayed,
                 endTime,
                 ToContest(game.Contest, league),
-                ClockLine.For(game, league),
+                rules.Clock(game, league),
                 game.Period,
-                HotGame.For(game, league),
+                rules.Hot(game, league),
                 ToVenue(game.Venue, location) with { Photo = photos.PhotoFor(league.Key, game.Venue) },
                 StreamLinks: [])
             {
@@ -238,7 +240,7 @@ public sealed partial class RunningGameBoard
                 Situation = status == GameStatus.Live ? ToSituation(game) : null,
                 KeyEvents = game.KeyEvents.Select(k => new KeyEvent(k.Kind, k.Team, k.Player, k.Clock)).ToList(),
                 TopEvent = _topEvents.Contains(game.Id),
-                Scoreline = Scoreline.For(game, league),
+                Scoreline = rules.Scoreline(game),
                 EspnUrl = game.EspnUrl,
                 Tv = game.Tv,
             };
@@ -287,7 +289,7 @@ public sealed partial class RunningGameBoard
 
         private static GameBout ToBout(ProviderBout bout) => new(
             bout.Id, ToBoutSide(bout.First), ToBoutSide(bout.Second), bout.WeightClass, bout.ScheduledRounds,
-            ToStatus(bout.Status) ?? GameStatus.Upcoming, bout.Round, bout.Clock, ClockLine.MethodName(bout.Method));
+            ToStatus(bout.Status) ?? GameStatus.Upcoming, bout.Round, bout.Clock, MmaRules.MethodName(bout.Method));
 
         private static GameBoutSide ToBoutSide(ProviderBoutSide side) => new(side.Name, side.ShortName, side.FlagUrl, side.Record, side.Winner);
 

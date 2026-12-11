@@ -12,6 +12,10 @@ internal sealed class TennisRules : SportRule
     // Best of three; the feed does not identify best-of-five matches.
     internal override SportUsual Usual { get; } = new(3, null);
 
+    internal override IReadOnlyList<GameDetailTab> DetailTabs(bool upcoming, bool hasScoreline = false) => hasScoreline
+        ? [GameDetailTab.Score, GameDetailTab.Stats, GameDetailTab.Watch]
+        : [GameDetailTab.Stats, GameDetailTab.Watch];
+
     protected override string? ClockInPlay(ProviderGame game, League league, int period) =>
         Sets(game, period);
 

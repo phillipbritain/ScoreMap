@@ -58,7 +58,7 @@ public sealed partial class RunningGameBoard
         if (games.FirstOrDefault(game => game.Id == id) is not { } found)
             return (DetailsLookup.NotOnBoard, null);
         var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
-        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithTennisScoreTab(league, details, HasScoreline(league, found)));
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithScorelineTabs(league, details, found));
     }
 
     /// <summary>Finds an event on the board or in its feed for an event link.</summary>
@@ -93,11 +93,14 @@ public sealed partial class RunningGameBoard
         if (past is { } day && (game.Status != ProviderStatus.Final || game.StartTime < day.From || game.StartTime >= day.To))
             return (DetailsLookup.NotOnBoard, null);
         var details = await _board.FetchGameDetailsAsync(league, id, cancellationToken);
-        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithTennisScoreTab(league, details, HasScoreline(league, game)));
+        return details is null ? (DetailsLookup.FeedFailed, null) : (DetailsLookup.Found, WithScorelineTabs(league, details, game));
     }
 
-    private static bool HasScoreline(League league, ProviderGame game) =>
-        league.Sport == Sport.Tennis && SportRules.For(Sport.Tennis).Scoreline(game) is not null;
+    private static GameDetails WithScorelineTabs(League league, GameDetails details, ProviderGame game)
+    {
+        var rules = SportRules.For(league.Sport);
+        return rules.WithScorelineTabs(details, rules.Scoreline(game) is not null);
+    }
 
     private async Task<(DetailsLookup Lookup, ProviderGame? Game)> FindProviderEventAsync(
         (League League, string Id, string? ParentId) target, CancellationToken cancellationToken)

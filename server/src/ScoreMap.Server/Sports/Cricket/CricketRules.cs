@@ -11,6 +11,9 @@ internal sealed class CricketRules : SportRule
     internal override string Name => "Cricket";
     internal override SportUsual Usual { get; } = new(2, null);
 
+    internal override IReadOnlyList<GameDetailTab> DetailTabs(bool upcoming, bool hasScoreline = false) =>
+        [GameDetailTab.Scoring, GameDetailTab.Stats, GameDetailTab.Watch];
+
     protected override string? ClockInPlay(ProviderGame game, League league, int period) =>
         Innings(game, period);
 

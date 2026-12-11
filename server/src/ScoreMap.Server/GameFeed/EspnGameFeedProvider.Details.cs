@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Sports;
 
 namespace ScoreMap.Server.GameFeed;
 
@@ -23,7 +24,7 @@ public sealed partial class EspnGameFeedProvider
             return GameDetails.Empty;
         // ESPN gives tennis match IDs inside tournament summaries. They are not summary event IDs.
         if (league.Sport == Sport.Tennis)
-            return GameDetails.Empty with { Tabs = [GameDetailTab.Stats, GameDetailTab.Watch] };
+            return GameDetails.Empty with { Tabs = SportRules.For(league.Sport).DetailTabs(upcoming: false) };
         var key = (league.Key.Split('?')[0], id);
         if (_detailsCache.TryGetValue<GameDetails?>(key, out var cached))
             return cached;
@@ -96,10 +97,11 @@ public sealed partial class EspnGameFeedProvider
             : summary.Plays?.Where(play => play.ScoringPlay == true).ToList() ?? [];
         var football = league.Sport == Sport.Football ? summary.Drives : null;
 
+        var rules = SportRules.For(league.Sport);
         return WithTabs(new GameDetails(
             PeriodScores(league, home?.Linescores ?? [], away?.Linescores ?? []), home?.Score, away?.Score,
             plays.Select(play => ToScoringPlay(play, competitors) is { } score
-                ? new GameScoringPlay(score.Team, score.Text, ClockLine.When(score, league), play.HomeScore, play.AwayScore)
+                ? new GameScoringPlay(score.Team, score.Text, rules.When(score, league), play.HomeScore, play.AwayScore)
                 {
                     Scorer = league.Sport == Sport.Hockey ? ToScorer(play.Participants) : null,
                 }
@@ -121,12 +123,13 @@ public sealed partial class EspnGameFeedProvider
 
     private static List<GamePeriodScore> PeriodScores(League league, List<SummaryLinescore> home, List<SummaryLinescore> away)
     {
+        var rules = SportRules.For(league.Sport);
         var periodCount = Math.Max(home.Count, away.Count);
-        if (periodCount == 0 || !HasLineScore(league.Sport))
+        if (periodCount == 0 || !rules.HasLineScore)
             return [];
 
         return Enumerable.Range(1, Math.Max(periodCount, league.Regulation)).Select(period => new GamePeriodScore(
-            GamePeriodScore.LabelFor(league, period),
+            rules.PeriodLabel(league, period),
             home.ElementAtOrDefault(period - 1)?.DisplayValue, away.ElementAtOrDefault(period - 1)?.DisplayValue)).ToList();
     }
 

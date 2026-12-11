@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Time.Testing;
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
+using ScoreMap.Server.Sports;
 using ScoreMap.Server.Scenarios;
 using ScoreMap.Server.Tests.Support;
 
@@ -239,7 +240,7 @@ public sealed class FootballScenarioTests
                 details.Scoring.Select(s => (s.HomeScore!.Value, s.AwayScore!.Value)));
             var latest = details.Scoring[^1];
             Assert.Equal((latest.Team, latest.Text, latest.When), (game.LastScore?.Team, game.LastScore?.Text,
-                game.LastScore is { } last ? ClockLine.When(last, Nfl) : null));
+                game.LastScore is { } last ? SportRules.For(Nfl.Sport).When(last, Nfl) : null));
             if (i < 3)
             {
                 Assert.Contains("extra point is GOOD", game.Situation?.LastPlay);

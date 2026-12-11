@@ -52,11 +52,6 @@ internal sealed class TennisScenario(League league) : SportScenario(league)
     protected override string[] Networks => ["Tennis Channel", "ESPN", "ESPN2", "ESPN+"];
     protected override string[] Moments => ["fires a winner down the line", "saves a break point", "hits a stunning lob"];
 
-    internal override IReadOnlyList<GameDetailTab> Tabs(ProviderGame game, bool upcoming) =>
-        game.Contest is ProviderSides && SportRules.For(Sport.Tennis).Scoreline(game) is not null
-            ? [GameDetailTab.Score, GameDetailTab.Stats, GameDetailTab.Watch]
-            : [GameDetailTab.Stats, GameDetailTab.Watch];
-
     /// <summary>None: its sets are its score (see <see cref="Written"/>).</summary>
     internal override List<ScoredPlay> ScoringPlays(ProviderGame game, int periods) => [];
 

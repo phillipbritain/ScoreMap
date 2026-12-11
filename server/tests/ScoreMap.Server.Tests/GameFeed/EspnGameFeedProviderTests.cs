@@ -338,16 +338,20 @@ public class EspnGameFeedProviderTests
     }
 
     [Fact]
-    public async Task Within_three_hours_of_US_Eastern_midnight_also_asks_for_tomorrows_scoreboard()
+    public async Task Within_upcoming_window_of_US_Eastern_midnight_also_asks_for_tomorrows_scoreboard()
     {
-        // 02:00 UTC on 5 Oct is still 22:00 on 4 Oct in New York, so games just after midnight are Upcoming.
-        var urls = await RequestedUrlsAtAsync(new DateTimeOffset(2026, 10, 5, 2, 0, 0, TimeSpan.Zero));
+        // 22:30 UTC on 4 Oct is 18:30 EDT (5.5 h before midnight, inside the 6 h Upcoming window, ADR-0029).
+        var urls = await RequestedUrlsAtAsync(new DateTimeOffset(2026, 10, 4, 22, 30, 0, TimeSpan.Zero));
 
         Assert.Equal([
             "https://espn.test/sports/football/nfl/scoreboard?dates=20261003&limit=500",
             "https://espn.test/sports/football/nfl/scoreboard?dates=20261004&limit=500",
             "https://espn.test/sports/football/nfl/scoreboard?dates=20261005&limit=500",
         ], urls);
+
+        // 21:30 UTC on 4 Oct is 17:30 EDT (6.5 h before midnight, outside the 6 h Upcoming window).
+        var earlier = await RequestedUrlsAtAsync(new DateTimeOffset(2026, 10, 4, 21, 30, 0, TimeSpan.Zero));
+        Assert.DoesNotContain("https://espn.test/sports/football/nfl/scoreboard?dates=20261005&limit=500", earlier);
     }
 
     [Fact]

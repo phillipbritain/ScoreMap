@@ -44,7 +44,8 @@ builder.Services.AddSingleton<IGameFeedProvider>(sp =>
         sp.GetRequiredService<TimeProvider>(),
         Path.Combine(contentRoot, venueOptions.SavedEventVenuesPath),
         new TrackList(Path.Combine(contentRoot, venueOptions.IndyCarTracksPath),
-            sp.GetRequiredService<ILogger<TrackList>>()));
+            sp.GetRequiredService<ILogger<TrackList>>()),
+        sp.GetRequiredService<ILogger<EspnGameFeedProvider>>());
 });
 
 // Venue locator, with OpenStreetMap Nominatim as its place search. The place search is a

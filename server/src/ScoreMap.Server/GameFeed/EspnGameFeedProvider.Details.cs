@@ -107,7 +107,7 @@ public sealed partial class EspnGameFeedProvider
                 }
                 : null).OfType<GameScoringPlay>().ToList(),
             DriveList(football, league),
-            ToPlayerStats(summary.Boxscore),
+            rules.HasGamePageTabs ? [] : ToPlayerStats(summary.Boxscore),
             (summary.Videos ?? []).Where(video => !string.IsNullOrWhiteSpace(video.Headline) && IsEspnVideo(VideoUrl(video)))
                 .Select(video => new GameVideo(video.Headline!, VideoUrl(video)!, video.Duration, ParseDate(video.OriginalPublishDate),
                     EspnAsset(video.Thumbnail, "espnmedia-cdn.akamaized.net", "/espn/media/", ".jpg", ".jpeg", ".png", ".webp")

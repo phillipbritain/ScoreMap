@@ -14,7 +14,6 @@ public sealed class VenuePhotoSearch(HttpClient http, VenueLeagueCatalog? league
     /// <summary>Width asked for, in pixels: the event panel is 360 CSS pixels wide, so this stays sharp on high-density screens.</summary>
     public const int PhotoWidth = 720;
 
-    private const string EspnCoreApi = "https://sports.core.api.espn.com/v2/sports/";
     private const string EspnImages = "https://a.espncdn.com/";
 
     public async Task<VenuePhoto?> SearchAsync(string leagueKey, ProviderVenue venue, CancellationToken cancellationToken)
@@ -36,13 +35,10 @@ public sealed class VenuePhotoSearch(HttpClient http, VenueLeagueCatalog? league
     {
         if (string.IsNullOrWhiteSpace(venueId))
             return null;
-        // League keys are "sport/league", sometimes with a scoreboard query ("?groups=50") that the core API doesn't take.
-        var (sport, league) = leagueKey.Split('?')[0].Split('/') is [var s, var l] ? (s, l) : (null, null);
-        if (sport is null)
+        if (EspnGameFeedProvider.CoreUrl(leagueKey, $"venues/{Uri.EscapeDataString(venueId)}") is not { } url)
             return null;
 
-        var details = await GetJsonAsync<EspnVenue>(
-            $"{EspnCoreApi}{sport}/leagues/{league}/venues/{Uri.EscapeDataString(venueId)}", cancellationToken);
+        var details = await GetJsonAsync<EspnVenue>(url, cancellationToken);
         // ESPN's images are photos of the bowl or field, so only their size is checked.
         var images = details?.Images?.Where(i => i.Href is not null && i.Rel is not null && !(i.Width < PhotoWidth)).ToList() ?? [];
         var best = images.FirstOrDefault(i => i.Rel!.Contains("interior"))

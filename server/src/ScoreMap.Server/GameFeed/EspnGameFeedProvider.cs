@@ -1,5 +1,9 @@
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using ScoreMap.Server.Live;
+using ScoreMap.Server.Venues;
 
 namespace ScoreMap.Server.GameFeed;
 
@@ -12,24 +16,31 @@ namespace ScoreMap.Server.GameFeed;
 /// missing from it is left out.
 /// </summary>
 public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider clock, string? savedEventVenuesPath = null,
-    TrackList? indyCarTracks = null)
+    TrackList? indyCarTracks = null, ILogger<EspnGameFeedProvider>? logger = null)
     : IGameFeedProvider
 {
     private const string IndyCar = "racing/irl";
     private const string NascarCup = "racing/nascar-premier";
 
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ProviderCity?> _homeCities = new();
+    private readonly ILogger _logger = logger ?? NullLogger<EspnGameFeedProvider>.Instance;
+    private readonly MemoryCache _homeCities = new(new MemoryCacheOptions { SizeLimit = 2048 });
 
-    // Each event's venue from the core API, by league and event, loaded from and saved to savedEventVenuesPath
+    // Each event's venue from the core endpoint, by league and event, loaded from and saved to savedEventVenuesPath
     // (see EventVenueAsync), one lookup at a time.
     private readonly SemaphoreSlim _eventVenuesGate = new(1, 1);
     private Dictionary<string, ProviderVenue?>? _eventVenues;
 
-    // Each NASCAR race's car numbers from the core API, by league and event, then by driver (see CarNumbersAsync).
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> _carNumbers = new();
+    // Each NASCAR race's car numbers from the core endpoint, by league and event, then by driver (see CarNumbersAsync).
+    private readonly MemoryCache _carNumbers = new(new MemoryCacheOptions { SizeLimit = 256 });
 
     private static readonly System.Text.Json.JsonSerializerOptions SavedJson =
         new(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    /// <summary>Builds a URL under ESPN's core endpoint for a <c>{sport}/{league}</c> key (stripping any scoreboard query string).</summary>
+    internal static string? CoreUrl(string leagueKey, string relativePath) =>
+        leagueKey.Split('?')[0].Split('/', 2) is [var sport, var league] && sport.Length > 0 && league.Length > 0
+            ? $"{CoreApi}{sport}/leagues/{league}/{relativePath}"
+            : null;
 
     public async Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken)
     {
@@ -283,7 +294,7 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     private async Task<ProviderCity?> HomeCityAsync(string leagueKey, string teamId, CancellationToken cancellationToken)
     {
         var key = $"{leagueKey}/teams/{teamId}";
-        if (_homeCities.TryGetValue(key, out var known))
+        if (_homeCities.TryGetValue<ProviderCity?>(key, out var known))
             return known;
         try
         {
@@ -292,7 +303,7 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             var city = !string.IsNullOrWhiteSpace(address?.City)
                 ? new ProviderCity(address.City, address.State, address.Country)
                 : !string.IsNullOrWhiteSpace(team?.Location) ? new ProviderCity(team.Location, null, null) : null;
-            return _homeCities[key] = city;
+            return _homeCities.Set(key, city, new MemoryCacheEntryOptions { Size = 1 });
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException
             || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
@@ -307,8 +318,8 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     /// <summary>
     /// The scoreboard days worth asking for, today's first. ESPN's scoreboard days are US Eastern calendar
     /// days, so a game that started yesterday evening (still Live or recently Final) is only on
-    /// yesterday's. Tomorrow's is only asked for within <see cref="TomorrowLookahead"/> of midnight, when
-    /// its first games are near enough to be Upcoming.
+    /// yesterday's. Tomorrow's is only asked for within <see cref="RunningGameBoard.UpcomingWindow"/> of
+    /// midnight, when its first games are near enough to be Upcoming or fill-in events (ADR-0029).
     /// </summary>
     private static IEnumerable<DateTime> EspnDays(DateTimeOffset now)
     {
@@ -316,7 +327,7 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
         var today = eastern.Date;
         yield return today;
         yield return today.AddDays(-1);
-        if (today.AddDays(1) - eastern <= TomorrowLookahead)
+        if (today.AddDays(1) - eastern <= RunningGameBoard.UpcomingWindow)
             yield return today.AddDays(1);
     }
 
@@ -330,9 +341,6 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
 
     private static DateTime EasternTime(DateTimeOffset time) =>
         TimeZoneInfo.ConvertTime(time, TimeZoneInfo.FindSystemTimeZoneById("America/New_York")).DateTime;
-
-    /// <summary>Matches the board's Upcoming window: a game gets its pin this long before its start.</summary>
-    private static readonly TimeSpan TomorrowLookahead = TimeSpan.FromHours(3);
 
     private static ProviderGame? ToGame(Event e, string leagueKey)
     {
@@ -613,12 +621,9 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
             _eventVenues ??= await LoadEventVenuesAsync(cancellationToken);
             if (_eventVenues.TryGetValue(key, out var known))
                 return known;
-            var (sport, name) = league.Split('/', 2) switch
-            {
-                [var s, var l] => (s, l),
-                _ => (league, ""),
-            };
-            var coreEvent = await http.GetFromJsonAsync<CoreEvent>($"{CoreApi}{sport}/leagues/{name}/events/{eventId}", cancellationToken);
+            if (CoreUrl(league, $"events/{eventId}") is not { } url)
+                return null;
+            var coreEvent = await http.GetFromJsonAsync<CoreEvent>(url, cancellationToken);
             ProviderVenue? venue = null;
             if (coreEvent?.Courses?.FirstOrDefault() is { Name: { } course } first && !string.IsNullOrWhiteSpace(course))
                 venue = ToVenue(new Venue(first.Id, course.Trim(), first.Address, null));
@@ -629,7 +634,8 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
                 venue = ToVenue(await http.GetFromJsonAsync<Venue>(https, cancellationToken));
             }
             _eventVenues[key] = venue;
-            await SaveEventVenuesAsync(_eventVenues, cancellationToken);
+            if (savedEventVenuesPath is not null)
+                await VenueCache.SaveAsync(Path.GetFullPath(savedEventVenuesPath), _eventVenues, SavedJson, _logger, cancellationToken);
             return venue;
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or UriFormatException
@@ -646,30 +652,29 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     /// <summary>A batter's season looked up this long ago is asked for again, as each game adds to it.</summary>
     internal static readonly TimeSpan SeasonBattingLifetime = TimeSpan.FromMinutes(30);
 
-    // Batters' seasons from the core API, by league, athlete and season, with when they're asked for afresh.
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTimeOffset Until, SeasonBatting? Season)> _seasonBatting = new();
+    // Batters' seasons from the core endpoint, by league, athlete and season, with when they're asked for afresh.
+    private readonly MemoryCache _seasonBatting = new(new MemoryCacheOptions { SizeLimit = 512 });
 
     /// <summary>
     /// A batter's season so far (average, home runs, runs batted in), which the scoreboard doesn't give: the core
-    /// API's statistics for the athlete in the event's season and type, so in the postseason, the postseason's.
+    /// endpoint's statistics for the athlete in the event's season and type, so in the postseason, the postseason's.
     /// Kept for <see cref="SeasonBattingLifetime"/>; a failed request gives none and is asked again next time.
     /// </summary>
     private async Task<SeasonBatting?> SeasonBattingAsync(string league, string athleteId, int year, int type, CancellationToken cancellationToken)
     {
         var key = $"{league}/{athleteId}/{year}/{type}";
         var now = clock.GetUtcNow();
-        if (_seasonBatting.TryGetValue(key, out var known) && known.Until > now)
+        if (_seasonBatting.TryGetValue<(DateTimeOffset Until, SeasonBatting? Season)>(key, out var known) && known.Until > now)
             return known.Season;
         try
         {
-            if (league.Split('/', 2) is not [var sport, var name])
+            if (CoreUrl(league, $"seasons/{year}/types/{type}/athletes/{athleteId}/statistics") is not { } url)
                 return null;
-            var statistics = await http.GetFromJsonAsync<CoreStatistics>(
-                $"{CoreApi}{sport}/leagues/{name}/seasons/{year}/types/{type}/athletes/{athleteId}/statistics", cancellationToken);
+            var statistics = await http.GetFromJsonAsync<CoreStatistics>(url, cancellationToken);
             var batting = statistics?.Splits?.Categories?.FirstOrDefault(c => c.Name == "batting")?.Stats ?? [];
             string? Stat(string abbreviation) => NullIfBlank(batting.FirstOrDefault(stat => stat.Abbreviation == abbreviation)?.DisplayValue);
             var season = batting.Count == 0 ? null : new SeasonBatting(Stat("AVG"), Stat("HR"), Stat("RBI"));
-            _seasonBatting[key] = (now + SeasonBattingLifetime, season);
+            _seasonBatting.Set(key, (now + SeasonBattingLifetime, season), new MemoryCacheEntryOptions { Size = 1 });
             return season;
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException
@@ -680,24 +685,25 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     }
 
     /// <summary>
-    /// A NASCAR race's car numbers by driver id, which its scoreboard doesn't give: the core API's event lists
+    /// A NASCAR race's car numbers by driver id, which its scoreboard doesn't give: the core endpoint's event lists
     /// each driver with their car. Asked for once per race while the server runs, once its field is listed; a
     /// failed request gives none and is asked again next time.
     /// </summary>
     private async Task<IReadOnlyDictionary<string, string>> CarNumbersAsync(string league, string eventId, CancellationToken cancellationToken)
     {
         var key = $"{league}/{eventId}";
-        if (_carNumbers.TryGetValue(key, out var known))
+        if (_carNumbers.TryGetValue<IReadOnlyDictionary<string, string>>(key, out var known) && known is not null)
             return known;
         try
         {
-            var name = league.Split('/', 2)[1];
-            var coreEvent = await http.GetFromJsonAsync<CoreEvent>($"{CoreApi}racing/leagues/{name}/events/{eventId}", cancellationToken);
+            if (CoreUrl(league, $"events/{eventId}") is not { } url)
+                return new Dictionary<string, string>();
+            var coreEvent = await http.GetFromJsonAsync<CoreEvent>(url, cancellationToken);
             var numbers = (coreEvent?.Competitions?.FirstOrDefault()?.Competitors ?? [])
                 .Where(c => c.Id is not null && !string.IsNullOrWhiteSpace(c.Vehicle?.Number))
                 .DistinctBy(c => c.Id)
                 .ToDictionary(c => c.Id!, c => c.Vehicle!.Number!.Trim());
-            return _carNumbers[key] = numbers;
+            return _carNumbers.Set<IReadOnlyDictionary<string, string>>(key, numbers, new MemoryCacheEntryOptions { Size = 1 });
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException
             || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
@@ -707,42 +713,11 @@ public sealed partial class EspnGameFeedProvider(HttpClient http, TimeProvider c
     }
 
     /// <summary>The saved venues; none when there's no file, or one that can't be read, so each venue is asked for again.</summary>
-    private async Task<Dictionary<string, ProviderVenue?>> LoadEventVenuesAsync(CancellationToken cancellationToken)
-    {
-        if (savedEventVenuesPath is null || !File.Exists(savedEventVenuesPath))
-            return new Dictionary<string, ProviderVenue?>();
-        try
-        {
-            await using var file = File.OpenRead(savedEventVenuesPath);
-            return await System.Text.Json.JsonSerializer.DeserializeAsync<Dictionary<string, ProviderVenue?>>(file, SavedJson, cancellationToken)
+    private async Task<Dictionary<string, ProviderVenue?>> LoadEventVenuesAsync(CancellationToken cancellationToken) =>
+        savedEventVenuesPath is null
+            ? new Dictionary<string, ProviderVenue?>()
+            : await VenueCache.ReadAsync<Dictionary<string, ProviderVenue?>>(Path.GetFullPath(savedEventVenuesPath), SavedJson, _logger, cancellationToken)
                 ?? new Dictionary<string, ProviderVenue?>();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        {
-            return new Dictionary<string, ProviderVenue?>();
-        }
-    }
-
-    /// <summary>
-    /// Saves through a temp file, so a crash mid-write never leaves a half-written file. A save that fails
-    /// leaves the venues known until the server restarts, and the next venue found tries the save again.
-    /// </summary>
-    private async Task SaveEventVenuesAsync(Dictionary<string, ProviderVenue?> saved, CancellationToken cancellationToken)
-    {
-        if (savedEventVenuesPath is null)
-            return;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(savedEventVenuesPath))!);
-            var temp = savedEventVenuesPath + ".tmp";
-            await using (var file = File.Create(temp))
-                await System.Text.Json.JsonSerializer.SerializeAsync(file, saved, SavedJson, cancellationToken);
-            File.Move(temp, savedEventVenuesPath, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-        }
-    }
 
     /// <summary>
     /// A round in tennis's shorthand, so the event panel's note fits on its one line: "R1", "R16", "QF",

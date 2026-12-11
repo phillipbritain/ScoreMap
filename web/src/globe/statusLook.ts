@@ -1,4 +1,4 @@
-import type { ExpressionSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification } from './renderer/styleSpec'
 import type { GameStatus } from '../games/game'
 import { isHexColor, mixColors } from '../theme/palette'
 import { statusKey, theme as defaultTheme, type PinStatusLook, type Theme } from '../theme/tokens'

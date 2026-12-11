@@ -1,0 +1,46 @@
+wall 12.0s, CPU 4x; renderer main thread, ms per second (count):
+    981.3  RunTask (7375)
+    766.1  ProxyMain::BeginMainFrame (379)
+    706.2  v8.callFunction (11992)
+    625.4  FunctionCall (10646)
+    547.0  WebFrameWidgetImpl::BeginMainFrame (379)
+    518.8  Blink.Animate.UpdateTime (379)
+    518.4  PageAnimator::serviceScriptedAnimations (379)
+    509.5  AsyncTask Run (992)
+    506.0  FrameRequestCallbackCollection::ExecuteFrameCallbacks (377)
+    505.8  FireAnimationFrame (381)
+    164.9  WebFrameWidgetImpl::UpdateLifecycle (379)
+    161.2  HandlePostMessage (3575)
+     96.1  LocalFrameView::UpdateStyleAndLayout (1799)
+     84.5  LocalFrameView::RunStyleAndLayoutLifecyclePhases (750)
+     73.9  Blink.Style.UpdateTime (438)
+     73.5  UpdateLayoutTree (438)
+     71.9  Document::updateStyle (438)
+     67.8  Document::recalcStyle (438)
+     62.2  LocalFrameView::RunPaintLifecyclePhase (379)
+     52.5  EventHandler::handleMouseMoveEvent (355)
+     40.5  SerializedScriptValueFactory::deserialize (3573)
+     32.5  LocalFrameView::pushPaintArtifactToCompositor (379)
+     32.3  Blink.CompositingCommit.UpdateTime (379)
+     32.2  Layerize (356)
+     31.8  PaintArtifactCompositor::Update (266)
+UpdateLayoutTree elementCount: median 24 max 143
+to worker: {
+ "LD card-layout": 150,
+ "RT card-layout": 1924,
+ "<response>": 1241,
+ "LT land": 7,
+ "LT borders": 7,
+ "LT state-lines": 7,
+ "LT countryNames": 7,
+ "LT cityNames": 9,
+ "LT stateNames": 7,
+ "LT card-layout": 11,
+ "RMT card-layout": 11,
+ "LD cityNames": 13,
+ "RMT cityNames": 8,
+ "RT cityNames": 172,
+ "<cancel>": 2,
+ "SI": 1
+}
+DOM elements: 2565

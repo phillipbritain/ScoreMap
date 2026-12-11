@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from '../../src/globe/renderer/rendererMap.ts'
 import { afterEach, describe, expect, it } from 'vitest'
 import { pageCheck } from './pageCheck.ts'
 
@@ -12,7 +12,7 @@ afterEach(() => {
 
 /** A globe, as `window.scoremap` holds it, saying how far it has loaded and whether it's still. */
 function globe(says: { stage: () => Stage; settled: () => boolean }) {
-  window.scoremap = { map: {} as MapLibreMap, ...says }
+  window.scoremap = { map: {} as RendererMap, ...says }
 }
 
 describe('pageCheck', () => {
@@ -46,7 +46,7 @@ describe('pageCheck', () => {
         setTimeout(() => (settled = true), 300)
       },
     }
-    window.scoremap = { map: map as unknown as MapLibreMap, stage: () => 'ready', settled: () => settled }
+    window.scoremap = { map: map as unknown as RendererMap, stage: () => 'ready', settled: () => settled }
     expect(await pageCheck({ check: 'camera', center: [-74, 40.7], zoom: 6 })).toEqual({ camera: true })
     expect(turns).toEqual([{ center: [-74, 40.7], zoom: 6 }])
     expect(settled).toBe(true)
@@ -77,7 +77,7 @@ describe('pageCheck', () => {
         getCanvas: () => ({ clientWidth: 800, clientHeight: 600 }),
         project: ([longitude, latitude]: [number, number]) => ({ x: 400 + longitude * 20, y: 300 - (latitude - 50) * 20 }),
       }
-      window.scoremap = { map: map as unknown as MapLibreMap, stage: () => 'ready', settled: () => true, frames: [{ cards: cards.map((gameId) => ({ gameId })) }] }
+      window.scoremap = { map: map as unknown as RendererMap, stage: () => 'ready', settled: () => true, frames: [{ cards: cards.map((gameId) => ({ gameId })) }] }
       const picked: string[][] = []
       window.scoremapGames = {
         happen: (event, onScreen) => {

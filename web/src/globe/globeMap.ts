@@ -1,17 +1,7 @@
-import {
-  LngLat,
-  LngLatBounds,
-  Map as MapLibreMap,
-  MercatorCoordinate,
-  setWorkerUrl,
-  type MapGeoJSONFeature,
-  type MapMouseEvent,
-  type Point,
-  type PointLike,
-  type StyleSpecification,
-} from 'maplibre-gl'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import 'maplibre-gl/dist/maplibre-gl.css'
+import { LngLat, LngLatBounds, mercatorCoordinate, type Point, type PointLike } from './renderer/geometry'
+import { rendererMap } from './renderer/rendererChoice'
+import type { MapMouseEvent, RendererMap } from './renderer/rendererMap'
+import type { MapGeoJSONFeature, StyleSpecification } from './renderer/styleSpec'
 import type { Game } from '../games/game'
 import { placedGames, type PlacedGame } from '../games/placedGames'
 import { changeSince, lastNumber, noneJustHappened, type JustHappened } from '../games/justHappened'
@@ -40,9 +30,6 @@ import { trailLayer, type TrailLayer } from './trailLayer'
 import { splitZoom } from './clusterZoom'
 import { mouseReach, nearestWithin, touchReach } from './markerReach'
 import { widenZoomRates, zoomOnDoubleGestures, zoomStep, type ZoomDirection } from './zoomGestures'
-
-// MapLibre's default worker path doesn't survive Vite's bundling.
-setWorkerUrl(workerUrl)
 
 const venueFlightDuration = 700
 
@@ -83,7 +70,7 @@ export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'constructi
  * card cluster or small pin gives its games priority in the current view.
  */
 export class GlobeMap {
-  private readonly map: MapLibreMap
+  private readonly map: RendererMap
   private readonly theme: Theme
   /** The globe's current display settings (see setDisplay). */
   private display: GlobeDisplaySettings
@@ -120,22 +107,13 @@ export class GlobeMap {
     this.display = display
     this.onSelect = onSelect
     this.onCameraMove = onCameraMove
-    const map = new MapLibreMap({
+    // MapLibre's, or ours with ?globeRenderer=1 (see rendererChoice).
+    const map = rendererMap({
       container,
       center: [startCamera.longitude, startCamera.latitude],
       zoom: startCamera.zoom,
       minZoom: display.zoomSettings.minZoom,
       maxZoom: display.zoomSettings.maxZoom,
-      attributionControl: false,
-      // Place names are placed afresh every frame, not once each fade has played: between placements
-      // they turn with the globe, so names gone over the horizon were still written at its edge.
-      // They pop in and out (score cards fade).
-      fadeDuration: 0,
-      // North stays up, and the globe never tilts.
-      dragRotate: false,
-      touchPitch: false,
-      // The globe's own zoom gestures go a whole zoom step (see zoomOnDoubleGestures).
-      doubleClickZoom: false,
     })
     this.map = map
     this.theme = theme
@@ -524,7 +502,7 @@ export class GlobeMap {
     })
     if (venues.length === 0) return
     const onMap = venues.map((venue) => {
-      const { x, y } = MercatorCoordinate.fromLngLat(venue)
+      const { x, y } = mercatorCoordinate(venue)
       return { x: x * 512, y: y * 512 }
     })
     const zoom = splitZoom(onMap, this.map.getZoom(), this.map.getMaxZoom())
@@ -535,7 +513,7 @@ export class GlobeMap {
     const bounds = venues.reduce((all, venue) => all.extend(venue), new LngLatBounds(venues[0], venues[0]))
     const { clientWidth: width, clientHeight: height } = this.map.getContainer()
     const padding = { top: 0.15 * height, bottom: 0.15 * height, left: 0.15 * width, right: 0.15 * width }
-    const camera = this.map.cameraForBounds(bounds, { padding, bearing: this.map.getBearing(), maxZoom: zoom })
+    const camera = this.map.cameraForBounds(bounds.toArray(), { padding, bearing: this.map.getBearing(), maxZoom: zoom })
     if (camera?.zoom === undefined || !camera.center) return
     this.stopOrbit()
     this.moves.cancel()

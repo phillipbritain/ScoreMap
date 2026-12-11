@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from '../src/globe/renderer/rendererMap.ts'
 
 declare global {
   interface Window {
@@ -8,7 +8,7 @@ declare global {
      * stand-in globe can leave out what it doesn't need.
      */
     scoremap?: {
-      map: MapLibreMap
+      map: RendererMap
       stage?: () => 'waitingForGames' | 'drawing' | 'ready'
       settled?: () => boolean
       frames?: unknown[]

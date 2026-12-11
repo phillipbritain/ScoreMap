@@ -1,4 +1,5 @@
-import { LngLat, type EaseToOptions, type Map as MapLibreMap, type MapMovementEvent } from 'maplibre-gl'
+import { LngLat } from './renderer/geometry'
+import type { EaseToOptions, RendererMap, MapMovementEvent } from './renderer/rendererMap'
 import type { PlacedGame } from '../games/placedGames'
 import type { ScoreCardMarkers } from './scoreCardMarkers'
 import { clearCenter, type ScreenBox } from './panelClearance'
@@ -25,14 +26,14 @@ interface CameraMovesOptions {
  * by a new selection, another camera move or disposal. MapLibre remains the camera itself.
  */
 export class CameraMoves {
-  private readonly map: MapLibreMap
+  private readonly map: RendererMap
   private readonly options: CameraMovesOptions
   private selectedGameId: string | null = null
   private pendingPick: string | null = null
   private completion: (() => void) | null = null
   private destroyed = false
 
-  constructor(map: MapLibreMap, options: CameraMovesOptions) {
+  constructor(map: RendererMap, options: CameraMovesOptions) {
     this.map = map
     this.options = options
     map.on('movestart', this.moved)

@@ -1,12 +1,6 @@
-import {
-  LngLat,
-  type ExpressionSpecification,
-  type GeoJSONFeature,
-  type LngLatLike,
-  type Map as MapLibreMap,
-  type MapSourceDataEvent,
-  type ProjectionSpecification,
-} from 'maplibre-gl'
+import { LngLat, type LngLatLike } from './renderer/geometry'
+import type { RendererMap, MapSourceDataEvent } from './renderer/rendererMap'
+import type { ExpressionSpecification, GeoJSONFeature, ProjectionSpecification } from './renderer/styleSpec'
 import { degreesApart, radians, type GlobePoint } from './geo'
 import { cameraDistance } from './zoomLevels'
 
@@ -28,7 +22,7 @@ export const globeProjection: ProjectionSpecification = {
  * the camera touch the globe, worked out from the map's public camera. A flat map has none.
  * For many places in one frame, use behindGlobeTest, which reads the camera once.
  */
-export function isBehindGlobe(map: MapLibreMap, lngLat: LngLatLike): boolean {
+export function isBehindGlobe(map: RendererMap, lngLat: LngLatLike): boolean {
   return behindGlobeTest(map)(lngLat)
 }
 
@@ -37,7 +31,7 @@ export function isBehindGlobe(map: MapLibreMap, lngLat: LngLatLike): boolean {
  * once, here, rather than for each place, as laying out the city names tests thousands of cities a
  * frame. Take a new one each frame.
  */
-export function behindGlobeTest(map: MapLibreMap): (lngLat: LngLatLike) => boolean {
+export function behindGlobeTest(map: RendererMap): (lngLat: LngLatLike) => boolean {
   const projection = map.getProjection()?.type
   if (projection === undefined || projection === 'mercator' || map.getZoom() >= flatteningZooms.to) return () => false
   const { center, cameraDistance } = globeView(map)
@@ -64,7 +58,7 @@ export interface GlobeView {
  * makes the browser restyle the page there and then, the score cards having moved since, which several
  * times a frame cost more than all the rest of the globe's own work.
  */
-export function globeView(map: MapLibreMap): GlobeView {
+export function globeView(map: RendererMap): GlobeView {
   const { lng: longitude, lat: latitude } = map.getCenter()
   const view = { height: Math.round(map.getCanvas().height / map.getPixelRatio()), fov: map.getVerticalFieldOfView() }
   return { center: { longitude, latitude }, cameraDistance: cameraDistance({ zoom: map.getZoom(), latitude }, view) }
@@ -115,7 +109,7 @@ const fadeStep = 0.02
  * Returns a function that stops it.
  */
 export function fadeNearHorizon(
-  map: MapLibreMap,
+  map: RendererMap,
   sources: readonly string[],
   whole: (source: string, id: string | number, view: GlobeView) => boolean = () => false,
 ): () => void {

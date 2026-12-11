@@ -12,3 +12,5 @@ The land and lakes and the country borders are Natural Earth's 1:50m shapes (pub
 - Country and state names follow Natural Earth's ranks and zooms, which differ from OpenFreeMap's; which show where is tuned by eye, in `naturalEarth.ts`.
 - The globe's names are in the same font as the page's text, and are measured in the font they're drawn in. MapLibre draws them on the device as they're needed, rather than fetching them drawn.
 - Rebuilding the files is by hand, as for the state lines; Natural Earth changes seldom.
+
+With MapLibre replaced by our own renderer (ADR-0042), the names stay in the page's Open Sans, written by Canvas 2D rather than by MapLibre.

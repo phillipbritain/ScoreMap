@@ -182,39 +182,22 @@
   overflow-y: auto;
   /* Its scrolling stops at its ends, never carrying on to the page. */
   overscroll-behavior: contain;
-  /* None at the top, so the first section's title is where it sticks, and stays put as the list scrolls. */
+  /* None at the top: the first section's title has its own above it. */
   padding: 0 calc(3 * var(--spacing)) calc(4 * var(--spacing));
 }
 
-/* A section's title stays at the top as its events scroll under it. */
+/* A section's title, scrolling with its events. It isn't kept at the top: covering the cards scrolling under
+   it would cut off their glow beside it, which reaches the list's edges. */
 .events-list__section-title {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: calc(2 * var(--spacing));
-  /* Across the list to its left edge, but short of its right one, where an overlay scrollbar (iOS
-     Safari's, drawn inside the list) runs: it'd go under the title otherwise. */
-  margin: 0 calc(-1 * var(--spacing)) 0 calc(-3 * var(--spacing));
-  padding: calc(2 * var(--spacing)) var(--spacing) calc(2 * var(--spacing)) calc(3 * var(--spacing));
-  background: #090a0d;
+  margin: 0;
+  padding: calc(2 * var(--spacing)) 0;
   font-size: var(--typography-overline-font-size);
   font-weight: var(--typography-overline-font-weight);
   letter-spacing: var(--typography-overline-letter-spacing);
   text-transform: uppercase;
-}
-
-/* The events fade in under a title, below its box, so its padding is the same above and below. */
-.events-list__section-title::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  height: calc(2 * var(--spacing));
-  background: linear-gradient(180deg, #090a0d, transparent);
-  pointer-events: none;
 }
 
 /* The title is a button collapsing its section, its chevron turned down while it's open. */
@@ -256,7 +239,7 @@
 }
 
 /* As many cards across as fit, each no narrower than the theme's card size: one in the list's column. */
-/* A section's cards start below its title's fade (see .events-list__section-title::after), not under it. */
+/* A section's cards as far below its title as the title's padding above it. */
 .events-list__section-title + .events-list__cards {
   margin-top: calc(2 * var(--spacing));
 }
@@ -266,9 +249,6 @@
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: calc(2.5 * var(--spacing));
   margin-bottom: calc(2.5 * var(--spacing));
-  /* The cards' glow ends a little out at the sides, where a section title does (see
-     .events-list__section-title), so none shows beside a title, by the scrollbar, as a card scrolls under it. */
-  clip-path: inset(-50px calc(-1 * var(--spacing)));
 }
 
 .events-list__empty {
@@ -276,7 +256,9 @@
   text-align: center;
 }
 
-/* A list card: uniform dark glass with its sport's color on the border alone, a Live one brighter and glowing. */
+/* A list card: uniform dark, a little lighter than the list, with its sport's color on the border, the same
+   for every event whatever its status or kind, but that a Live one's border is brighter and it glows in its
+   sport's color. Solid: there's nothing behind it but the list to see through to. */
 .list-card {
   position: relative;
   display: flex;
@@ -284,9 +266,7 @@
   overflow: hidden;
   border: var(--shape-border-width-thin) solid color-mix(in srgb, var(--sport) 38%, #ffffff1f);
   border-radius: 14px;
-  background: linear-gradient(160deg, #ffffff0f, #ffffff04);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(160deg, #17181b, #0c0d10);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--palette-text-primary) 12%, transparent), 0 8px 24px color-mix(in srgb, var(--palette-background-default) 40%, transparent);
 }
 
@@ -296,10 +276,6 @@
     inset 0 1px 0 color-mix(in srgb, var(--palette-text-primary) 12%, transparent),
     0 0 14px color-mix(in srgb, var(--sport) calc(0.28 * 100%), transparent),
     0 8px 24px color-mix(in srgb, var(--palette-background-default) 40%, transparent);
-}
-
-.list-card--final {
-  opacity: 0.8;
 }
 
 .list-card--selected {
@@ -371,9 +347,6 @@
   gap: calc(2.5 * var(--spacing));
 }
 
-.list-card__row--lost {
-  opacity: 0.45;
-}
 
 .list-card__logo {
   width: 28px;

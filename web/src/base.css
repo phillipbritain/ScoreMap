@@ -12,6 +12,12 @@ body {
   overscroll-behavior: none;
 }
 
+/* The page never zooms on a touch screen, by a pinch or a double tap: only the globe does (see
+   web/src/screen/pageZoom.ts, which stops Safari's pinch where this doesn't reach). */
+html {
+  touch-action: pan-x pan-y;
+}
+
 body {
   background: var(--palette-background-default);
   font-family: var(--typography-font-family);

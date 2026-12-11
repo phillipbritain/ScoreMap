@@ -16,7 +16,7 @@ import { theme as defaultTheme, zoomStops, type Theme } from '../theme/tokens'
 import { cityLabels, type CityLabelSettings, type CityLabels, type LabeledVenue, type ListedCity } from './cityLabels'
 import { cityNameBox, type ScreenBox } from './cityNameBox'
 import type { GlobePoint } from './geo'
-import { fadedByHorizon, isBehindGlobe } from './horizon'
+import { behindGlobeTest, fadedByHorizon } from './horizon'
 import { writtenNames, type NameOnScreen } from './writtenNames'
 import stateNames from './stateNames.json'
 import countryNamesUrl from './naturalEarth/countries.json?url'
@@ -429,8 +429,9 @@ export function addPlaceNames(
     hasCities: () => cityList !== null,
     layOutCityNames() {
       const look = cityNameLook(map.getZoom(), theme)
+      const behindGlobe = behindGlobeTest(map)
       const onScreen = [...labels.gameCities, ...labels.otherBigCities]
-        .filter((city) => !isBehindGlobe(map, [city.longitude, city.latitude]))
+        .filter((city) => !behindGlobe([city.longitude, city.latitude]))
         .map((city) => ({ city, dot: map.project([city.longitude, city.latitude]) }))
       // Names keep clear of each other by their letters, cards by the theme's clearance around them too.
       const names = onScreen.map(({ city, dot }): NameOnScreen => ({
@@ -467,12 +468,13 @@ function coverDots(map: MapLibreMap): { cover(cities: readonly ListedCity[], ven
     cover(cities, venues, theme) {
       const { dot } = theme.placeNames.city
       const reach = venueMarkerReach(theme) + dot.radius + dot.ring
+      const behindGlobe = behindGlobeTest(map)
       const onScreen = venues
-        .filter((venue) => !isBehindGlobe(map, [venue.longitude, venue.latitude]))
+        .filter((venue) => !behindGlobe([venue.longitude, venue.latitude]))
         .map((venue) => map.project([venue.longitude, venue.latitude]))
       const now = new Set<number>()
       cities.forEach((city, id) => {
-        if (isBehindGlobe(map, [city.longitude, city.latitude])) return
+        if (behindGlobe([city.longitude, city.latitude])) return
         const at = map.project([city.longitude, city.latitude])
         if (onScreen.some((venue) => Math.hypot(venue.x - at.x, venue.y - at.y) < reach)) now.add(id)
       })

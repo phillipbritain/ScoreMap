@@ -26,13 +26,25 @@ export const globeProjection: ProjectionSpecification = {
  * hides what it draws there itself; this is for what goes over the map (score cards) or is laid out
  * around what it draws (place names). It's the horizon MapLibre clips against, where the lines from
  * the camera touch the globe, worked out from the map's public camera. A flat map has none.
+ * For many places in one frame, use behindGlobeTest, which reads the camera once.
  */
 export function isBehindGlobe(map: MapLibreMap, lngLat: LngLatLike): boolean {
+  return behindGlobeTest(map)(lngLat)
+}
+
+/**
+ * isBehindGlobe for the map's view now, for testing many places in one frame: the camera is read
+ * once, here, rather than for each place, as laying out the city names tests thousands of cities a
+ * frame. Take a new one each frame.
+ */
+export function behindGlobeTest(map: MapLibreMap): (lngLat: LngLatLike) => boolean {
   const projection = map.getProjection()?.type
-  if (projection === undefined || projection === 'mercator' || map.getZoom() >= flatteningZooms.to) return false
-  const { lng: longitude, lat: latitude } = LngLat.convert(lngLat)
+  if (projection === undefined || projection === 'mercator' || map.getZoom() >= flatteningZooms.to) return () => false
   const { center, cameraDistance } = globeView(map)
-  return cameraDistance * Math.cos(degreesApart(center, { longitude, latitude }) * radians) < 1
+  return (lngLat) => {
+    const { lng: longitude, lat: latitude } = LngLat.convert(lngLat)
+    return cameraDistance * Math.cos(degreesApart(center, { longitude, latitude }) * radians) < 1
+  }
 }
 
 /**
@@ -46,10 +58,15 @@ export interface GlobeView {
   cameraDistance: number
 }
 
-/** The map's view of the globe now. */
+/**
+ * The map's view of the globe now. Its height is the container's as MapLibre last measured it, which it
+ * sized the canvas from (rounded to the device's pixels), not read from the container again: that read
+ * makes the browser restyle the page there and then, the score cards having moved since, which several
+ * times a frame cost more than all the rest of the globe's own work.
+ */
 export function globeView(map: MapLibreMap): GlobeView {
   const { lng: longitude, lat: latitude } = map.getCenter()
-  const view = { height: map.getContainer().clientHeight, fov: map.getVerticalFieldOfView() }
+  const view = { height: Math.round(map.getCanvas().height / map.getPixelRatio()), fov: map.getVerticalFieldOfView() }
   return { center: { longitude, latitude }, cameraDistance: cameraDistance({ zoom: map.getZoom(), latitude }, view) }
 }
 

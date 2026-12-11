@@ -48,6 +48,8 @@ export class ScoreCardDrawing {
   private readonly element: HTMLElement
   /** What's in the card as last drawn, until it's first drawn. */
   private drawn: DrawnCard | undefined
+  /** Where the trail dot is put (see placeTrailDot), kept for a card drawn afresh. */
+  private trailDotAt: { x: number; y: number } | null = null
 
   constructor(element: HTMLElement) {
     this.element = element
@@ -118,6 +120,17 @@ export class ScoreCardDrawing {
     }
   }
 
+  /**
+   * Puts the trail dot at this point on the card, from its padding box's top left. It's set on the dot
+   * itself, not on the card: the card's contents inherit what's set on the card, so moving the dot there
+   * restyles all of them, for every card whose trail shifts, every frame of a pan.
+   */
+  placeTrailDot(at: { x: number; y: number }): void {
+    if (at.x === this.trailDotAt?.x && at.y === this.trailDotAt.y) return
+    this.trailDotAt = at
+    if (this.drawn) setTrailDot(this.drawn.trailDot, at)
+  }
+
   private drawAfresh(card: ScoreCard, color: string): Element[] {
     const element = this.element
     // In its game's color, in place of the accent fallback in CSS.
@@ -134,6 +147,7 @@ export class ScoreCardDrawing {
     if (hotIndicator) element.append(hotIndicator)
     // Where its trail meets it, put there by its placed card (see showTrailDot).
     const trailDot = span('score-card__trail-dot', '')
+    if (this.trailDotAt) setTrailDot(trailDot, this.trailDotAt)
     element.append(trailDot)
     this.drawn = { color, clockLine, clock, situation, rows, hotIndicator, trailDot }
     return rows.map((row) => row.element)
@@ -348,4 +362,9 @@ function turnBack(row: DrawnRow): void {
   row.score.classList.remove('score-card__score--turned')
   row.element.style.removeProperty('--score-plus-delay')
   row.scorer = undefined
+}
+
+function setTrailDot(dot: HTMLElement, { x, y }: { x: number; y: number }): void {
+  dot.style.setProperty('--trail-dot-x', `${x}px`)
+  dot.style.setProperty('--trail-dot-y', `${y}px`)
 }

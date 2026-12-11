@@ -15,7 +15,7 @@ import { confettiOnCard } from '../celebration/celebration'
 import { teamColors } from '../celebration/teamColors'
 import type { PlaceNames } from './placeNames'
 import { pulse } from './pinPulse'
-import { isBehindGlobe } from './horizon'
+import { behindGlobeTest } from './horizon'
 import { traceLayout } from './layoutTrace'
 import type { GlobeSettling } from './globeSettling'
 import type { TrailLayer } from './trailLayer'
@@ -179,7 +179,7 @@ export class ScoreCardMarkers {
     this.keyboard?.beforeSync()
     const screen = () => (this.mapSize ??= { width: map.getCanvas().clientWidth, height: map.getCanvas().clientHeight })
     this.scene.frame({
-      behindGlobe: (lngLat) => isBehindGlobe(map, lngLat),
+      behindGlobe: behindGlobeTest(map),
       onScreen: (lngLat) => {
         const { width, height } = screen()
         const { x, y } = map.project(lngLat)

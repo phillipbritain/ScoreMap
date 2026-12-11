@@ -55,6 +55,15 @@ export function nearCenter(x: number, y: number, width: number, height: number):
 const centerShare = 0.2
 
 /**
+ * How fast the camera must carry the cards' venues across the screen, in pixels a millisecond, for the
+ * cards to hold their layout (see ScoreCardScene.frame): under 2 pixels a frame at 60 frames a second,
+ * so all but a crawl. Laying the cards out every frame of a drag, fling or zoom is the globe's biggest
+ * cost, and a pan carries the venues along together, so cards held there hardly come to overlap; a
+ * crawl, or a pause in a drag, lays them out as ever.
+ */
+export const fastCameraSpeed = 0.1
+
+/**
  * What a frame of the map shows the score card scene (see ScoreCardScene.frame): where the events'
  * venues are on screen and the map source to submit layout drawings to. Worked out from the map by ScoreCardMarkers.
  */
@@ -198,8 +207,11 @@ export interface ScoreCardScene extends ShownGames {
    * A frame of the map: places, updates and removes cards to match the events shown, for every event
    * whose venue is on screen on the side of the globe facing the viewer, and the selected event's, then
    * lays them out (see cardLayout), submits GeoJSON drawings when drift exceeds threshold, and updates
-   * trails, unless holding the layout (see GlobeSettling.holdsLayout). Gives back what the settling asks
-   * for: another frame, or nothing; `held` when the layout was held, which tells the settling nothing.
+   * trails, unless holding the layout: having given up settling (see GlobeSettling.holdsLayout), or the
+   * camera moving the venues faster than fastCameraSpeed with nothing else changed since the last layout
+   * and no card come into view to lay out.
+   * Gives back what the settling asks for: another frame, or nothing; `held` when the layout was held,
+   * which tells the settling nothing.
    */
   frame(frame: SceneFrame): AfterCardSync | 'held'
   /** Cards done coming in are left as they are; those done going out are removed, and their trails with them. */
@@ -220,6 +232,9 @@ interface Card extends CardToDraw, CardToPlace {
   trailDot: ScreenOffset | null
   /** Whether it has been laid out, so it has a place on screen (or none, for no room). */
   laidOut: boolean
+  /** Where its venue was on screen at the last frame, for how fast the camera is moving it. */
+  venueX: number
+  venueY: number
 }
 
 /** Where a card sits until it's first laid out, which the page isn't given. */
@@ -301,6 +316,13 @@ export function scoreCardScene({
   const lockedOffsets = new Map<string, ScreenOffset>()
   let revealed = new Set<string>()
   let revealRequested = false
+  /**
+   * Whether a change other than the camera moving has come since the cards were last laid out: the next
+   * frame lays them out however fast the camera is moving (see frame).
+   */
+  let layoutDue = true
+  /** When the last frame was, for how fast the camera is moving the venues. */
+  let lastFrameAt = -Infinity
 
   /**
    * Whether cards fade into view and out of it, and glide as they're moved: only once the globe is
@@ -352,12 +374,12 @@ export function scoreCardScene({
     // In event order, whatever order the events came in: the layout lands the same way, and so then do its
     // trails, so the layout isn't given to the map again for their order alone.
     const cardsOnGlobe = wanted.map(({ gameId }) => gameId).sort().map((gameId): CardOnGlobe => {
-      const { lngLat, width, height } = cards.get(gameId)!
-      const venue = frame.venue(lngLat)
+      // Where its venue is on screen, as this frame found it.
+      const { lngLat, width, height, venueX, venueY } = cards.get(gameId)!
       const game = games.get(gameId)!
       const selected = gameId === selectedGameId
       const pinOrder = pins.indexOf(gameId)
-      let rank = cardRank(game, nearCenter(venue.x, venue.y, screen.width, screen.height))
+      let rank = cardRank(game, nearCenter(venueX, venueY, screen.width, screen.height))
       const requested = revealed.has(gameId)
       const alreadyShown = revealRequested && layout.shows(gameId).as === 'card'
       // On an explicit reveal, keep eligible cards already showing ahead of unrelated hidden events.
@@ -375,8 +397,8 @@ export function scoreCardScene({
         selected,
         revealed: requested,
         lockedOffset,
-        venueX: venue.x,
-        venueY: venue.y,
+        venueX,
+        venueY,
         width,
         height,
         lngLat,
@@ -401,6 +423,7 @@ export function scoreCardScene({
     moving = false
     mostCardsChanged = false
     revealRequested = false
+    layoutDue = false
     laidOut?.({ cards: screenCards, scene })
     const changed = layout.layOut(screenCards, scene)
 
@@ -475,7 +498,9 @@ export function scoreCardScene({
         changes.push('restyle')
       }
       display = next
-      if (changes.length > 0) settling.changed(...changes)
+      if (changes.length === 0) return
+      layoutDue = true
+      settling.changed(...changes)
     },
 
     reveal(gameIds) {
@@ -487,6 +512,7 @@ export function scoreCardScene({
         mostCardsChanged = true
       } else if (!hadRevealed) return
       // Even with none to reveal: any revealed before no longer are.
+      layoutDue = true
       settling.changed('reveal')
     },
 
@@ -500,6 +526,7 @@ export function scoreCardScene({
         if (showing.as === 'card') lockedOffsets.set(gameId, showing.offset)
       }
       mostCardsChanged = true
+      layoutDue = true
       settling.changed('pinnedEvents')
     },
 
@@ -515,6 +542,7 @@ export function scoreCardScene({
         // A card on screen goes out; one with no room (or not yet laid out) just goes, as the next frame removes it.
         if (card?.laidOut && !card.inCardCluster) goOut(gameId, at)
       }
+      layoutDue = true
       settling.changed('games')
       // The immediate card sync normally shows the batch. If it couldn't run, show the fades now.
       showTrailsIfDue()
@@ -522,6 +550,7 @@ export function scoreCardScene({
 
     select(gameId) {
       selectedGameId = gameId
+      layoutDue = true
       settling.changed('selection')
     },
 
@@ -531,11 +560,17 @@ export function scoreCardScene({
     },
 
     cameraStopped() {
+      layoutDue = true
       settling.changed('cameraStopped')
     },
 
     frame(frame) {
       let changed = false
+      const frameAt = now()
+      const sinceLastFrame = frameAt - lastFrameAt
+      lastFrameAt = frameAt
+      /** How fast the camera is carrying the fastest venue on screen, in pixels a millisecond. */
+      let fastest = 0
       // A venue behind the globe gets no card, rather than one MapLibre fades (and its trail and
       // room in the layout with it): cards fade in and out as their venues cross the horizon, out of
       // the layout at once. Nor does a venue off screen (but the selected event's), so no card hangs
@@ -547,18 +582,23 @@ export function scoreCardScene({
         const lngLat: [number, number] = [game.venue.longitude, game.venue.latitude]
         if (frame.behindGlobe(lngLat) || (gameId !== selectedGameId && !frame.onScreen(lngLat))) continue
         let card = cards.get(gameId)
-        if (card) card.lngLat = lngLat
-        else {
+        const venue = frame.venue(lngLat)
+        if (card) {
+          card.lngLat = lngLat
+          if (sinceLastFrame > 0) fastest = Math.max(fastest, Math.hypot(venue.x - card.venueX, venue.y - card.venueY) / sinceLastFrame)
+        } else {
           const at = now()
           const comes = comings.cardPlaced(gameId, at, animates())
           // Its old card, still fading out of view, goes at once: the new one fades in from as far as that got.
           removeGoingOut(gameId)
           const entrance: CardEntrance = comes === 'comesIn' ? comingIn : animates() ? { as: 'appearing', since: at - comings.coming(gameId)!.at } : null
           page.place(gameId, lngLat, entrance)
-          card = { gameId, lngLat, width: 0, height: 0, offset: notLaidOut, moved: false, glide: undefined, inCardCluster: false, trailDot: null, laidOut: false }
+          card = { gameId, lngLat, width: 0, height: 0, offset: notLaidOut, moved: false, glide: undefined, inCardCluster: false, trailDot: null, laidOut: false, venueX: 0, venueY: 0 }
           cards.set(gameId, card)
           changed = true
         }
+        card.venueX = venue.x
+        card.venueY = venue.y
         wanted.push(card)
         keep.add(gameId)
       }
@@ -567,9 +607,14 @@ export function scoreCardScene({
       // Any event arrived and not given a card now comes into view later as cards always have, at once.
       comings.arrivalsSeen()
 
+      // While the camera moves fast, the cards keep their places from their venues, moving with them, and
+      // the trails, clusters and names theirs, until it slows or stops, or something else changes. A card
+      // come into view is laid out at once, with the rest, so it fades in as its venue comes into view.
+      const everyCardLaidOut = wanted.every(({ laidOut }) => laidOut)
+      const fast = !layoutDue && everyCardLaidOut && fastest > fastCameraSpeed
       // Having given up settling, the cards stay as the map last drew them and their trails, so the two
       // match, unless a card is new and has yet to be laid out (see GlobeSettling.holdsLayout).
-      const held = settling.holdsLayout({ everyCardLaidOut: wanted.every(({ laidOut }) => laidOut) })
+      const held = fast || settling.holdsLayout({ everyCardLaidOut })
       if (!held && layOut(wanted, frame)) changed = true
 
       const at = now()
@@ -586,7 +631,8 @@ export function scoreCardScene({
         changed = true
       }
       showTrailsIfDue()
-      // Still unsettled, but asking for no frames: the map can go idle.
+      // Still unsettled, but asking for no frames: the map can go idle, or, the camera moving, draws its
+      // own frames until it stops, which lays the cards out again.
       if (held) return 'held'
       // Each frame's layout starts from the last, and the map draws a frame only when something on it
       // changes: so while the cards are still moving, ask for another (see GlobeSettling.cardsSynced).

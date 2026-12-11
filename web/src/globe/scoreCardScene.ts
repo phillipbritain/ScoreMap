@@ -56,12 +56,12 @@ const centerShare = 0.2
 
 /**
  * How fast the camera must carry the cards' venues across the screen, in pixels a millisecond, for the
- * cards to hold their layout (see ScoreCardScene.frame): about 5 pixels a frame at 60 frames a second.
- * A drag, fling or zoom that fast moves the cards on too quickly to read them, and laying them out again
- * every frame of it is the globe's biggest cost; slower, the viewer can follow them, and they keep their
- * room as ever.
+ * cards to hold their layout (see ScoreCardScene.frame): under 2 pixels a frame at 60 frames a second,
+ * so all but a crawl. Laying the cards out every frame of a drag, fling or zoom is the globe's biggest
+ * cost, and a pan carries the venues along together, so cards held there hardly come to overlap; a
+ * crawl, or a pause in a drag, lays them out as ever.
  */
-export const fastCameraSpeed = 0.3
+export const fastCameraSpeed = 0.1
 
 /**
  * What a frame of the map shows the score card scene (see ScoreCardScene.frame): where the events'

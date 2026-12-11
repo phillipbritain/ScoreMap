@@ -1,5 +1,5 @@
 import { gameLabel } from '../games/gameLabel'
-import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
 import type { Game } from '../games/game'
 import type { PlacedGame } from '../games/placedGames'
 import { noneJustHappened, scorerOf, type JustHappened } from '../games/justHappened'
@@ -38,7 +38,7 @@ export interface ShownScoreCard {
 }
 
 export interface ScoreCardMarkersOptions {
-  map: MapLibreMap
+  map: RendererMap
   /** The theme as it is now, for how far above its venue a card sits. */
   theme: Theme
   /** Gives a game's color as it is now (see gameColor), for its card, its trail and its pulses over card clusters. */
@@ -77,7 +77,7 @@ export class ScoreCardMarkers {
   private hoveredGameId: string | null = null
   /** Whether the viewer asks for less motion: cards then go straight where they're moved. */
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  private readonly map: MapLibreMap
+  private readonly map: RendererMap
   private readonly theme: Theme
   private readonly colorOf: (game: Game) => string
   private readonly placeNames: PlaceNames
@@ -187,7 +187,7 @@ export class ScoreCardMarkers {
       },
       venue: (lngLat) => map.project(lngLat),
       unproject: (x, y) => map.unproject([x, y]).toArray(),
-      drawingSource: () => map.getSource<GeoJSONSource>(cardLayoutSource) ?? null,
+      drawingSource: () => map.getSource(cardLayoutSource) ?? null,
       screen,
       layoutScene: () => ({
         venueGap: this.theme.scoreCard.size.venueGap,

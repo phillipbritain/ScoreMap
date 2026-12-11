@@ -1,13 +1,12 @@
-import { Map as MapLibreMap, Marker, setWorkerUrl, type StyleSpecification } from 'maplibre-gl'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { Marker } from './renderer/marker'
+import { mapLibreMap } from './renderer/mapLibre'
+import type { RendererMap } from './renderer/rendererMap'
+import type { StyleSpecification } from './renderer/styleSpec'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../index.css'
 import type { Game } from '../games/game'
 import { cardComingDuration } from './cardComings'
 import { PlacedCard, type CardDrawnFrom, type PlacedCardEvents } from './placedCard'
-
-// MapLibre's default worker path doesn't survive Vite's bundling (see globeMap).
-setWorkerUrl(workerUrl)
 
 /** Nothing to fetch: the card only needs a map to sit on. */
 const plainStyle: StyleSpecification = {
@@ -17,13 +16,13 @@ const plainStyle: StyleSpecification = {
 }
 
 let container: HTMLElement
-let map: MapLibreMap
+let map: RendererMap
 
 beforeEach(() => {
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 400px; height: 300px'
   document.body.append(container)
-  map = new MapLibreMap({ container, style: plainStyle, center: [0, 0], zoom: 3, attributionControl: false })
+  map = mapLibreMap({ container, style: plainStyle, center: [0, 0], zoom: 3 })
 })
 
 afterEach(() => {

@@ -1,4 +1,5 @@
-import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
+import { Marker } from './renderer/marker'
+import type { RendererMap } from './renderer/rendererMap'
 import { isBehindGlobe } from './horizon'
 import type { PinAnimation } from './pinAnimation'
 
@@ -8,7 +9,7 @@ import type { PinAnimation } from './pinAnimation'
  * Nothing plays over a place hidden behind the globe.
  */
 export function pulse(
-  map: MapLibreMap,
+  map: RendererMap,
   color: string,
   lngLat: [number, number],
   animation: PinAnimation,

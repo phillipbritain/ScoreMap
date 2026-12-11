@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
 import { gameLabel } from '../games/gameLabel'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import type { DrawnCardCluster, DrawnSmallPin } from './cardLayoutLayers'
@@ -16,7 +16,7 @@ import type { PlacedCard } from './placedCard'
 import type { ShownGames } from './scoreCardScene'
 
 export interface GlobeKeyboardOptions {
-  map: MapLibreMap
+  map: RendererMap
   theme?: Theme
   isReady: () => boolean
   onPan: (offset: [number, number]) => void
@@ -56,7 +56,7 @@ interface OverlayEntry {
  * - Reconciles focus when the focused marker joins a card cluster, splits, goes off screen, or leaves.
  */
 export class GlobeKeyboard {
-  private readonly map: MapLibreMap
+  private readonly map: RendererMap
   private readonly container: HTMLElement
   private readonly canvas: HTMLCanvasElement
   private readonly overlay: HTMLDivElement

@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
 import { theme as defaultTheme, type HaloGlow, type Theme } from '../theme/tokens'
 import { radians } from './geo'
 
@@ -13,7 +13,7 @@ export interface GlobeGlow {
  * set, so this draws a circle the size of the globe, in the globe's surface color, behind the map
  * canvas and gives it the glow.
  */
-export function addGlobeGlow(map: MapLibreMap, theme: Theme = defaultTheme): GlobeGlow {
+export function addGlobeGlow(map: RendererMap, theme: Theme = defaultTheme): GlobeGlow {
   const container = map.getContainer()
   const glow = document.createElement('div')
   glow.className = 'globe-glow'
@@ -81,7 +81,7 @@ const coarseStep = 6
  * The globe's radius on screen, in pixels. MapLibre doesn't expose it, so this projects points along
  * great circles out from the center: the farthest any of them lands from the center is the globe's edge.
  */
-function onScreenRadius(map: MapLibreMap): number {
+function onScreenRadius(map: RendererMap): number {
   const center = map.getCenter()
   const origin = map.project(center)
   const lat1 = center.lat * radians

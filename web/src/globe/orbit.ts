@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap, MapMovementEvent } from 'maplibre-gl'
+import type { RendererMap, MapMovementEvent } from './renderer/rendererMap'
 import { degreesApart, type GlobePoint } from './geo'
 import { furthestOutZoom } from './zoomLevels'
 
@@ -26,7 +26,7 @@ export function nextOrbitStop(
 
 /** Pans between regions with events, taking the current board into account at every stop. */
 export class Orbit {
-  private readonly map: MapLibreMap
+  private readonly map: RendererMap
   private readonly venues: () => Iterable<GlobePoint>
   private readonly onChange: (active: boolean) => void
   private active = false
@@ -34,7 +34,7 @@ export class Orbit {
   private timer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
-    map: MapLibreMap,
+    map: RendererMap,
     venues: () => readonly GlobePoint[],
     onChange: (active: boolean) => void,
   ) {

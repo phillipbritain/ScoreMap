@@ -1,4 +1,4 @@
-import { Point } from 'maplibre-gl'
+import { Point } from './renderer/geometry'
 import { describe, expect, it } from 'vitest'
 import { TapZooms, type Finger } from './zoomGestures'
 

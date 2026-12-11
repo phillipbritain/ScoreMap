@@ -1,14 +1,5 @@
-import type {
-  DataDrivenPropertyValueSpecification,
-  ExpressionSpecification,
-  FilterSpecification,
-  GeoJSONSource,
-  GeoJSONSourceSpecification,
-  LayerSpecification,
-  Map as MapLibreMap,
-  StyleSpecification,
-  SymbolLayerSpecification,
-} from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
+import type { DataDrivenPropertyValueSpecification, ExpressionSpecification, FilterSpecification, GeoJSONSourceSpecification, LayerSpecification, StyleSpecification, SymbolLayerSpecification } from './renderer/styleSpec'
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { PlacedGame } from '../games/placedGames'
 import { textFont, type GlobeFont } from '../theme/globeFonts'
@@ -65,8 +56,8 @@ export const stateFullNameSource = 'stateFullNames'
 export const stateFullNameSourceSpec: GeoJSONSourceSpecification = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
 
 /** Fetches the states' and provinces' full names into the globe's style (see stateFullNameSource). */
-export function showStateNames(map: Pick<MapLibreMap, 'getSource'>): void {
-  map.getSource<GeoJSONSource>(stateFullNameSource)?.setData(stateFullNamesUrl)
+export function showStateNames(map: Pick<RendererMap, 'getSource'>): void {
+  map.getSource(stateFullNameSource)?.setData(stateFullNamesUrl)
 }
 
 /**
@@ -362,7 +353,7 @@ export interface PlaceNames {
  * the score cards, laid out around the names, have to settle afresh.
  */
 export function addPlaceNames(
-  map: MapLibreMap,
+  map: RendererMap,
   theme: Theme,
   settings: CityLabelSettings,
   cities: readonly ListedCity[] | Promise<readonly ListedCity[]>,
@@ -383,7 +374,7 @@ export function addPlaceNames(
   // The cities numbered afresh only when the cities named change, not which of them are written.
   let numbered = ''
   const showLabels = () => {
-    map.getSource<GeoJSONSource>(cityNameSource)?.setData(cityNameFeatures(labels, (city) => written.get(nameKey(city)) !== false))
+    map.getSource(cityNameSource)?.setData(cityNameFeatures(labels, (city) => written.get(nameKey(city)) !== false))
     const numbering = [...labels.gameCities, ...labels.otherBigCities].map(nameKey).join(';')
     if (numbering !== numbered) covers.renumbered()
     numbered = numbering
@@ -461,7 +452,7 @@ export function addPlaceNames(
  * dot to touch it, so a dot never peeks out beside a pin, which comes first. Each city is marked on
  * its feature by its id (see cityNameFeatures), as they're given to cover.
  */
-function coverDots(map: MapLibreMap): { cover(cities: readonly ListedCity[], venues: readonly GlobePoint[], theme: Theme): void; renumbered(): void } {
+function coverDots(map: RendererMap): { cover(cities: readonly ListedCity[], venues: readonly GlobePoint[], theme: Theme): void; renumbered(): void } {
   let covered = new Set<number>()
   const mark = (id: number, on: boolean) => map.setFeatureState({ source: cityNameSource, id }, { [coveredState]: on })
   return {

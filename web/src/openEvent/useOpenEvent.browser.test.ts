@@ -1,7 +1,7 @@
 import { createElement, act, useEffect, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from '../globe/renderer/rendererMap'
 import { globeDisplay } from '../globe/globeDisplay'
 import { GlobeMap } from '../globe/globeMap'
 import { cardClusterLayer } from '../globe/gameLayers'
@@ -227,7 +227,7 @@ it('selects a game from the list while it is in a card cluster', async () => {
   })
   try {
     globe.show(games)
-    const map = (globe as unknown as { map: MapLibreMap }).map
+    const map = (globe as unknown as { map: RendererMap }).map
     // As long as a globe takes to start up and draw, as the globe's own tests wait.
     await vi.waitFor(() => {
       expect(map.getLayer(cardClusterLayer)).toBeDefined()

@@ -1,7 +1,7 @@
 import { createElement, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Map as MapLibreMap } from 'maplibre-gl'
+import { MapLibreMapClass } from './renderer/mapLibre'
 import { noneJustHappened } from '../games/justHappened'
 import { Globe } from './Globe'
 import { globeDisplay } from './globeDisplay'
@@ -79,8 +79,8 @@ it('explains WebGL failure and can start once WebGL becomes available', async ()
 })
 
 it('cleans up a partial map when initialization throws after map construction', async () => {
-  const remove = vi.spyOn(MapLibreMap.prototype, 'remove')
-  const setStyle = vi.spyOn(MapLibreMap.prototype, 'setStyle').mockImplementationOnce(() => {
+  const remove = vi.spyOn(MapLibreMapClass.prototype, 'remove')
+  const setStyle = vi.spyOn(MapLibreMapClass.prototype, 'setStyle').mockImplementationOnce(() => {
     throw new Error('Style setup failed')
   })
   open()
@@ -98,7 +98,8 @@ it('keeps a usable globe ready after a map source error', async () => {
   open()
   await vi.waitFor(ready, { timeout: 15_000 })
   // MapLibre forwards source/tile errors through this documented event boundary.
-  window.scoremap!.map.fire('error', { error: new Error('Tile unavailable'), sourceId: 'land' })
+  const mapLibre = window.scoremap!.map as unknown as InstanceType<typeof MapLibreMapClass>
+  mapLibre.fire('error', { error: new Error('Tile unavailable'), sourceId: 'land' })
   expect(window.scoremap!.stage()).toBe('ready')
   ready()
   expect(retry()).toBeNull()
@@ -107,11 +108,11 @@ it('keeps a usable globe ready after a map source error', async () => {
 it('cleans up each failed retry before creating the next globe', async () => {
   const addListener = vi.spyOn(window, 'addEventListener')
   const removeListener = vi.spyOn(window, 'removeEventListener')
-  const remove = vi.spyOn(MapLibreMap.prototype, 'remove')
+  const remove = vi.spyOn(MapLibreMapClass.prototype, 'remove')
   // The globe's own style fails to set up twice; MapLibre's setting of its own isn't the globe's.
-  const setUp = MapLibreMap.prototype.setStyle
+  const setUp = MapLibreMapClass.prototype.setStyle
   let failures = 2
-  const setStyle = vi.spyOn(MapLibreMap.prototype, 'setStyle').mockImplementation(function (this: MapLibreMap, ...args) {
+  const setStyle = vi.spyOn(MapLibreMapClass.prototype, 'setStyle').mockImplementation(function (this: InstanceType<typeof MapLibreMapClass>, ...args) {
     if (args[0] && failures-- > 0) throw new Error('Style setup failed')
     return setUp.apply(this, args)
   })

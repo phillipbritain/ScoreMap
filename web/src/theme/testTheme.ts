@@ -1,7 +1,7 @@
 import { theme, type Theme } from './tokens'
 
-type DeepMutable<T> = T extends readonly (infer U)[]
-  ? DeepMutable<U>[]
+type DeepMutable<T> = T extends readonly unknown[]
+  ? { -readonly [K in keyof T]: DeepMutable<T[K]> }
   : T extends object
     ? { -readonly [K in keyof T]: DeepMutable<T[K]> }
     : T

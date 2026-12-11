@@ -1,12 +1,5 @@
-import type {
-  CircleLayerSpecification,
-  CustomLayerInterface,
-  ExpressionSpecification,
-  GeoJSONSourceSpecification,
-  LayerSpecification,
-  Map as MapLibreMap,
-  SymbolLayerSpecification,
-} from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
+import type { CircleLayerSpecification, CustomLayerInterface, ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecification, SymbolLayerSpecification } from './renderer/styleSpec'
 import { accentColor } from '../settings/gameColor'
 import { textFont } from '../theme/globeFonts'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
@@ -303,7 +296,7 @@ export function gameLayers(theme: Theme = defaultTheme, selectedGameId: string |
  * (beneath the venue and card clusters, per ADR-0010) onto a freshly loaded map style.
  */
 export function mountGameLayers(
-  map: MapLibreMap,
+  map: RendererMap,
   theme: Theme,
   selectedGameId: string | null,
   trails: CustomLayerInterface,
@@ -323,6 +316,6 @@ export function mountGameLayers(
 }
 
 /** Rings this game's small pin on the map, if it shows as one, or none. */
-export function setSelectedSmallPin(map: MapLibreMap, gameId: string | null): void {
+export function setSelectedSmallPin(map: RendererMap, gameId: string | null): void {
   if (map.getLayer(selectedPinLayer)) map.setFilter(selectedPinLayer, selectedPinFilter(gameId))
 }

@@ -260,7 +260,7 @@ describe('globeStyle', () => {
   })
 
   it('abbreviates US states and Canadian provinces and territories to their postal codes', () => {
-    const states = style().sources[stateNameSource] as { type: string; data: { features: { properties: { postal: string } }[] } }
+    const states = style().sources[stateNameSource] as unknown as { type: string; data: { features: { properties: { postal: string } }[] } }
     expect(states.type).toBe('geojson')
     const postal = states.data.features.map((f) => f.properties.postal)
     expect(postal).toHaveLength(63)

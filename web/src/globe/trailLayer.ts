@@ -1,4 +1,5 @@
-import type { CustomLayerInterface, Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from './renderer/rendererMap'
+import type { CustomLayerInterface } from './renderer/styleSpec'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { comingOpacity, stillComing, type CardComing } from './cardComings'
 import { moveLag, stillMoving, type CardMove } from './cardMoves'
@@ -66,7 +67,7 @@ export interface TrailLayer extends CustomLayerInterface {
  * are bolder, the dot lit in a glow of its own.
  */
 export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
-  let map: MapLibreMap | null = null
+  let map: RendererMap | null = null
   let program: WebGLProgram | null = null
   let buffer: WebGLBuffer | null = null
   let vao: WebGLVertexArrayObject | null = null

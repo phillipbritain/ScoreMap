@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { RendererMap } from '../../src/globe/renderer/rendererMap.ts'
 import { afterEach, describe, expect, it } from 'vitest'
 import { panGlobe } from './panGlobe.ts'
 
@@ -30,7 +30,7 @@ function globe(stage: () => Stage) {
       frames.push(`after panning by ${x},${y}`)
     },
   }
-  window.scoremap = { map: map as unknown as MapLibreMap, stage, settled: () => settled, frames }
+  window.scoremap = { map: map as unknown as RendererMap, stage, settled: () => settled, frames }
   return { asked }
 }
 

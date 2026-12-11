@@ -8,7 +8,7 @@ import { globeRendererChosen } from './renderer/rendererChoice'
 import type { RendererMap } from './renderer/rendererMap'
 
 /** Whether these tests run on our renderer. */
-export const onOurRenderer = globeRendererChosen
+const onOurRenderer = globeRendererChosen
 
 /** A map on the renderer under test, with a style to start with if given, as the tests make one. */
 export function testedMap({ style, ...options }: MapLibreOptions): RendererMap {

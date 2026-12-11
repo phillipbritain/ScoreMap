@@ -232,7 +232,7 @@ async function laidOut(map: RendererMap, kind: 'cardCluster' | 'footprint') {
 function trailsDrawn(map: RendererMap): TrailOnScreen[] {
   // MapLibre wraps a custom layer in its own, the layer given as its implementation; ours gives back the layer itself.
   const layer = map.getLayer(trailLayerId) as unknown as ({ implementation?: TrailLayer } & Partial<TrailLayer>) | undefined
-  return (layer?.implementation ?? layer)?.drawn?.() ?? []
+  return layer ? (layer.implementation ?? (layer as TrailLayer)).drawn() : []
 }
 
 /** Where on the map a card cluster is drawn, once there is one. */

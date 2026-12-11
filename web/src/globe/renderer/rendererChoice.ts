@@ -14,9 +14,10 @@ const flagOn = typeof location !== 'undefined' && new URLSearchParams(location.s
 
 /**
  * Whether this page draws the globe with our renderer: the flag on, or the browser tests' run on our
- * renderer, which sets VITE_GLOBE_RENDERER (see vite.config.ts).
+ * renderer, which defines GLOBE_RENDERER_TESTS (see vite.config.ts): with no VITE_ prefix, no
+ * environment variable can set it in a build.
  */
-export const globeRendererChosen = flagOn || import.meta.env.VITE_GLOBE_RENDERER === '1'
+export const globeRendererChosen = flagOn || import.meta.env.GLOBE_RENDERER_TESTS === '1'
 
 /** The map to draw the globe with: ours when chosen (see globeRendererChosen), else MapLibre's. */
 export function rendererMap(options: GlobeRendererOptions): RendererMap {

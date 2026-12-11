@@ -108,18 +108,14 @@ export default defineConfig({
         test: { name: 'browser', include: [browserTests], browser: browser() },
       },
       // `npm run test:browser` too: the globe's own tests again, on our renderer (ADR-0042) where the
-      // run above has MapLibre's, until the switch drops MapLibre's (see rendererChoice). After that
-      // run, not beside it: the browser tests' timings don't allow for two at once.
+      // run above has MapLibre's, until the switch drops MapLibre's (see rendererChoice). Run after
+      // it, in a Vitest run of its own (package.json): the browser tests' timings don't allow for two
+      // browsers starting at once.
       {
         extends: true,
         optimizeDeps: browserDeps,
-        define: { 'import.meta.env.VITE_GLOBE_RENDERER': JSON.stringify('1') },
-        test: {
-          name: 'browser-our-renderer',
-          include: [globeBrowserTests],
-          browser: browser(),
-          sequence: { groupOrder: 1 },
-        },
+        define: { 'import.meta.env.GLOBE_RENDERER_TESTS': JSON.stringify('1') },
+        test: { name: 'browser-our-renderer', include: [globeBrowserTests], browser: browser() },
       },
     ],
   },

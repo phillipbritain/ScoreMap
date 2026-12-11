@@ -17,6 +17,12 @@ internal sealed class FootballScenario(League league) : SportScenario(league)
         ProviderGame game, ScenarioSeen? seen, int minute) => (FootballScoring.For(League, game).LastOrDefault()?.Play, []);
 
     /// <summary>The ends of the 1st and 3rd quarters: play carries on with the same team; halftime starts over with a kickoff.</summary>
+    internal override ProviderGame BeginPlay(ProviderGame game) =>
+        game with { FootballScores = FootballScoring.For(League, game) };
+
+    internal override ProviderGame AdvancePlay(ProviderGame before, ProviderGame after) =>
+        FootballScoring.Advanced(League, before, after);
+
     internal override bool KeepsPossessionThroughBreak(ProviderGame game) => game.Period is 1 or 3;
 
     internal override ProviderSituation? Situation(ProviderGame game) => FootballReplay.At(League, game).Situation;
@@ -43,8 +49,8 @@ internal sealed class FootballScenario(League league) : SportScenario(league)
         }).ToList();
     }
 
-    internal override List<GameDrive> Drives(ProviderGame game, int? tourFootballPlays) =>
-        FootballReplay.At(League, game, tourFootballPlays).Drives;
+    internal override List<GameDrive> Drives(ProviderGame game) =>
+        FootballReplay.At(League, game).Drives;
 
     internal override BoxScoreSection[] BoxScore =>
     [

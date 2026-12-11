@@ -38,9 +38,9 @@ public sealed partial class RunningGameBoard : BackgroundService
 
     public RunningGameBoard(
         BoardSource source, VenueLocator venues, VenuePhotos photos,
-        IStreamLinkSource streams, IOptions<List<League>> leagues, TimeProvider clock,
+        IOptions<List<League>> leagues, TimeProvider clock,
         IHubContext<GamesHub> hub, ILogger<RunningGameBoard> logger)
-        : this(new BoardState(source.Feed, venues, photos, streams, leagues, source.GameClock),
+        : this(new BoardState(source.Feed, venues, photos, source.Streams, leagues, source.GameClock),
             new BrowserConnections(GamesHub.RealGamesGroup), hub, clock,
             source.Polling, logger, source.Controls)
     { }
@@ -63,7 +63,7 @@ public sealed partial class RunningGameBoard : BackgroundService
     // Demo creation belongs here too: callers supply a source, never mutable board state or viewers.
     internal static RunningGameBoard CreateDemo(
         IServiceProvider services, BoardSource source, string group) =>
-        new(ActivatorUtilities.CreateInstance<BoardState>(services, source.Feed, source.GameClock),
+        new(ActivatorUtilities.CreateInstance<BoardState>(services, source.Feed, source.Streams, source.GameClock),
             new BrowserConnections(group), services.GetRequiredService<IHubContext<GamesHub>>(),
             services.GetRequiredService<TimeProvider>(), source.Polling,
             services.GetRequiredService<ILogger<RunningGameBoard>>(), source.Controls, demo: true);

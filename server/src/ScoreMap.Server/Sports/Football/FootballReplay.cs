@@ -6,7 +6,7 @@ using static ScoreMap.Server.Sports.Shared.ScenarioFabrication;
 
 namespace ScoreMap.Server.Sports;
 
-/// <summary>Replays the same made-up drives, play by play, up to the event clock or the welcome tour's play count.</summary>
+/// <summary>Replays the same made-up drives, play by play, up to the event clock.</summary>
 internal sealed record FootballReplay(List<GameDrive> Drives, ProviderSituation? Situation)
 {
     private const int SecondsPerPlay = 25;
@@ -22,17 +22,11 @@ internal sealed record FootballReplay(List<GameDrive> Drives, ProviderSituation?
     private static readonly string[] PassSides = ["left", "middle", "right"];
     private static readonly string[] PassDirections = [.. PassSides.Select(side => $"short {side}"), .. PassSides.Select(side => $"deep {side}")];
 
-    internal static FootballReplay At(League league, ProviderGame game, int? tourPlays = null)
+    internal static FootballReplay At(League league, ProviderGame game)
     {
         var length = (league.PeriodClockMinutes ?? 15) * 60;
         var (period, left) = FootballScoring.Position(league, game);
-        // The welcome tour sends its own play count after the starting position, without a clock.
-        var elapsed = length - left + Math.Clamp(tourPlays ?? 0, 0, 500) * SecondsPerPlay;
-        while (elapsed >= length && tourPlays > 0)
-        {
-            period++;
-            elapsed -= length;
-        }
+        var elapsed = length - left;
 
         var scores = FootballScoring.For(league, game);
         var replay = new DrivesInPlay(league, game);
@@ -63,7 +57,7 @@ internal sealed record FootballReplay(List<GameDrive> Drives, ProviderSituation?
 
         var situation = replay.Situation;
         if (game.Status == ProviderStatus.InProgress && game.Phase == ProviderPeriodPhase.Playing
-            && tourPlays is null && scores.LastOrDefault() is { Points: 7 } touchdown
+            && scores.LastOrDefault() is { Points: 7 } touchdown
             && touchdown.Period == period && touchdown.SecondsLeft / 60 == left / 60)
             situation = new ProviderSituation($"{replay.KickerFor(touchdown.Home)} extra point is GOOD.");
         return new(replay.Drives, situation);

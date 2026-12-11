@@ -8,7 +8,7 @@ namespace ScoreMap.Server.Sports;
 
 internal abstract partial class SportScenario
 {
-    internal SportScenarioDetails CreateDetails() => new(League, this);
+    internal SportScenarioDetails CreateDetails() => new(this);
     internal virtual bool HasPlayDetails => true;
     internal virtual int Minute(ProviderGame game) => 0;
 

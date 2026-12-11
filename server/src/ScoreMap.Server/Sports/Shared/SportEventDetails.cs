@@ -210,8 +210,8 @@ internal abstract partial class SportScenario
     /// <summary>The Play-by-Play tab's groups of plays, built round the game's scores.</summary>
     internal virtual List<GamePlayGroup> PlayGroups(ProviderGame game, ProviderSides sides, int periods, List<ScoredPlay> scored) => [];
 
-    /// <summary>Football's drives, up to the event clock or the welcome tour's play count.</summary>
-    internal virtual List<GameDrive> Drives(ProviderGame game, int? tourFootballPlays) => [];
+    /// <summary>Football's drives, up to the event clock.</summary>
+    internal virtual List<GameDrive> Drives(ProviderGame game) => [];
 
     /// <summary>The Commentary tab, built round the game's scores.</summary>
     internal virtual List<GameCommentary> Commentary(ProviderGame game, ProviderSides sides, List<ScoredPlay> scored) => [];

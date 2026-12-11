@@ -15,6 +15,9 @@ internal sealed record ScenarioLinks(string? EspnUrl, IReadOnlyList<StreamLink> 
 
     private static readonly IReadOnlyList<StreamLink> OneStream = [new("StreamEast", "https://streameast.cool/")];
 
+    /// <summary>Stream links for a board that always runs a scenario (a demo board, ADR-0019).</summary>
+    internal static IStreamLinkSource StreamSource { get; } = new FixedScenarioStreamLinks();
+
     public static ScenarioLinks For(string gameId) => ((uint)Scenario.StableSeed($"links\u0001{gameId}") % 4) switch
     {
         0 => new(EspnHome, OneStream),
@@ -22,6 +25,11 @@ internal sealed record ScenarioLinks(string? EspnUrl, IReadOnlyList<StreamLink> 
         2 => new(null, OneStream),
         _ => new(null, []),
     };
+
+    private sealed class FixedScenarioStreamLinks : IStreamLinkSource
+    {
+        public IReadOnlyList<StreamLink> LinksFor(Game game) => For(game.Id).Streams;
+    }
 }
 
 /// <summary>

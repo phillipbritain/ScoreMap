@@ -29,7 +29,7 @@ public static class ScenarioEventDetails
     /// <summary>Mux's public HLS test stream (Big Buck Bunny), which any site may load.</summary>
     private static readonly VideoPlayback SampleVideo = new("hls", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8");
 
-    public static GameDetails For(League league, ProviderGame game, int? tourFootballPlays = null)
+    public static GameDetails For(League league, ProviderGame game)
     {
         var rules = SportRules.For(league.Sport);
         var sport = ScenarioSports.For(league);
@@ -55,7 +55,7 @@ public static class ScenarioEventDetails
         {
             case ProviderSides sides:
                 var periods = PlayedPeriods(league, game);
-                var drives = sport.Drives(game, tourFootballPlays);
+                var drives = sport.Drives(game);
                 var scored = sport.ScoringPlays(game, periods);
                 var details = new GameDetails(
                     PeriodScores(league, rules, sport, game, periods, scored), sides.Home.Score?.ToString(CultureInfo.InvariantCulture),

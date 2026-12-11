@@ -1,29 +1,31 @@
 using ScoreMap.Server.GameFeed;
 using ScoreMap.Server.Games;
 using ScoreMap.Server.Scenarios;
-using static ScoreMap.Server.Sports.Shared.ScenarioFabrication;
 
 namespace ScoreMap.Server.Sports.Shared;
 
 /// <summary>
-/// One league's fabricated details and retained observations, private to a scenario provider: each game's
-/// networks, and a two-sided game's records, note, last score, key events and Situation.
+/// One league's fabricated details and retained observations, private to a scenario provider: each event's
+/// networks, and a two-sided event's records, note, last score, key events and Situation.
 /// </summary>
-internal sealed class SportScenarioDetails(League league, SportScenario sport)
+internal sealed class SportScenarioDetails(SportScenario sport)
 {
     private readonly Dictionary<string, ScenarioSeen> _seen = new();
 
     internal IReadOnlyList<ProviderGame> Fill(IReadOnlyList<ProviderGame> games)
     {
         var ids = games.Select(game => game.Id).ToHashSet();
-        foreach (var id in _seen.Keys.Where(id => id.StartsWith($"{league.Key}/", StringComparison.Ordinal) && !ids.Contains(id[(league.Key.Length + 1)..])).ToList())
+        foreach (var id in _seen.Keys.Where(id => !ids.Contains(id)).ToList())
             _seen.Remove(id);
-        return games.Select(Fill).Select(game => game with { Tv = sport.Tv(game) }).ToList();
+        return games.Select(FillOne).ToList();
     }
 
-    private ProviderGame Fill(ProviderGame game)
+    /// <summary>Enriches a single event without pruning other events retained in this league's session.</summary>
+    internal ProviderGame FillOne(ProviderGame game) => FillGame(game) with { Tv = sport.Tv(game) };
+
+    private ProviderGame FillGame(ProviderGame game)
     {
-        // A race has none of a two-sided game's detail; ESPN gives it none either.
+        // A race has none of a two-sided event's detail; ESPN gives it none either.
         if (game.Contest is not ProviderSides)
             return game;
         game = sport.WithWrittenScore(game);
@@ -40,9 +42,8 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
         if (!started || !sport.HasPlayDetails)
             return game;
 
-        var key = $"{league.Key}/{game.Id}";
-        var seen = _seen.GetValueOrDefault(key);
-        // A Final game has no clock, so has played its whole game.
+        var seen = _seen.GetValueOrDefault(game.Id);
+        // A Final event has no clock, so has played its whole game.
         var minute = sport.Minute(game);
         var (lastScore, keyEvents) = sport.Events(game, seen, minute);
         // The situation can follow from the score just made, as football's extra point does.
@@ -52,7 +53,7 @@ internal sealed class SportScenarioDetails(League league, SportScenario sport)
             // A break the ball carries over: where play stopped, down, distance and side in possession alike.
             : sport.KeepsPossessionThroughBreak(game) ? sport.Situation(game)
             : null;
-        _seen[key] = new ScenarioSeen(sides.Home.Score, sides.Away.Score, lastScore, keyEvents, Math.Max(minute, seen?.Minute ?? 0));
+        _seen[game.Id] = new ScenarioSeen(sides.Home.Score, sides.Away.Score, lastScore, keyEvents, Math.Max(minute, seen?.Minute ?? 0));
 
         return game with
         {

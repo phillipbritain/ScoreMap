@@ -176,4 +176,25 @@ public class DemoTests
         server.Clock.Advance(TimeSpan.FromMinutes(1));
         Assert.Equal("21", (await next.NextChangeAsync()).Game.Sides().Home.Score);
     }
+
+    [Fact]
+    public async Task Switching_the_local_pill_to_real_events_does_not_change_a_demos_links()
+    {
+        // Pick an event id that ScenarioLinks gives both ESPN and StreamEast links.
+        var idWithStreams = Enumerable.Range(0, 20).Select(i => $"demo-link-{i}")
+            .First(id => ScenarioLinks.For(id) is { EspnUrl: not null, Streams.Count: 1 });
+        await using var server = new ScoreMapServer { Scenario = "other" };
+        server.WriteScenario(DemoBoard.Scenario, ScoresAtOneMinute.Replace("chiefs-bills", idWithStreams));
+        server.WriteScenario("other", ScoresAtOneMinute.Replace("chiefs-bills", "other-game"));
+        using var http = server.CreateClient();
+
+        // Switch the local pill to real events, then connect a demo viewer.
+        (await http.PutAsJsonAsync("/api/scenarios/running", new { name = "real" }, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        await using var demo = await server.ConnectClientAsync(demo: true);
+        var sent = Assert.Single(await demo.NextSnapshotAsync());
+
+        var expected = ScenarioLinks.For(idWithStreams);
+        Assert.Equal(expected.EspnUrl, sent.EspnUrl);
+        Assert.Equal(expected.Streams, sent.StreamLinks);
+    }
 }

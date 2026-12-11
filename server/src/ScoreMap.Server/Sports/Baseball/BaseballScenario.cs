@@ -133,7 +133,7 @@ internal sealed class BaseballScenario(League league) : SportScenario(league)
                     var text = Pick(random, "struck out swinging.", "grounded out to second.", "flied out to center.", "lined out to short.", "struck out looking.");
                     events.Add((i == outs - 1 && !current ? 2 : random.NextDouble(), () => new GamePeriodPlay(null, $"{Batter()} {text}", batting.Abbreviation, a, h, false)));
                 }
-                if (random.Next(3) == 0)
+                if (random.Next(3) == 0 || (current && events.Count == 0))
                 {
                     var (h, a) = (homeScore, awayScore);
                     events.Add((random.NextDouble(), () => new GamePeriodPlay(null, $"{Batter()} {Pick(random, "walked.", "singled to left.")}", batting.Abbreviation, a, h, false)));

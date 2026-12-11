@@ -149,49 +149,32 @@ public sealed class ScenarioSwitcher : IGameFeedProvider
     /// <summary>Whether real games are running rather than a scenario.</summary>
     public bool RunningRealGames => IsRealGames(_running.Name);
 
-    /// <summary>The running source's games; a scenario's with their made-up ESPN pages (see <see cref="ScenarioLinks"/>).</summary>
-    public async Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ProviderGame>> FetchScoreboardAsync(string leagueKey, CancellationToken cancellationToken)
     {
-        Task<IReadOnlyList<ProviderGame>> fetch;
-        bool scenario;
         lock (_sourceGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            fetch = _running.Feed.FetchScoreboardAsync(leagueKey, cancellationToken);
-            scenario = !RunningRealGames;
+            return _running.Feed.FetchScoreboardAsync(leagueKey, cancellationToken);
         }
-        var games = await fetch;
-        return scenario ? games.Select(game => game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl }).ToList() : games;
     }
 
-    /// <summary>The running source's Past events; a scenario's with their made-up ESPN pages, as on the board.</summary>
-    public async Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
+    public Task<IReadOnlyList<ProviderGame>> FetchFinalGamesAsync(
         string leagueKey, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        Task<IReadOnlyList<ProviderGame>> fetch;
-        bool scenario;
         lock (_sourceGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            fetch = _running.Feed.FetchFinalGamesAsync(leagueKey, from, to, cancellationToken);
-            scenario = !RunningRealGames;
+            return _running.Feed.FetchFinalGamesAsync(leagueKey, from, to, cancellationToken);
         }
-        var games = await fetch;
-        return scenario ? games.Select(game => game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl }).ToList() : games;
     }
 
-    public async Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken)
+    public Task<ProviderGame?> FindEventAsync(string leagueKey, string id, string? parentId, CancellationToken cancellationToken)
     {
-        Task<ProviderGame?> fetch;
-        bool scenario;
         lock (_sourceGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            fetch = _running.Feed.FindEventAsync(leagueKey, id, parentId, cancellationToken);
-            scenario = !RunningRealGames;
+            return _running.Feed.FindEventAsync(leagueKey, id, parentId, cancellationToken);
         }
-        var game = await fetch;
-        return scenario && game is not null ? game with { EspnUrl = ScenarioLinks.For(game.Id).EspnUrl } : game;
     }
 
     public Task<GameDetails?> FetchGameDetailsAsync(League league, string id, CancellationToken cancellationToken)

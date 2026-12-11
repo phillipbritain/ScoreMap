@@ -16,7 +16,7 @@ public sealed record Scenario(
     string Name, IReadOnlyList<ScenarioGame> Games, ScenarioTimeline? Timeline = null, PlaySettings? Play = null,
     TimeSpan SlowStart = default)
 {
-    internal IReadOnlyDictionary<string, League> FootballLeagues { get; init; } = new Dictionary<string, League>();
+    internal IReadOnlyDictionary<string, SportScenario> Sports { get; init; } = new Dictionary<string, SportScenario>();
 
     /// <summary>Whether its games change over time, with play or a timeline, rather than standing still.</summary>
     public bool ChangesOverTime => Play is not null || Timeline is not null;
@@ -40,12 +40,12 @@ public sealed record Scenario(
             var game = initial;
             var id = CopyId(game.Id, loop);
             var snapshot = game.ToProviderGame(loopStartedAt) with { Id = id };
-            var league = FootballLeagues.GetValueOrDefault(game.LeagueKey);
+            var sport = Sports.GetValueOrDefault(game.LeagueKey);
             foreach (var change in changes.Where(change => change.GameId == initial.Id))
             {
                 game = change.ApplyTo(game);
                 var next = game.ToProviderGame(loopStartedAt) with { Id = id };
-                snapshot = league is null ? next : FootballScoring.Advanced(league, snapshot, next);
+                snapshot = sport is null ? next : sport.AdvancePlay(snapshot, next);
             }
             return snapshot;
         }).ToList();

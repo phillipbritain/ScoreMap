@@ -697,4 +697,26 @@ public class ScenarioEventDetailsTests
         Assert.Equal([GameDetailTab.Stats, GameDetailTab.Watch], fightCard.Tabs);
         Assert.All(new[] { liveTennis, upcomingTennis, golf, race, fightCard }, details => Assert.Null(details.Regulation));
     }
+
+    [Fact]
+    public async Task Soccer_commentary_from_the_scenario_provider_matches_the_scoreboards_key_events()
+    {
+        var scenario = OneGame("Premier League",
+            """{ "name": "Arsenal", "abbreviation": "ARS", "score": 2 }""",
+            """{ "name": "Chelsea", "abbreviation": "CHE", "score": 1 }""",
+            """ "startsIn": "-70m", "status": "live", "clock": "68'", "period": 2 """);
+        await using var server = new ScoreMapServer { Scenario = "soccer-commentary" };
+        server.WriteScenario("soccer-commentary", scenario);
+        await using var client = await server.ConnectClientAsync();
+        var shown = await client.GameMatchingAsync(game => game.Id == "the-game");
+        using var http = server.CreateClient();
+
+        var details = await http.GetFromJsonAsync<GameDetails>(
+            "/api/game-details?id=the-game&league=Premier%20League", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(details);
+        Assert.NotEmpty(shown.KeyEvents);
+        foreach (var keyEvent in shown.KeyEvents.Where(k => k.Player is not null))
+            Assert.Contains(details.Commentary, line => line.Text.Contains(keyEvent.Player!, StringComparison.Ordinal));
+    }
 }

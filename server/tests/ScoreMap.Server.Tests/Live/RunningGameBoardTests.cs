@@ -123,7 +123,8 @@ public class RunningGameBoardTests
         server.WriteScenario("slow", """{ "timeline": { "length": "1h", "changes": [] }, "slowStart": "12s", "games": [] }""");
         var switcher = server.Services.GetRequiredService<ScenarioSwitcher>();
         var delivery = new JoinDelivery { HoldScenarioChange = true };
-        var source = new BoardSource(switcher, switcher.BoardClock, switcher.Polling, switcher);
+        var source = new BoardSource(switcher, switcher.BoardClock, switcher.Polling,
+            server.Services.GetRequiredService<ScoreMap.Server.WatchLinks.IStreamLinkSource>(), switcher);
         using var board = ActivatorUtilities.CreateInstance<RunningGameBoard>(server.Services, source, delivery);
         var cancellationToken = TestContext.Current.CancellationToken;
 

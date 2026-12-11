@@ -1,5 +1,6 @@
 import type { Camera } from '../globe/camera'
 import { furthestOutZoom, zoomSettings, type ZoomSettings } from '../globe/zoomLevels'
+import { glassMenuLeaveDuration } from './glassMenu'
 
 /**
  * How close to a zoom limit counts as at it: MapLibre stops a hair short of a limit it eases to, and
@@ -34,6 +35,12 @@ export const phoneRailQuery = '(max-width: 640px), (orientation: landscape) and 
 
 /** What opens or closes a popover: its button pressed, Escape, or a click outside the open one. */
 export type PopoverEvent<P extends string = RailPopover> = { press: P } | 'escape' | 'outside'
+
+/** How long a closed popover takes to go, in milliseconds: its way out is the CSS's (`.rail__popover--leaving`). */
+export const popoverLeaveDuration = 120
+
+/** How long a drilled-in phone panel takes to slide in or out, in milliseconds (`.phone-sheet__panel`). */
+export const phoneSlideDuration = 200
 
 /**
  * The popover open after this, if any. One is open at a time: a popover's button opens it, closing
@@ -74,8 +81,53 @@ export function popoverForLayout(open: RailPopover | null, phone: boolean): Rail
   return open
 }
 
-/** How long a closed popover takes to go, in milliseconds: its way out is the CSS's (`.rail__popover--leaving`). */
-export const popoverLeaveDuration = 120
+/**
+ * Whether a rail popover is a glass menu, growing out of its button and shrinking back into it
+ * (ADR-0018, ADR-0023): Feed on desktop and tablets, and on a phone the Menu sheet, whichever view
+ * is in it. Settings and Feedback on desktop/tablet are solid surfaces.
+ */
+export function isGlassPopover(popover: RailPopover, phone: boolean): boolean {
+  return phone || popover === 'past'
+}
 
-/** How long a drilled-in phone panel takes to slide in or out, in milliseconds (`.phone-sheet__panel`). */
-export const phoneSlideDuration = 200
+/** How long a closing rail popover stays mounted so its leave transition finishes. */
+export function popoverLeaveMs(popover: RailPopover, phone: boolean): number {
+  return isGlassPopover(popover, phone) ? glassMenuLeaveDuration : popoverLeaveDuration
+}
+
+/** Which rail button owns the open popover for focus restoration, Arrow/Tab entry, and blur checks. */
+export function activePopoverButton(open: RailPopover | null, phone: boolean): string | null {
+  if (phone) return 'menu'
+  return open === 'feedback' ? 'settings' : open
+}
+
+/** Whether a popover traps Tab and keeps focus like a modal dialog (Feedback) rather than moving by arrows and closing on blur. */
+export function isModalPopover(popover: RailPopover | null): boolean {
+  return popover === 'feedback'
+}
+
+/** Whether a desktop/tablet popover draws its own titled header with a close button (Settings). */
+export function popoverHasHeader(popover: RailPopover): boolean {
+  return popover === 'settings'
+}
+
+const popoverNames: Record<RailPopover, string> = {
+  menu: 'Menu',
+  settings: 'Settings',
+  past: 'Feed',
+  feedback: 'Feedback',
+}
+
+/** Accessible label and header title for a rail popover. */
+export function popoverLabel(popover: RailPopover): string {
+  return popoverNames[popover]
+}
+
+/** CSS class list for a rail popover surface. */
+export function railPopoverClassName(popover: RailPopover, leaving: boolean, phone: boolean): string {
+  const classes = ['rail__popover']
+  if (phone) classes.push('rail__popover--phone')
+  if (isGlassPopover(popover, phone)) classes.push('rail__popover--glass')
+  if (leaving) classes.push('rail__popover--leaving')
+  return classes.join(' ')
+}

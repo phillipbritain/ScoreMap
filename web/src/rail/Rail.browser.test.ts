@@ -8,7 +8,7 @@ import { firstVisitSettings, type League, type ViewerSettings } from '../setting
 import { touchPointer } from '../welcomeTour/welcomeTour'
 import { glassMenuLeaveDuration } from './glassMenu'
 import { Rail } from './Rail'
-import { popoverLeaveDuration } from './railControls'
+import { popoverLeaveDuration } from './railPopover'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let root: Root | undefined

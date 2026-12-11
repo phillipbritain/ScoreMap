@@ -41,7 +41,7 @@
 }
 
 /* A rail popover opening slides out a little from the rail as it fades in, over 160 ms; closed, it slides
-   back as it fades out, over 120 ms (popoverLeaveDuration, in web/src/rail/railControls.ts, keeps it on
+   back as it fades out, over 120 ms (popoverLeaveDuration, in web/src/rail/railPopover.ts, keeps it on
    the page that long), out of reach meanwhile. The top rail's drops from its row. With reduce motion it
    fades in place, and goes at once. */
 .rail__popover {

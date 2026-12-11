@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { phoneRailQuery } from './railControls'
+import { phoneRailQuery } from './railPopover'
 
 function subscribePhoneRail(onChange: () => void): () => void {
   const query = window.matchMedia(phoneRailQuery)

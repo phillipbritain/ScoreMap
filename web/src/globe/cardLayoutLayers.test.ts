@@ -196,6 +196,14 @@ describe('cardLayoutDrawing', () => {
       expect([cluster.properties?.count, cluster.properties?.status, cluster.properties?.hotIndicator]).toEqual([4, 'Live', true])
       const onlyOnScreenHot = [p, { ...q, hotIndicator: false }, { ...r, hotIndicator: true }, s]
       expect(crowd(onlyOnScreenHot).source.features.find((feature) => feature.properties?.kind === 'cardCluster')?.properties?.hotIndicator).toBe(false)
+      // A Live event whose trail joins a cluster of Final events raises the cluster's displayed status to Live.
+      const finalClusterWithLiveTrail = [
+        { ...p, status: 'Final' as const },
+        { ...q, status: 'Final' as const },
+        { ...r, status: 'Live' as const },
+        s,
+      ]
+      expect(crowd(finalClusterWithLiveTrail).source.features.find((feature) => feature.properties?.kind === 'cardCluster')?.properties?.status).toBe('Live')
     })
 
     it('has the trails of its games with cards on screen meet at it, where it is on the globe', () => {

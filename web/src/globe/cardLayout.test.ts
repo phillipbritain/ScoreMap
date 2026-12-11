@@ -797,6 +797,18 @@ describe('cardLayout', () => {
       expect(kinds(near)).toEqual([{ kind: 'cardCluster', trails: [], noRoom: ['p', 'q'], at: { x: 505, y: 400 } }])
     })
 
+    it('gathers the same crowd the same way on moving and still frames, in both globe view and split view', () => {
+      const crowd = [at('p', 500, 400, 'Final'), at('q', 530, 400, 'Live'), at('r', 530, 400, 'Upcoming')]
+      for (const view of [noRoomAnywhere, { ...noRoomAnywhere, gatherOnlyOverlapping: true, venueSizes: { ...venueSizes, smallPin: 6 } }]) {
+        const layout = cardLayout()
+        layout.layOut(crowd, { ...view, moving: true })
+        const onMoving = { clusters: layout.cardClusters(), gatherings: kinds(layout) }
+        layout.layOut(crowd, { ...view, moving: false })
+        const onStill = { clusters: layout.cardClusters(), gatherings: kinds(layout) }
+        expect(onStill).toEqual(onMoving)
+      }
+    })
+
     it('gathers card clusters that would overlap into one, in the middle of their venues', () => {
       // 45 px apart: too far for one count (see cardClusterRadius), but two card clusters 25 px wide overlap.
       const layout = laidOut([at('p', 500, 400), at('u', 545, 400)], { ...noRoomAnywhere, venueSizes: { ...venueSizes, cardCluster: 25 } })

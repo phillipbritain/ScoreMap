@@ -1,4 +1,3 @@
-import type { FeatureCollection } from 'geojson'
 import { describe, expect, it, vi } from 'vitest'
 import type { Game, GameSides, GameStatus } from '../games/game'
 import type { PlacedGame } from '../games/placedGames'
@@ -6,7 +5,8 @@ import { cardComingDuration } from './cardComings'
 import { defaultScoreCardDisplay, scoreCardDisplay, type ScoreCardDisplaySettings } from './globeDisplay'
 import { globeSettling, maxSettlingFrames, type GlobeSettling } from './globeSettling'
 import type { ScreenOffset } from './cardLayout'
-import type { DrawingSource } from './cardLayoutLayers'
+import type { DrawingTarget } from './cardLayoutLayers'
+import type { GameLayerItems } from './gameLayers'
 import { cardRank, nearCenter, scoreCardScene, type CardEntrance, type CardsOnPage, type SceneFrame, type ScoreCardScene } from './scoreCardScene'
 import type { TrailOnGlobe } from './trailLayer'
 
@@ -43,8 +43,8 @@ function fakePage() {
   /** Cards going out: how far in each started, and whether it's fading out of view rather than going. */
   const goingOut = new Map<string, { since: number; outOfView: boolean }>()
   let trailsShown: TrailOnGlobe[] = []
-  const drawings: FeatureCollection[] = []
-  const source: DrawingSource = { setData: (data) => drawings.push(data) }
+  const drawings: GameLayerItems[] = []
+  const source: DrawingTarget = { setData: (data) => { drawings.push(data) } }
   const page = {
     /** Whether each card drawn is redrawn, as a card whose clock changes every frame would be. */
     redraws: false,
@@ -116,7 +116,7 @@ function sceneOnPage(syncCards = () => false, display: ScoreCardDisplaySettings 
  * A frame of the map on a flat globe, the camera over `pan` degrees of longitude: a degree is 100
  * pixels, the point under the camera in the middle of the screen, and past 90° from it behind the globe.
  */
-function frame(pan = 0, source: DrawingSource = { setData() {} }): SceneFrame {
+function frame(pan = 0, source: DrawingTarget = { setData() {} }): SceneFrame {
   const venueOf = ([longitude, latitude]: [number, number]) => ({ x: screen.width / 2 + (longitude - pan) * 100, y: screen.height / 2 - latitude * 100 })
   return {
     behindGlobe: ([longitude]) => Math.abs(longitude - pan) > 90,
@@ -126,7 +126,7 @@ function frame(pan = 0, source: DrawingSource = { setData() {} }): SceneFrame {
     },
     venue: venueOf,
     unproject: (x, y) => [pan + (x - screen.width / 2) / 100, (screen.height / 2 - y) / 100],
-    drawingSource: () => source,
+    drawingTarget: () => source,
     screen: () => screen,
     layoutScene: () => ({ venueGap: 10, names: [], cameraMoving: false, venueSizes: { dot: 5, venueCluster: 5, cardCluster: 20 } }),
   }

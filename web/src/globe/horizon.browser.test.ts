@@ -1,52 +1,32 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { globeView, horizonFade } from './horizon'
 import { GlobeRenderer } from './renderer/globeRenderer'
-import type { RendererMap } from './renderer/rendererMap'
-import type { StyleSpecification } from './renderer/styleSpec'
-import type { FeatureCollection, Point } from 'geojson'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fadedByHorizon, fadeNearHorizon, globeProjection, globeView, horizonFade } from './horizon'
+import type { GlobeLayer } from './renderer/layers'
 
-const source = 'pins'
+const labelsLayer = 'names'
 
-/** A globe with one source of points, drawn faded near the horizon as the app's pins are. */
-const style: StyleSpecification = {
-  version: 8,
-  projection: globeProjection,
-  sources: { [source]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'gameId' } },
-  layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } },
-    { id: 'pins', type: 'circle', source, paint: { 'circle-radius': 6, 'circle-opacity': fadedByHorizon() } },
-  ],
-}
-
-/** Points with these ids at these [longitude, latitude]s, each its id by its gameId, as the app's pins are. */
-function points(...at: [id: string, longitude: number, latitude: number][]): FeatureCollection<Point> {
-  return {
-    type: 'FeatureCollection',
-    features: at.map(([gameId, longitude, latitude]) => ({ type: 'Feature', properties: { gameId }, geometry: { type: 'Point', coordinates: [longitude, latitude] } })),
-  }
-}
+const baseLayers: GlobeLayer[] = [
+  { id: 'background', kind: 'sea', color: '#000000' },
+  {
+    id: labelsLayer,
+    kind: 'labels',
+    font: { family: 'sans-serif', weight: 700 },
+    size: 20,
+    color: '#ffffff',
+    fadeNearHorizon: true,
+    allowOverlap: true,
+  },
+]
 
 let container: HTMLElement
-let map: RendererMap
-// The fade each frame drew a feature at, by id, read before the fade is worked out for the next.
-let drawn: Map<string, (number | undefined)[]>
+let map: GlobeRenderer
 
 beforeEach(async () => {
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 800px; height: 600px'
   document.body.append(container)
-  map = new GlobeRenderer({ container, center: [0, 0], zoom: 3 }).setStyle(style)
-  drawn = new Map()
-  // Before fadeNearHorizon's own, so it reads the fade the frame was drawn with.
-  map.on('render', () => {
-    for (const feature of map.querySourceFeatures(source)) {
-      const id = String(feature.id)
-      const fade = map.getFeatureState({ source, id }).horizonFade as number | undefined
-      drawn.set(id, [...(drawn.get(id) ?? []), fade])
-    }
-  })
+  map = new GlobeRenderer({ container, center: [0, 0], zoom: 3 }).setLayers(baseLayers)
   await map.once('load')
-  fadeNearHorizon(map, [source])
 })
 
 afterEach(() => {
@@ -54,12 +34,32 @@ afterEach(() => {
   container.remove()
 })
 
-/** Gives the source these points and waits until a frame has drawn the one with this id. */
-async function show(data: FeatureCollection<Point>, id?: string) {
-  drawn.clear()
-  map.getSource(source)!.setData(data)
-  if (id) await vi.waitFor(() => expect(drawn.get(id)?.length).toBeGreaterThan(0))
-  else await map.once('idle')
+const gl = () => map.getCanvas().getContext('webgl2')!
+
+function settled(): Promise<unknown> {
+  const idle = map.once('idle')
+  map.triggerRepaint()
+  return idle
+}
+
+/** Max red channel drawn in a 40x24 CSS-pixel box around `lngLat` on the next frame. */
+async function maxRedAt(lngLat: [number, number]): Promise<number> {
+  const ratio = map.getPixelRatio()
+  const { x, y } = map.project(lngLat)
+  const w = Math.round(40 * ratio)
+  const h = Math.round(24 * ratio)
+  const px = Math.max(0, Math.round((x - 20) * ratio))
+  const py = Math.max(0, gl().drawingBufferHeight - Math.round((y + 12) * ratio))
+  return await new Promise<number>((resolve) => {
+    map.once('render', () => {
+      const pixels = new Uint8Array(w * h * 4)
+      gl().readPixels(px, py, w, h, gl().RGBA, gl().UNSIGNED_BYTE, pixels)
+      let max = 0
+      for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > max) max = pixels[i]
+      resolve(max)
+    })
+    map.triggerRepaint()
+  })
 }
 
 // Looking at 0°, 0° at zoom 3: whole at the center, gone 55° east, short of the horizon (about 65°).
@@ -73,21 +73,24 @@ describe('fadeNearHorizon', () => {
     expect(horizonFade(view, { longitude: center[0], latitude: center[1] })).toBe(1)
   })
 
-  it('draws a point new to the source faded from its first frame', async () => {
-    await show(points(['A', ...nearHorizon]), 'A')
+  it('draws a label near the horizon faded out and one at the center bright', async () => {
+    map.setLabels(labelsLayer, [
+      { id: 'center', lngLat: center, text: 'MMM' },
+      { id: 'edge', lngLat: nearHorizon, text: 'MMM' },
+    ])
+    await settled()
 
-    expect(drawn.get('A')![0]).toBe(0)
+    expect(await maxRedAt(center)).toBeGreaterThan(200)
+    expect(await maxRedAt(nearHorizon)).toBe(0)
   })
 
-  it('draws a point back in the source at its fade where it is now from its first frame, not the one it had before', async () => {
-    // The point near the horizon, faded out; then gone; then back at the center, as a city's name
-    // can be when the games' cities are labeled again.
-    await show(points(['A', ...nearHorizon]), 'A')
-    await vi.waitFor(() => expect(map.getFeatureState({ source, id: 'A' }).horizonFade).toBe(0))
-    await show(points())
+  it('draws a label moved from the horizon to the center at full brightness immediately', async () => {
+    map.setLabels(labelsLayer, [{ id: 'A', lngLat: nearHorizon, text: 'MMM' }])
+    await settled()
+    expect(await maxRedAt(nearHorizon)).toBe(0)
 
-    await show(points(['A', ...center]), 'A')
-
-    expect(drawn.get('A')![0]).toBe(1)
+    map.setLabels(labelsLayer, [{ id: 'A', lngLat: center, text: 'MMM' }])
+    await settled()
+    expect(await maxRedAt(center)).toBeGreaterThan(200)
   })
 })

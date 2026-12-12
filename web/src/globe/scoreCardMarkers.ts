@@ -6,7 +6,7 @@ import { noneJustHappened, scorerOf, type JustHappened } from '../games/justHapp
 import type { PinnedEvents } from '../games/pinnedEvents'
 import type { Theme } from '../theme/tokens'
 import type { Showing, VenueSizes } from './cardLayout'
-import { cardClusterReach, cardLayoutSource } from './gameLayers'
+import { cardClusterReach, type GameLayersHandle } from './gameLayers'
 import { cardDisplayRestyled, type ScoreCardDisplaySettings } from './globeDisplay'
 import type { GlobeKeyboard } from './globeKeyboard'
 import type { PinAnimation } from './pinAnimation'
@@ -47,6 +47,8 @@ export interface ScoreCardMarkersOptions {
   placeNames: PlaceNames
   /** Draws the moved cards' trails. */
   trails: TrailLayer
+  /** Mounted game layers to submit card clusters, small pins and obstacles to. */
+  gameLayers: GameLayersHandle
   /** Called with a game's id when its card is selected. */
   onSelect: (gameId: string) => void
   /** The globe's settling, which the cards report to and which syncs them (see sync). */
@@ -78,6 +80,7 @@ export class ScoreCardMarkers {
   /** Whether the viewer asks for less motion: cards then go straight where they're moved. */
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly map: RendererMap
+  private readonly gameLayers: GameLayersHandle
   private readonly theme: Theme
   private readonly colorOf: (game: Game) => string
   private readonly placeNames: PlaceNames
@@ -97,8 +100,9 @@ export class ScoreCardMarkers {
    */
   private mapSize: { width: number; height: number } | null = null
 
-  constructor({ map, theme, colorOf, placeNames, trails, onSelect, settling, display, scoreCardPins, keyboard }: ScoreCardMarkersOptions) {
+  constructor({ map, theme, colorOf, placeNames, trails, gameLayers, onSelect, settling, display, scoreCardPins, keyboard }: ScoreCardMarkersOptions) {
     this.map = map
+    this.gameLayers = gameLayers
     this.theme = theme
     this.colorOf = colorOf
     this.placeNames = placeNames
@@ -175,7 +179,6 @@ export class ScoreCardMarkers {
    */
   sync(): boolean {
     const map = this.map
-    if (!map.getSource(cardLayoutSource)) return false
     this.keyboard?.beforeSync()
     const screen = () => (this.mapSize ??= { width: map.getCanvas().clientWidth, height: map.getCanvas().clientHeight })
     this.scene.frame({
@@ -187,7 +190,7 @@ export class ScoreCardMarkers {
       },
       venue: (lngLat) => map.project(lngLat),
       unproject: (x, y) => map.unproject([x, y]).toArray(),
-      drawingSource: () => map.getSource(cardLayoutSource) ?? null,
+      drawingTarget: () => this.gameLayers,
       screen,
       layoutScene: () => ({
         venueGap: this.theme.scoreCard.size.venueGap,

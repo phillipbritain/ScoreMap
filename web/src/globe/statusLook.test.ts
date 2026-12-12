@@ -1,10 +1,7 @@
-import { evaluate as evaluateExpression } from './renderer/expressions'
 import { describe, expect, it } from 'vitest'
 import { themeWith } from '../theme/testTheme'
 import type { Theme } from '../theme/tokens'
-import type { ExpressionSpecification } from './renderer/styleSpec'
 import {
-  byStatus,
   groupStatus,
   selectedStacking,
   smallPinWidth,
@@ -34,11 +31,6 @@ function testTheme(): Theme {
 
 const theme = testTheme()
 
-/** What a style expression gives for a feature with these properties, as the renderer works it out. */
-function evaluate(expression: ExpressionSpecification, properties: Record<string, unknown>): unknown {
-  return evaluateExpression(expression, { zoom: 0, properties, state: {} })
-}
-
 describe('the status a group of games shows as', () => {
   it('is the most prominent among them', () => {
     expect(groupStatus(['Final', 'Live', 'Upcoming'])).toBe('Live')
@@ -47,21 +39,6 @@ describe('the status a group of games shows as', () => {
 
   it('is Final only when all its games are', () => {
     expect(groupStatus(['Final', 'Final'])).toBe('Final')
-  })
-})
-
-describe('byStatus', () => {
-  it("picks a pin's, a trail's or a card cluster's value by its own status, from the theme", () => {
-    const radii = { Live: 4, Upcoming: 3, Final: 2 }
-    for (const status of statusProminence) {
-      expect(evaluate(byStatus(theme, (look) => look.core.radius), { status })).toBe(radii[status])
-    }
-  })
-
-  it('picks which status draws on top, which isn’t part of the theme', () => {
-    for (const status of statusProminence) {
-      expect(evaluate(byStatus(theme, (look) => look.stacking), { status })).toBe(stacking[status])
-    }
   })
 })
 

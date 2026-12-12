@@ -1,5 +1,5 @@
+import type { GlobeLayer } from './renderer/layers'
 import type { RendererMap } from './renderer/rendererMap'
-import type { StyleSpecification } from './renderer/styleSpec'
 import { afterEach, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { Game } from '../games/game'
@@ -8,11 +8,7 @@ import { GlobeMap } from './globeMap'
 import { zoomSettings } from './zoomLevels'
 import '../index.css'
 
-const plainStyle: StyleSpecification = {
-  version: 8,
-  sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } }],
-}
+const plainLayers: GlobeLayer[] = [{ id: 'background', kind: 'sea', color: '#0b1526' }]
 
 let container: HTMLElement | undefined
 let globe: GlobeMap | undefined
@@ -63,7 +59,7 @@ function openGlobe(
   document.body.append(container)
   const onSelect = vi.fn()
   globe = new GlobeMap(container, {
-    style: plainStyle,
+    baseLayers: plainLayers,
     display: globeDisplay({ zoomSettings }),
     startCamera,
     onSelect,

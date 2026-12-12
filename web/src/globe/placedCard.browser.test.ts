@@ -1,7 +1,7 @@
 import { Marker } from './renderer/marker'
 import { GlobeRenderer } from './renderer/globeRenderer'
+import type { GlobeLayer } from './renderer/layers'
 import type { RendererMap } from './renderer/rendererMap'
-import type { StyleSpecification } from './renderer/styleSpec'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../index.css'
 import type { Game } from '../games/game'
@@ -9,11 +9,7 @@ import { cardComingDuration } from './cardComings'
 import { PlacedCard, type CardDrawnFrom, type PlacedCardEvents } from './placedCard'
 
 /** Nothing to fetch: the card only needs a map to sit on. */
-const plainStyle: StyleSpecification = {
-  version: 8,
-  sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } }],
-}
+const plainLayers: GlobeLayer[] = [{ id: 'background', kind: 'sea', color: '#0b1526' }]
 
 let container: HTMLElement
 let map: RendererMap
@@ -22,7 +18,7 @@ beforeEach(() => {
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 400px; height: 300px'
   document.body.append(container)
-  map = new GlobeRenderer({ container, center: [0, 0], zoom: 3 }).setStyle(plainStyle)
+  map = new GlobeRenderer({ container, center: [0, 0], zoom: 3 }).setLayers(plainLayers)
 })
 
 afterEach(() => {

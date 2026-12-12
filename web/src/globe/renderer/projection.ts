@@ -71,6 +71,13 @@ export class GlobeView {
     return dot(p, this.c) * this.distance > 1
   }
 
+  /** How much the ground at `p` faces the camera: 1 straight on, falling to 0 at the horizon. */
+  foreshortening(p: Vec3): number {
+    const toCenter = dot(p, this.c)
+    const d = this.distance
+    return (d * toCenter - 1) / Math.sqrt(d * d - 2 * d * toCenter + 1)
+  }
+
   /** Where a place on the unit sphere lands on screen, in pixels from the view's top left. */
   projectVec(p: Vec3): { x: number; y: number } {
     const xc = dot(p, this.r)

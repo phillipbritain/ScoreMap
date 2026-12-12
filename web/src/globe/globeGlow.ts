@@ -33,7 +33,7 @@ export function addGlobeGlow(map: RendererMap, theme: Theme = defaultTheme): Glo
   let measured = { key: '', radius: 0 }
   const radiusNow = () => {
     const canvas = map.getCanvas()
-    const key = `${map.getZoom()} ${map.getCenter().lat} ${canvas.width} ${canvas.height} ${map.getProjection()?.type}`
+    const key = `${map.getZoom()} ${map.getCenter().lat} ${canvas.width} ${canvas.height}`
     if (key !== measured.key) measured = { key, radius: onScreenRadius(map) }
     return measured.radius
   }

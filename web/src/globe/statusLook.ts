@@ -1,4 +1,3 @@
-import type { ExpressionSpecification } from './renderer/styleSpec'
 import type { GameStatus } from '../games/game'
 import { isHexColor, mixColors } from '../theme/palette'
 import { statusKey, theme as defaultTheme, type PinStatusLook, type Theme } from '../theme/tokens'
@@ -8,8 +7,8 @@ import { statusKey, theme as defaultTheme, type PinStatusLook, type Theme } from
  * alike on small pins, score cards and card clusters. Each status's look comes from the theme: its
  * color from the palette, the small pin's core and glow from `pin`, and a cluster's opacity from
  * `cluster`. What isn't look stays here: which status draws on top, the order of prominence, and
- * how a cluster picks its status. Map layers read the look through style expressions (see
- * byStatus), and the page's CSS through the custom properties in tokens.css.
+ * how a cluster picks its status. Game layers read the look directly in TypeScript, and the page's
+ * CSS through the custom properties in tokens.css.
  */
 export interface StatusLook {
   core: PinStatusLook['core']
@@ -65,17 +64,4 @@ export const statusProminence: readonly GameStatus[] = ['Live', 'Upcoming', 'Fin
  */
 export function groupStatus(statuses: readonly GameStatus[]): GameStatus {
   return statusProminence.find((s) => statuses.includes(s)) ?? 'Final'
-}
-
-/** The status a feature has of its own: a pin's game's, a trail's game's, or a card cluster's (see groupStatus). */
-const ownStatus: ExpressionSpecification = ['get', 'status']
-/** A style value from the look, in this theme, of the status a feature shows as (ownStatus). */
-export function byStatus(theme: Theme, value: (look: StatusLook) => number | string | ExpressionSpecification): ExpressionSpecification {
-  // A match needs a fallback; every status has its own arm, so it's never used.
-  return [
-    'match',
-    ownStatus,
-    ...statusProminence.flatMap((s) => [s, value(statusLook(theme, s))]),
-    value(statusLook(theme, 'Final')),
-  ] as ExpressionSpecification
 }

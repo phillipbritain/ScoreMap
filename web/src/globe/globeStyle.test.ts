@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { globeFonts, textFont } from '../theme/globeFonts'
+import { globeFonts } from '../theme/globeFonts'
 import { theme as builtInTheme, type Theme } from '../theme/tokens'
-import { globeStyle, showStateLines } from './globeStyle'
-import { evaluate, passes } from './renderer/expressions'
+import { globeLayers, showStateLines, stateLinesLayer } from './globeStyle'
+import { atZoom, type FillLayer, type LabelsLayer, type LineLayer, type SeaLayer } from './renderer/layers'
 import type { ListedCity } from './cityLabels'
-import { cityDotImage, cityNameFeatures, cityNameSource, countryNameSource, firstPlaceNameLayer, stateFullNameSource, stateNameSource } from './placeNames'
+import { cityLabelItems, firstPlaceNameLayer } from './placeNames'
 
 const font = (name: string) => globeFonts.get(name)!
 
@@ -24,38 +24,22 @@ const theme: Theme = {
     city: {
       ...builtInTheme.placeNames.city,
       color: '#100001',
-      outline: outline('#200001', 2.5, 0.25),
+      outline: { color: '#200001', width: 2.5, blur: 0.25 },
       font: font('Open Sans Variable Bold'),
       letterSpacing: 0.03,
       dot: { radius: 1.75, ring: 0.5 },
     },
-    state: { ...builtInTheme.placeNames.state, color: '#100003', outline: outline('#200003', 1.5, 0), font: font('Open Sans Variable Regular'), letterSpacing: 0.3 },
-    country: { ...builtInTheme.placeNames.country, color: '#100004', outline: outline('#200004', 1, 1), font: font('Open Sans Variable Bold'), letterSpacing: 0.2 },
+    state: { ...builtInTheme.placeNames.state, color: '#100003', outline: { color: '#200003', width: 1.5, blur: 0 }, font: font('Open Sans Variable Regular'), letterSpacing: 0.3 },
+    country: { ...builtInTheme.placeNames.country, color: '#100004', outline: { color: '#200004', width: 1, blur: 1 }, font: font('Open Sans Variable Bold'), letterSpacing: 0.2 },
   },
 }
 
-function outline(color: string, width: number, blur: number) {
-  return { color, width, blur }
-}
+const layers = () => globeLayers(theme)
+const layer = (id: string) => layers().find((l) => l.id === id)
 
-const style = () => globeStyle(theme)
-const layer = (id: string) => style().layers.find((l) => l.id === id)
-const paint = (id: string) => layer(id)?.paint as Record<string, unknown>
-const layout = (id: string) => layer(id)?.layout as Record<string, unknown>
-
-/** What a zoom-dependent paint value is at a zoom level, as the renderer works it out. */
-function atZoom(value: unknown, zoom: number): number {
-  return evaluate(value, { zoom, properties: {}, state: {} }) as number
-}
-
-/** Whether a layer draws a feature with these properties at a zoom level, by its filter. */
-function drawsAt(id: string, zoom: number, properties: Record<string, unknown>): boolean {
-  return passes((layer(id) as { filter?: unknown } | undefined)?.filter, { zoom, properties, state: {} })
-}
-
-describe('globeStyle', () => {
+describe('globeLayers', () => {
   it('draws the land, sea, lines and place names, the city names on top', () => {
-    expect(style().layers.map((l) => l.id)).toEqual([
+    expect(layers().map((l) => l.id)).toEqual([
       'background',
       'land',
       'state-lines',
@@ -71,34 +55,25 @@ describe('globeStyle', () => {
     ])
   })
 
-  it('names no tiles, sprite or font server: every source is a GeoJSON file or data of its own', () => {
-    const globe = style()
-    expect(globe).not.toHaveProperty('sprite')
-    expect(globe).not.toHaveProperty('glyphs')
-    for (const [id, source] of Object.entries(globe.sources)) expect(source.type, id).toBe('geojson')
-  })
-
-  it("draws the land, lakes, coastlines and country borders from Natural Earth's files", () => {
-    const data = (id: string) => (style().sources[id] as { data: unknown }).data
-    for (const id of ['land', 'lakes']) expect(layer(id)).toMatchObject({ type: 'fill', source: 'land' })
-    expect(layer('coastline')).toMatchObject({ type: 'line', source: 'land' })
-    expect(data('land')).toEqual(expect.stringContaining('naturalEarth/land'))
-    expect(layer('country_borders')).toMatchObject({ type: 'line', source: 'borders' })
-    expect(layer('disputed_borders')).toMatchObject({ type: 'line', source: 'borders' })
-    expect(data('borders')).toEqual(expect.stringContaining('naturalEarth/borders'))
+  it("draws the land, lakes, coastlines and country borders from Natural Earth's mesh files", () => {
+    for (const id of ['land', 'lakes']) {
+      expect(layer(id)).toMatchObject({ kind: 'fill', meshUrl: expect.stringContaining('naturalEarth/land') })
+    }
+    expect(layer('coastline')).toMatchObject({ kind: 'line', meshUrl: expect.stringContaining('naturalEarth/land') })
+    expect(layer('country_borders')).toMatchObject({ kind: 'line', meshUrl: expect.stringContaining('naturalEarth/borders') })
+    expect(layer('disputed_borders')).toMatchObject({ kind: 'line', meshUrl: expect.stringContaining('naturalEarth/borders'), dash: [3, 1] })
   })
 
   it('draws disputed borders apart from the others, dashed', () => {
     const drawnBy = (disputed: boolean) =>
-      ['country_borders', 'disputed_borders'].filter((id) =>
-        drawsAt(id, 4, { disputed }),
-      )
+      (['country_borders', 'disputed_borders'] as const).filter((id) => (layer(id) as LineLayer).filter!({ disputed }))
     expect(drawnBy(false)).toEqual(['country_borders'])
     expect(drawnBy(true)).toEqual(['disputed_borders'])
   })
 
   it('outlines the land, and Antarctica only along its coast, not where Natural Earth cuts it', () => {
-    const drawnBy = (properties: Record<string, unknown>) => ['land', 'lakes', 'coastline'].filter((id) => drawsAt(id, 4, properties))
+    const drawnBy = (properties: Record<string, unknown>) =>
+      (['land', 'lakes', 'coastline'] as const).filter((id) => (layer(id) as FillLayer | LineLayer).filter!(properties))
     expect(drawnBy({ kind: 'land' })).toEqual(['land', 'coastline'])
     expect(drawnBy({ kind: 'land', cut: true })).toEqual(['land'])
     expect(drawnBy({ kind: 'coast' })).toEqual(['coastline'])
@@ -106,20 +81,20 @@ describe('globeStyle', () => {
   })
 
   it("draws the land in the theme's globe surface and the sea and lakes in its sea color", () => {
-    expect(paint('land')['fill-color']).toBe('#000001')
-    expect(paint('background')['background-color']).toBe('#000006')
-    expect(paint('lakes')['fill-color']).toBe('#000006')
+    expect((layer('land') as FillLayer).color).toBe('#000001')
+    expect((layer('background') as SeaLayer).color).toBe('#000006')
+    expect((layer('lakes') as FillLayer).color).toBe('#000006')
   })
 
   it("draws coastlines, country borders, state lines and disputed borders in the theme's colors", () => {
-    expect(paint('coastline')['line-color']).toBe('#000002')
-    expect(paint('country_borders')['line-color']).toBe('#000003')
-    expect(paint('state-lines')['line-color']).toBe('#000004')
-    expect(paint('disputed_borders')['line-color']).toBe('#000005')
+    expect((layer('coastline') as LineLayer).color).toBe('#000002')
+    expect((layer('country_borders') as LineLayer).color).toBe('#000003')
+    expect((layer('state-lines') as LineLayer).color).toBe('#000004')
+    expect((layer('disputed_borders') as LineLayer).color).toBe('#000005')
   })
 
   it("draws each kind of line at the theme's widths as the map zooms", () => {
-    const width = (id: string, zoom: number) => atZoom(paint(id)['line-width'], zoom)
+    const width = (id: string, zoom: number) => atZoom((layer(id) as LineLayer).width, zoom)
     expect(width('coastline', 0)).toBeCloseTo(0.5, 6)
     expect(width('coastline', 5)).toBeCloseTo(1.25, 6)
     expect(width('coastline', 12)).toBeCloseTo(2, 6)
@@ -131,107 +106,60 @@ describe('globeStyle', () => {
   })
 
   it('fetches the state lines only when told to, once the globe is ready', () => {
-    const setData = vi.fn()
-    showStateLines({ getSource: ((id: string) => (id === 'state-lines' ? { setData } : undefined)) as never })
-    expect(setData).toHaveBeenCalledWith(expect.stringContaining('stateLines'))
-    expect(() => showStateLines({ getSource: (() => undefined) as never })).not.toThrow()
+    const setMeshUrl = vi.fn()
+    showStateLines({ setMeshUrl })
+    expect(setMeshUrl).toHaveBeenCalledWith(stateLinesLayer, expect.stringContaining('stateLines'))
   })
 
-  it("draws the globe's own state lines at every zoom, starting with none, under the lakes", () => {
-    expect(layer('state-lines')).toMatchObject({ type: 'line', source: 'state-lines' })
-    expect(layer('state-lines')).not.toHaveProperty('minzoom')
-    expect(layer('state-lines')).not.toHaveProperty('maxzoom')
-    expect(style().sources['state-lines']).toEqual({ type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+  it("draws the globe's own state lines at every zoom, starting with no mesh, under the lakes", () => {
+    const stateLines = layer('state-lines') as LineLayer
+    expect(stateLines.kind).toBe('line')
+    expect(stateLines.meshUrl).toBeUndefined()
+    expect(stateLines.minZoom).toBeUndefined()
+    expect(stateLines.maxZoom).toBeUndefined()
   })
 
   const tokyo: ListedCity = { name: 'Tokyo', country: 'Japan', longitude: 139.75, latitude: 35.69, population: 35_676_000, capital: true }
   const osaka: ListedCity = { name: 'Osaka', country: 'Japan', longitude: 135.46, latitude: 34.75, population: 11_294_000, capital: false }
   const kobe: ListedCity = { name: 'Kobe', country: 'Japan', longitude: 135.17, latitude: 34.68, population: 1_528_000, capital: false }
-  /** A city's properties in the city name source, labeled for a game or not. */
-  const properties = (city: ListedCity, game: boolean) =>
-    cityNameFeatures(game ? { gameCities: [city], otherBigCities: [] } : { gameCities: [], otherBigCities: [city] }).features[0].properties
-  /** The layers that name this city, labeled for a game or not. */
-  const namedBy = (city: ListedCity, game: boolean) =>
-    style()
-      .layers.filter((l) => l.type === 'symbol' && l.source === cityNameSource)
-      .filter((l) => drawsAt(l.id, 5, properties(city, game)!))
-      .map((l) => l.id)
 
-  it("names each city from the city list in one layer, by whether it's a game's, a national capital like any other", () => {
-    expect(style().sources[cityNameSource]).toMatchObject({ type: 'geojson' })
-    expect(namedBy(osaka, false)).toEqual(['city_names'])
-    expect(namedBy(tokyo, false)).toEqual(['city_names'])
-    expect(namedBy(kobe, true)).toEqual(['city_names_game'])
-    expect(namedBy(tokyo, true)).toEqual(['city_names_game'])
+  it('places the more populous of two cities first, so a nearby smaller one gives way', () => {
+    const items = cityLabelItems([osaka, kobe], theme)
+    expect(items[0].rank!).toBeLessThan(items[1].rank!)
   })
 
-  it('names cities at every zoom, as score cards show at every zoom', () => {
+  it("writes every city's name in one spot, right of its dot and level with it", () => {
     for (const id of ['city_names', 'city_names_game']) {
-      expect(layer(id)?.minzoom, id).toBeUndefined()
-      expect(layout(id)['text-field'], id).toEqual(['get', 'name'])
+      const city = layer(id) as LabelsLayer
+      expect(city.anchor, id).toBe('left')
+      expect(city.justify, id).toBe('left')
+      expect(city.offset![0], id).toBeGreaterThan(0)
+      expect(city.offset![1], id).toBe(0)
+      expect(city.allowOverlap, id).toBe(true)
     }
   })
 
-  it("places the more populous of two cities first, Big or games', so a nearby smaller one gives way", () => {
-    for (const id of ['city_names', 'city_names_game']) {
-      const key = (city: ListedCity) => evaluate(layout(id)['symbol-sort-key'], { zoom: 5, properties: properties(city, false)!, state: {} }) as number
-      expect(key(osaka), id).toBeLessThan(key(kobe))
-    }
-  })
-
-  it("writes every city's name in one spot, right of its dot and level with it, never moving to another side", () => {
-    for (const id of ['city_names', 'city_names_game']) {
-      expect(layout(id)['text-anchor'], id).toBe('left')
-      expect(layout(id)['text-justify'], id).toBe('left')
-      expect((layout(id)['text-offset'] as number[])[0], id).toBeGreaterThan(0)
-      expect((layout(id)['text-offset'] as number[])[1], id).toBe(0)
-      expect(layout(id), id).not.toHaveProperty('text-variable-anchor-offset')
-      expect(layout(id), id).not.toHaveProperty('text-variable-anchor')
-    }
-    // The app picks which cities' names are written; the map writes them whatever's there.
-    for (const id of ['city_names', 'city_names_game']) expect(layout(id)['text-allow-overlap'], id).toBe(true)
-  })
-
-  it("writes only the cities' names the app picks, Big cities' and games' alike", () => {
-    const picked = (city: ListedCity) => city === tokyo
-    const features = [
-      ...cityNameFeatures({ gameCities: [tokyo, kobe], otherBigCities: [osaka] }, picked).features,
-      ...cityNameFeatures({ gameCities: [], otherBigCities: [tokyo] }, picked).features,
-    ]
-    const writtenBy = (id: string) => {
-      return features.filter((f) => drawsAt(id, 5, f.properties!)).map((f) => f.properties!.name)
-    }
-    expect(writtenBy('city_names_game')).toEqual(['Tokyo'])
-    expect(writtenBy('city_names')).toEqual(['Tokyo'])
+  it("writes only the cities' names the app picks, and gives each a dot unless covered", () => {
+    const items = cityLabelItems([tokyo, kobe], theme, (c) => c === tokyo, () => false)
+    expect(items.map((i) => i.text)).toEqual(['Tokyo'])
+    expect(items[0].dot).toEqual({ radius: 1.75, color: '#100001', haloColor: '#200001', haloWidth: 0.5 })
+    const covered = cityLabelItems([tokyo], theme, () => true, () => true)
+    expect(covered[0].dot).toBeUndefined()
   })
 
   it('places the city names before every other name, so state and country names give way to them', () => {
-    const names = style().layers.filter((l) => l.type === 'symbol').map((l) => l.id)
-    // The renderer places the top layer first.
+    const names = layers().filter((l) => l.kind === 'labels').map((l) => l.id)
     expect(names.slice(-2)).toEqual(['city_names', 'city_names_game'])
   })
 
-  it("puts a dot at each named city as its name's icon, in its name's color ringed in its outline color at the theme's sizes, shown and hidden with its name", () => {
-    for (const id of ['city_names', 'city_names_game']) {
-      expect(layout(id)['icon-image'], id).toBe(cityDotImage.name)
-      // The image's circle scaled to the theme's radius.
-      expect((layout(id)['icon-size'] as number) * cityDotImage.radius, id).toBeCloseTo(1.75, 6)
-      expect(paint(id)['icon-color'], id).toBe('#100001')
-      expect(paint(id)['icon-halo-color'], id).toBe('#200001')
-      expect(paint(id)['icon-halo-width'], id).toBe(0.5)
-      const opacity = (state: Record<string, unknown>) => evaluate(paint(id)['icon-opacity'], { zoom: 5, properties: {}, state })
-      expect(opacity({}), id).toBe(1)
-      expect(opacity({ horizonFade: 0.5 }), id).toBe(0.5)
-      // A venue's pin on it: hidden whole, not peeking out beside the pin, while its name stays.
-      expect(opacity({ covered: true }), id).toBe(0)
-    }
-    expect(layer('city_dots')).toBeUndefined()
+  it('fades big cities near the horizon, but keeps games’ cities whole', () => {
+    expect((layer('city_names') as LabelsLayer).fadeNearHorizon).toBe(true)
+    expect((layer('city_names_game') as LabelsLayer).fadeNearHorizon).toBe(false)
   })
 
-  /** Whether the renderer draws a layer at a zoom: from its minzoom, up to but not at its maxzoom. */
   const showsAt = (id: string, zoom: number) => {
-    const { minzoom = 0, maxzoom = 24 } = layer(id) ?? {}
-    return zoom >= minzoom && zoom < maxzoom
+    const { minZoom = 0, maxZoom = 24 } = (layer(id) as LabelsLayer | undefined) ?? {}
+    return zoom >= minZoom && zoom < maxZoom
   }
 
   it('names no states fully zoomed out, then abbreviates US states and Canadian provinces from zoom 3.25, then writes every state in full from zoom 4.25', () => {
@@ -245,25 +173,22 @@ describe('globeStyle', () => {
   })
 
   it('abbreviates US states and Canadian provinces and territories to their postal codes', () => {
-    const states = style().sources[stateNameSource] as unknown as { type: string; data: { features: { properties: { postal: string } }[] } }
-    expect(states.type).toBe('geojson')
-    const postal = states.data.features.map((f) => f.properties.postal)
+    const abbrevs = layer('state_abbreviations') as LabelsLayer
+    const postal = abbrevs.items!.map((item) => item.text)
     expect(postal).toHaveLength(63)
     expect(postal).toEqual(expect.arrayContaining(['WA', 'TX', 'HI', 'ON', 'BC', 'NU']))
     expect(postal).not.toContain('DC')
-    expect(layer('state_abbreviations')).toMatchObject({ type: 'symbol', source: stateNameSource })
-    expect(layout('state_abbreviations')['text-field']).toEqual(['get', 'postal'])
   })
 
   it('finds the first place-name layer, for pins to go beneath', () => {
-    const globe = style()
+    const globe = layers()
     const first = firstPlaceNameLayer(globe)
     expect(first).toBe('state_abbreviations')
-    const beneath = globe.layers.slice(0, globe.layers.findIndex((l) => l.id === first))
-    expect(beneath.every((l) => l.type !== 'symbol')).toBe(true)
+    const beneath = globe.slice(0, globe.findIndex((l) => l.id === first))
+    expect(beneath.every((l) => l.kind !== 'labels')).toBe(true)
   })
 
-  it("writes each kind of place name in the theme's color, outline (its color, width and blur) and font", () => {
+  it("writes each kind of place name in the theme's color, outline and font", () => {
     const kinds = {
       city_names: 'city',
       city_names_game: 'city',
@@ -273,40 +198,16 @@ describe('globeStyle', () => {
     } as const
     for (const [id, kind] of Object.entries(kinds)) {
       const look = theme.placeNames[kind]
-      expect(paint(id)['text-color'], id).toBe(look.color)
-      expect(paint(id)['text-halo-color'], id).toBe(look.outline.color)
-      expect(paint(id)['text-halo-width'], id).toBe(look.outline.width)
-      expect(paint(id)['text-halo-blur'], id).toBe(look.outline.blur)
-      expect(layout(id)['text-font'], id).toEqual(textFont(look.font))
-    }
-  })
-
-  it("names states and countries from Natural Earth's names, each from its own zoom, the more important placed first", () => {
-    expect(layer('state_names')).toMatchObject({ source: stateFullNameSource })
-    expect(layer('country_names')).toMatchObject({ source: countryNameSource })
-    for (const id of ['state_names', 'country_names']) {
-      expect(layout(id)['text-field'], id).toEqual(['get', 'name'])
-      expect(layout(id)['symbol-sort-key'], id).toEqual(['get', 'rank'])
-      const shownAt = (zoom: number, minZoom: number) => drawsAt(id, zoom, { name: 'X', minZoom, rank: 1 })
-      expect(shownAt(3, 2), id).toBe(true)
-      expect(shownAt(3, 3), id).toBe(true)
-      expect(shownAt(3, 4), id).toBe(false)
+      const l = layer(id) as LabelsLayer
+      expect(l.color, id).toBe(look.color)
+      expect(l.haloColor, id).toBe(look.outline.color)
+      expect(l.haloWidth, id).toBe(look.outline.width)
+      expect(l.font, id).toEqual({ family: look.font.family, weight: look.font.weight })
     }
   })
 
   it('writes state and country names in capitals, city names as they are', () => {
-    for (const id of ['state_abbreviations', 'state_names', 'country_names']) expect(layout(id)['text-transform'], id).toBe('uppercase')
-    for (const id of ['city_names', 'city_names_game']) expect(layout(id)['text-transform'], id).toBe('none')
-  })
-
-  it("spaces each kind of place's name out as far as the theme says", () => {
-    expect(layout('city_names')['text-letter-spacing']).toBe(0.03)
-    expect(layout('city_names_game')['text-letter-spacing']).toBe(0.03)
-    expect(layout('state_names')['text-letter-spacing']).toBe(0.3)
-    expect(layout('country_names')['text-letter-spacing']).toBe(0.2)
-  })
-
-  it("dashes disputed borders in the theme's pattern", () => {
-    expect(paint('disputed_borders')['line-dasharray']).toEqual([3, 1])
+    for (const id of ['state_abbreviations', 'state_names', 'country_names']) expect((layer(id) as LabelsLayer).uppercase, id).toBe(true)
+    for (const id of ['city_names', 'city_names_game']) expect((layer(id) as LabelsLayer).uppercase, id).toBe(false)
   })
 })

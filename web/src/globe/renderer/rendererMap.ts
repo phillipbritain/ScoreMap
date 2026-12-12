@@ -1,22 +1,19 @@
-// RendererMap: the seam between the app and our globe renderer (GlobeRenderer, ADR-0042). It's the
-// part of MapLibre's `Map` the app called, with the same names and behavior, and no more, until the
-// style language is replaced by an API of our own (ADR-0042, "How it lands"). The app holds a
-// RendererMap, never the renderer's own type.
+// RendererMap: the seam between the app and our globe renderer (GlobeRenderer, ADR-0042, ADR-0043).
+// The app holds a RendererMap, never the renderer's own type.
 //
 // It and the types it names import with `.ts`, as the page scripts read them too (tsconfig.scripts.json).
 
-import type { FeatureCollection, Feature } from 'geojson'
 import type { LngLat, LngLatLike, Point, PointLike } from './geometry.ts'
 import type {
-  CustomLayerInterface,
-  GeoJSONFeature,
-  GeoJSONSourceSpecification,
-  LayerSpecification,
-  MapGeoJSONFeature,
-  ProjectionSpecification,
-  StyleImageInterface,
-  StyleSpecification,
-} from './styleSpec.ts'
+  CircleHit,
+  CircleItem,
+  GlobeLayer,
+  LabelHit,
+  LabelItem,
+  ObstacleItem,
+  SpriteImage,
+  SpriteItem,
+} from './layers.ts'
 
 /** Every event the map fires: its type and the map. */
 export interface MapEvent {
@@ -42,19 +39,6 @@ export interface MapMovementEvent extends MapEvent {
   [data: string]: unknown
 }
 
-/** A source's data arriving. */
-export interface MapSourceDataEvent extends MapEvent {
-  sourceId: string
-  isSourceLoaded: boolean
-  dataType: 'source'
-  tile?: unknown
-}
-
-/** An icon the style names that the map hasn't been given. */
-export interface MapStyleImageMissingEvent extends MapEvent {
-  id: string
-}
-
 /** The events the app listens for, by type. */
 export interface MapEventType {
   click: MapMouseEvent
@@ -64,22 +48,11 @@ export interface MapEventType {
   movestart: MapMovementEvent
   move: MapMovementEvent
   moveend: MapMovementEvent
-  sourcedata: MapSourceDataEvent
-  styleimagemissing: MapStyleImageMissingEvent
-  'style.load': MapEvent
   load: MapEvent
   render: MapEvent
   idle: MapEvent
   resize: MapEvent
   remove: MapEvent
-}
-
-/** A GeoJSON source, whose data the app replaces. */
-export interface GeoJSONSource {
-  type: 'geojson'
-  setData(data: FeatureCollection | Feature | string): unknown
-  /** The data it was last given, once it has arrived. */
-  getData(): Promise<FeatureCollection | Feature | string>
 }
 
 /** Padding inside the view, in pixels. */
@@ -157,28 +130,26 @@ export interface RendererMap {
   readonly scrollZoom: ScrollZoomHandler
   readonly touchZoomRotate: TouchZoomRotateHandler
 
-  // The style.
-  setStyle(style: StyleSpecification): this
-  getStyle(): StyleSpecification
-  isStyleLoaded(): boolean
-  setProjection(projection: ProjectionSpecification): this
-  getProjection(): ProjectionSpecification | undefined
-  addSource(id: string, source: GeoJSONSourceSpecification): this
-  getSource(id: string): GeoJSONSource | undefined
-  isSourceLoaded(id: string): boolean
-  addLayer(layer: LayerSpecification | CustomLayerInterface, before?: string): this
-  getLayer(id: string): unknown
-  setFilter(layer: string, filter: LayerFilter): this
-  addImage(id: string, image: StyleImageInterface, options?: { pixelRatio?: number; sdf?: boolean }): this
+  // Layers (ADR-0043).
+  setLayers(layers: readonly GlobeLayer[]): this
+  addLayer(layer: GlobeLayer, before?: string): this
+  hasLayer(id: string): boolean
+  layerIds(): string[]
+  isLayerLoaded(id: string): boolean
+  setMeshUrl(layerId: string, url: string): this
+  setCircles(layerId: string, items: readonly CircleItem[]): this
+  setLabels(layerId: string, items: readonly LabelItem[]): this
+  setLabelsUrl(layerId: string, url: string): this
+  setSprites(layerId: string, items: readonly SpriteItem[]): this
+  setObstacles(layerId: string, items: readonly ObstacleItem[]): this
+  addImage(id: string, image: SpriteImage): this
   hasImage(id: string): boolean
-  /** Asks for an icon the style names but hasn't been given, before the map says it's missing (see MapStyleImageMissingEvent). */
-  setMissingStyleImageResolver(resolve: (id: string) => void): this
-  setFeatureState(feature: { source: string; id?: string | number }, state: Record<string, unknown>): void
-  getFeatureState(feature: { source: string; id?: string | number }): Record<string, unknown>
-  querySourceFeatures(source: string): GeoJSONFeature[]
-  /** The features of these layers drawn within the box on screen, or anywhere on it. */
-  queryRenderedFeatures(box: [PointLike, PointLike], options: { layers: string[] }): MapGeoJSONFeature[]
-  queryRenderedFeatures(options: { layers: string[] }): MapGeoJSONFeature[]
+  /** Asks for an icon a sprites layer names that hasn't been registered yet. */
+  setMissingImageResolver(resolve: (id: string) => void): this
+  /** Circles drawn within `box` on screen, top layer first. */
+  hitCircles(box: [PointLike, PointLike], layerIds: readonly string[]): CircleHit[]
+  /** Labels placed in the last frame for these layers, top layer first. */
+  renderedLabels(layerIds: readonly string[]): LabelHit[]
 
   // The camera.
   getCenter(): LngLat
@@ -202,6 +173,3 @@ export interface RendererMap {
   cameraForBounds(bounds: [LngLatLike, LngLatLike], options?: { padding?: PaddingOptions; bearing?: number; maxZoom?: number }): CenterZoomBearing | undefined
   stop(): this
 }
-
-/** A layer's filter, or none to draw every feature. */
-type LayerFilter = NonNullable<Extract<LayerSpecification, { filter?: unknown }>['filter']> | null

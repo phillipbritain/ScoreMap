@@ -9,6 +9,7 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import { globeFonts } from '../../theme/globeFonts'
 import { evaluate, isFeatureDependent, rgba, type ExpressionContext } from './expressions'
 import { CollisionIndex, TextSprites, Atlas, type TextLook } from './labels'
+import type { CameraMotion } from './spriteCache'
 import { decodeMeshes, layerFill, layerLine, type Meshes } from './meshes'
 import { toVec, type GlobeView, type Vec3 } from './projection'
 import type { CustomLayerInterface, GeoJSONFeature, GeoJSONSourceSpecification, LayerSpecification, MapGeoJSONFeature } from './styleSpec'
@@ -49,6 +50,16 @@ interface Layer {
   texts?: QuadBatch
   /** The text sprites and icon images this frame's symbols drew from. */
   iconAtlas?: boolean
+  /** The symbols placed in the last frame, each with its box on screen from its place, for queries. */
+  placed?: PlacedSymbol[]
+}
+
+interface PlacedSymbol {
+  feature: StyleFeature
+  x0: number
+  y0: number
+  x1: number
+  y1: number
 }
 
 export interface StyleImage {
@@ -104,11 +115,37 @@ export class RendererStyle {
     this.meshFiles = meshFiles
   }
 
+  /** Puts the style on the GPU: names and icons are written, and land and lines made, as they're drawn. */
   attach(painter: Painter): void {
     this.painter = painter
     this.texts = new TextSprites(painter.gl, this.host.pixelRatio())
     this.icons = new Atlas(painter.gl, 1024)
     for (const layer of this.layers) if (layer.custom) layer.custom.onAdd?.(this.host as never, painter.gl)
+  }
+
+  /**
+   * Lets go of all it had on the GPU, which lost its context: none of it can be used or deleted now.
+   * Attached again once the context is back, everything is made afresh, custom layers too.
+   */
+  detach(): void {
+    this.painter = null
+    this.texts = null
+    this.icons = null
+    for (const layer of this.layers) {
+      layer.gpu = undefined
+      layer.builtFor = undefined
+      layer.icons?.clear()
+      layer.texts?.clear()
+    }
+    for (const image of this.images.values()) image.at = undefined
+  }
+
+  /** Writes names afresh at this pixel ratio, as a screen's or the browser's zoom changed it. */
+  setPixelRatio(ratio: number): void {
+    if (!this.painter) return
+    this.texts?.destroy()
+    this.texts = new TextSprites(this.painter.gl, ratio)
+    this.host.repaint()
   }
 
   // Sources.
@@ -285,19 +322,18 @@ export class RendererStyle {
       if (image.at) atlas.upload(image.at.x, image.at.y, image)
     } else if (image.at && image.render?.()) atlas.upload(image.at.x, image.at.y, image)
     if (!image.at) return null
-    const s = atlas.size
-    return { u0: image.at.x / s, v0: image.at.y / s, u1: (image.at.x + image.width) / s, v1: (image.at.y + image.height) / s }
+    return atlas.uvOf({ ...image.at, width: image.width, height: image.height })
   }
 
   // Drawing.
 
-  /** Draws every layer for this camera, placing the symbols first. */
-  draw(view: GlobeView, zoom: number): void {
+  /** Draws every layer for this camera, as it does this, placing the symbols first. */
+  draw(view: GlobeView, zoom: number, camera: CameraMotion): void {
     const painter = this.painter!
     const texts = this.texts!
     texts.written = 0
     this.counts = { symbols: 0, circles: 0, namesWritten: 0 }
-    this.placeSymbols(view, zoom)
+    this.placeSymbols(view, zoom, camera)
     for (const layer of this.layers) {
       if (layer.custom) {
         painter.gl.bindVertexArray(null)
@@ -389,9 +425,13 @@ export class RendererStyle {
    * in its sort key's order, each giving way to those placed before it unless it may overlap, as
    * MapLibre places them.
    */
-  private placeSymbols(view: GlobeView, zoom: number): void {
+  private placeSymbols(view: GlobeView, zoom: number, camera: CameraMotion): void {
     this.collisions.clear()
     const texts = this.texts!
+    texts.beginFrame(camera)
+    // Names sit on whole device pixels, so one drawn at its own size is drawn as written, unblurred.
+    const ratio = this.host.pixelRatio()
+    const snap = (v: number) => Math.round(v * ratio) / ratio
     for (let li = this.layers.length - 1; li >= 0; li--) {
       const layer = this.layers[li]
       const spec = layer.spec as LayerSpecification & { source: string; filter?: unknown; layout?: Record<string, unknown>; paint?: Record<string, unknown> }
@@ -400,6 +440,7 @@ export class RendererStyle {
       layer.texts ??= new QuadBatch(spriteStride)
       layer.icons.clear()
       layer.texts.clear()
+      const placed: PlacedSymbol[] = (layer.placed = [])
       if (!visibleAt(spec, zoom)) continue
       const source = this.sources.get(spec.source)
       if (!source) continue
@@ -463,22 +504,19 @@ export class RendererStyle {
             maxWidth: Number(l('text-max-width', 10)),
             justify: (l('text-justify', 'center') as TextLook['justify']) ?? 'center',
           })
-          let sprite = texts.sprite(words, look, size)
-          if (!sprite) {
-            texts.clear()
-            this.host.repaint()
-            sprite = texts.sprite(words, look, size)
-          }
+          const shown = size * perspective
+          const sprite = texts.sprite(words, look, shown)
           if (sprite) {
-            const shown = size * perspective
-            const k = shown / sprite.size
+            // Drawn as written when written at this size; scaled from another until it's written at its own,
+            // or while the camera moves (see SpriteCache).
+            const k = sprite.size === texts.sizeFor(shown) ? 1 : shown / sprite.size
             const w = (sprite.width - 2 * sprite.pad) * k
             const h = (sprite.height - 2 * sprite.pad) * k
             const [ox, oy] = (l('text-offset', [0, 0]) as [number, number]).map((v) => v * shown)
             const anchor = l('text-anchor', 'center') as string
-            const x0 = anchor === 'left' ? x + ox : anchor === 'right' ? x + ox - w : x + ox - w / 2
+            const x0 = snap(anchor === 'left' ? x + ox : anchor === 'right' ? x + ox - w : x + ox - w / 2)
             // MapLibre centers a name on its glyphs' metrics, which sits it this much lower than the em box's middle.
-            const y0 = y + oy - h / 2 + 0.11 * shown
+            const y0 = snap(y + oy - h / 2 + 0.11 * shown)
             text = { box: { x0, y0, x1: x0 + w, y1: y0 + h }, sprite, k }
           }
         }
@@ -493,6 +531,14 @@ export class RendererStyle {
         if (text && l('text-ignore-placement', false) !== true) this.collisions.insert(text.box.x0 - pad, text.box.y0 - pad, text.box.x1 + pad, text.box.y1 + pad)
         if (icon && l('icon-ignore-placement', false) !== true) this.collisions.insert(icon.x0 - pad, icon.y0 - pad, icon.x1 + pad, icon.y1 + pad)
         this.counts.symbols++
+        const boxes = [icon, text?.box].filter((box) => !!box)
+        placed.push({
+          feature,
+          x0: Math.min(...boxes.map((b) => b.x0)) - x,
+          y0: Math.min(...boxes.map((b) => b.y0)) - y,
+          x1: Math.max(...boxes.map((b) => b.x1)) - x,
+          y1: Math.max(...boxes.map((b) => b.y1)) - y,
+        })
 
         if (icon) {
           const opacity = Number(p('icon-opacity', 1))
@@ -518,9 +564,15 @@ export class RendererStyle {
         }
       }
     }
+    texts.copyWritten()
+    // Names drawn from another size, or not yet written, are written in the next frame.
+    if (texts.behind) this.host.repaint()
   }
 
-  /** The features of these circle layers drawn within this box on screen. */
+  /**
+   * The features of these layers drawn within this box on screen: circles by their size, outline and
+   * all, and symbols as placed in the last frame, by their names' and icons' boxes, where they are now.
+   */
   queryRendered(view: GlobeView, zoom: number, box: { x0: number; y0: number; x1: number; y1: number }, layerIds: readonly string[]): MapGeoJSONFeature[] {
     const found: MapGeoJSONFeature[] = []
     for (let li = this.layers.length - 1; li >= 0; li--) {
@@ -529,14 +581,25 @@ export class RendererStyle {
       const spec = layer.spec as LayerSpecification & { source: string; filter?: unknown; paint?: Record<string, unknown> }
       const source = this.sources.get(spec.source)
       if (!source) continue
+      const hit = (feature: StyleFeature, x0: number, y0: number, x1: number, y1: number) => {
+        if (!feature.vec || !view.faces(feature.vec)) return
+        const { x, y } = view.projectVec(feature.vec)
+        if (x + x1 < box.x0 || x + x0 > box.x1 || y + y1 < box.y0 || y + y0 > box.y1) return
+        found.push({ ...asGeoJson(feature), layer: { id: layer.id }, source: source.id })
+      }
+      if (spec.type === 'symbol') {
+        // Not one the source's data has since replaced.
+        const current = new Set(source.features)
+        for (const { feature, x0, y0, x1, y1 } of layer.placed ?? []) if (current.has(feature)) hit(feature, x0, y0, x1, y1)
+        continue
+      }
+      if (spec.type !== 'circle') continue
       for (const feature of source.features) {
-        if (!feature.vec || !view.faces(feature.vec)) continue
+        if (!feature.vec) continue
         const context = { zoom, properties: feature.properties, state: this.stateOf(source.id, feature.id) }
         if (!passes(spec.filter, context)) continue
-        const { x, y } = view.projectVec(feature.vec)
-        const r = spec.type === 'circle' ? Number(evaluate(spec.paint?.['circle-radius'] ?? 5, context)) : 0
-        if (x + r < box.x0 || x - r > box.x1 || y + r < box.y0 || y - r > box.y1) continue
-        found.push({ ...asGeoJson(feature), layer: { id: layer.id }, source: source.id })
+        const r = Number(evaluate(spec.paint?.['circle-radius'] ?? 5, context)) + Number(evaluate(spec.paint?.['circle-stroke-width'] ?? 0, context))
+        hit(feature, -r, -r, r, r)
       }
     }
     return found
@@ -547,6 +610,8 @@ export class RendererStyle {
       if (layer.custom && this.painter) layer.custom.onRemove?.(this.host as never, this.painter.gl)
       if (layer.gpu) this.painter?.release(layer.gpu)
     }
+    this.texts?.destroy()
+    this.icons?.destroy()
   }
 }
 

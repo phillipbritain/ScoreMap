@@ -115,7 +115,6 @@
 .matchup-identity {
   display: grid;
   justify-items: start;
-  gap: calc((1 - var(--c)) * 1px);
   min-width: 0;
 }
 
@@ -126,14 +125,14 @@
   max-width: 100%;
   font-size: var(--typography-body1-font-size);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.35;
 }
 
 .matchup-name-text {
   display: block;
   min-width: 0;
   overflow: hidden;
-  line-height: 1.15;
+  line-height: 1.35;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

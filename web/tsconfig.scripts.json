@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["scripts/page", "scripts/cityList.ts", "scripts/globeMeshes.ts", "scripts/command.ts", "scripts/agentBrowser.ts", "scripts/scoremapWindow.ts"]
+  "include": ["scripts/page", "scripts/browserSuite.ts", "scripts/cityList.ts", "scripts/globeMeshes.ts", "scripts/command.ts", "scripts/agentBrowser.ts", "scripts/scoremapWindow.ts"]
 }

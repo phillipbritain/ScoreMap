@@ -1,21 +1,18 @@
-// GlobeRenderer: our own globe renderer (ADR-0042), as the app holds it, a RendererMap. It has only
-// what ScoreMap calls on a map (camera, events, GeoJSON sources, layers, images, feature state,
-// queries, handlers), with MapLibre's names and behavior, so GlobeMap and everything it builds run on
-// it as on MapLibre. The whole globe goes to the GPU once; per frame only the camera changes, and the
-// score cards' few circles and the visible names are written. There are no tiles, no worker and no
-// symbol buckets. A lost GPU context is waited out and everything put back on the GPU when it
-// returns; a new pixel ratio (a window moved to another screen, the browser's zoom) sizes the canvas
-// and writes the names again for it.
+// GlobeRenderer: our own globe renderer (ADR-0042, ADR-0043), as the app holds it, a RendererMap.
+// The whole globe goes to the GPU once; per frame only the camera changes, and the score cards'
+// circles and visible names are written. There are no tiles, no worker and no symbol buckets. A lost
+// GPU context is waited out and everything put back on the GPU when it returns; a new pixel ratio
+// sizes the canvas and writes the names again for it.
 
 import './globeRenderer.css'
 import { cameraForBounds, coast, constrain, defaultEasing, ease, flight, inertiaEasing, type Camera, type CameraStep, type DragSample, type Viewport } from './cameraMotion'
 import { LngLat, Point, type LngLatLike, type PointLike } from './geometry'
 import { Gestures } from './gestures'
+import type { CircleHit, CircleItem, GlobeLayer, LabelHit, LabelItem, ObstacleItem, SpriteImage, SpriteItem } from './layers'
 import { clampLat, fieldOfView, GlobeView, toVec, wrapLng } from './projection'
 import { Painter } from './painter'
-import type { CameraOptions, CenterZoomBearing, EaseToOptions, GeoJSONSource, MapEventType, PaddingOptions, RendererMap } from './rendererMap'
-import { RendererStyle, type StyleHost, type StyleImage } from './style'
-import type { CustomLayerInterface, GeoJSONFeature, GeoJSONSourceSpecification, LayerSpecification, MapGeoJSONFeature, ProjectionSpecification, StyleImageInterface, StyleSpecification } from './styleSpec'
+import type { CameraOptions, CenterZoomBearing, EaseToOptions, MapEventType, PaddingOptions, RendererMap } from './rendererMap'
+import { RendererScene, type SceneHost, type StoredImage } from './scene'
 
 export interface GlobeRendererOptions {
   container: HTMLElement
@@ -23,11 +20,6 @@ export interface GlobeRendererOptions {
   zoom: number
   minZoom?: number
   maxZoom?: number
-  /**
-   * The mesh file built for each GeoJSON file the style names, by the GeoJSON file's URL: the fills
-   * and lines drawn from it, fetched in its place (see meshes.ts). A source with none draws no fills or lines.
-   */
-  meshFiles?: Readonly<Record<string, string>>
 }
 
 /** Whether the device is set to reduce motion: camera moves then jump. */
@@ -56,7 +48,7 @@ export interface RendererStats {
   namesWritten: number
 }
 
-export class GlobeRenderer implements RendererMap, StyleHost {
+export class GlobeRenderer implements RendererMap, SceneHost {
   private readonly container: HTMLElement
   private readonly canvasContainer: HTMLDivElement
   private readonly canvas: HTMLCanvasElement
@@ -67,10 +59,9 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   /** The pixel ratio the canvas is sized for. */
   private ratio = devicePixelRatioNow()
   private unwatchPixelRatio = () => {}
-  private readonly style: RendererStyle
+  private readonly scene: RendererScene
   private readonly gestures: Gestures
   private readonly listeners = new Map<string, Set<Listener>>()
-  private readonly sourceHandles = new Map<string, GeoJSONSource>()
   private readonly resizeObserver: ResizeObserver
   private lng: number
   private lat: number
@@ -80,7 +71,6 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   private width = 0
   private height = 0
   private view: GlobeView
-  private projection: ProjectionSpecification = { type: 'globe' }
 
   private frameId = 0
   private repaintAsked = false
@@ -90,19 +80,19 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   private endMove = false
   private animation: Animation | null = null
   private idleFired = false
-  private styleLoaded = false
+  private layersSet = false
   private loadFired = false
   private removed = false
   private inFrame = false
   private readonly markerWrites = new Set<() => void>()
   readonly stats: RendererStats = { frames: 0, drawMs: 0, lastSymbols: 0, lastCircles: 0, namesWritten: 0 }
 
-  /** The handlers' switches the app sets, as MapLibre's. */
+  /** The handlers' switches the app sets. */
   readonly keyboard = { enabled: true, enable: () => void (this.keyboard.enabled = true), disable: () => void (this.keyboard.enabled = false), disableRotation: () => {} }
   readonly scrollZoom = { wheelZoomRate: 1 / 450, zoomRate: 1 / 100, setWheelZoomRate: (rate: number) => void (this.scrollZoom.wheelZoomRate = rate), setZoomRate: (rate: number) => void (this.scrollZoom.zoomRate = rate) }
   readonly touchZoomRotate = { disableRotation: () => {}, setZoomRate: (_rate: number) => {} }
 
-  constructor({ container, center, zoom, minZoom = 0, maxZoom = 22, meshFiles }: GlobeRendererOptions) {
+  constructor({ container, center, zoom, minZoom = 0, maxZoom = 22 }: GlobeRendererOptions) {
     this.container = container
     this.lng = center[0]
     this.lat = clampLat(center[1])
@@ -118,7 +108,6 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.canvas.setAttribute('aria-label', 'Map')
     this.canvasContainer.append(this.canvas)
     const gl = this.canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, stencil: true, depth: false })
-    // Nothing on the page without WebGL2, as MapLibre leaves nothing.
     if (!gl) throw new Error('Globe renderer: no WebGL2')
     container.classList.add('globe-renderer')
     container.append(this.canvasContainer)
@@ -126,8 +115,8 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.painter = new Painter(gl)
     this.canvas.addEventListener('webglcontextlost', this.contextWasLost)
     this.canvas.addEventListener('webglcontextrestored', this.contextWasRestored)
-    this.style = new RendererStyle(this, meshFiles)
-    this.style.attach(this.painter)
+    this.scene = new RendererScene(this)
+    this.scene.attach(this.painter)
     this.measure()
     this.view = this.makeView()
     this.gestures = new Gestures(this, this.canvasContainer)
@@ -145,14 +134,14 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     // Without this, the browser never gives it back.
     event.preventDefault()
     this.contextLost = true
-    this.style.detach()
+    this.scene.detach()
   }
 
   /** The context is back, empty: put the globe, names and all, back on the GPU, and draw it again. */
   private readonly contextWasRestored = (): void => {
     this.contextLost = false
     this.painter = new Painter(this.gl)
-    this.style.attach(this.painter)
+    this.scene.attach(this.painter)
     this.triggerRepaint()
   }
 
@@ -241,7 +230,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const before = { width: this.width, height: this.height, ratio: this.ratio }
     this.measure()
     if (before.width === this.width && before.height === this.height && before.ratio === this.ratio) return false
-    if (before.ratio !== this.ratio) this.style.setPixelRatio(this.ratio)
+    if (before.ratio !== this.ratio) this.scene.setPixelRatio(this.ratio)
     this.setView()
     const moving = this.isMoving()
     if (!moving) this.fire('movestart').fire('move')
@@ -279,7 +268,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.canvas.removeEventListener('webglcontextrestored', this.contextWasRestored)
     this.gestures.destroy()
     this.fire('remove')
-    this.style.destroy()
+    this.scene.destroy()
     // Lets go of the context now, as MapLibre does, not when it's collected: a page has room for only
     // so many, and past that the browser drops the oldest, another map's perhaps.
     this.gl.getExtension('WEBGL_lose_context')?.loseContext()
@@ -287,121 +276,87 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.container.classList.remove('globe-renderer')
   }
 
-  // The style.
+  // Layers (ADR-0043).
 
-  setStyle(spec: StyleSpecification): this {
-    for (const [id, source] of Object.entries(spec.sources)) this.style.addSource(id, source)
-    for (const layer of spec.layers) this.style.addLayer(layer)
-    // As MapLibre, the style loads after setStyle returns, so listeners added just after hear of it.
-    setTimeout(() => {
-      if (this.removed) return
-      this.styleLoaded = true
-      this.fire('style.load')
-      this.triggerRepaint()
-    }, 0)
+  setLayers(layers: readonly GlobeLayer[]): this {
+    this.scene.setLayers(layers)
+    this.layersSet = true
+    this.triggerRepaint()
     return this
   }
 
-  getStyle(): StyleSpecification {
-    return { version: 8, sources: {}, layers: this.style.specs() }
-  }
-
-  isStyleLoaded(): boolean {
-    return this.styleLoaded
-  }
-
-  setProjection(projection: ProjectionSpecification): this {
-    this.projection = projection
+  addLayer(layer: GlobeLayer, before?: string): this {
+    this.scene.addLayer(layer, before)
     return this
   }
 
-  getProjection(): ProjectionSpecification {
-    return this.projection
+  hasLayer(id: string): boolean {
+    return this.scene.hasLayer(id)
   }
 
-  addSource(id: string, spec: GeoJSONSourceSpecification): this {
-    this.style.addSource(id, spec)
+  layerIds(): string[] {
+    return this.scene.layerIds()
+  }
+
+  isLayerLoaded(id: string): boolean {
+    return this.scene.isLayerLoaded(id)
+  }
+
+  setMeshUrl(layerId: string, url: string): this {
+    this.scene.setMeshUrl(layerId, url)
     return this
   }
 
-  getSource(id: string): GeoJSONSource | undefined {
-    if (!this.style.sources.has(id)) return undefined
-    let handle = this.sourceHandles.get(id)
-    if (!handle) {
-      handle = { type: 'geojson', setData: (data) => (this.style.setData(id, data), handle), getData: () => this.style.getData(id) }
-      this.sourceHandles.set(id, handle)
-    }
-    return handle
-  }
-
-  isSourceLoaded(id: string): boolean {
-    return this.style.isSourceLoaded(id)
-  }
-
-  addLayer(layer: LayerSpecification | CustomLayerInterface, before?: string): this {
-    this.style.addLayer(layer, before)
+  setCircles(layerId: string, items: readonly CircleItem[]): this {
+    this.scene.setCircles(layerId, items)
     return this
   }
 
-  getLayer(id: string): unknown {
-    return this.style.getLayer(id)?.spec
-  }
-
-  setFilter(id: string, filter: unknown): this {
-    this.style.setFilter(id, filter)
+  setLabels(layerId: string, items: readonly LabelItem[]): this {
+    this.scene.setLabels(layerId, items)
     return this
   }
 
-  addImage(id: string, image: StyleImageInterface, options: { pixelRatio?: number; sdf?: boolean } = {}): this {
-    const stored: StyleImage = {
-      width: image.width,
-      height: image.height,
-      data: image.data,
-      pixelRatio: options.pixelRatio ?? 1,
-      sdf: options.sdf ?? false,
-      onRemove: image.onRemove,
-    }
-    // An animated image's render() writes its next frame into its own data.
-    if (image.render) stored.render = () => {
-      const changed = image.render!()
-      stored.data = image.data
-      return changed
-    }
-    this.style.addImage(id, stored)
+  setLabelsUrl(layerId: string, url: string): this {
+    this.scene.setLabelsUrl(layerId, url)
+    return this
+  }
+
+  setSprites(layerId: string, items: readonly SpriteItem[]): this {
+    this.scene.setSprites(layerId, items)
+    return this
+  }
+
+  setObstacles(layerId: string, items: readonly ObstacleItem[]): this {
+    this.scene.setObstacles(layerId, items)
+    return this
+  }
+
+  addImage(id: string, image: SpriteImage): this {
+    this.scene.addImage(id, image)
     return this
   }
 
   hasImage(id: string): boolean {
-    return this.style.images.has(id)
+    return this.scene.images.has(id)
   }
 
-  getImage(id: string): StyleImage | undefined {
-    return this.style.images.get(id)
+  getImage(id: string): StoredImage | undefined {
+    return this.scene.images.get(id)
   }
 
-  setMissingStyleImageResolver(resolve: (id: string) => void): this {
-    this.style.missingImage = resolve
+  setMissingImageResolver(resolve: (id: string) => void): this {
+    this.scene.missingImage = resolve
     return this
   }
 
-  setFeatureState({ source, id }: { source: string; id?: string | number }, state: Record<string, unknown>): void {
-    if (id !== undefined) this.style.setFeatureState(source, id, state)
-  }
-
-  getFeatureState({ source, id }: { source: string; id?: string | number }): Record<string, unknown> {
-    return id === undefined ? {} : this.style.getFeatureState(source, id)
-  }
-
-  querySourceFeatures(source: string): GeoJSONFeature[] {
-    return this.style.querySourceFeatures(source)
-  }
-
-  queryRenderedFeatures(box: [PointLike, PointLike], options: { layers: string[] }): MapGeoJSONFeature[]
-  queryRenderedFeatures(options: { layers: string[] }): MapGeoJSONFeature[]
-  queryRenderedFeatures(...args: [[PointLike, PointLike], { layers: string[] }] | [{ layers: string[] }]): MapGeoJSONFeature[] {
-    const [box, { layers }] = args.length === 2 ? args : [[[0, 0], [this.width, this.height]] satisfies [PointLike, PointLike], args[0]]
+  hitCircles(box: [PointLike, PointLike], layerIds: readonly string[]): CircleHit[] {
     const [a, b] = box.map((p) => Point.convert(p))
-    return this.style.queryRendered(this.view, this.zoom, { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }, layers)
+    return this.scene.hitCircles(this.view, { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }, layerIds)
+  }
+
+  renderedLabels(layerIds: readonly string[]): LabelHit[] {
+    return this.scene.renderedLabels(this.view, layerIds)
   }
 
   // The camera.
@@ -704,16 +659,16 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     if (this.width > 0 && this.height > 0 && !this.contextLost) {
       const started = performance.now()
       this.painter.begin(this.view, this.ratio)
-      this.style.draw(this.view, this.zoom, this.isZooming() ? 'zooming' : this.isMoving() ? 'panning' : 'still')
+      this.scene.draw(this.view, this.zoom, this.isZooming() ? 'zooming' : this.isMoving() ? 'panning' : 'still')
       this.stats.frames++
       this.stats.drawMs += performance.now() - started
-      this.stats.lastSymbols = this.style.counts.symbols
-      this.stats.lastCircles = this.style.counts.circles
-      this.stats.namesWritten += this.style.counts.namesWritten
+      this.stats.lastSymbols = this.scene.counts.symbols
+      this.stats.lastCircles = this.scene.counts.circles
+      this.stats.namesWritten += this.scene.counts.namesWritten
     }
     this.idleFired = false
     this.fire('render')
-    if (this.styleLoaded && !this.loadFired) {
+    if (this.layersSet && !this.loadFired) {
       this.loadFired = true
       this.fire('load')
     }
@@ -728,7 +683,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
       if (!this.frameId) this.frameId = requestAnimationFrame(this.frame)
       return
     }
-    if (!this.moving && !this.gestures.active() && this.styleLoaded && this.style.allLoaded() && !this.idleFired) {
+    if (!this.moving && !this.gestures.active() && this.layersSet && this.scene.allLoaded() && !this.idleFired) {
       this.idleFired = true
       this.fire('idle')
       // A listener may have asked for another frame; idle comes again after it.
@@ -751,9 +706,9 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return { width: this.width, height: this.height }
   }
 
-  /** How long the meshes took to load (see RendererStyle.meshMs). */
+  /** How long the meshes took to load (see RendererScene.meshMs). */
   meshTimes(): Record<string, number> {
-    return this.style.meshMs
+    return this.scene.meshMs
   }
 
   currentView(): GlobeView {

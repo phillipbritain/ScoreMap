@@ -10,7 +10,7 @@ import {
   type CardOnGlobe,
   type DrawnCardCluster,
   type DrawnSmallPin,
-  type DrawingSource,
+  type DrawingTarget,
 } from './cardLayoutLayers'
 import { cardDisplayRestyled, defaultScoreCardDisplay, sameCardEvents, type ScoreCardDisplaySettings } from './globeDisplay'
 import type { AfterCardSync, ChangeFromOutside, GlobeSettling } from './globeSettling'
@@ -76,8 +76,8 @@ export interface SceneFrame {
   venue(lngLat: [number, number]): { x: number; y: number }
   /** Turns a point on screen back into a place on the globe, for cluster and venue cluster features. */
   unproject(x: number, y: number): [number, number]
-  /** The map's card layout source to submit GeoJSON drawings to, or null before the style adds it. */
-  drawingSource(): DrawingSource | null
+  /** The mounted game layers handle to submit typed drawings to, or null before mounted. */
+  drawingTarget(): DrawingTarget | null
   /** The map's size on screen, asked only when the cards are laid out. */
   screen(): { width: number; height: number }
   /** What else the cards are laid out in, asked only when they're laid out (see LayoutScene). */
@@ -430,8 +430,8 @@ export function scoreCardScene({
     const drawing = cardLayoutDrawing(cardsOnGlobe, layout, frame.unproject, theme, pastEvents)
     cardClustersDrawn = drawing.cardClusters
     smallPinsDrawn = drawing.smallPins
-    const source = frame.drawingSource()
-    const trailStarts = source ? new Map(drawing.trails.map(({ gameId, start }) => [gameId, start])) : null
+    const target = frame.drawingTarget()
+    const trailStarts = target ? new Map(drawing.trails.map(({ gameId, start }) => [gameId, start])) : null
 
     // Hidden at the venue gap above its venue while there's no room for it. A card moved further than
     // a step glides there (see cardMoves), unless the viewer asks for less motion.
@@ -457,9 +457,9 @@ export function scoreCardScene({
       }
     }
     page.placeCards(wanted)
-    if (source) {
+    if (target) {
       projectLngLat = frame.venue
-      submitter.submit(drawing, source, scene.moving === true)
+      submitter.submit(drawing, target, scene.moving === true)
       layoutTrails = drawing.trails
       trailsDue = true
     }

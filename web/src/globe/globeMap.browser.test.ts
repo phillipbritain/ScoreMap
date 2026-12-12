@@ -1,6 +1,6 @@
+import type { GlobeLayer } from './renderer/layers'
 import type { RendererMap } from './renderer/rendererMap'
-import type { StyleSpecification } from './renderer/styleSpec'
-import type { Feature, FeatureCollection, Point } from 'geojson'
+import type { RendererScene } from './renderer/scene'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import '../index.css'
@@ -14,7 +14,7 @@ import { theme } from '../theme/tokens'
 import type { Camera } from './camera'
 import { cardJump } from './cardLayout'
 import { cardMoveDuration } from './cardMoves'
-import { cardClusterLayer, cardLayoutSource, selectedPinLayer, smallPinLayer } from './gameLayers'
+import { cardClusterHotLayer, cardClusterLayer, gameObstaclesLayer, selectedPinLayer, smallPinLayer } from './gameLayers'
 import { cityLabelSettings } from './cityLabels'
 import { globeDisplay, type GlobeDisplaySettings } from './globeDisplay'
 import { GlobeMap, type LoadingStage } from './globeMap'
@@ -22,7 +22,7 @@ import { zoomStep } from './zoomGestures'
 import { hotIndicatorImage } from './hotIndicator'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
-import { cityNameSource, cityNameSourceSpec, type PlaceNames } from './placeNames'
+import { bigCityNameLayer, gameCityNameLayer, placeNameLayers, type PlaceNames } from './placeNames'
 import { dimmedColor } from './statusLook'
 import { fieldOfView, fittedZoomSettings, zoomAtEquator, zoomSettings } from './zoomLevels'
 
@@ -92,11 +92,7 @@ vi.mock('./cityLabels', async (importOriginal) => {
  * A plain style with nothing to fetch: no map and no place names (the tests look for the clusters
  * themselves, not their counts). The place-name test adds a stand-in.
  */
-const plainStyle: StyleSpecification = {
-  version: 8,
-  sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } }],
-}
+const plainLayers: GlobeLayer[] = [{ id: 'background', kind: 'sea', color: '#0b1526' }]
 
 interface GameAt {
   longitude?: number
@@ -162,13 +158,13 @@ function openGlobe(
     height = 600,
     scoreCardPins,
     display: displayOverrides,
-    style = plainStyle,
+    baseLayers = plainLayers,
   }: {
     width?: number
     height?: number
     scoreCardPins?: PinnedEvents
     display?: Partial<GlobeDisplaySettings>
-    style?: StyleSpecification
+    baseLayers?: readonly GlobeLayer[]
   } = {},
 ) {
   container = document.createElement('div')
@@ -178,27 +174,28 @@ function openGlobe(
   const onCameraMove = vi.fn<(camera: Camera) => void>()
   const onStage = vi.fn<(stage: LoadingStage) => void>()
   const display = globeDisplay({ zoomSettings: testZoom, ...displayOverrides })
-  const globe = new GlobeMap(container, { style, display, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
+  const globe = new GlobeMap(container, { baseLayers, display, startCamera, onSelect, onCameraMove, onStage, scoreCardPins })
   opened.push(globe)
   // The renderer's own map, to see what it draws; the tests drive the globe only through GlobeMap.
   const map = (globe as unknown as { map: RendererMap }).map
   return { globe, map, display, onSelect, onCameraMove, onStage }
 }
 
-/**
- * What the map has drawn in a layer at a game's venue. Asked of a box around it: asked of no box or
- * the whole canvas, the globe projection leaves out circle layers.
- */
+function sceneLayer(map: RendererMap, id: string) {
+  const scene = (map as unknown as { scene: RendererScene }).scene
+  return scene.layers.find((l) => l.id === id)
+}
+
+/** What the map has drawn in a circle layer at a game's venue. */
 function drawnAt(map: RendererMap, layer: string, { venue }: PlacedGame) {
-  // Nothing yet, until the style has loaded and the pins' layers are added.
-  if (!map.getLayer(layer)) return []
+  if (!map.hasLayer(layer)) return []
   const { x, y } = map.project([venue.longitude, venue.latitude])
-  return map.queryRenderedFeatures(
+  return map.hitCircles(
     [
       [x - 10, y - 10],
       [x + 10, y + 10],
     ],
-    { layers: [layer] },
+    [layer],
   )
 }
 
@@ -218,17 +215,19 @@ async function cardShown(gameId: string) {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** What the map has been given to draw of the score cards' layout (see cardLayoutLayers): card clusters or footprints. */
+/** What the map has been given to draw of the score cards' layout: card clusters or card footprints. */
 async function laidOut(map: RendererMap, kind: 'cardCluster' | 'footprint') {
-  const source = map.getSource(cardLayoutSource)
-  if (!source) return []
-  const { features } = (await source.getData()) as FeatureCollection
-  return features.filter((feature) => feature.properties?.kind === kind)
+  if (kind === 'cardCluster') {
+    const layer = sceneLayer(map, cardClusterLayer) as unknown as { circles?: { item: { lngLat: readonly [number, number] } }[] } | undefined
+    return layer?.circles?.map((c) => c.item) ?? []
+  }
+  const layer = sceneLayer(map, gameObstaclesLayer) as unknown as { obstacles?: { item: { anchor?: string } }[] } | undefined
+  return (layer?.obstacles ?? []).filter((o) => o.item.anchor === 'bottom').map((o) => o.item)
 }
 
 /** The moved cards' trails the map draws, where they are on screen now (see trailLayer). */
 function trailsDrawn(map: RendererMap): TrailOnScreen[] {
-  const layer = map.getLayer(trailLayerId) as TrailLayer | undefined
+  const layer = sceneLayer(map, trailLayerId)?.spec as TrailLayer | undefined
   return layer ? layer.drawn() : []
 }
 
@@ -237,15 +236,15 @@ async function cardClusterDrawn(map: RendererMap) {
   let at = { x: 0, y: 0 }
   await vi.waitFor(
     async () => {
-      const [cardCluster] = (await laidOut(map, 'cardCluster')) as Feature<Point>[]
+      const [cardCluster] = (await laidOut(map, 'cardCluster')) as { lngLat: readonly [number, number] }[]
       expect(cardCluster).toBeDefined()
-      const { x, y } = map.project(cardCluster.geometry.coordinates as [number, number])
-      const drawn = map.queryRenderedFeatures(
+      const { x, y } = map.project([cardCluster.lngLat[0], cardCluster.lngLat[1]])
+      const drawn = map.hitCircles(
         [
           [x - 10, y - 10],
           [x + 10, y + 10],
         ],
-        { layers: [cardClusterLayer] },
+        [cardClusterLayer],
       )
       expect(drawn).not.toEqual([])
       at = { x, y }
@@ -1248,7 +1247,7 @@ describe('settling', () => {
     const { globe, map, onStage } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
     let atReady: { cards: string[]; trails: string[]; layoutLoaded: boolean } | undefined
     onStage.mockImplementation((stage) => {
-      if (stage === 'ready') atReady ??= { cards: cardsOnPage(), trails: trailsDrawn(map).map(({ gameId }) => gameId), layoutLoaded: map.isSourceLoaded(cardLayoutSource) }
+      if (stage === 'ready') atReady ??= { cards: cardsOnPage(), trails: trailsDrawn(map).map(({ gameId }) => gameId), layoutLoaded: map.isLayerLoaded(smallPinLayer) }
     })
     globe.show(crowd)
 
@@ -1369,10 +1368,15 @@ describe('place names', () => {
     const standIn = 'place-name-stand-in'
     const place: [number, number] = [50, 0]
     await new Promise((resolve) => map.once('load', resolve))
-    map.addImage(standIn, { width: 8, height: 8, data: new Uint8Array(8 * 8 * 4).fill(255) })
-    map.addSource(standIn, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: place } } })
-    map.addLayer({ id: standIn, type: 'symbol', source: standIn, layout: { 'icon-image': standIn } })
-    const written = () => map.queryRenderedFeatures({ layers: [standIn] })
+    map.addLayer({
+      id: standIn,
+      kind: 'labels',
+      items: [{ id: standIn, lngLat: place, text: 'Test' }],
+      font: { family: 'sans-serif', weight: 400 },
+      size: 14,
+      color: '#ffffff',
+    })
+    const written = () => map.renderedLabels([standIn])
     await vi.waitFor(() => expect(written()).toHaveLength(1))
 
     // Turned a step a frame, as a drag turns it: from just this side of the horizon, so it crosses
@@ -1646,46 +1650,24 @@ describe('hot indicator', () => {
       hot: true,
     }))
     globe.show(games)
-    const { x, y } = await cardClusterDrawn(map)
+    await cardClusterDrawn(map)
 
-    await vi.waitFor(
-      () =>
-        expect(
-          map.queryRenderedFeatures(
-            [
-              [x - 30, y - 30],
-              [x + 30, y + 30],
-            ],
-            { layers: ['card-cluster-hot-indicator'] },
-          ),
-        ).not.toEqual([]),
-      { timeout: 10_000 },
-    )
+    const hotSprites = () =>
+      ((sceneLayer(map, cardClusterHotLayer) as unknown as { sprites?: unknown[] } | undefined)?.sprites ?? [])
+
+    await vi.waitFor(() => expect(hotSprites()).not.toEqual([]), { timeout: 10_000 })
 
     // Switched off, the cluster's indicator goes with its games'.
     globe.setDisplay({ ...display, hotIndicator: false })
-    await vi.waitFor(
-      () =>
-        expect(
-          map.queryRenderedFeatures(
-            [
-              [x - 30, y - 30],
-              [x + 30, y + 30],
-            ],
-            { layers: ['card-cluster-hot-indicator'] },
-          ),
-        ).toEqual([]),
-      { timeout: 10_000 },
-    )
+    await vi.waitFor(() => expect(hotSprites()).toEqual([]), { timeout: 10_000 })
   })
 })
 
 describe('the card layout', () => {
-  it('shows the score cards of games given before the style loaded, once it has', async () => {
-    const { globe, map } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
+  it('shows the score cards of games given immediately after construction', async () => {
+    const { globe } = openGlobe({ longitude: 0, latitude: 0, zoom: countryZoom + 1 })
     globe.show([game('A')])
     globe.show([game('A'), game('B', { longitude: 3 })])
-    expect(map.getSource(cardLayoutSource)).toBeUndefined()
 
     await cardShown('A')
     await cardShown('B')
@@ -1700,14 +1682,14 @@ describe('the card layout', () => {
     await cardShown('A')
     await pinsDrawn(map, smallPinLayer, b)
     await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
-    const setData = vi.spyOn(map.getSource(cardLayoutSource)!, 'setData')
+    const setCircles = vi.spyOn(map, 'setCircles')
 
     globe.show([game('A'), game('B', { longitude: 3, clock: '14:59', home: '7' })])
     await vi.waitFor(() => expect(globe.settled()).toBe(true), { timeout: 10_000 })
-    expect(setData).not.toHaveBeenCalled()
+    expect(setCircles).not.toHaveBeenCalled()
 
     globe.show([game('A'), game('B', { longitude: 3, status: 'Final', home: '7' })])
-    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, b).map((pin) => pin.properties.status)).toEqual(['Final']), { timeout: 10_000 })
+    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, b).map((pin) => pin.item.data?.status)).toEqual(['Final']), { timeout: 10_000 })
   })
 
   it('rings the selected game’s small pin when it has no room for its score card', async () => {
@@ -1720,7 +1702,7 @@ describe('the card layout', () => {
 
     globe.select('B')
 
-    await vi.waitFor(() => expect(drawnAt(map, selectedPinLayer, b).map((f) => f.properties.gameId)).toEqual(['B']))
+    await vi.waitFor(() => expect(drawnAt(map, selectedPinLayer, b).map((hit) => hit.item.id)).toEqual(['B']))
   })
 })
 
@@ -1753,7 +1735,7 @@ describe('display settings', () => {
 
     expect(globe.shownScoreCards().map(({ gameId }) => gameId)).toEqual(['A'])
     expect(card('A')!.querySelector('.score-card__situation')?.textContent).toContain('3rd & 7')
-    expect(drawnAt(map, smallPinLayer, f)[0].properties.color).toBe(gameColor(f, theme))
+    expect(drawnAt(map, smallPinLayer, f)[0].item.strokeColor).toBe(gameColor(f, theme))
   })
 
   it('toggles Detailed score cards on and off through setDisplay', async () => {
@@ -1779,13 +1761,13 @@ describe('display settings', () => {
     await pinsDrawn(map, smallPinLayer, finalGame)
     const sportColor = gameColor(finalGame, theme)
     const dimmed = dimmedColor(theme, sportColor, 'Final')
-    expect(drawnAt(map, smallPinLayer, finalGame)[0].properties.color).toBe(dimmed)
+    expect(drawnAt(map, smallPinLayer, finalGame)[0].item.strokeColor).toBe(dimmed)
 
     globe.setDisplay({ ...display, pastEvents: true })
-    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, finalGame)[0].properties.color).toBe(sportColor))
+    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, finalGame)[0].item.strokeColor).toBe(sportColor))
 
     globe.setDisplay({ ...display, pastEvents: false })
-    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, finalGame)[0].properties.color).toBe(dimmed))
+    await vi.waitFor(() => expect(drawnAt(map, smallPinLayer, finalGame)[0].item.strokeColor).toBe(dimmed))
   })
 
   it('switches cardEvents between restricted and unrestricted through setDisplay', async () => {
@@ -1824,31 +1806,29 @@ describe('display settings', () => {
   })
 
   it('updates city labels through setDisplay', async () => {
-    const styleWithCities: StyleSpecification = {
-      ...plainStyle,
-      sources: { [cityNameSource]: cityNameSourceSpec },
-    }
+    const cityLayers = placeNameLayers(theme).filter((l) => l.id === bigCityNameLayer || l.id === gameCityNameLayer)
     const { globe, map, display } = openGlobe(
       { longitude: -0.13, latitude: 51.51, zoom: 4 },
-      { style: styleWithCities },
+      { baseLayers: [...plainLayers, ...cityLayers] },
     )
     globe.show([])
     await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
-    const labeledCount = async () => {
-      const source = map.getSource(cityNameSource)!
-      return ((await source.getData()) as FeatureCollection).features.length
+    const labeledCount = () => {
+      const big = (sceneLayer(map, bigCityNameLayer) as unknown as { labels?: unknown[] } | undefined)?.labels?.length ?? 0
+      const game = (sceneLayer(map, gameCityNameLayer) as unknown as { labels?: unknown[] } | undefined)?.labels?.length ?? 0
+      return big + game
     }
-    const before = await labeledCount()
+    const before = labeledCount()
     expect(before).toBeGreaterThan(0)
 
     globe.setDisplay({
       ...display,
       cityLabels: { ...cityLabelSettings, bigCityPopulation: 1_000_000_000, bigList: [] },
     })
-    await vi.waitFor(async () => expect(await labeledCount()).toBe(0), { timeout: 10_000 })
+    await vi.waitFor(() => expect(labeledCount()).toBe(0), { timeout: 10_000 })
 
     globe.setDisplay(display)
-    await vi.waitFor(async () => expect(await labeledCount()).toBe(before), { timeout: 10_000 })
+    await vi.waitFor(() => expect(labeledCount()).toBe(before), { timeout: 10_000 })
   })
 
   it('applies a combined display change in one immediate layout pass', async () => {

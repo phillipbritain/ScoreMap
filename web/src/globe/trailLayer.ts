@@ -1,5 +1,5 @@
 import type { RendererMap } from './renderer/rendererMap'
-import type { CustomLayerInterface } from './renderer/styleSpec'
+import type { CustomLayer } from './renderer/layers'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { comingOpacity, stillComing, type CardComing } from './cardComings'
 import { moveLag, stillMoving, type CardMove } from './cardMoves'
@@ -41,7 +41,7 @@ export interface TrailOnScreen {
 }
 
 /** The moved cards' trails and venue dots, drawn by the map beneath the place names (ADR-0010). */
-export interface TrailLayer extends CustomLayerInterface {
+export interface TrailLayer extends CustomLayer {
   /** Draws these trails from now on. */
   show(trails: readonly TrailOnGlobe[]): void
   /** Draws a game's trail and venue dot bolder, as the pointer is on its card, and the last game's no longer. */
@@ -96,8 +96,7 @@ export function trailLayer(theme: Theme = defaultTheme): TrailLayer {
 
   return {
     id: trailLayerId,
-    type: 'custom',
-    renderingMode: '2d',
+    kind: 'custom',
 
     onAdd(added, context) {
       map = added

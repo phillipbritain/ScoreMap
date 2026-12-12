@@ -1,5 +1,5 @@
 import type { RendererMap } from './renderer/rendererMap'
-import type { StyleImageInterface } from './renderer/styleSpec'
+import type { SpriteImage } from './renderer/layers'
 import { theme as defaultTheme, type HotIndicatorHalo, type HotIndicatorSpectrum, type Theme } from '../theme/tokens'
 
 // Smooth breathing aura: 120 frames, 50 ms apart, once through the spectrum in 6 s.
@@ -25,12 +25,12 @@ export function drawHotIndicatorsOnDemand(map: RendererMap): void {
   const repaint = () => map.triggerRepaint()
   reducedMotion.addEventListener('change', repaint)
   map.on('remove', () => reducedMotion.removeEventListener('change', repaint))
-  map.setMissingStyleImageResolver((id) => {
+  map.setMissingImageResolver((id) => {
     const [kind, reach, size, opacity, ...spectrum] = id.split('|')
     if (kind !== 'hot-indicator' || map.hasImage(id)) return
     const pixelRatio = window.devicePixelRatio || 1
     const image = drawnHotIndicator(Number(reach), { size: Number(size), opacity: Number(opacity) }, spectrum, pixelRatio, reducedMotion, repaint)
-    if (image) map.addImage(id, image, { pixelRatio })
+    if (image) map.addImage(id, image)
   })
 }
 
@@ -52,7 +52,7 @@ function rgbOf(context: CanvasRenderingContext2D, color: string): Rgb {
  * colors shifting smoothly: a glow fading out from behind the middle to `size` beyond `reach`, and
  * two lobes circling inside it, so it never looks flat.
  */
-function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: string[], pixelRatio: number, reducedMotion: MediaQueryList, repaint: () => void): StyleImageInterface | null {
+function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: string[], pixelRatio: number, reducedMotion: MediaQueryList, repaint: () => void): SpriteImage | null {
   const radius = reach + halo.size
   const orbit = reach * 0.48
   const lobeRadius = radius * 0.72
@@ -114,9 +114,10 @@ function drawnHotIndicator(reach: number, halo: HotIndicatorHalo, spectrum: stri
 
   let previous = 0
   let timer: ReturnType<typeof setTimeout> | undefined
-  const image: StyleImageInterface = {
+  const image: SpriteImage = {
     width: side,
     height: side,
+    pixelRatio,
     data: draw(0),
     render() {
       // Only images actually used in the current view reach render. Once hidden, an image's last

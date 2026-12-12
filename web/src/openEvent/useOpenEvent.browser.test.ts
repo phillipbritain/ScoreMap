@@ -221,7 +221,7 @@ it('selects a game from the list while it is in a card cluster', async () => {
   mapContainer.style.cssText = 'position:relative;width:120px;height:60px'
   document.body.append(mapContainer)
   const globe = new GlobeMap(mapContainer, {
-    style: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b1526' } }] },
+    baseLayers: [{ id: 'background', kind: 'sea', color: '#0b1526' }],
     display: globeDisplay({ zoomSettings }),
     startCamera: { longitude: 0, latitude: 0, zoom: 4 }, onSelect: () => {}, onCameraMove: () => {}, onStage: () => {},
   })
@@ -230,9 +230,9 @@ it('selects a game from the list while it is in a card cluster', async () => {
     const map = (globe as unknown as { map: RendererMap }).map
     // As long as a globe takes to start up and draw, as the globe's own tests wait.
     await vi.waitFor(() => {
-      expect(map.getLayer(cardClusterLayer)).toBeDefined()
+      expect(map.hasLayer(cardClusterLayer)).toBe(true)
       const { x, y } = map.project([0, 0])
-      expect(map.queryRenderedFeatures([[x - 30, y - 30], [x + 30, y + 30]], { layers: [cardClusterLayer] }).length).toBeGreaterThan(0)
+      expect(map.hitCircles([[x - 30, y - 30], [x + 30, y + 30]], [cardClusterLayer]).length).toBeGreaterThan(0)
     }, { timeout: 10_000 })
     await show(games)
     await act(async () => choice('B').click())

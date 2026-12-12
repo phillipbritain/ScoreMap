@@ -4,25 +4,24 @@ What draws the globe: our own WebGL2 renderer, in place of MapLibre GL since #62
 
 ## How it fits in
 
-The app holds a `RendererMap` (`rendererMap.ts`): the part of MapLibre's `Map` it called, with the same names and behavior, and no more. `GlobeMap` makes a `GlobeRenderer` and holds it as one, and the rest of the app runs on it: the style from `globeStyle`, the place names, the pins, clusters and trails, the card layout, the horizon and the score cards. Score cards and pin pulses take their `Marker` from `marker.ts`.
+The app holds a `RendererMap` (`rendererMap.ts`) and describes what the globe draws through our own typed layer API (`layers.ts`, [ADR-0043](../../../../docs/adr/0043-the-globe-renderers-own-layer-api.md)): `globeLayers` (`globeStyle.ts`), `placeNameLayers` (`placeNames.ts`), `gameLayers` (`gameLayers.ts`), and the custom trail layer (`trailLayer.ts`). Score cards and pin pulses take their `Marker` from `marker.ts`.
 
-The types the app passes are our own, written for just what our renderer draws, so using anything else is a type error: `LngLat`, `Point` and `LngLatBounds` (`geometry.ts`), and the style's sources, layers, filters and expressions (`styleSpec.ts`), still in MapLibre's style language until it's replaced by an API of our own (ADR-0042).
+The types the app passes are our own: `LngLat`, `Point` and `LngLatBounds` (`geometry.ts`), and the typed `GlobeLayer` union (`layers.ts`: `sea`, `fill`, `line`, `circles`, `labels`, `sprites`, `obstacles`, `custom`).
 
 The page elements are named `globe-renderer` (the map's container), `globe-renderer-canvas-container`, `globe-renderer-canvas` and `globe-renderer-marker`, styled by `globeRenderer.css` as MapLibre's stylesheet styled its own.
 
 | File | What it does |
 | --- | --- |
 | `rendererMap.ts` | The seam: `RendererMap`, its events and options |
-| `geometry.ts`, `styleSpec.ts` | The types the app passes it |
+| `geometry.ts`, `layers.ts` | The geometry and typed layer API (`GlobeLayer`, `ZoomValue`, hits) |
 | `globeRenderer.ts` | Our renderer as a `RendererMap`: the camera, events, frame loop; `globeRenderer.css` for its page elements |
 | `cameraMotion.ts` | The camera's moves as MapLibre's globe makes them: eases, the fly curve, the coast after a drag, the keyboard's steps, `cameraForBounds`. Its Node tests replay the app's moves against MapLibre's own results in `mapLibreCamera.json` (cases in `mapLibreCameraCases.ts`), recorded by running MapLibre's camera in Node before the switch (`mapLibreCameraCases.ts` says how to record a new case) |
 | `projection.ts` | MapLibre's globe camera, to the hundredth of a pixel: radius, camera height (fov 36.87°), what faces the camera, project and unproject |
-| `meshes.ts` | The land, lakes and lines, read from the mesh files built ahead of time beside Natural Earth's (`npm run globe-meshes`, `web/scripts/globeMeshes.ts`: polygons cut into 2° cells and triangulated with earcut, lines split to 1°), which the renderer fetches in place of the GeoJSON files (`globeMeshFiles` in `globeStyle.ts`) |
-| `painter.ts` | WebGL2: the sea, fills, lines (instanced, antialiased, dashed, one stencil per layer), circles (MapLibre's shader) and sprites |
+| `meshes.ts` | The land, lakes and lines, read from the mesh files built ahead of time beside Natural Earth's (`npm run globe-meshes`, `web/scripts/globeMeshes.ts`: polygons cut into 2° cells and triangulated with earcut, lines split to 1°), fetched directly by `fill` and `line` layers |
+| `painter.ts` | WebGL2: the sea, fills, lines (instanced, antialiased, dashed, one stencil per layer), circles and sprites |
 | `labels.ts` | Names as sprites in an atlas; collision grid |
 | `spriteCache.ts` | Which sprite a name is drawn from: written at the size it's shown, within a frame's budget |
-| `style.ts` | The style: sources, layers, filters, feature state, symbol placement as MapLibre does it (top layer first, sort keys, overlap, perspective scaling) |
-| `expressions.ts` | The style expressions the app uses |
+| `scene.ts` | The scene: ordered typed layers, static mesh loading, circles, labels (with built-in city dots and horizon fade), sprites, avoidance obstacles, and hit-testing |
 | `gestures.ts` | Drag, wheel, pinch, inertia, keyboard, clicks |
 | `marker.ts` | Score cards and pulses as page elements, one transform write each per frame, at the end of it |
 
@@ -30,10 +29,10 @@ The page elements are named `globe-renderer` (the map's container), `globe-rende
 
 What our renderer copes with, each said more fully where it's done:
 
-- A lost GPU context, waited out and everything put back on the GPU when it returns (`globeRenderer.ts`, `style.ts`).
+- A lost GPU context, waited out and everything put back on the GPU when it returns (`globeRenderer.ts`, `scene.ts`).
 - A new pixel ratio, from a window moved to another screen or the browser's zoom: the canvas sized and the names written again for it (`globeRenderer.ts`).
 - A resize, as a move as MapLibre's is, or within the move going on, drawn again in the same frame (`globeRenderer.ts`).
-- `queryRenderedFeatures` on circle and symbol layers, the only types the app queries (`style.ts`).
+- `hitCircles` and `renderedLabels` for direct hit-testing and label inspection (`scene.ts`).
 - Names kept sharp through a zoom (`spriteCache.ts`, `labels.ts`).
 
 Left out, as nothing in the app or its browser tests uses them: `loaded()`, the `zoom` and `data` events, and querying fill or line layers. Unprojecting a point off the globe gives the nearest place on its rim, as before: what the app needs of a double-click in the sky (`GlobeMap.zoomAround`), whose place projects back away from the click, so it holds nothing still.

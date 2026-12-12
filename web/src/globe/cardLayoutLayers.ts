@@ -1,10 +1,18 @@
-import type { Feature, FeatureCollection } from 'geojson'
 import type { GameStatus } from '../games/game'
+import { accentColor } from '../settings/gameColor'
 import { theme as defaultTheme, type Theme } from '../theme/tokens'
 import { onCardOutline } from './cardDot'
 import type { CardLayout, ScreenCard } from './cardLayout'
-import { accentColor } from '../settings/gameColor'
-import { cardFootprint, mixedColors, sharedColorKey, sharedColorProperty, undimmedProperty } from './gameLayers'
+import {
+  cardFootprint,
+  mixedColors,
+  sharedColorKey,
+  type CardClusterDrawing,
+  type CardFootprintDrawing,
+  type GameLayerItems,
+  type SmallPinDrawing,
+  type VenueClusterDrawing,
+} from './gameLayers'
 import { dimmedColor, groupStatus } from './statusLook'
 import type { TrailOnGlobe } from './trailLayer'
 
@@ -31,20 +39,20 @@ export interface DrawnSmallPin {
 }
 
 /**
- * What the map draws of a card layout: its features for the card layout source, the cards' trails,
+ * What the map draws of a card layout: its typed game layer items, the cards' trails,
  * the card clusters, and the small pins.
  */
 export interface CardLayoutDrawing {
-  source: FeatureCollection
+  items: GameLayerItems
   trails: TrailOnGlobe[]
   cardClusters: DrawnCardCluster[]
   smallPins: DrawnSmallPin[]
-  /** What of the source's features moves on screen as the globe turns, for CardLayoutSubmitter. */
+  /** What of the items moves on screen as the globe turns, for CardLayoutSubmitter. */
   drift: DrawingDrift
 }
 
 /**
- * The source's features split by how they're compared with those last given to the map (see
+ * The items split by how they're compared with those last given to the map (see
  * CardLayoutSubmitter): what's fixed, compared exactly; each point worked out on screen, with where
  * on the globe it was put; and each footprint's offset on screen.
  */
@@ -55,12 +63,8 @@ export interface DrawingDrift {
 }
 
 /**
- * The venue clusters, card clusters, small pins and footprints of a card layout, as features for the
- * map, the cards' trails (see trailLayer), and the card clusters and small pins as drawn. The layout is worked out on
- * screen, so a point between venues is turned back into a place on the globe with `unproject`; what's
- * at a game's venue is put there, and footprints at their venues, offset on screen. Upcoming and Final
- * games' trails, small pins and venue clusters dim by their status, and Final card clusters fade, but not
- * in Past events (`pastEvents`), where every game is Final, with none to stand apart from.
+ * The venue clusters, card clusters, small pins and footprints of a card layout, as typed items for
+ * the renderer, the cards' trails (see trailLayer), and the card clusters and small pins as drawn.
  */
 export function cardLayoutDrawing(
   cards: readonly CardOnGlobe[],
@@ -70,30 +74,31 @@ export function cardLayoutDrawing(
   pastEvents = false,
 ): CardLayoutDrawing {
   const shade = (color: string, status: GameStatus) => (pastEvents ? color : dimmedColor(theme, color, status))
-  const features: Feature[] = []
+  const venueClusters: VenueClusterDrawing[] = []
+  const cardClusterItems: CardClusterDrawing[] = []
+  const smallPinItems: SmallPinDrawing[] = []
+  const cardFootprints: CardFootprintDrawing[] = []
   const trails: TrailOnGlobe[] = []
   const cardClusters: DrawnCardCluster[] = []
   const smallPins: DrawnSmallPin[] = []
   const fixed: unknown[] = []
   const drift: DrawingDrift = { fixed: '', points: [], footprints: [] }
-  /**
-   * Adds a feature at a place on the globe, worked out from a point on screen or not, and for a
-   * footprint, offset on screen from it: those are kept apart from what's fixed, for drift.
-   */
-  const put = (properties: NonNullable<Feature['properties']>, { lngLat, screen }: Spot, offset?: [number, number]) => {
-    features.push(feature(offset ? { ...properties, offset } : properties, { type: 'Point', coordinates: lngLat }))
-    fixed.push([properties, screen ? null : lngLat])
+
+  const track = (key: unknown, { lngLat, screen }: Spot, offset?: [number, number]) => {
+    fixed.push([key, screen ? null : lngLat])
     if (screen) drift.points.push({ screen, lngLat })
     if (offset) drift.footprints.push(offset)
   }
+
   const byGame = new Map(cards.map((card) => [card.gameId, card]))
   for (const card of cards) {
     const showing = layout.shows(card.gameId)
     if (showing.as !== 'card') continue
-    // Centered on the card, wherever it is: at its venue, and as far from it on screen as the card, so
-    // it stays on the card as the globe turns.
-    put({ kind: 'footprint' }, { lngLat: card.lngLat }, [showing.offset.dx, showing.offset.dy - card.height / 2 + cardFootprint.height / 2])
+    const offset: [number, number] = [showing.offset.dx, showing.offset.dy - card.height / 2 + cardFootprint.height / 2]
+    cardFootprints.push({ lngLat: card.lngLat, offset })
+    track('footprint', { lngLat: card.lngLat }, offset)
   }
+
   for (const gathering of layout.gatherings()) {
     const { kind, at } = gathering
     const spot: Spot = 'venueOf' in at ? { lngLat: byGame.get(at.venueOf)!.lngLat } : { lngLat: unproject(at.x, at.y), screen: [at.x, at.y] }
@@ -103,7 +108,6 @@ export function cardLayoutDrawing(
     for (const card of withTrails) {
       const showing = layout.shows(card.gameId)
       if (showing.as !== 'card') continue
-      // Laid out from the card's box, drawn from its outline, so a trail leaving at a rounded corner touches it.
       const { offset } = showing
       const from = onCardOutline(
         { x: showing.trail.x1 - card.venueX, y: showing.trail.y1 - card.venueY },
@@ -123,76 +127,71 @@ export function cardLayoutDrawing(
     if (kind === 'venueDot') continue
     if (kind === 'smallPin') {
       const [{ gameId, status, color, hotIndicator }] = noRoom
+      const shaded = shade(color, status)
       smallPins.push({ gameId, lngLat })
-      put({ kind: 'smallPin', gameId, status, color: shade(color, status), hotIndicator }, spot)
+      smallPinItems.push({ lngLat, gameId, status, color: shaded, hotIndicator })
+      track(['smallPin', gameId, status, shaded, hotIndicator], spot)
       continue
     }
     const games = [...noRoom, ...withTrails]
-    const shared = {
-      status: groupStatus(games.map((card) => card.status)),
-      [sharedColorProperty]: sharedColorKey(games),
-      ...(pastEvents && { [undimmedProperty]: true }),
-    }
+    const status = groupStatus(games.map((card) => card.status))
+    const sharedColor = sharedColorKey(games)
     if (kind === 'venueCluster') {
-      // Dimmed by the status it shows as, in its games' color, or the accent where they differ (see clusterColor).
-      const color = shared[sharedColorProperty] === mixedColors ? accentColor(theme) : shared[sharedColorProperty]
-      put({ kind: 'venueCluster', ...shared, color: shade(color, shared.status) }, spot)
+      const color = shade(sharedColor === mixedColors ? accentColor(theme) : sharedColor, status)
+      venueClusters.push({ lngLat, color })
+      track(['venueCluster', status, sharedColor, pastEvents, color], spot)
       continue
     }
+    const hotIndicator = noRoom.some((card) => card.hotIndicator)
+    const firstGameId = games[0].gameId
     cardClusters.push({ gameIds: games.map((card) => card.gameId), lngLat })
-    // The hot indicator for a game with no room: one whose card is on screen shows its own.
-    put({ kind: 'cardCluster', ...shared, count: games.length, firstGameId: games[0].gameId, hotIndicator: noRoom.some((card) => card.hotIndicator) }, spot)
+    cardClusterItems.push({ lngLat, status, sharedColor, undimmed: pastEvents, count: games.length, firstGameId, hotIndicator })
+    track(['cardCluster', status, sharedColor, pastEvents, games.length, firstGameId, hotIndicator], spot)
   }
+
   drift.fixed = JSON.stringify(fixed)
-  return { source: { type: 'FeatureCollection', features }, trails, cardClusters, smallPins, drift }
+  return {
+    items: { venueClusters, cardClusters: cardClusterItems, smallPins: smallPinItems, cardFootprints },
+    trails,
+    cardClusters,
+    smallPins,
+    drift,
+  }
 }
 
-/** Where a feature is put on the globe, and the point on screen it was worked out from, if it was. */
 interface Spot {
   lngLat: [number, number]
   screen?: [number, number]
 }
 
-// How far, in pixels, what's given to the map of a layout may come off where the layout puts it on
-// screen before it's given again (see CardLayoutSubmitter): a point worked out on screen as the globe
-// turns, or a footprint as its card moves. Still, less doesn't show; while the camera moves, a little
-// more doesn't either (a footprint is a rough stand-in for its card anyway), and it's given less often.
 export const maxDrift = { still: { point: 0.5, footprint: 0.5 }, moving: { point: 1.5, footprint: 4 } }
 
-/** What CardLayoutSubmitter gives drawings to: the card layout source on the map. */
-export interface DrawingSource {
-  setData(data: FeatureCollection): unknown
+/** What CardLayoutSubmitter gives drawings to: the mounted game layers handle. */
+export interface DrawingTarget {
+  setData(items: GameLayerItems): void
 }
 
 /**
- * Gives a source a card layout's drawing only when it has changed enough to show. A drawing's features
- * are places on the globe, so as it turns they move on screen with it: they're given again only when
- * what's fixed changes, or the globe turning has carried a point worked out on screen (a venue
- * cluster's, between its venues) or a footprint as its card moves off where the layout puts it, by more
- * than maxDrift. Giving them again has the map read and place every feature afresh, work not
- * worth doing every frame of a pan. Each is compared with the drawing last given, so drift too small to give
- * adds up over frames until it isn't; a source not given one yet (a new style's) is given the first.
+ * Gives the game layers a card layout's drawing only when it has changed enough to show.
  */
 export class CardLayoutSubmitter {
-  private submitted: { source: DrawingSource; drift: DrawingDrift } | null = null
+  private submitted: { target: DrawingTarget; drift: DrawingDrift } | null = null
   private readonly project: (lngLat: [number, number]) => { x: number; y: number }
 
-  /** `project` gives where a place on the globe is on screen now. */
   constructor(project: (lngLat: [number, number]) => { x: number; y: number }) {
     this.project = project
   }
 
-  /** Gives the source this drawing if it has changed enough since the last given (see maxDrift): true if it was given. */
-  submit(drawing: CardLayoutDrawing, source: DrawingSource, moving: boolean): boolean {
-    if (!this.changed(drawing.drift, source, moving ? maxDrift.moving : maxDrift.still)) return false
-    source.setData(drawing.source)
-    this.submitted = { source, drift: drawing.drift }
+  submit(drawing: CardLayoutDrawing, target: DrawingTarget, moving: boolean): boolean {
+    if (!this.changed(drawing.drift, target, moving ? maxDrift.moving : maxDrift.still)) return false
+    target.setData(drawing.items)
+    this.submitted = { target, drift: drawing.drift }
     return true
   }
 
-  private changed({ fixed, points, footprints }: DrawingDrift, source: DrawingSource, max: { point: number; footprint: number }): boolean {
+  private changed({ fixed, points, footprints }: DrawingDrift, target: DrawingTarget, max: { point: number; footprint: number }): boolean {
     const last = this.submitted
-    if (last?.source !== source || last.drift.fixed !== fixed) return true
+    if (last?.target !== target || last.drift.fixed !== fixed) return true
     const was = last.drift
     return (
       points.some(({ screen: [x, y] }, i) => {
@@ -201,8 +200,4 @@ export class CardLayoutSubmitter {
       }) || footprints.some(([dx, dy], i) => Math.hypot(dx - was.footprints[i][0], dy - was.footprints[i][1]) > max.footprint)
     )
   }
-}
-
-function feature(properties: Feature['properties'], geometry: Feature['geometry']): Feature {
-  return { type: 'Feature', properties, geometry }
 }

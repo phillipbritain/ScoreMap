@@ -154,38 +154,23 @@ void main() {
 const spriteVertex = `${header}
 in vec2 a_pos;
 in vec2 a_uv;
-in vec4 a_fill;
-in vec4 a_halo;
-in vec3 a_sdf;
+in float a_alpha;
 out vec2 v_uv;
-out vec4 v_fill;
-out vec4 v_halo;
-out vec3 v_sdf;
+out float v_alpha;
 uniform vec2 u_viewport;
 void main() {
   v_uv = a_uv;
-  v_fill = a_fill;
-  v_halo = a_halo;
-  v_sdf = a_sdf;
+  v_alpha = a_alpha;
   gl_Position = vec4(a_pos.x / u_viewport.x * 2.0 - 1.0, 1.0 - a_pos.y / u_viewport.y * 2.0, 0.0, 1.0);
 }`
-// A plain sprite is its texture times the fill's alpha; a signed distance field (v_sdf.x 1) is
-// colored with the fill inside and a halo v_sdf.z pixels wide around it, v_sdf.y screen pixels to an image pixel.
+// A sprite is its premultiplied texture times its alpha.
 const spriteFragment = `${header}
 in vec2 v_uv;
-in vec4 v_fill;
-in vec4 v_halo;
-in vec3 v_sdf;
+in float v_alpha;
 out vec4 color;
 uniform sampler2D u_texture;
-uniform float u_pixel;
 void main() {
-  vec4 t = texture(u_texture, v_uv);
-  if (v_sdf.x < 0.5) { color = t * v_fill.a; return; }
-  float outside = (0.75 - t.a) * 8.0 * v_sdf.y;
-  float fill = clamp(0.5 - outside / u_pixel, 0.0, 1.0);
-  float halo = clamp(0.5 - (outside - v_sdf.z) / u_pixel, 0.0, 1.0);
-  color = mix(v_halo * halo, v_fill, fill);
+  color = texture(u_texture, v_uv) * v_alpha;
 }`
 
 function compile(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
@@ -262,7 +247,7 @@ export class QuadBatch {
 }
 
 export const circleStride = 2 + 2 + 3 + 4 + 4
-export const spriteStride = 2 + 2 + 4 + 4 + 3
+export const spriteStride = 2 + 2 + 1
 
 export class Painter {
   readonly gl: WebGL2RenderingContext
@@ -314,7 +299,7 @@ export class Painter {
     this.spriteVao = gl.createVertexArray()
     gl.bindVertexArray(this.spriteVao)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer)
-    this.attributes(this.sprite, [['a_pos', 2], ['a_uv', 2], ['a_fill', 4], ['a_halo', 4], ['a_sdf', 3]])
+    this.attributes(this.sprite, [['a_pos', 2], ['a_uv', 2], ['a_alpha', 1]])
     gl.bindVertexArray(null)
   }
 
@@ -475,7 +460,6 @@ export class Painter {
     const p = this.sprite
     gl.useProgram(p.program)
     gl.uniform2f(p.uniform('u_viewport'), view.width, view.height)
-    gl.uniform1f(p.uniform('u_pixel'), this.pixel)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.uniform1i(p.uniform('u_texture'), 0)
@@ -506,17 +490,15 @@ export function circleQuad(batch: QuadBatch, x: number, y: number, radius: numbe
   corner(1, 1)
 }
 
-/** Writes one sprite's quad: the box on screen and its place in its texture (0 to 1). */
+/** Writes one sprite's quad: the box on screen, its place in its texture (0 to 1), and its opacity. */
 export function spriteQuad(
   batch: QuadBatch,
   box: { x0: number; y0: number; x1: number; y1: number },
   uv: { u0: number; v0: number; u1: number; v1: number },
-  fill: readonly number[],
-  halo: readonly number[] = [0, 0, 0, 0],
-  sdf: readonly [number, number, number] = [0, 0, 0],
+  alpha = 1,
 ): void {
   batch.reserve()
-  const corner = (x: number, y: number, u: number, v: number) => batch.vertex([x, y, u, v, ...fill, ...halo, ...sdf])
+  const corner = (x: number, y: number, u: number, v: number) => batch.vertex([x, y, u, v, alpha])
   corner(box.x0, box.y0, uv.u0, uv.v0)
   corner(box.x1, box.y0, uv.u1, uv.v0)
   corner(box.x0, box.y1, uv.u0, uv.v1)

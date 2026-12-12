@@ -80,13 +80,13 @@ it('explains WebGL failure and can start once WebGL becomes available', async ()
 
 it('cleans up a partial map when initialization throws after map construction', async () => {
   const remove = vi.spyOn(GlobeRenderer.prototype, 'remove')
-  const setStyle = vi.spyOn(GlobeRenderer.prototype, 'setStyle').mockImplementationOnce(() => {
+  const setLayers = vi.spyOn(GlobeRenderer.prototype, 'setLayers').mockImplementationOnce(() => {
     throw new Error('Style setup failed')
   })
   open()
   await waitForError(loadingPhrases.constructionError.hint!)
   expect(remove).toHaveBeenCalledOnce()
-  setStyle.mockRestore()
+  setLayers.mockRestore()
   retry()!.click()
   await vi.waitFor(ready, { timeout: 15_000 })
   root!.unmount()
@@ -109,10 +109,10 @@ it('cleans up each failed retry before creating the next globe', async () => {
   const addListener = vi.spyOn(window, 'addEventListener')
   const removeListener = vi.spyOn(window, 'removeEventListener')
   const remove = vi.spyOn(GlobeRenderer.prototype, 'remove')
-  // The globe's own style fails to set up twice.
-  const setUp = GlobeRenderer.prototype.setStyle
+  // The globe's own layers fail to set up twice.
+  const setUp = GlobeRenderer.prototype.setLayers
   let failures = 2
-  const setStyle = vi.spyOn(GlobeRenderer.prototype, 'setStyle').mockImplementation(function (this: GlobeRenderer, ...args) {
+  const setLayers = vi.spyOn(GlobeRenderer.prototype, 'setLayers').mockImplementation(function (this: GlobeRenderer, ...args) {
     if (args[0] && failures-- > 0) throw new Error('Style setup failed')
     return setUp.apply(this, args)
   })
@@ -122,7 +122,7 @@ it('cleans up each failed retry before creating the next globe', async () => {
   retry()!.click()
   await vi.waitFor(() => expect(remove).toHaveBeenCalledTimes(2))
   await waitForError(loadingPhrases.constructionError.hint!)
-  setStyle.mockRestore()
+  setLayers.mockRestore()
   retry()!.click()
   await vi.waitFor(ready, { timeout: 10_000 })
   root!.unmount()

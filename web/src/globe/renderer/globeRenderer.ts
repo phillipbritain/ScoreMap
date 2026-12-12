@@ -275,6 +275,9 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.gestures.destroy()
     this.fire('remove')
     this.style.destroy()
+    // Lets go of the context now, as MapLibre does, not when it's collected: a page has room for only
+    // so many, and past that the browser drops the oldest, another map's perhaps.
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext()
     this.canvasContainer.remove()
     this.container.classList.remove('maplibregl-map')
   }

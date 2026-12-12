@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
 import { playwright } from '@vitest/browser-playwright'
-import type { CDPSession } from 'playwright'
 import type { BrowserCommand, BrowserConfigOptions } from 'vitest/node'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
@@ -25,19 +24,6 @@ const browserDeps = { include: ['react', 'react-dom/client', 'react/jsx-runtime'
 const reduceMotion: BrowserCommand<[reduce: boolean]> = async ({ page }, reduce) => {
   await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' })
 }
-
-/**
- * Sets the device pixel ratio the test page sees, as a window moved to another screen would, or puts
- * back the real one (see globeRenderer.browser.test.ts).
- */
-const devicePixelRatio: BrowserCommand<[ratio: number | null]> = async ({ page }, ratio) => {
-  // Kept open: the override lasts only as long as the session that set it.
-  let cdp = pixelRatioSessions.get(page)
-  if (!cdp) pixelRatioSessions.set(page, (cdp = await page.context().newCDPSession(page)))
-  if (ratio === null) await cdp.send('Emulation.clearDeviceMetricsOverride')
-  else await cdp.send('Emulation.setDeviceMetricsOverride', { width: 0, height: 0, deviceScaleFactor: ratio, mobile: false })
-}
-const pixelRatioSessions = new WeakMap<object, CDPSession>()
 
 /** Where CARD_TRACE says to save a captured card trace, if anywhere (see captureCardTrace.browser.test.ts). */
 const cardTracePath: BrowserCommand<[]> = async () => process.env.CARD_TRACE || null
@@ -86,7 +72,7 @@ const browser = (): BrowserConfigOptions => ({
   // Room for the tests' 800 × 600 globe.
   viewport: { width: 1024, height: 768 },
   instances: [{ browser: 'chromium' }],
-  commands: { reduceMotion, devicePixelRatio, cardTracePath, saveCardTrace },
+  commands: { reduceMotion, cardTracePath, saveCardTrace },
 })
 
 // https://vite.dev/config/

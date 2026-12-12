@@ -1,14 +1,7 @@
 import type { FeatureCollection, Point } from 'geojson'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { commands } from 'vitest/browser'
 import { GlobeRenderer } from './globeRenderer'
 import type { CustomLayerInterface, StyleSpecification } from './styleSpec'
-
-declare module 'vitest/browser' {
-  interface BrowserCommands {
-    devicePixelRatio: (ratio: number | null) => Promise<void>
-  }
-}
 
 const names = 'names'
 
@@ -57,8 +50,14 @@ beforeEach(async () => {
   await settled()
 })
 
-afterEach(async () => {
-  await commands.devicePixelRatio(null)
+/** The device pixel ratio this test's page sees, as a window moved to another screen would change it, or the real one. */
+function setDevicePixelRatio(ratio: number | null) {
+  if (ratio === null) Reflect.deleteProperty(window, 'devicePixelRatio')
+  else Object.defineProperty(window, 'devicePixelRatio', { value: ratio, configurable: true })
+}
+
+afterEach(() => {
+  setDevicePixelRatio(null)
   map.remove()
   container.remove()
 })
@@ -115,14 +114,14 @@ describe('GlobeRenderer', () => {
     expect(added).toEqual([gl(), gl()])
   })
 
-  // Emulated, the new ratio isn't heard of through matchMedia, as it is in a real browser, but in the next frame.
+  // Set this way, the new ratio isn't heard of through matchMedia, as it is in a real browser, but in the next frame.
   it('sizes the canvas for a new pixel ratio, and writes the names again at it, as the window moves to another screen', async () => {
     let resized = 0
     map.on('resize', () => resized++)
 
     for (const ratio of [3, 1.5]) {
       const written = map.stats.namesWritten
-      await commands.devicePixelRatio(ratio)
+      setDevicePixelRatio(ratio)
       await settled()
 
       expect([map.getCanvas().width, map.getCanvas().height]).toEqual([400 * ratio, 300 * ratio])

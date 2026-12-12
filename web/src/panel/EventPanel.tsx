@@ -11,6 +11,7 @@ import { useGameDetails } from './useGameDetails'
 import type { EventReference } from './eventReference'
 import { panelClock } from './panelClock'
 import { MatchupTop } from './MatchupTop'
+import { situationParts } from './situationParts'
 
 /** How long a closed panel takes to go, in milliseconds: its way out is the CSS's (`.event-panel--leaving`). */
 export const panelLeaveDuration = 160
@@ -90,6 +91,31 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, opener
     </div>
   )
 
+  const header = contest.kind === 'sides'
+    ? (
+        <MatchupTop game={game} contest={contest} photo={photoImage} venue={venueLines}
+          scorer={scorer} />
+      )
+    : (
+        <div className="event-panel__main">
+          <div className="event-panel__score">
+            <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
+              {game.league}
+            </div>
+            {contest.kind === 'field' && <FieldRows field={contest} name={game.note} />}
+            {contest.kind === 'bouts' && <BoutRows bout={shownBout(contest)} />}
+          </div>
+
+          {/* The clock and venue over the venue's photo, or a faint glow when there's no photo. */}
+          <div className="event-panel__details">
+            {photoImage}
+            <Clock game={game} />
+            {venueLines}
+          </div>
+        </div>
+      )
+  const headerMeasureKey = `${contest.kind}:${game.status}:${situationParts(game)?.kind ?? ''}:${venueName}:${placeLine}`
+
   return (
     <aside
       ref={setPanelRef}
@@ -104,34 +130,12 @@ export function EventPanel({ game, reference, scorer, color, textOnColor, opener
       <div className="event-panel__body">
         {/* Where it's a bottom sheet, a grabber says it can be swiped down. */}
         <div className="event-panel__grabber" aria-hidden="true" />
-        {contest.kind === 'sides'
-          ? (
-              <MatchupTop game={game} contest={contest} photo={photoImage} venue={venueLines}
-                scorer={scorer} />
-            )
-          : (
-              <div className="event-panel__main">
-                <div className="event-panel__score">
-                  <div className="event-panel__league" data-tooltip={game.league} data-tooltip-when-clipped>
-                    {game.league}
-                  </div>
-                  {contest.kind === 'field' && <FieldRows field={contest} name={game.note} />}
-                  {contest.kind === 'bouts' && <BoutRows bout={shownBout(contest)} />}
-                </div>
-
-                {/* The clock and venue over the venue's photo, or a faint glow when there's no photo. */}
-                <div className="event-panel__details">
-                  {photoImage}
-                  <Clock game={game} />
-                  {venueLines}
-                </div>
-              </div>
-            )}
-
-        <GameBand game={game} />
         <GameDetailsPanel key={game.id} game={game} details={details} failed={failed}
           initialTab={initialTab} onTabChange={onTabChange}
-          onVideosVisibility={onVideosVisibility} />
+          onVideosVisibility={onVideosVisibility}
+          header={header}
+          band={<GameBand game={game} />}
+          headerMeasureKey={headerMeasureKey} />
 
         <div className="event-panel__buttons">
           <button type="button" className="event-panel__close" onClick={(event) => onClose({ restoreFocus: event.detail === 0 })} aria-label="Close event panel">

@@ -370,6 +370,7 @@
   min-width: 0;
   font-size: var(--typography-body1-font-size);
   font-weight: var(--typography-subtitle2-font-weight);
+  line-height: 1.35;
   --possession-dot-color: var(--sport);
 }
 
@@ -393,6 +394,7 @@
   font-size: var(--typography-h6-font-size);
   font-weight: var(--typography-h6-font-weight);
   font-variant-numeric: tabular-nums;
+  line-height: 1.35;
   text-align: right;
 }
 

@@ -1,14 +1,24 @@
-/* The event panel's top for a game of two sides (see MatchupTop.tsx): the teams face to face, their scores
-   either side of the clock, the Situation under the clock, the venue under it all, over the venue's photo
-   (see .event-panel__photo) or the faint glow that holds its place. Centered, each line lifted off the
-   photo by a dark shadow. */
+/* The event panel's top for a game of two sides (see MatchupTop.tsx): the league and event note,
+   inline clock, full-width stacked away (top) and home (bottom) rows with each team's logo, full
+   name over record, and score, the Situation pill under the rows, and the venue at the foot, over
+   the venue's photo. As the tab content scrolls, the photo and secondary lines fade out and the
+   stacked rows cross-fade into a single-line compact strip with a fixed-width center clock. */
 .matchup {
+  --c: var(--header-collapse, 0);
+  --c-fade: clamp(0, 1 - var(--c) * 2.2, 1);
+  --c-shrink: clamp(0, 1 - var(--c) * 1.4, 1);
+  --possession-dot-color: var(--game-color);
   position: relative;
   isolation: isolate;
   flex-shrink: 0;
-  display: grid;
-  gap: calc(2 * var(--spacing));
-  padding: calc(3 * var(--spacing)) calc(4 * var(--spacing));
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc((1 - var(--c)) * 2 * var(--spacing));
+  padding-block: calc((3 - 1.5 * var(--c)) * var(--spacing));
+  padding-inline: calc(6 * var(--spacing));
   overflow: hidden;
   background:
     radial-gradient(ellipse at 85% 30%, #252a34, transparent 60%),
@@ -17,9 +27,14 @@
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
-/* The league and the event's note, clear of the close button. */
+.matchup > .event-panel__photo {
+  opacity: calc(0.4 * clamp(0, 1 - var(--c) * 1.25, 1));
+}
+
+/* The league and the event's note, clear of the close button. Fades and collapses as the header shrinks. */
 .matchup-league {
   overflow: hidden;
+  max-height: calc(var(--c-shrink) * 24px);
   padding-inline: calc(8 * var(--spacing));
   color: var(--palette-text-secondary);
   font-size: var(--typography-overline-font-size);
@@ -28,6 +43,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   text-overflow: ellipsis;
+  opacity: var(--c-fade);
 }
 
 .matchup-note {
@@ -35,26 +51,55 @@
   opacity: 0.75;
 }
 
-/* A side, its score, the clock and the Situation, its score, the other side. */
+/* Stacked broadcast scoreboard: inline clock on row 1, away on row 2, home on row 3, Situation on row 4.
+   Cross-fades out as the single-line compact strip fades in during scroll. */
 .matchup-teams {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: calc(3 * var(--spacing));
+  row-gap: calc((1.5 - 0.75 * var(--c)) * var(--spacing));
+  column-gap: calc(3 * var(--spacing));
+  text-align: left;
+  opacity: clamp(0, 1 - var(--c) * 2.2, 1);
 }
 
-.matchup-side {
-  --possession-dot-color: var(--game-color);
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 0;
+.matchup-side,
+.matchup-center {
+  display: contents;
+}
+
+.matchup-clock {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  white-space: nowrap;
+}
+
+.matchup-clock-label {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  font-size: var(--typography-overline-font-size);
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.matchup-clock-time {
+  font-size: calc(16px - 2px * var(--c));
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .matchup-logo {
   flex-shrink: 0;
-  width: 52px;
-  height: 52px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
 }
 
@@ -65,6 +110,14 @@
   font-weight: 700;
 }
 
+/* Two-line list item: record stacked under the team's full name so the text block matches the logo
+   and score height, whole row vertically centered. */
+.matchup-identity {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
 .matchup-name {
   display: flex;
   align-items: center;
@@ -72,11 +125,14 @@
   max-width: 100%;
   font-size: var(--typography-body1-font-size);
   font-weight: 700;
+  line-height: 1.35;
 }
 
 .matchup-name-text {
+  display: block;
   min-width: 0;
   overflow: hidden;
+  line-height: 1.35;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -91,54 +147,85 @@
 }
 
 .matchup-record {
+  max-height: calc(var(--c-shrink) * 20px);
+  overflow: hidden;
   font-size: var(--typography-footnote-font-size);
+  line-height: 1.15;
+  opacity: var(--c-fade);
 }
 
 /* The scores, their digits all one width, each holding its last score's +N (see below). */
 .matchup-score {
   position: relative;
-  font-size: 40px;
+  font-size: calc(26px - 6px * var(--c));
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
-.matchup-center {
-  display: grid;
-  justify-items: center;
-  gap: calc(1.5 * var(--spacing));
+.matchup-side--start > .matchup-logo {
+  grid-column: 1;
+  grid-row: 2;
 }
 
-.matchup-clock {
-  display: grid;
-  justify-items: center;
-  white-space: nowrap;
+.matchup-side--start > .matchup-identity {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
 }
 
-.matchup-clock-label {
-  display: flex;
-  align-items: center;
-  gap: calc(1.5 * var(--spacing));
-  font-size: var(--typography-overline-font-size);
-  font-weight: var(--typography-overline-font-weight);
-  letter-spacing: var(--typography-overline-letter-spacing);
-  text-transform: uppercase;
+.matchup-score--start {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
 }
 
-.matchup-clock-time {
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+.matchup-side--end > .matchup-logo {
+  grid-column: 1;
+  grid-row: 3;
 }
 
-/* The Situation on a pill under the clock, readable over any photo. */
+.matchup-side--end > .matchup-identity {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: start;
+}
+
+.matchup-score--end {
+  grid-column: 3;
+  grid-row: 3;
+  justify-self: end;
+}
+
+/* In the stacked rows, the away (top) side's +N sits above its score and the home (bottom) side's
+   +N sits below its score so it never overlaps the away score above it. */
+.matchup-score--start > .score-plus-tag {
+  bottom: calc(100% + 4px);
+  right: 0;
+  padding: 2px 7px;
+  font-size: 0.45em;
+}
+
+.matchup-score--end > .score-plus-tag {
+  top: calc(100% + 4px);
+  right: 0;
+  padding: 2px 7px;
+  font-size: 0.45em;
+}
+
+/* The Situation on a pill under the teams, readable over any photo. */
 .matchup-situation {
-  padding: var(--spacing) calc(3 * var(--spacing));
-  border: 1px solid color-mix(in srgb, var(--palette-text-primary) 18%, transparent);
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-self: center;
+  max-height: calc(var(--c-shrink) * 36px);
+  padding: calc(var(--c-shrink) * var(--spacing)) calc(3 * var(--spacing));
+  border: calc(var(--c-shrink) * 1px) solid color-mix(in srgb, var(--palette-text-primary) 18%, transparent);
   border-radius: 999px;
   background: rgb(15 17 21 / 0.65);
+  overflow: hidden;
   text-shadow: none;
+  opacity: var(--c-fade);
 }
 
 .matchup-down {
@@ -169,14 +256,116 @@
   height: 8px;
 }
 
+/* Single-line collapsed strip cross-faded in as the stacked rows collapse. The center clock column
+   keeps a fixed width so logos, abbreviations and scores stay locked in place across clock changes. */
+.matchup-compact-strip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px minmax(0, 1fr);
+  align-items: center;
+  gap: calc(5 * var(--spacing));
+  padding: calc(3.5 * var(--spacing)) calc(10 * var(--spacing)) calc(2 * var(--spacing));
+  opacity: clamp(0, (var(--c) - 0.45) * 2.2, 1);
+  pointer-events: none;
+}
+
+.matchup-compact-side {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2.5 * var(--spacing));
+  min-width: 0;
+}
+
+.matchup-compact-side--start {
+  justify-content: flex-end;
+}
+
+.matchup-compact-side--end {
+  justify-content: flex-start;
+}
+
+.matchup-compact-logo {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.matchup-compact-abbrev {
+  font-size: var(--typography-body2-font-size);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.matchup-compact-score {
+  position: relative;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.matchup-compact-side--start > .matchup-compact-score {
+  margin-inline-start: var(--spacing);
+}
+
+.matchup-compact-side--end > .matchup-compact-score {
+  margin-inline-end: var(--spacing);
+}
+
+.matchup-compact-score > .score-plus-tag {
+  bottom: calc(100% + 2px);
+  left: 50%;
+  padding: 1px 5px;
+  font-size: 9px;
+  translate: -50% 0;
+}
+
+.matchup-compact-clock {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.matchup-compact-clock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  font-weight: var(--typography-overline-font-weight);
+  letter-spacing: var(--typography-overline-letter-spacing);
+  text-transform: uppercase;
+}
+
+.matchup-compact-clock-time {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The venue's name and place on one line, under the teams (out of the strip's grid, see eventPanel.css). */
 .matchup .event-panel__venue {
   grid-area: auto;
+  align-self: center;
   display: flex;
   justify-content: center;
   align-items: baseline;
   gap: calc(2 * var(--spacing));
+  max-height: calc(var(--c-shrink) * 44px);
   min-width: 0;
+  overflow: hidden;
+  opacity: var(--c-fade);
 }
 
 .matchup .event-panel__value,
@@ -184,50 +373,77 @@
   min-width: 0;
 }
 
-/* A side's last score's +N (see games/ScorePlusTag), above its score, smaller, as the panel's scores
-   flank the clock. */
-.matchup-score > .score-plus-tag {
-  bottom: calc(100% + 6px);
-  left: 50%;
-  padding: 2px 8px;
-  font-size: 0.4em;
-  translate: -50% 0;
-}
-
-/* Where the panel stacks (a phone, a narrow box): the top spans the body's grid, tighter, and the venue's
-   name and place one over the other. */
+/* On narrow screens (a phone, a narrow box): tighter sizing and padding, grabber clearance at the
+   top, and the venue's name and place stacked one over the other. */
 @container event-panel (max-width: 640px) or ((max-width: 960px) and (orientation: portrait)) or ((max-width: 960px) and (min-height: 501px)) {
   .matchup {
-    grid-column: 1 / -1;
-    grid-row: 1 / 3;
-    padding: calc(4 * var(--spacing)) calc(3 * var(--spacing)) calc(2.5 * var(--spacing));
+    padding-top: calc((4 - 0.5 * var(--c)) * var(--spacing));
+    padding-bottom: calc((2.5 - 1 * var(--c)) * var(--spacing));
+    padding-inline: calc(3 * var(--spacing));
   }
 
   .matchup-teams {
-    grid-template-columns: minmax(0, 1fr) auto minmax(110px, auto) auto minmax(0, 1fr);
-    gap: calc(2 * var(--spacing));
-  }
-
-  .matchup-logo {
-    width: 36px;
-    height: 36px;
-  }
-
-  .matchup-name {
-    font-size: var(--typography-body2-font-size);
-  }
-
-  .matchup-score {
-    font-size: 30px;
+    row-gap: calc((1.25 - 0.75 * var(--c)) * var(--spacing));
+    column-gap: calc(2 * var(--spacing));
   }
 
   .matchup-clock-time {
-    font-size: 18px;
+    font-size: calc(14px - 2px * var(--c));
+  }
+
+  .matchup-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .matchup-name {
+    font-size: calc(15px - 2px * var(--c));
+  }
+
+  .matchup-score {
+    font-size: calc(22px - 6px * var(--c));
+  }
+
+  .matchup-score--start > .score-plus-tag,
+  .matchup-score--end > .score-plus-tag {
+    padding: 1px 6px;
+    font-size: 0.5em;
   }
 
   .matchup-situation {
     padding-inline: calc(2 * var(--spacing));
     font-size: var(--typography-footnote-font-size);
+  }
+
+  .matchup-compact-strip {
+    grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
+    gap: calc(3 * var(--spacing));
+    padding: calc(4 * var(--spacing)) calc(6 * var(--spacing)) calc(1.5 * var(--spacing));
+  }
+
+  .matchup-compact-side {
+    gap: calc(2 * var(--spacing));
+  }
+
+  .matchup-compact-logo {
+    width: 18px;
+    height: 18px;
+  }
+
+  .matchup-compact-abbrev {
+    font-size: var(--typography-caption-font-size);
+  }
+
+  .matchup-compact-score {
+    font-size: 18px;
+  }
+
+  .matchup-compact-clock-label {
+    font-size: 9px;
+  }
+
+  .matchup-compact-clock-time {
+    font-size: 12px;
   }
 
   /* The photo keeps to the top, out of the stacked panel's grid areas (see eventPanel.css). */

@@ -87,8 +87,8 @@ export class GlobeKeyboard {
 
     const { signal } = this.controller
     this.container.addEventListener('focusin', this.onFocusIn, { signal })
-    // Capture phase runs before MapLibre's KeyboardHandler on .maplibregl-canvas-container so
-    // arrow keys and +/- on a focused marker aren't swallowed by MapLibre's canvas panning.
+    // Capture phase runs before the renderer's keyboard handler on .globe-renderer-canvas-container so
+    // arrow keys and +/- on a focused marker aren't swallowed by the canvas's panning.
     this.container.addEventListener('keydown', this.onKeyDown, { capture: true, signal })
   }
 

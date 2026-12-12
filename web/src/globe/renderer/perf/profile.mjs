@@ -74,12 +74,11 @@ async function phase(name, action) {
     if (cf.url.includes('/assets/index-')) {
       const pos = consumer.originalPositionFor({ line: cf.lineNumber + 1, column: cf.columnNumber })
       key = bucket(pos.source)
-    } else if (cf.url.includes('maplibre-gl-worker')) key = 'maplibre-gl(worker)'
-    else if (cf.url) key = cf.url.split('/').pop().replace(/-[\w-]{8}\.js$/, '')
+    } else if (cf.url) key = cf.url.split('/').pop().replace(/-[\w-]{8}\.js$/, '')
     else key = cf.functionName ? `(${cf.functionName})` : '(native)'
     self.set(key, (self.get(key) ?? 0) + ms)
   }
-  // Inclusive: each sample charged to the nearest app module up its stack (what our code asks for, MapLibre calls included).
+  // Inclusive: each sample charged to the nearest app module up its stack (what each asks for, its callees included).
   const parent = new Map()
   for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id)
   const keyOf = new Map()
@@ -96,7 +95,7 @@ async function phase(name, action) {
     const leaf = byId.get(id)
     if (leaf.callFrame.functionName === '(idle)' || leaf.callFrame.functionName === '(program)') continue
     while (id !== undefined && !k) { k = nodeKey(byId.get(id)); id = parent.get(id) }
-    k ??= 'no app frame (MapLibre own loop, GC, etc.)'
+    k ??= 'no app frame (GC, etc.)'
     incl.set(k, (incl.get(k) ?? 0) + (dt[i + 1] ?? 0) / 1000)
   }
   console.log('Inclusive by nearest app module (ms per second):')

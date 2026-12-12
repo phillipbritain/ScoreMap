@@ -1,7 +1,7 @@
-// RendererMap: the seam between the app and whatever draws the globe. It's the part of MapLibre's
-// `Map` the app calls, with the same names and behavior, and no more: our renderer (GlobeRenderer)
-// implements it, and MapLibre's `Map` is taken as one on its path (mapLibre.ts) until the switch
-// (ADR-0042, "How it lands"). The app holds a RendererMap, never either renderer's own type.
+// RendererMap: the seam between the app and our globe renderer (GlobeRenderer, ADR-0042). It's the
+// part of MapLibre's `Map` the app called, with the same names and behavior, and no more, until the
+// style language is replaced by an API of our own (ADR-0042, "How it lands"). The app holds a
+// RendererMap, never the renderer's own type.
 //
 // It and the types it names import with `.ts`, as the page scripts read them too (tsconfig.scripts.json).
 
@@ -160,7 +160,7 @@ export interface RendererMap {
   // The style.
   setStyle(style: StyleSpecification): this
   getStyle(): StyleSpecification
-  isStyleLoaded(): boolean | void
+  isStyleLoaded(): boolean
   setProjection(projection: ProjectionSpecification): this
   getProjection(): ProjectionSpecification | undefined
   addSource(id: string, source: GeoJSONSourceSpecification): this

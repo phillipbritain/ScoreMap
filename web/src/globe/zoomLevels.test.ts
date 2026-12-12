@@ -14,7 +14,7 @@ import {
   zoomSettings,
 } from './zoomLevels'
 
-/** MapLibre's camera at this zoom, centered on the equator. */
+/** The globe's camera at this zoom, centered on the equator. */
 const atEquator = (zoom: number) => ({ zoom, latitude: 0 })
 
 // About one country on screen, a zoom to measure with.
@@ -26,7 +26,7 @@ describe('zoomAt and zoomAtEquator', () => {
     expect(zoomAtEquator(atEquator(countryZoom))).toBe(countryZoom)
   })
 
-  it('lower MapLibre’s zoom away from the equator, a level by 60°, and convert back', () => {
+  it('lower the map’s zoom away from the equator, a level by 60°, and convert back', () => {
     expect(zoomAt(60, countryZoom)).toBeCloseTo(countryZoom - 1)
     expect(zoomAt(-60, countryZoom)).toBeCloseTo(countryZoom - 1)
     expect(zoomAtEquator({ zoom: countryZoom - 1, latitude: 60 })).toBeCloseTo(countryZoom)
@@ -57,7 +57,7 @@ describe('centerLatitude', () => {
     expect(50 - centerLatitude(50, -200, countryZoom, laptop)).toBeCloseTo(10 - centerLatitude(10, -200, countryZoom, laptop))
   })
 
-  it('stays within the latitudes MapLibre centers the view at', () => {
+  it('stays within the latitudes the map centers the view at', () => {
     expect(centerLatitude(-80, -400, 2, laptop)).toBeGreaterThanOrEqual(-85.06)
   })
 })
@@ -71,7 +71,7 @@ describe('furthestOutZoom', () => {
 })
 
 describe('wholeGlobeZoom', () => {
-  // The globe's width on screen, in pixels, at a zoom in a view this tall: its rim as MapLibre's camera sees it.
+  // The globe's width on screen, in pixels, at a zoom in a view this tall: its rim as the camera sees it.
   const seenAcross = (zoom: number, height: number) => {
     const camera = (0.5 / Math.tan((fieldOfView * Math.PI) / 360)) * height
     const radius = (512 * 2 ** zoom) / (2 * Math.PI)

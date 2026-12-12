@@ -1,6 +1,6 @@
 /* ScoreMap's shared design tokens. Linked in index.html and imported at the top of index.css so
    first paint is dark and browser tests receive every token automatically. Values shared with
-   MapLibre, Canvas, or card layout are read from this file by web/src/theme/tokens.ts so CSS and
+   the globe renderer, Canvas, or card layout are read from this file by web/src/theme/tokens.ts so CSS and
    TypeScript stay in sync. Component-private values live in their own stylesheets. */
 
 :root {
@@ -52,7 +52,7 @@
   --shape-border-width-thin: 1px;
   --shape-border-width-medium: 2px;
 
-  /* Shared with MapLibre & Canvas (read by web/src/theme/tokens.ts) */
+  /* Shared with the globe renderer & Canvas (read by web/src/theme/tokens.ts) */
   --globe-surface: #263449;
   --globe-sea: #0a1c37;
   --globe-coastlines-color: rgba(135, 180, 235, 0.42);

@@ -124,7 +124,7 @@ const atSouthPole = (y: number) => y <= -89.99
 /**
  * The land's outlines, its shapes cut at the antimeridian (Russia's far east, Wrangel Island, Fiji's
  * islands) joined up again, so a line drawn round each outline is only coast. Natural Earth cuts each
- * at 180°: the pieces east of it are moved 360° east, past 180°, which MapLibre draws where they belong,
+ * at 180°: the pieces east of it are moved 360° east, past 180°, which the globe draws where they belong,
  * and each piece's outline, less its run along the meridian, is a chain from the meridian back to it.
  * From a chain's end, the outline goes on along the meridian, as far as the piece's run did, to the
  * nearest chain starting that way: one starting where it ends where land lies on both sides, or
@@ -221,8 +221,8 @@ const landOutlines = (await features<object>('ne_50m_land')).flatMap(({ geometry
   geometry?.type === 'Polygon' ? [geometry.coordinates[0]] : geometry?.type === 'MultiPolygon' ? geometry.coordinates.map((p) => p[0]) : [],
 )
 // Antarctica's coast is kept north of 85°S (its Ross Ice Shelf's inner edge dips past it, by up to
-// 50 km): MapLibre's globe draws the map no further south than that and stretches the last of it out to
-// the pole, so sea there would show as a wedge across the land.
+// 50 km): kept from MapLibre's globe, which drew no further south than that and stretched the last
+// of it out to the pole, so sea there would have shown as a wedge across the land (ADR-0042).
 const antarctica = landOutlines
   .filter((outline) => outline.some(([, y]) => atSouthPole(y)))
   .map((outline) => outline.map(([x, y]): Position => [x, atSouthPole(y) ? y : Math.max(y, -85)]))

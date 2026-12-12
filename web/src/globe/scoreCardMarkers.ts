@@ -65,7 +65,7 @@ export interface ScoreCardMarkersOptions {
  *
  * Which games have cards, and what becomes of them each frame, is the score card scene's (see
  * ScoreCardScene): this tells it what happens on the map, and applies what it decides to the page's
- * elements and to MapLibre. When the cards sync is the globe's settling's (see GlobeSettling): it
+ * elements and to the map. When the cards sync is the globe's settling's (see GlobeSettling): it
  * syncs them through sync.
  */
 export class ScoreCardMarkers {
@@ -91,7 +91,7 @@ export class ScoreCardMarkers {
   private readonly keyboard?: GlobeKeyboard
   /**
    * The map's size on screen, until it's resized: reading it from the page for each game each frame
-   * would have the browser work out the cards' styles, just moved, there and then. MapLibre watches its
+   * would have the browser work out the cards' styles, just moved, there and then. The map watches its
    * container's size and fires `resize` on any change (the window, or switching to and from split
    * view), and project() uses the size it had then, so this stays in step with where venues land.
    */

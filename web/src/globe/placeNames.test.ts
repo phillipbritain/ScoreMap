@@ -1,4 +1,4 @@
-import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
+import { evaluate } from './renderer/expressions'
 import type { GeoJSONSource, RendererMap } from './renderer/rendererMap'
 import type { SymbolLayerSpecification } from './renderer/styleSpec'
 import type { FeatureCollection } from 'geojson'
@@ -21,11 +21,9 @@ import {
 const layout = (id: string, theme: Theme = builtInTheme) =>
   (placeNameLayers(theme).find((l) => l.id === id) as SymbolLayerSpecification).layout as Record<string, unknown>
 
-/** What a layer's zoom-dependent layout value is at a zoom level, as MapLibre works it out. */
+/** What a layer's zoom-dependent layout value is at a zoom level, as the renderer works it out. */
 function atZoom(value: unknown, zoom: number): number {
-  const parsed = createExpression(value as ExpressionSpecification, 'test')
-  if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-  return parsed.value.evaluate({ zoom }) as number
+  return evaluate(value, { zoom, properties: {}, state: {} }) as number
 }
 
 const zooms = [2, 3, 4, 4.5, 5.5, 7, 8.25, 11, 12.9]
@@ -249,7 +247,7 @@ describe('addPlaceNames', () => {
     expect(images.has(cityDotImage.name)).toBe(true)
   })
 
-  it("draws the dot as a circle of the image's radius: solid inside, at MapLibre's edge on it, gone well outside", () => {
+  it("draws the dot as a circle of the image's radius: solid inside, at the renderer's SDF edge on it, gone well outside", () => {
     const { width, data } = cityDotImageData()
     const alpha = (x: number, y: number) => data[(y * width + x) * 4 + 3]
     const middle = width / 2

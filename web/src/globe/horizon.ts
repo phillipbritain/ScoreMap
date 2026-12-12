@@ -8,17 +8,17 @@ import { cameraDistance } from './zoomLevels'
 export const flatteningZooms = { from: 11, to: 12 } as const
 
 /**
- * The map's projection: a globe, flattening into a flat map between flatteningZooms. It's MapLibre's
- * own 'globe', spelled out so the horizon knows where the globe is round.
+ * The map's projection: a globe, flattening into a flat map between flatteningZooms, spelled out so
+ * the horizon knows where the globe is round.
  */
 export const globeProjection: ProjectionSpecification = {
   type: ['interpolate', ['linear'], ['zoom'], flatteningZooms.from, 'vertical-perspective', flatteningZooms.to, 'mercator'],
 }
 
 /**
- * True when a place is on the far side of the globe from the viewer, behind its horizon. MapLibre
+ * True when a place is on the far side of the globe from the viewer, behind its horizon. The map
  * hides what it draws there itself; this is for what goes over the map (score cards) or is laid out
- * around what it draws (place names). It's the horizon MapLibre clips against, where the lines from
+ * around what it draws (place names). It's the horizon the map clips against, where the lines from
  * the camera touch the globe, worked out from the map's public camera. A flat map has none.
  * For many places in one frame, use behindGlobeTest, which reads the camera once.
  */
@@ -53,7 +53,7 @@ export interface GlobeView {
 }
 
 /**
- * The map's view of the globe now. Its height is the container's as MapLibre last measured it, which it
+ * The map's view of the globe now. Its height is the container's as the map last measured it, which it
  * sized the canvas from (rounded to the device's pixels), not read from the container again: that read
  * makes the browser restyle the page there and then, the score cards having moved since, which several
  * times a frame cost more than all the rest of the globe's own work.

@@ -122,7 +122,7 @@ export interface CardToPlace {
 
 /**
  * The score cards on the page and the map, which the scene tells what to show (see ScoreCardScene):
- * ScoreCardMarkers, which applies it to the page's elements and to MapLibre. Each card is named by its
+ * ScoreCardMarkers, which applies it to the page's elements and to the map. Each card is named by its
  * event; a card going out is a card of its own, apart from any new card for the same event. The events
  * the cards are drawn from, and the selection, are the scene's to read (see ShownGames).
  *
@@ -571,7 +571,7 @@ export function scoreCardScene({
       lastFrameAt = frameAt
       /** How fast the camera is carrying the fastest venue on screen, in pixels a millisecond. */
       let fastest = 0
-      // A venue behind the globe gets no card, rather than one MapLibre fades (and its trail and
+      // A venue behind the globe gets no card, rather than one the map fades (and its trail and
       // room in the layout with it): cards fade in and out as their venues cross the horizon, out of
       // the layout at once. Nor does a venue off screen (but the selected event's), so no card hangs
       // over the edge for a venue out of view.

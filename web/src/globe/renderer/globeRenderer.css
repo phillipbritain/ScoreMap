@@ -1,0 +1,43 @@
+/* Our globe renderer's page elements (see GlobeRenderer and Marker): what MapLibre's stylesheet gave
+   them before the switch (ADR-0042), so the globe and its score cards look and behave as they did. */
+
+/* The map's container. */
+.globe-renderer {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: rgb(0 0 0 / 0);
+  -webkit-touch-callout: none;
+}
+
+/* Takes the gestures (see Gestures): a hand to grab the globe with. */
+.globe-renderer-canvas-container {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.globe-renderer-canvas-container:active {
+  cursor: grabbing;
+}
+
+.globe-renderer-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Placed by a transform each frame, and faded where the globe hides its place (see Marker). */
+.globe-renderer-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  transition: opacity 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globe-renderer-marker {
+    transition: none;
+  }
+}

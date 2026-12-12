@@ -3,7 +3,7 @@ import { furthestOutZoom, zoomSettings, type ZoomSettings } from '../globe/zoomL
 import { glassMenuLeaveDuration } from './glassMenu'
 
 /**
- * How close to a zoom limit counts as at it: MapLibre stops a hair short of a limit it eases to, and
+ * How close to a zoom limit counts as at it: the globe stops a hair short of a limit it eases to, and
  * a step that far would do nothing anyone could see.
  */
 const atLimit = 0.01

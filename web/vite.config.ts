@@ -14,8 +14,6 @@ const server = process.env.SERVER_HTTPS || process.env.SERVER_HTTP
 
 // Tests that need a real browser, with WebGL for the globe (ADR-0008).
 const browserTests = '{src,scripts}/**/*.browser.test.ts'
-// Of those, the globe's own, run on both renderers until the switch (ADR-0042).
-const globeBrowserTests = 'src/globe/*.browser.test.ts'
 
 // Prebundle React together so the first browser run uses one hooks dispatcher.
 const browserDeps = { include: ['react', 'react-dom/client', 'react/jsx-runtime'] }
@@ -64,8 +62,8 @@ function precompress(): Plugin {
   }
 }
 
-/** Headless Chromium, for the browser tests: a new one for each project, as Vitest names its instances in place. */
-const browser = (): BrowserConfigOptions => ({
+/** Headless Chromium, for the browser tests. */
+const browser: BrowserConfigOptions = {
   enabled: true,
   provider: playwright(),
   headless: true,
@@ -73,7 +71,7 @@ const browser = (): BrowserConfigOptions => ({
   viewport: { width: 1024, height: 768 },
   instances: [{ browser: 'chromium' }],
   commands: { reduceMotion, cardTracePath, saveCardTrace },
-})
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -105,17 +103,7 @@ export default defineConfig({
       {
         extends: true,
         optimizeDeps: browserDeps,
-        test: { name: 'browser', include: [browserTests], browser: browser() },
-      },
-      // `npm run test:browser` too: the globe's own tests again, on our renderer (ADR-0042) where the
-      // run above has MapLibre's, until the switch drops MapLibre's (see rendererChoice). Run after
-      // it, in a Vitest run of its own (package.json): the browser tests' timings don't allow for two
-      // browsers starting at once.
-      {
-        extends: true,
-        optimizeDeps: browserDeps,
-        define: { 'import.meta.env.GLOBE_RENDERER_TESTS': JSON.stringify('1') },
-        test: { name: 'browser-our-renderer', include: [globeBrowserTests], browser: browser() },
+        test: { name: 'browser', include: [browserTests], browser },
       },
     ],
   },

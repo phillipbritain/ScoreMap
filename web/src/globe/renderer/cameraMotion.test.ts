@@ -5,7 +5,7 @@ import recorded from './mapLibreCamera.json'
 import { GlobeView } from './projection'
 
 // Each move ScoreMap makes, replayed on our camera, against what MapLibre's globe camera did with
-// it (scripts/recordMapLibreCamera.test.ts). Close to a hundredth of a pixel: the difference left is
+// it (see mapLibreCameraCases). Close to a hundredth of a pixel: the difference left is
 // rounding, and the bezier easing's solve.
 const mapLibre = recorded as Recording
 

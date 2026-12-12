@@ -32,7 +32,7 @@ const lineHeight = 1.2
 const lineWidth = (line: string, look: CityNameLook, measure: MeasureText) =>
   measure(line, look.font, look.size) + line.length * look.letterSpacing * look.size
 
-/** Splits a name at spaces where it's wider than the map lets a name run (an approximation of MapLibre's wrapping). */
+/** Splits a name at spaces where it's wider than the map lets a name run (an approximation of the renderer's wrapping). */
 function wrap(name: string, look: CityNameLook, measure: MeasureText): string[] {
   const lines: string[] = []
   let current = ''

@@ -598,7 +598,7 @@ describe('scoreCardScene', () => {
       expect(scene.smallPins).toEqual([{ gameId: 'B', lngLat: venues.B }])
       expect(scene.cardClusters).toEqual([])
 
-      // An identical frame submits no duplicate GeoJSON to MapLibre.
+      // An identical frame submits no duplicate GeoJSON to the map.
       scene.frame(frame(0, page.source))
       expect(page.drawings).toHaveLength(1)
     })

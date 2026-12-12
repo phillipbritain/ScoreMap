@@ -1,5 +1,5 @@
 import { LngLat, LngLatBounds, mercatorCoordinate, type Point, type PointLike } from './renderer/geometry'
-import { rendererMap } from './renderer/rendererChoice'
+import { GlobeRenderer } from './renderer/globeRenderer'
 import type { MapMouseEvent, RendererMap } from './renderer/rendererMap'
 import type { MapGeoJSONFeature, StyleSpecification } from './renderer/styleSpec'
 import type { Game } from '../games/game'
@@ -64,7 +64,7 @@ export interface GlobeMapOptions {
 export type LoadingStage = 'waitingForGames' | 'drawing' | 'ready' | 'constructionError'
 
 /**
- * MapLibre globe with a pin at each game's venue. At every zoom, each game whose venue is on screen
+ * The globe with a pin at each game's venue. At every zoom, each game whose venue is on screen
  * on the side of the globe facing the viewer is a score card, as many as the card count allows (see
  * layOutCards); cards past it or with no room form card clusters, or show as small pins. Clicking a
  * card cluster or small pin gives its games priority in the current view.
@@ -107,8 +107,7 @@ export class GlobeMap {
     this.display = display
     this.onSelect = onSelect
     this.onCameraMove = onCameraMove
-    // MapLibre's, or ours with ?globeRenderer=1 (see rendererChoice).
-    const map = rendererMap({
+    const map: RendererMap = new GlobeRenderer({
       container,
       center: [startCamera.longitude, startCamera.latitude],
       zoom: startCamera.zoom,
@@ -283,7 +282,7 @@ export class GlobeMap {
 
   /**
    * Whether everything the globe was last given is on screen and still: the card layout source has
-   * loaded the cards' last layout, the map has drawn them and gone idle (tiles loaded, the camera
+   * loaded the cards' last layout, the map has drawn them and gone idle (sources loaded, the camera
    * still, every place name placed), the score cards have settled. Still right
    * now: false again after any change or move, so tests and scripts wait on it after one. For the
    * initial load, see stage.
@@ -494,7 +493,7 @@ export class GlobeMap {
 
   /**
    * Zooms in on a card cluster's venues until it splits (see splitZoom), with them all in view: fitted,
-   * centered, inside a margin of the globe's size, as MapLibre fits them. A cluster all at one venue zooms in on it all the way.
+   * centered, inside a margin of the globe's size. A cluster all at one venue zooms in on it all the way.
    */
   private zoomIntoCluster(gameIds: readonly string[]): void {
     const venues = gameIds.flatMap((gameId) => {

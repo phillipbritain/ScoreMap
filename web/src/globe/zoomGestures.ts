@@ -93,9 +93,8 @@ export class TapZooms {
 
 /**
  * Zooms a zoom step around a point on the map on a double-click (out with Shift), two nearby
- * right-clicks (out), a double tap (in) and a tap with two fingers (out), in place of MapLibre's own
- * double-click and double-tap zoom, which must be off. The two clicks or taps of a double are within
- * zoomGestureDistance of each other. Returns a function that stops it.
+ * right-clicks (out), a double tap (in) and a tap with two fingers (out). The two clicks or taps of
+ * a double are within zoomGestureDistance of each other. Returns a function that stops it.
  */
 export function zoomOnDoubleGestures(map: RendererMap, zoom: (direction: ZoomDirection, point: Point) => void): () => void {
   let lastClick: Point | undefined
@@ -113,7 +112,7 @@ export function zoomOnDoubleGestures(map: RendererMap, zoom: (direction: ZoomDir
     if (nearby) zoom(originalEvent.shiftKey ? -1 : 1, point)
   }
 
-  // Browsers only fire dblclick for the primary button. MapLibre reports secondary clicks as context menus.
+  // Browsers only fire dblclick for the primary button. The map reports secondary clicks as context menus.
   let lastRightClick: { time: number; point: Point } | undefined
   const rightClick = ({ originalEvent, point }: MapMouseEvent) => {
     if (originalEvent.button !== 2 || originalEvent.target !== map.getCanvas()) return

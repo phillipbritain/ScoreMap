@@ -69,7 +69,7 @@ function selectedPinFilter(gameId: string | null): ExpressionSpecification {
 
 /**
  * An invisible stand-in for each score card with room, where it is, moved or not: score cards are
- * page elements MapLibre can't see, so these give place names something to avoid.
+ * page elements the map can't see, so these give place names something to avoid.
  */
 export const cardFootprint = { image: 'card-footprint', width: 78, height: 50 }
 
@@ -107,7 +107,7 @@ export interface GameLayers {
 }
 
 /**
- * All MapLibre layers on the `card-layout` source, from the bottom up: venue clusters, card clusters,
+ * All the map's layers on the `card-layout` source, from the bottom up: venue clusters, card clusters,
  * small pins, the selected small pin's ring, and footprints for cards, small pins and card clusters.
  * The trails are drawn by the trail layer (see trailLayer), which mountGameLayers adds beneath overTrails.
  */

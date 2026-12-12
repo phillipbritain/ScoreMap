@@ -1,5 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { commands } from 'vitest/browser'
 import { GlobeRenderer } from './globeRenderer'
 import type { CustomLayerInterface, StyleSpecification } from './styleSpec'
 
@@ -190,5 +191,36 @@ describe('GlobeRenderer', () => {
       expect(map.queryRenderedFeatures([[x + 6, y], [x + 6, y]], { layers: ['pins'] }).map((feature) => feature.properties.name)).toEqual(['Accra'])
       expect(map.queryRenderedFeatures([[x + 8, y], [x + 8, y]], { layers: ['pins'] })).toEqual([])
     })
+  })
+
+  describe('with the device set to reduce motion', () => {
+    beforeEach(() => commands.reduceMotion(true))
+    afterEach(() => commands.reduceMotion(false))
+
+    it('jumps to where an ease or a flight goes, without moving there', () => {
+      map.easeTo({ center: [20, 10], zoom: 4 })
+      expect(map.isMoving()).toBe(false)
+      expect(map.getCenter().lng).toBeCloseTo(20, 6)
+      expect(map.getCenter().lat).toBeCloseTo(10, 6)
+      expect(map.getZoom()).toBeCloseTo(4, 6)
+      map.flyTo({ center: [-60, -20], zoom: 2 })
+      expect(map.isMoving()).toBe(false)
+      expect(map.getCenter().lng).toBeCloseTo(-60, 6)
+      expect(map.getZoom()).toBeCloseTo(2, 6)
+    })
+
+    it('takes an arrow key as a step at once', () => {
+      const before = map.getCenter().lng
+      map.getCanvasContainer().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      expect(map.isMoving()).toBe(false)
+      expect(map.getCenter().lng).toBeGreaterThan(before)
+    })
+  })
+
+  it('calls a style image’s onRemove when the map is removed', () => {
+    const onRemove = vi.fn()
+    map.addImage('animated', { width: 2, height: 2, data: new Uint8Array(16), onRemove })
+    map.remove()
+    expect(onRemove).toHaveBeenCalledOnce()
   })
 })

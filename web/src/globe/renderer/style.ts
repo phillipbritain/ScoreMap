@@ -7,7 +7,7 @@
 
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import { globeFonts } from '../../theme/globeFonts'
-import { evaluate, isFeatureDependent, rgba, type ExpressionContext } from './expressions'
+import { evaluate, isFeatureDependent, passes, rgba, type ExpressionContext } from './expressions'
 import { CollisionIndex, TextSprites, Atlas, type TextLook } from './labels'
 import type { CameraMotion } from './spriteCache'
 import { decodeMeshes, layerFill, layerLine, type Meshes } from './meshes'
@@ -69,6 +69,7 @@ export interface StyleImage {
   pixelRatio: number
   sdf: boolean
   render?: () => boolean
+  onRemove?: () => void
   at?: { x: number; y: number } | null
 }
 
@@ -80,7 +81,7 @@ export interface StyleHost {
 
 const emptyState: Record<string, unknown> = {}
 
-/** What a frame of drawing counts, for the badge's measurements (see rendererChoice). */
+/** What a frame of drawing counts (see GlobeRenderer.stats). */
 export interface FrameCounts {
   symbols: number
   circles: number
@@ -302,6 +303,7 @@ export class RendererStyle {
   // Images.
 
   addImage(id: string, image: StyleImage): void {
+    this.images.get(id)?.onRemove?.()
     this.images.set(id, image)
     this.host.repaint()
   }
@@ -610,13 +612,11 @@ export class RendererStyle {
       if (layer.custom && this.painter) layer.custom.onRemove?.(this.host as never, this.painter.gl)
       if (layer.gpu) this.painter?.release(layer.gpu)
     }
+    for (const image of this.images.values()) image.onRemove?.()
+    this.images.clear()
     this.texts?.destroy()
     this.icons?.destroy()
   }
-}
-
-function passes(filter: unknown, context: ExpressionContext): boolean {
-  return filter === undefined || !!evaluate(filter, context)
 }
 
 function visibleAt(spec: LayerSpecification, zoom: number): boolean {

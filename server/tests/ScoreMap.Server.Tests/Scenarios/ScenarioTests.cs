@@ -132,13 +132,13 @@ public class ScenarioTests
 
         server.Clock.Advance(TimeSpan.FromSeconds(10));
         // A final update to the old game can still be in flight when the timeline restarts.
-        static bool IsRestartChange(GameChange change) =>
+        static bool IsNotLateFinalUpdate(GameChange change) =>
             change is not { Kind: GameChangeKind.Updated, Game.Id: "chiefs-bills", Game.Status: GameStatus.Final };
 
         var restarted = new[]
         {
-            await client.ChangeMatchingAsync(IsRestartChange),
-            await client.ChangeMatchingAsync(IsRestartChange)
+            await client.ChangeMatchingAsync(IsNotLateFinalUpdate),
+            await client.ChangeMatchingAsync(IsNotLateFinalUpdate)
         };
         var removed = Assert.Single(restarted, c => c.Kind == GameChangeKind.Removed);
         Assert.Equal("chiefs-bills", removed.Game.Id);

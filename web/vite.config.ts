@@ -103,7 +103,7 @@ export default defineConfig({
       {
         extends: true,
         optimizeDeps: browserDeps,
-        test: { name: 'browser', include: [browserTests], browser },
+        test: { name: 'browser', include: [browserTests], globalSetup: './scripts/browserSuite.ts', browser },
       },
     ],
   },

@@ -52,4 +52,5 @@ ADR-0042 has the numbers it was chosen on. `GlobeRenderer.stats` counts frames, 
 
 - The camera's limit on latitude: 85.05° where MapLibre lets a zoomed-out globe reach about 88.9°. Matching it is the owner's call.
 - Our own approximations of MapLibre's gestures, not yet matched: the drag (MapLibre turns the globe by a quaternion, slowing near the poles and the horizon), and the wheel and pinch zooming around the pointer (MapLibre blends toward a heuristic far from the center and near the horizon), with no coast of the zoom after a pinch, where MapLibre's glides on. A held arrow key's repeats are separate eases, each with its own move events, where MapLibre's run on as one.
-- No halo blur. Not checked: a real phone, Safari, Firefox.
+- No halo blur.
+- Check on a physical phone. Safari and Firefox on macOS and Safari on the iPhone Simulator have had smoke tests.

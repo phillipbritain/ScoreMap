@@ -15,6 +15,85 @@
   background: var(--palette-background-paper);
 }
 
+.game-details--with-header {
+  --header-collapse: 0;
+  --header-collapsed-height: 52px;
+  flex: 0 1 auto;
+  min-height: 0;
+  border-top: 0;
+}
+
+.game-details--with-header:has(.event-panel__main) {
+  --header-collapsed-height: 76px;
+}
+
+.game-details--with-header .game-details-reveal {
+  flex: 1;
+}
+
+/* Single vertical scroll container holding the sticky collapsing header and the active tab's content,
+   above the docked tab bar. Because the header's flow slot (its spacer) stays at its expanded height,
+   scrollHeight never changes as the header shrinks, keeping scrolling 1:1 with no feedback jitter. */
+.game-details-scroll {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--header-expanded-height, 0px) + clamp(144px, 24dvh, 222px));
+  max-height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--palette-divider) transparent;
+}
+
+.event-panel__header-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-shrink: 0;
+  height: 0;
+  overflow: visible;
+  touch-action: none;
+}
+
+.event-panel__header-sticky-inner {
+  position: relative;
+  box-sizing: border-box;
+  height: calc(var(--header-expanded-height) - var(--header-collapse, 0) * var(--header-collapse-distance, 0px));
+  overflow: hidden;
+  border-bottom: 1px solid var(--palette-divider);
+}
+
+.game-details--with-header[data-measuring-header] .event-panel__header-sticky-inner {
+  height: auto !important;
+}
+
+.game-details--with-header[data-header-scrolled] .event-panel__header-sticky-inner {
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.45);
+}
+
+.event-panel__header-spacer {
+  flex-shrink: 0;
+  height: var(--header-expanded-height, 0px);
+  pointer-events: none;
+}
+
+.game-details--with-header .game-details-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  height: auto;
+  min-height: calc(100% - var(--header-expanded-height, 0px) - var(--event-panel-band-height, 0px));
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior: auto;
+}
+
+.game-details--with-header .game-details-line-score,
+.game-details--with-header .game-details-loading {
+  flex: 1;
+}
+
 .game-details-tab-bar {
   display: flex;
   order: 1;
@@ -35,7 +114,7 @@
 .game-details-reveal {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr;
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -182,6 +261,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(1.5 * var(--spacing));
+  vertical-align: middle;
 }
 
 .game-details-table-scroll {
@@ -201,6 +281,7 @@
 .game-details-table :is(th, td) {
   padding: var(--spacing) calc(2 * var(--spacing));
   border-bottom: 1px solid var(--palette-divider);
+  vertical-align: middle;
 }
 
 .game-details-table :is(thead, tbody) th:first-child {
@@ -248,6 +329,7 @@
 .game-details-line-score-table :is(th, td) {
   min-width: 40px;
   padding: calc(1.5 * var(--spacing)) calc(2.5 * var(--spacing));
+  vertical-align: middle;
 }
 
 .game-details-line-score-table thead th {
@@ -663,9 +745,27 @@
     padding-inline: 0;
   }
 
+  .game-details--with-header {
+    --header-collapsed-height: 54px;
+    height: calc(var(--game-details-tab-bar-height) + var(--header-expanded-height, 0px) + clamp(145px, 27dvh, 238px));
+  }
+
+  .game-details--with-header:has(.event-panel__main) {
+    --header-collapsed-height: 76px;
+  }
+
+  .game-details--with-header .game-details-scroll {
+    flex: 1;
+    height: auto;
+  }
+
   .game-details-pane {
     height: calc(clamp(145px, 27dvh, 238px) - var(--event-panel-band-height, 0px));
     padding-inline: calc(2 * var(--spacing));
+  }
+
+  .game-details--with-header .game-details-pane {
+    height: auto;
   }
 
   .game-details-line-score-card {

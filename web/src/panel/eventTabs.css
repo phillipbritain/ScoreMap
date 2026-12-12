@@ -535,6 +535,7 @@
 .event-tabs-board :is(th, td) {
   width: 40px;
   padding: var(--spacing);
+  vertical-align: middle;
 }
 
 .event-tabs-board thead th {
@@ -555,11 +556,12 @@
 }
 
 .event-tabs-board-team {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: calc(1.5 * var(--spacing));
   color: var(--palette-text-primary);
   font-weight: var(--typography-button-font-weight);
+  line-height: 1.2;
   white-space: nowrap;
 }
 

@@ -17,7 +17,7 @@
 
 .game-details--with-header {
   --header-collapse: 0;
-  --header-collapsed-height: 52px;
+  --header-collapsed-height: 56px;
   flex: 0 1 auto;
   min-height: 0;
   border-top: 0;

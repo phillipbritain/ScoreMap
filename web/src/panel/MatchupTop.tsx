@@ -103,12 +103,9 @@ function Side({ team, end, ball }: { team: GameTeam; end: 'start' | 'end'; ball:
       <div className="matchup-identity">
         <span className="matchup-name" data-tooltip={team.rank !== null ? `#${team.rank} ${team.fullName}` : team.fullName}
           data-tooltip-when-clipped=".matchup-name-text">
-          <span className="matchup-name-swap">
-            <span className="matchup-name-text">
-              {team.rank !== null && <span className="matchup-rank">#{team.rank} </span>}
-              {team.fullName}
-            </span>
-            <span className="matchup-abbrev" aria-hidden="true">{team.abbreviation}</span>
+          <span className="matchup-name-text">
+            {team.rank !== null && <span className="matchup-rank">#{team.rank} </span>}
+            {team.fullName}
           </span>
           {ball && <span className="possession-dot" aria-hidden="true" />}
         </span>

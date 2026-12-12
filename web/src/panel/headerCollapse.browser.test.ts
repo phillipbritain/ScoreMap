@@ -101,11 +101,11 @@ it('shrinks the header smoothly as tab content scrolls down, clamps at its minim
   })
   expect(Math.round(panel.getBoundingClientRect().height)).toBe(Math.round(panelHeightAtTop))
 
-  // Scroll well past the collapse distance: header clamps at its minimal collapsed height (52px on desktop).
+  // Scroll well past the collapse distance: header clamps at its minimal collapsed height (56px on desktop).
   scroller.scrollTop = 300
   scroller.dispatchEvent(new Event('scroll'))
   await vi.waitFor(() => {
-    expect(Math.round(headerInner.getBoundingClientRect().height)).toBe(52)
+    expect(Math.round(headerInner.getBoundingClientRect().height)).toBe(56)
   })
   expect(Math.round(panel.getBoundingClientRect().height)).toBe(Math.round(panelHeightAtTop))
 
@@ -124,7 +124,7 @@ it('resets scroll position and expands the header when switching tabs', async ()
   scroller.scrollTop = 300
   scroller.dispatchEvent(new Event('scroll'))
   await vi.waitFor(() => {
-    expect(Math.round(headerInner.getBoundingClientRect().height)).toBe(52)
+    expect(Math.round(headerInner.getBoundingClientRect().height)).toBe(56)
   })
 
   const watchTabButton = [...body.querySelectorAll('button')].find((button) => button.textContent === 'Watch')!

@@ -1,4 +1,4 @@
-import { createExpression, type ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec'
+import { evaluate as evaluateExpression } from './renderer/expressions'
 import type { LayerSpecification, SymbolLayerSpecification } from './renderer/styleSpec'
 import { describe, expect, it } from 'vitest'
 import type { GameStatus } from '../games/game'
@@ -32,11 +32,9 @@ function testTheme(): Theme {
 const countLayout = (layers: readonly LayerSpecification[], id: string) =>
   (layers.find((l) => l.id === id) as SymbolLayerSpecification).layout
 
-/** What a style expression gives for a feature with these properties, as MapLibre works it out. */
+/** What a style expression gives for a feature with these properties, as the renderer works it out. */
 function evaluate(value: unknown, properties: Record<string, unknown>): unknown {
-  const parsed = createExpression(value as ExpressionSpecification, 'test')
-  if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-  return parsed.value.evaluate({ zoom: 0 } as never, { type: 'Point', properties } as never)
+  return evaluateExpression(value, { zoom: 0, properties, state: {} })
 }
 
 const layerOf = (layers: readonly LayerSpecification[], id: string) => layers.find((l) => l.id === id)!
@@ -51,7 +49,7 @@ function sizedTheme(): Theme {
 }
 
 describe('gameLayers', () => {
-  it('leaves no layer to switch by MapLibre’s zoom, which changes as the globe turns', () => {
+  it('leaves no layer to switch by the map’s zoom, which changes as the globe turns', () => {
     // Nor by its visibility, which the style's types leave out (see styleSpec).
     for (const layer of allLayers(themeWith())) {
       expect(layer.minzoom, layer.id).toBeUndefined()

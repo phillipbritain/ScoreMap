@@ -23,7 +23,7 @@ interface CameraMovesOptions {
 /**
  * Selection intent and its camera moves. A pick from the events list opens the panel first; select supplies its
  * box once React has put it on the page. All repeated moves share one pending completion, stopped
- * by a new selection, another camera move or disposal. MapLibre remains the camera itself.
+ * by a new selection, another camera move or disposal. The map remains the camera itself.
  */
 export class CameraMoves {
   private readonly map: RendererMap

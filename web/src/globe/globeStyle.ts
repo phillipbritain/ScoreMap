@@ -59,14 +59,12 @@ export function showStateLines(map: Pick<RendererMap, 'getSource'>): void {
  * The globe's style in the theme's colors: land in the theme's globe surface, the sea (oceans and
  * lakes) in its sea color, and lines showing coastlines, country borders and state lines, with place
  * names (see placeNames). It names no tiles, sprite or font server: every icon the globe draws is its
- * own, and MapLibre draws the names in the page's own font (see GlobeFont).
+ * own, and the map draws the names in the page's own font (see GlobeFont).
  */
 export function globeStyle(theme: Theme = defaultTheme): StyleSpecification {
   const { globe } = theme
   return {
     version: 8,
-    // MapLibre's own atmosphere is lit from one side; the globe gets an even halo instead (globeGlow.ts).
-    sky: { 'atmosphere-blend': 0 },
     sources: {
       [landSource]: fetched(landUrl),
       [borderSource]: fetched(bordersUrl),
@@ -110,7 +108,6 @@ export function globeStyle(theme: Theme = defaultTheme): StyleSpecification {
         type: 'line',
         source: borderSource,
         filter: ['!', ['get', 'disputed']],
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: linePaint(globe.countryBorders),
       },
       {

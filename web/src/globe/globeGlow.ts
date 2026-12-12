@@ -9,8 +9,8 @@ export interface GlobeGlow {
 
 /**
  * A soft, even halo around the globe in the theme's colors: an inner glow close to its edge and a
- * wider, fainter outer one. MapLibre's own atmosphere is lit from one side and its color can't be
- * set, so this draws a circle the size of the globe, in the globe's surface color, behind the map
+ * wider, fainter outer one. The map draws no atmosphere of its own (MapLibre's was lit from one side, its
+ * color fixed), so this draws a circle the size of the globe, in the globe's surface color, behind the map
  * canvas and gives it the glow.
  */
 export function addGlobeGlow(map: RendererMap, theme: Theme = defaultTheme): GlobeGlow {
@@ -23,7 +23,7 @@ export function addGlobeGlow(map: RendererMap, theme: Theme = defaultTheme): Glo
   // Soft inner atmospheric Fresnel limb over the globe canvas and beneath score card markers.
   const atmosphere = document.createElement('div')
   atmosphere.className = 'globe-atmosphere'
-  const canvasContainer = container.querySelector('.maplibregl-canvas-container')
+  const canvasContainer = container.querySelector('.globe-renderer-canvas-container')
   if (canvasContainer) canvasContainer.after(atmosphere)
   else container.appendChild(atmosphere)
 
@@ -78,7 +78,7 @@ export function addGlobeGlow(map: RendererMap, theme: Theme = defaultTheme): Glo
 const coarseStep = 6
 
 /**
- * The globe's radius on screen, in pixels. MapLibre doesn't expose it, so this projects points along
+ * The globe's radius on screen, in pixels. The map doesn't expose it, so this projects points along
  * great circles out from the center: the farthest any of them lands from the center is the globe's edge.
  */
 function onScreenRadius(map: RendererMap): number {

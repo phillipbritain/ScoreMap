@@ -5,7 +5,7 @@ import { noneJustHappened } from '../games/justHappened'
 import { Globe } from './Globe'
 import { globeDisplay } from './globeDisplay'
 import { type LoadingStage } from './globeMap'
-import { testedMapPrototype } from './testedRenderer'
+import { GlobeRenderer } from './renderer/globeRenderer'
 import { zoomSettings } from './zoomLevels'
 import { LoadingScreen } from '../loading/LoadingScreen'
 import { loadingPhrases } from '../loading/loadingPhrases'
@@ -50,7 +50,7 @@ function LoadingGlobe({ startZoom }: { startZoom: number }) {
 const retry = () => container.querySelector<HTMLButtonElement>('.loading-screen__retry')
 const message = () => container.querySelector('[role="alert"]')?.textContent
 const ready = () => {
-  expect(container.querySelectorAll('canvas.maplibregl-canvas')).toHaveLength(1)
+  expect(container.querySelectorAll('canvas.globe-renderer-canvas')).toHaveLength(1)
   expect(window.scoremap?.stage()).toBe('ready')
   expect(container.querySelector('.loading-screen')).toBeNull()
 }
@@ -71,16 +71,16 @@ it('explains WebGL failure and can start once WebGL becomes available', async ()
   const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   open()
   await waitForError(loadingPhrases.constructionError.hint!)
-  expect(container.querySelector('canvas.maplibregl-canvas')).toBeNull()
+  expect(container.querySelector('canvas.globe-renderer-canvas')).toBeNull()
   getContext.mockRestore()
   retry()!.click()
   await vi.waitFor(ready, { timeout: 15_000 })
-  expect(container.querySelectorAll('canvas.maplibregl-canvas')).toHaveLength(1)
+  expect(container.querySelectorAll('canvas.globe-renderer-canvas')).toHaveLength(1)
 })
 
 it('cleans up a partial map when initialization throws after map construction', async () => {
-  const remove = vi.spyOn(testedMapPrototype, 'remove')
-  const setStyle = vi.spyOn(testedMapPrototype, 'setStyle').mockImplementationOnce(() => {
+  const remove = vi.spyOn(GlobeRenderer.prototype, 'remove')
+  const setStyle = vi.spyOn(GlobeRenderer.prototype, 'setStyle').mockImplementationOnce(() => {
     throw new Error('Style setup failed')
   })
   open()
@@ -97,7 +97,7 @@ it('cleans up a partial map when initialization throws after map construction', 
 it('keeps a usable globe ready after a map source error', async () => {
   open()
   await vi.waitFor(ready, { timeout: 15_000 })
-  // MapLibre forwards source/tile errors through this documented event boundary; ours fires it the same way.
+  // A source that fails to load is reported through the map's error event (see RendererStyle).
   const map = window.scoremap!.map as unknown as { fire(type: string, data: object): void }
   map.fire('error', { error: new Error('Tile unavailable'), sourceId: 'land' })
   expect(window.scoremap!.stage()).toBe('ready')
@@ -108,11 +108,11 @@ it('keeps a usable globe ready after a map source error', async () => {
 it('cleans up each failed retry before creating the next globe', async () => {
   const addListener = vi.spyOn(window, 'addEventListener')
   const removeListener = vi.spyOn(window, 'removeEventListener')
-  const remove = vi.spyOn(testedMapPrototype, 'remove')
-  // The globe's own style fails to set up twice; MapLibre's setting of its own isn't the globe's.
-  const setUp = testedMapPrototype.setStyle
+  const remove = vi.spyOn(GlobeRenderer.prototype, 'remove')
+  // The globe's own style fails to set up twice.
+  const setUp = GlobeRenderer.prototype.setStyle
   let failures = 2
-  const setStyle = vi.spyOn(testedMapPrototype, 'setStyle').mockImplementation(function (this: typeof testedMapPrototype, ...args) {
+  const setStyle = vi.spyOn(GlobeRenderer.prototype, 'setStyle').mockImplementation(function (this: GlobeRenderer, ...args) {
     if (args[0] && failures-- > 0) throw new Error('Style setup failed')
     return setUp.apply(this, args)
   })

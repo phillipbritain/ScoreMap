@@ -1,4 +1,4 @@
-import { createExpression, type ExpressionSpecification as MapLibreExpression } from '@maplibre/maplibre-gl-style-spec'
+import { evaluate as evaluateExpression } from './renderer/expressions'
 import { describe, expect, it } from 'vitest'
 import { themeWith } from '../theme/testTheme'
 import type { Theme } from '../theme/tokens'
@@ -34,11 +34,9 @@ function testTheme(): Theme {
 
 const theme = testTheme()
 
-/** What a style expression gives for a feature with these properties, as MapLibre works it out. */
+/** What a style expression gives for a feature with these properties, as the renderer works it out. */
 function evaluate(expression: ExpressionSpecification, properties: Record<string, unknown>): unknown {
-  const parsed = createExpression(expression as MapLibreExpression, 'test')
-  if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-  return parsed.value.evaluate({ zoom: 0 }, { type: 'Point', properties } as never)
+  return evaluateExpression(expression, { zoom: 0, properties, state: {} })
 }
 
 describe('the status a group of games shows as', () => {

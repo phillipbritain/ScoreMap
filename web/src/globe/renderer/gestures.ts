@@ -20,7 +20,6 @@ interface Pointer {
 
 export class Gestures {
   private readonly map: GlobeRenderer
-  private readonly element: HTMLElement
   private readonly controller = new AbortController()
   private readonly pointers = new Map<number, Pointer>()
   private dragging = false
@@ -32,7 +31,6 @@ export class Gestures {
 
   constructor(map: GlobeRenderer, element: HTMLElement) {
     this.map = map
-    this.element = element
     const { signal } = this.controller
     element.addEventListener('pointerdown', this.down, { signal })
     window.addEventListener('pointermove', this.move, { signal })
@@ -83,10 +81,7 @@ export class Gestures {
     pointer.x = event.clientX
     pointer.y = event.clientY
     if (!this.dragging && this.pressedAt && Math.hypot(event.clientX - this.pressedAt.x, event.clientY - this.pressedAt.y) <= clickTolerance) return
-    if (!this.dragging) {
-      this.dragging = true
-      this.element.classList.add('maplibregl-dragging')
-    }
+    this.dragging = true
     const after = this.centroid()
     const data = { originalEvent: event }
     this.map.panPixels(after.x - before.x, after.y - before.y, data)
@@ -113,7 +108,6 @@ export class Gestures {
     this.pressedAt = null
     if (!this.dragging) return
     this.dragging = false
-    this.element.classList.remove('maplibregl-dragging')
     // The click the browser sends after a drag isn't a click on the globe or a score card.
     const swallow = (click: Event) => {
       click.stopPropagation()

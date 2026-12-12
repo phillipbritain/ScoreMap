@@ -2,6 +2,7 @@
    each feature owns its own stylesheet next to its components. */
 @import './theme/tokens.css';
 @import './base.css';
+@import './globe/renderer/globeRenderer.css';
 @import './panel/eventPanel.css';
 @import './globe/scoreCard.css';
 @import './rail/rail.css';

@@ -160,7 +160,7 @@ body {
 }
 
 /* Focusable controls placed over card clusters and small pins: transparent and pass-through to the
-   pointer so MapLibre keeps mouse and touch gestures, while keyboard focus shows the shared ring. */
+   pointer so the globe keeps mouse and touch gestures, while keyboard focus shows the shared ring. */
 .globe-markers {
   position: absolute;
   inset: 0;
@@ -182,7 +182,7 @@ body {
 
 /* The bare globe takes focus but shows no ring: drawn around the whole globe, it read as the page
    being selected, and focus lands on it without a Tab when a focused card leaves the globe. */
-.globe .maplibregl-canvas:focus-visible {
+.globe .globe-renderer-canvas:focus-visible {
   outline: none;
 }
 

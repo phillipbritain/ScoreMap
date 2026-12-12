@@ -1,13 +1,8 @@
-import {
-  createExpression,
-  featureFilter,
-  type ExpressionSpecification,
-  type FilterSpecification,
-} from '@maplibre/maplibre-gl-style-spec'
 import { describe, expect, it, vi } from 'vitest'
 import { globeFonts, textFont } from '../theme/globeFonts'
 import { theme as builtInTheme, type Theme } from '../theme/tokens'
 import { globeStyle, showStateLines } from './globeStyle'
+import { evaluate, passes } from './renderer/expressions'
 import type { ListedCity } from './cityLabels'
 import { cityDotImage, cityNameFeatures, cityNameSource, countryNameSource, firstPlaceNameLayer, stateFullNameSource, stateNameSource } from './placeNames'
 
@@ -48,11 +43,14 @@ const layer = (id: string) => style().layers.find((l) => l.id === id)
 const paint = (id: string) => layer(id)?.paint as Record<string, unknown>
 const layout = (id: string) => layer(id)?.layout as Record<string, unknown>
 
-/** What a zoom-dependent paint value is at a zoom level, as MapLibre works it out. */
+/** What a zoom-dependent paint value is at a zoom level, as the renderer works it out. */
 function atZoom(value: unknown, zoom: number): number {
-  const parsed = createExpression(value as ExpressionSpecification, 'test')
-  if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-  return parsed.value.evaluate({ zoom }) as number
+  return evaluate(value, { zoom, properties: {}, state: {} }) as number
+}
+
+/** Whether a layer draws a feature with these properties at a zoom level, by its filter. */
+function drawsAt(id: string, zoom: number, properties: Record<string, unknown>): boolean {
+  return passes((layer(id) as { filter?: unknown } | undefined)?.filter, { zoom, properties, state: {} })
 }
 
 describe('globeStyle', () => {
@@ -93,20 +91,17 @@ describe('globeStyle', () => {
   it('draws disputed borders apart from the others, dashed', () => {
     const drawnBy = (disputed: boolean) =>
       ['country_borders', 'disputed_borders'].filter((id) =>
-        featureFilter((layer(id) as { filter: FilterSpecification }).filter, id).filter({ zoom: 4 }, { type: 2, properties: { disputed } } as never),
+        drawsAt(id, 4, { disputed }),
       )
     expect(drawnBy(false)).toEqual(['country_borders'])
     expect(drawnBy(true)).toEqual(['disputed_borders'])
   })
 
   it('outlines the land, and Antarctica only along its coast, not where Natural Earth cuts it', () => {
-    const drawnBy = (properties: Record<string, unknown>, type = 3) =>
-      ['land', 'lakes', 'coastline'].filter((id) =>
-        featureFilter((layer(id) as { filter: FilterSpecification }).filter, id).filter({ zoom: 4 }, { type, properties } as never),
-      )
+    const drawnBy = (properties: Record<string, unknown>) => ['land', 'lakes', 'coastline'].filter((id) => drawsAt(id, 4, properties))
     expect(drawnBy({ kind: 'land' })).toEqual(['land', 'coastline'])
     expect(drawnBy({ kind: 'land', cut: true })).toEqual(['land'])
-    expect(drawnBy({ kind: 'coast' }, 2)).toEqual(['coastline'])
+    expect(drawnBy({ kind: 'coast' })).toEqual(['coastline'])
     expect(drawnBy({ kind: 'lake' })).toEqual(['lakes'])
   })
 
@@ -159,12 +154,7 @@ describe('globeStyle', () => {
   const namedBy = (city: ListedCity, game: boolean) =>
     style()
       .layers.filter((l) => l.type === 'symbol' && l.source === cityNameSource)
-      .filter((l) =>
-        featureFilter((l as { filter: FilterSpecification }).filter, 'f').filter({ zoom: 5 }, {
-          type: 1,
-          properties: properties(city, game),
-        } as never),
-      )
+      .filter((l) => drawsAt(l.id, 5, properties(city, game)!))
       .map((l) => l.id)
 
   it("names each city from the city list in one layer, by whether it's a game's, a national capital like any other", () => {
@@ -184,10 +174,8 @@ describe('globeStyle', () => {
 
   it("places the more populous of two cities first, Big or games', so a nearby smaller one gives way", () => {
     for (const id of ['city_names', 'city_names_game']) {
-      const parsed = createExpression(layout(id)['symbol-sort-key'] as ExpressionSpecification, id)
-      if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-      const key = (city: ListedCity) => parsed.value.evaluate({ zoom: 5 }, { type: 'Point', properties: properties(city, false) } as never)
-      expect(key(osaka), id).toBeLessThan(key(kobe) as number)
+      const key = (city: ListedCity) => evaluate(layout(id)['symbol-sort-key'], { zoom: 5, properties: properties(city, false)!, state: {} }) as number
+      expect(key(osaka), id).toBeLessThan(key(kobe))
     }
   })
 
@@ -211,8 +199,7 @@ describe('globeStyle', () => {
       ...cityNameFeatures({ gameCities: [], otherBigCities: [tokyo] }, picked).features,
     ]
     const writtenBy = (id: string) => {
-      const filter = featureFilter((layer(id) as { filter: FilterSpecification }).filter, 'f').filter
-      return features.filter((f) => filter({ zoom: 5 }, { type: 1, properties: f.properties } as never)).map((f) => f.properties!.name)
+      return features.filter((f) => drawsAt(id, 5, f.properties!)).map((f) => f.properties!.name)
     }
     expect(writtenBy('city_names_game')).toEqual(['Tokyo'])
     expect(writtenBy('city_names')).toEqual(['Tokyo'])
@@ -220,7 +207,7 @@ describe('globeStyle', () => {
 
   it('places the city names before every other name, so state and country names give way to them', () => {
     const names = style().layers.filter((l) => l.type === 'symbol').map((l) => l.id)
-    // MapLibre places the top layer first.
+    // The renderer places the top layer first.
     expect(names.slice(-2)).toEqual(['city_names', 'city_names_game'])
   })
 
@@ -232,9 +219,7 @@ describe('globeStyle', () => {
       expect(paint(id)['icon-color'], id).toBe('#100001')
       expect(paint(id)['icon-halo-color'], id).toBe('#200001')
       expect(paint(id)['icon-halo-width'], id).toBe(0.5)
-      const parsed = createExpression(paint(id)['icon-opacity'] as ExpressionSpecification, id)
-      if (parsed.result !== 'success') throw new Error(parsed.value.map((e) => e.message).join('; '))
-      const opacity = (state: Record<string, unknown>) => parsed.value.evaluate({ zoom: 5 }, { type: 'Point', properties: {} } as never, state)
+      const opacity = (state: Record<string, unknown>) => evaluate(paint(id)['icon-opacity'], { zoom: 5, properties: {}, state })
       expect(opacity({}), id).toBe(1)
       expect(opacity({ horizonFade: 0.5 }), id).toBe(0.5)
       // A venue's pin on it: hidden whole, not peeking out beside the pin, while its name stays.
@@ -243,7 +228,7 @@ describe('globeStyle', () => {
     expect(layer('city_dots')).toBeUndefined()
   })
 
-  /** Whether MapLibre draws a layer at a zoom: from its minzoom, up to but not at its maxzoom. */
+  /** Whether the renderer draws a layer at a zoom: from its minzoom, up to but not at its maxzoom. */
   const showsAt = (id: string, zoom: number) => {
     const { minzoom = 0, maxzoom = 24 } = layer(id) ?? {}
     return zoom >= minzoom && zoom < maxzoom
@@ -302,8 +287,7 @@ describe('globeStyle', () => {
     for (const id of ['state_names', 'country_names']) {
       expect(layout(id)['text-field'], id).toEqual(['get', 'name'])
       expect(layout(id)['symbol-sort-key'], id).toEqual(['get', 'rank'])
-      const { filter } = featureFilter((layer(id) as { filter: FilterSpecification }).filter, id)
-      const shownAt = (zoom: number, minZoom: number) => filter({ zoom }, { type: 1, properties: { name: 'X', minZoom, rank: 1 } } as never)
+      const shownAt = (zoom: number, minZoom: number) => drawsAt(id, zoom, { name: 'X', minZoom, rank: 1 })
       expect(shownAt(3, 2), id).toBe(true)
       expect(shownAt(3, 3), id).toBe(true)
       expect(shownAt(3, 4), id).toBe(false)
@@ -324,9 +308,5 @@ describe('globeStyle', () => {
 
   it("dashes disputed borders in the theme's pattern", () => {
     expect(paint('disputed_borders')['line-dasharray']).toEqual([3, 1])
-  })
-
-  it("turns off MapLibre's one-sided atmosphere", () => {
-    expect(style().sky).toEqual({ 'atmosphere-blend': 0 })
   })
 })

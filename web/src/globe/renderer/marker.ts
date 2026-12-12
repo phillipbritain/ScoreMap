@@ -1,20 +1,15 @@
-// A page element pinned to a place on the globe, as MapLibre's Marker is (the score cards and pin
-// pulses): only what the app calls. `Marker` here is MapLibre's on a MapLibre map and our renderer's
-// on a GlobeRenderer, so the app's modules need only import it from here.
+// A page element pinned to a place on the globe, as MapLibre's Marker was (the score cards and pin
+// pulses): only what the app calls. Placed on each camera move, and faded where the globe hides its
+// place, as MapLibre's was.
 
 import { LngLat, type LngLatLike, type PointLike } from './geometry'
 import { GlobeRenderer } from './globeRenderer'
-import { mapLibreMarker, type MarkerOptions } from './mapLibre'
 import type { RendererMap } from './rendererMap'
 
-/** What a marker of either renderer does for the app. */
-export interface PlacedMarker {
-  setLngLat(lngLat: LngLatLike): this
-  getLngLat(): LngLat
-  setOffset(offset: PointLike): this
-  getElement(): HTMLElement
-  addTo(map: RendererMap): this
-  remove(): this
+export interface MarkerOptions {
+  element?: HTMLElement
+  anchor?: 'center' | 'top' | 'bottom' | 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+  subpixelPositioning?: boolean
 }
 
 const anchorTranslate: Record<string, string> = {
@@ -29,8 +24,7 @@ const anchorTranslate: Record<string, string> = {
   right: 'translate(-100%,-50%)',
 }
 
-/** Our renderer's marker: placed on each camera move, faded where the globe hides its place, as MapLibre's. */
-class GlobeRendererMarker implements PlacedMarker {
+export class Marker {
   private readonly element: HTMLElement
   private readonly anchor: string
   private readonly subpixel: boolean
@@ -40,7 +34,7 @@ class GlobeRendererMarker implements PlacedMarker {
 
   constructor(options: MarkerOptions = {}) {
     this.element = options.element ?? document.createElement('div')
-    this.element.classList.add('maplibregl-marker')
+    this.element.classList.add('globe-renderer-marker')
     this.anchor = options.anchor ?? 'center'
     this.subpixel = options.subpixelPositioning ?? false
   }
@@ -65,7 +59,9 @@ class GlobeRendererMarker implements PlacedMarker {
     return this.element
   }
 
-  addTo(map: GlobeRenderer): this {
+  addTo(map: RendererMap): this {
+    // The app's only map is our renderer's: the seam's type keeps the renderer's own out of the app.
+    if (!(map instanceof GlobeRenderer)) throw new Error('A marker goes on a GlobeRenderer')
     this.remove()
     this.map = map
     map.getCanvasContainer().appendChild(this.element)
@@ -110,48 +106,5 @@ class GlobeRendererMarker implements PlacedMarker {
     if (transform !== this.written.transform) this.element.style.transform = transform
     if (opacity !== this.written.opacity) this.element.style.opacity = opacity
     this.written = this.next
-  }
-}
-
-/** MapLibre's Marker on a MapLibre map, our renderer's on a GlobeRenderer. */
-export class Marker {
-  private readonly options: MarkerOptions
-  private inner: PlacedMarker | null = null
-  private lngLat: LngLatLike = [0, 0]
-  private offset: PointLike = [0, 0]
-
-  constructor(options: MarkerOptions = {}) {
-    this.options = options
-  }
-
-  setLngLat(lngLat: LngLatLike): this {
-    this.lngLat = lngLat
-    this.inner?.setLngLat(lngLat)
-    return this
-  }
-
-  getLngLat(): LngLat {
-    return LngLat.convert(this.inner ? this.inner.getLngLat() : this.lngLat)
-  }
-
-  setOffset(offset: PointLike): this {
-    this.offset = offset
-    this.inner?.setOffset(offset)
-    return this
-  }
-
-  getElement(): HTMLElement {
-    return this.inner?.getElement() ?? this.options.element!
-  }
-
-  addTo(map: RendererMap): this {
-    const inner = map instanceof GlobeRenderer ? new GlobeRendererMarker(this.options) : mapLibreMarker(this.options)
-    this.inner = inner.setLngLat(this.lngLat).setOffset(this.offset).addTo(map)
-    return this
-  }
-
-  remove(): this {
-    this.inner?.remove()
-    return this
   }
 }

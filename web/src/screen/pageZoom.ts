@@ -1,6 +1,6 @@
 /**
  * The page never zooms on a touch screen, as a map app's doesn't: a pinch zooms only the globe, which
- * takes its own touches (MapLibre). Zoomed in, the page could get stuck there: on a phone the event panel
+ * takes its own touches. Zoomed in, the page could get stuck there: on a phone the event panel
  * and the globe take every touch for their own swipes and pinches, leaving nowhere to pinch it back out.
  *
  * Safari on an iPhone ignores a viewport that forbids zooming, and the page's `touch-action` (see

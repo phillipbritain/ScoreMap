@@ -1,10 +1,10 @@
 /**
- * A font for text on the globe: the page's own Open Sans (ADR-0041), which MapLibre draws itself,
+ * A font for text on the globe: the page's own Open Sans (ADR-0041), which the globe renderer draws itself,
  * as the globe's style names no font server.
  */
 export interface GlobeFont {
   /**
-   * The name a layer gives MapLibre for it, such as "Open Sans Variable Bold": MapLibre reads the
+   * The name a layer gives the renderer for it, such as "Open Sans Variable Bold": the renderer reads the
    * weight from its last word and draws with the first family the page has (see textFont).
    */
   name: string
@@ -26,7 +26,7 @@ export const openSansBold = font('Bold', 700)
 export const globeFonts: ReadonlyMap<string, GlobeFont> = new Map([openSansRegular, openSansBold].map((face) => [face.name, face]))
 
 /**
- * A symbol layer's text-font for this font: its name, which MapLibre reads the weight from but no
+ * A symbol layer's text-font for this font: its name, which the renderer reads the weight from but no
  * family on the page matches, then the family it's drawn in.
  */
 export function textFont(font: GlobeFont): string[] {

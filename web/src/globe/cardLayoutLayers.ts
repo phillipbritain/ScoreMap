@@ -169,8 +169,8 @@ export interface DrawingSource {
  * are places on the globe, so as it turns they move on screen with it: they're given again only when
  * what's fixed changes, or the globe turning has carried a point worked out on screen (a venue
  * cluster's, between its venues) or a footprint as its card moves off where the layout puts it, by more
- * than maxDrift. Giving them again sends them to MapLibre's worker to be made into tiles, too slow for
- * every frame of a pan. Each is compared with the drawing last given, so drift too small to give
+ * than maxDrift. Giving them again has the map read and place every feature afresh, work not
+ * worth doing every frame of a pan. Each is compared with the drawing last given, so drift too small to give
  * adds up over frames until it isn't; a source not given one yet (a new style's) is given the first.
  */
 export class CardLayoutSubmitter {

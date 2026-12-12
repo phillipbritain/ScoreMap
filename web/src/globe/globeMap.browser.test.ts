@@ -20,7 +20,6 @@ import { globeDisplay, type GlobeDisplaySettings } from './globeDisplay'
 import { GlobeMap, type LoadingStage } from './globeMap'
 import { zoomStep } from './zoomGestures'
 import { hotIndicatorImage } from './hotIndicator'
-import { isMapLibreMap } from './renderer/mapLibre'
 import { trailLayerId, type TrailLayer, type TrailOnScreen } from './trailLayer'
 import { isBehindGlobe } from './horizon'
 import { cityNameSource, cityNameSourceSpec, type PlaceNames } from './placeNames'
@@ -229,9 +228,8 @@ async function laidOut(map: RendererMap, kind: 'cardCluster' | 'footprint') {
 
 /** The moved cards' trails the map draws, where they are on screen now (see trailLayer). */
 function trailsDrawn(map: RendererMap): TrailOnScreen[] {
-  // MapLibre wraps a custom layer in its own, the layer given as its implementation; ours gives back the layer itself.
-  const layer = map.getLayer(trailLayerId) as unknown as ({ implementation?: TrailLayer } & Partial<TrailLayer>) | undefined
-  return layer ? (layer.implementation ?? (layer as TrailLayer)).drawn() : []
+  const layer = map.getLayer(trailLayerId) as TrailLayer | undefined
+  return layer ? layer.drawn() : []
 }
 
 /** Where on the map a card cluster is drawn, once there is one. */
@@ -295,13 +293,6 @@ function between(color: string, from: string, to: string): boolean {
   )
   return channelsBetween && [0, 1, 2].some((i) => b[i] !== c[i])
 }
-
-it('draws on the renderer its test run is for', ({ task }) => {
-  const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: 2 })
-  // The run on our renderer (see vite.config.ts) is named for it; every other run is MapLibre's.
-  const ours = task.file.projectName?.startsWith('browser-our-renderer') === true
-  expect(isMapLibreMap(map)).toBe(!ours)
-})
 
 describe('score cards', () => {
   it('fades a Final game’s card by color into its fill, not by opacity', async () => {
@@ -451,7 +442,7 @@ describe('shown score cards', () => {
 })
 
 describe('the furthest out', () => {
-  it('is fitted to the field of view MapLibre draws the globe with', () => {
+  it('is fitted to the field of view the globe is drawn with', () => {
     const { map } = openGlobe({ longitude: 0, latitude: 0, zoom: 3 })
     expect(map.getVerticalFieldOfView()).toBeCloseTo(fieldOfView)
   })
@@ -590,7 +581,7 @@ describe('selection', () => {
     globe.select('A', panel, 'center')
     await moved
 
-    // The view's center is south of the game, where MapLibre's zoom keeps the globe the size it was,
+    // The view's center is south of the game, where the globe's zoom keeps the globe the size it was,
     // near enough: the center's latitude is worked out before the move (see centerLatitude).
     expect(map.getCenter().lat).toBeLessThan(55)
     expect(Math.abs(zoomAtEquator({ zoom: map.getZoom(), latitude: map.getCenter().lat }) - sizeBefore)).toBeLessThan(0.05)
@@ -1109,9 +1100,7 @@ describe('loading stage', () => {
     await vi.waitFor(() => expect(globe.stage()).toBe('ready'), { timeout: 10_000 })
     expect(container.querySelectorAll('.score-card')).toHaveLength(2)
     expect(globe.settled()).toBe(false)
-    // The map may draw a frame or two more, for card layout tiles it was still loading: when reloads
-    // of a tile overlap, MapLibre counts it loaded once the first ends, and goes idle before the
-    // last. Then it draws nothing more, as nothing asks it to.
+    // The map may draw a frame or two more while settling, then draws nothing more as nothing asks it to.
     await vi.waitFor(
       async () => {
         const drawn = vi.fn()
@@ -1372,7 +1361,7 @@ describe('settling', () => {
 })
 
 describe('place names', () => {
-  // The test style has no place names, so a layer of plain squares stands in for them: MapLibre
+  // The test style has no place names, so a layer of plain squares stands in for them: the map
   // places both the same way. Unlike the other tests, this one adds to the map itself, as GlobeMap
   // has no place names of its own to show here.
   it('stops writing a name the moment the globe turns it over the horizon', async () => {
@@ -1590,18 +1579,13 @@ describe('hot indicator', () => {
       const id = hotIndicatorImage(theme, theme.pin.hotIndicator, core.radius + core.ring)
       globe.show([game('CARD'), hot('A', { longitude: 3 })])
       await vi.waitFor(() => expect(map.hasImage(id)).toBe(true), { timeout: 10_000 })
-      // The map's own image store: MapLibre's keeps the image given it as its userImage, and its pixels
-      // in an image of its own; ours keeps them, in one image, as long as the image is in the style.
-      const images = map as unknown as { getImage(id: string): { data: Uint8Array | { data: Uint8Array }; userImage?: unknown } }
+      // The map's own image store keeps the image and its pixels as long as it is in the style.
+      const images = map as unknown as { getImage(id: string): { data: Uint8Array | Uint8ClampedArray } }
       const stored = () => images.getImage(id)
-      const pixels = () => {
-        const { data } = stored()
-        return Array.from('data' in data ? data.data : data)
-      }
-      const kept = () => stored().userImage ?? stored()
+      const pixels = () => Array.from(stored().data)
       const first = pixels()
       await vi.waitFor(() => expect(pixels()).not.toEqual(first))
-      const image = kept()
+      const image = stored()
 
       await commands.reduceMotion(true)
       // Let the media-change repaint settle before checking that the pixels stay still.
@@ -1612,7 +1596,7 @@ describe('hot indicator', () => {
 
       await commands.reduceMotion(false)
       await vi.waitFor(() => expect(pixels()).not.toEqual(still))
-      expect(kept()).toBe(image)
+      expect(stored()).toBe(image)
     } finally {
       await commands.reduceMotion(false)
     }

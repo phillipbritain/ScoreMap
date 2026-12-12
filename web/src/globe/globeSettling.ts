@@ -98,7 +98,7 @@ function combineScheduling(changes: readonly ChangeFromOutside[]): ChangeSchedul
  * The globe's settling: when the score cards sync, when the map is asked for a frame, when the globe
  * is still right now (settled), and when it first becomes Ready (see GLOSSARY.md). A plain object,
  * told what happens on the map and what changes from outside the score cards (see changed), it never
- * touches MapLibre or the page itself: it syncs the cards and asks for frames through what it's given
+ * touches the map or the page itself: it syncs the cards and asks for frames through what it's given
  * (see globeSettling). GlobeMap, the score cards and their scene all report to the one object, each
  * only naming what happened.
  *

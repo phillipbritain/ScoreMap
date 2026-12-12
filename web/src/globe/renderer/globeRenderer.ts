@@ -7,6 +7,7 @@
 // returns; a new pixel ratio (a window moved to another screen, the browser's zoom) sizes the canvas
 // and writes the names again for it.
 
+import './globeRenderer.css'
 import { cameraForBounds, coast, constrain, defaultEasing, ease, flight, inertiaEasing, type Camera, type CameraStep, type DragSample, type Viewport } from './cameraMotion'
 import { LngLat, Point, type LngLatLike, type PointLike } from './geometry'
 import { Gestures } from './gestures'
@@ -29,6 +30,11 @@ export interface GlobeRendererOptions {
   meshFiles?: Readonly<Record<string, string>>
 }
 
+/** Whether the device is set to reduce motion: camera moves then jump. */
+function reducesMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 type Listener = (event: Record<string, unknown> & { type: string }) => void
 
 interface Animation {
@@ -41,7 +47,7 @@ interface Animation {
   step: CameraStep
 }
 
-/** Frame timings our renderer keeps for itself, for the badge (see rendererChoice): how long each draw took on the main thread. */
+/** What our renderer counts of its frames, for measuring it (from the console, say) and for its tests: how long each draw took on the main thread, and what it drew. */
 export interface RendererStats {
   frames: number
   drawMs: number
@@ -104,10 +110,9 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     this.maxZoom = maxZoom
     this.zoom = zoom
     this.canvasContainer = document.createElement('div')
-    this.canvasContainer.className = 'maplibregl-canvas-container maplibregl-interactive'
-    this.canvasContainer.style.touchAction = 'none'
+    this.canvasContainer.className = 'globe-renderer-canvas-container'
     this.canvas = document.createElement('canvas')
-    this.canvas.className = 'maplibregl-canvas'
+    this.canvas.className = 'globe-renderer-canvas'
     this.canvas.tabIndex = 0
     this.canvas.setAttribute('role', 'region')
     this.canvas.setAttribute('aria-label', 'Map')
@@ -115,7 +120,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     const gl = this.canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, stencil: true, depth: false })
     // Nothing on the page without WebGL2, as MapLibre leaves nothing.
     if (!gl) throw new Error('Globe renderer: no WebGL2')
-    container.classList.add('maplibregl-map')
+    container.classList.add('globe-renderer')
     container.append(this.canvasContainer)
     this.gl = gl
     this.painter = new Painter(gl)
@@ -279,7 +284,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     // so many, and past that the browser drops the oldest, another map's perhaps.
     this.gl.getExtension('WEBGL_lose_context')?.loseContext()
     this.canvasContainer.remove()
-    this.container.classList.remove('maplibregl-map')
+    this.container.classList.remove('globe-renderer')
   }
 
   // The style.
@@ -354,6 +359,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
       data: image.data,
       pixelRatio: options.pixelRatio ?? 1,
       sdf: options.sdf ?? false,
+      onRemove: image.onRemove,
     }
     // An animated image's render() writes its next frame into its own data.
     if (image.render) stored.render = () => {
@@ -448,7 +454,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return new LngLat(lng, lat)
   }
 
-  /** Where a place is on screen now, and whether the globe hides it (see GlobeRendererMarker). */
+  /** Where a place is on screen now, and whether the globe hides it (see Marker). */
   placeOnScreen(lng: number, lat: number): { x: number; y: number; behind: boolean } {
     const v = toVec(lng, lat)
     const { x, y } = this.view.projectVec(v)
@@ -593,8 +599,9 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     return this
   }
 
+  /** A camera move: over this long, or at once when the device is set to reduce motion, as MapLibre's moves not marked essential were (none is). */
   private animate(duration: number, zooming: boolean, data: Record<string, unknown>, easing: (t: number) => number, step: CameraStep): void {
-    if (duration <= 0) {
+    if (duration <= 0 || reducesMotion()) {
       this.moveData = data
       this.setCamera(step(this.camera(), 1))
       if (this.cameraChanged) {
@@ -620,6 +627,12 @@ export class GlobeRenderer implements RendererMap, StyleHost {
     }
     const motion = ease(this.camera(), this.viewport(), { center: target.center })
     this.moveData = data
+    if (reducesMotion()) {
+      // Straight to where it would have slowed to a stop, as MapLibre's.
+      this.setCamera(motion.step(this.camera(), 1))
+      this.finishGesture(data)
+      return
+    }
     this.animation = { start: performance.now(), duration: target.duration, zooming: motion.zooming, data, easing: inertiaEasing, step: motion.step }
     this.triggerRepaint()
   }
@@ -644,7 +657,7 @@ export class GlobeRenderer implements RendererMap, StyleHost {
   }
 
   /**
-   * Pins a page element's new place (see GlobeRendererMarker): written at the end of the frame, after every
+   * Pins a page element's new place (see Marker): written at the end of the frame, after every
    * listener has read the page, so no read mid-frame forces the browser to restyle the score cards;
    * at once outside a frame.
    */

@@ -10,7 +10,7 @@ A globe showing live sports events as pins at their venues, with scores that upd
   - `src/ScoreMap.Server/` — the server: game feed provider (`GameFeed/`), game board (`Games/`), poller (`Live/`), SignalR hub (`Hubs/`), venue locator and photos (`Venues/`), watch and stream links (`WatchLinks/`), scenarios for local runs and demos (`Scenarios/`)
   - `src/ScoreMap.AppHost/` and `src/ScoreMap.ServiceDefaults/` — Aspire, for running locally (ADR-0013)
   - `tests/ScoreMap.Server.Tests/` — server seam tests: the real server with fake provider and clock
-- `web/` — React + TypeScript browser app built with Vite, MapLibre globe, Vitest unit tests
+- `web/` — React + TypeScript browser app built with Vite, a WebGL2 globe renderer of our own (ADR-0042), Vitest unit tests
 
 ## Prerequisites
 
@@ -53,7 +53,7 @@ dotnet test server/ScoreMap.slnx
 npm --prefix web run lint
 npx --prefix web tsc -b web
 npm --prefix web test               # unit tests, in Node
-npm --prefix web run test:browser   # the globe map's tests, in headless Chromium (ADR-0008); the globe's own run on both renderers (ADR-0042)
+npm --prefix web run test:browser   # the globe map's tests, in headless Chromium (ADR-0008)
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these on every pull request.

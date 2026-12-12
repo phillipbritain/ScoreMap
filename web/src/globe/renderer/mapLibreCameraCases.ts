@@ -1,7 +1,8 @@
-// The camera moves recorded from MapLibre (scripts/recordMapLibreCamera.test.ts) into
-// mapLibreCamera.json, and replayed on our camera (cameraMotion.test.ts): the moves ScoreMap makes,
-// each from a camera it could be at. A desktop view and a phone's; the zoom limits are near what
-// zoomLevels gives each.
+// The moves ScoreMap makes, each from a camera it could be at, as MapLibre's globe camera made them:
+// recorded into mapLibreCamera.json before the switch to our renderer, and replayed on our camera
+// (cameraMotion.test.ts). A desktop view and a phone's; the zoom limits are near what zoomLevels gives
+// each. The recording script went with maplibre-gl (#625): to record a new case, restore
+// web/scripts/recordMapLibreCamera.test.ts from ccde2745 with maplibre-gl 6.21.0 installed, as it says.
 
 import type { Camera, Viewport } from './cameraMotion'
 

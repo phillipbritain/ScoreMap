@@ -63,7 +63,7 @@ export function showStateNames(map: Pick<RendererMap, 'getSource'>): void {
 /**
  * The globe's place names: the countries' and every country's states' names, the US states' and
  * Canadian provinces' abbreviations zoomed out, and the city names from the city list (see
- * cityNameLayers), each in the theme's look for its kind of place, a city's name with its dot. MapLibre
+ * cityNameLayers), each in the theme's look for its kind of place, a city's name with its dot. The map
  * places the top layer's names first, and each name after gives way to those placed before it: so the
  * cities come first, written whatever's there (the app picks which, see PlaceNames.layOutCityNames),
  * then countries, and states last, giving way to everything. Goes after the globe's lines.
@@ -76,7 +76,7 @@ export function placeNameLayers(theme: Theme = defaultTheme): LayerSpecification
 }
 
 /**
- * Names from Natural Earth (see countryNameSource): each from its own zoom, which MapLibre reads at
+ * Names from Natural Earth (see countryNameSource): each from its own zoom, which the map reads at
  * whole zooms, the more important placed first, wrapped at `maxWidth` ems.
  */
 function rankedNames(
@@ -181,7 +181,7 @@ const cityNameLayerIds = { big: 'city_names', game: 'city_names_game' } as const
  * The layer naming the games' cities, the first place names placed: the cards', small pins' and card
  * clusters' footprints go just beneath it (see GameLayers), so country and state names give way to
  * them, while a city's name is written whatever cards and pins are there. Which cities' names are
- * written is the app's choice, not MapLibre's (see PlaceNames.layOutCityNames).
+ * written is the app's choice, not the map's (see PlaceNames.layOutCityNames).
  */
 export const gameCityNameLayer = cityNameLayerIds.game
 
@@ -202,7 +202,7 @@ const coveredState = 'covered'
 export const cityDotImage = { name: 'city-dot', size: 24, radius: 6 } as const
 
 /**
- * The city dot's pixels as MapLibre reads a signed distance field: each pixel's alpha falls from 255
+ * The city dot's pixels as the map reads a signed distance field: each pixel's alpha falls from 255
  * inside the circle through 191 at its edge to 0 eight pixels outside it.
  */
 export function cityDotImageData(): { width: number; height: number; data: Uint8Array } {
@@ -218,7 +218,7 @@ export function cityDotImageData(): { width: number; height: number; data: Uint8
   }
   return { width: size, height: size, data }
 }
-// How far, in pixels, a signed distance field's alpha reaches outside its shape, as MapLibre reads it.
+// How far, in pixels, a signed distance field's alpha reaches outside its shape, as the renderer reads it.
 const sdfSpread = 8
 
 /**
@@ -307,7 +307,7 @@ const cssFont = ({ family, weight, style }: GlobeFont, size: number) => `${style
 // The base style wraps city names wider than this many ems.
 const cityNameMaxWidth = 8
 
-/** The value of a zoomed() expression at a zoom level, as MapLibre works it out. */
+/** The value of a zoomed() expression at a zoom level, as the renderer works it out. */
 function atZoom(stops: readonly number[], zoom: number): number {
   if (zoom <= stops[0]) return stops[1]
   for (let i = 2; i < stops.length; i += 2) {
@@ -336,7 +336,7 @@ export interface PlaceNames {
   /**
    * Picks which cities' names to write where the globe is now, Big cities' and games' cities', and
    * gives where they're written on screen, for cards to keep clear of: those on the side of the globe
-   * facing the viewer, as MapLibre writes no others. Of two names that overlap, the more populous
+   * facing the viewer, as the map writes no others. Of two names that overlap, the more populous
    * city's is written, each sticky by a few pixels (see writtenNames), so a pan never flips one.
    */
   layOutCityNames(): ScreenBox[]

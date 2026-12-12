@@ -1,10 +1,7 @@
 // The globe's style as the app writes it: sources, layers, filters and expressions in MapLibre's
 // style language, but only the part our renderer draws (ADR-0042, "How it lands"), so a property,
 // layer type or expression it doesn't draw is a type error rather than something that's quietly
-// missing from it. MapLibre reads the same values on its path.
-//
-// A few properties MapLibre draws and our renderer leaves out, until the switch, are kept so its path
-// looks as it did; each says so.
+// missing from it, until the style language is replaced by an API of our own.
 
 import type { FeatureCollection, Feature, Geometry } from 'geojson'
 import type { RendererMap } from './rendererMap.ts'
@@ -78,12 +75,7 @@ export interface FillLayerSpecification extends SourceLayer<'fill'> {
 }
 
 export interface LineLayerSpecification extends SourceLayer<'line'> {
-  layout?: {
-    /** MapLibre's path only, until the switch: our renderer's lines have no caps or joins of their own. */
-    'line-cap'?: 'round'
-    /** MapLibre's path only, as `line-cap`. */
-    'line-join'?: 'round'
-  }
+  layout?: never
   paint?: {
     'line-color'?: Value<string>
     'line-width'?: Value<number>
@@ -134,7 +126,7 @@ export interface SymbolLayerSpecification extends SourceLayer<'symbol'> {
     'text-color'?: Value<string>
     'text-halo-color'?: Value<string>
     'text-halo-width'?: Value<number>
-    /** MapLibre's path only, until the switch: our renderer draws a name's halo with no blur. */
+    /** The theme's blur, not drawn yet: our renderer draws a name's halo with no blur (see README.md). */
     'text-halo-blur'?: number
   }
 }
@@ -165,8 +157,6 @@ export interface StyleSpecification {
   version: 8
   sources: Record<string, GeoJSONSourceSpecification>
   layers: LayerSpecification[]
-  /** MapLibre's path only: its atmosphere off, as our renderer draws none (the glow is the page's, globeGlow.ts). */
-  sky?: { 'atmosphere-blend': 0 }
   /** As RendererMap.setProjection. */
   projection?: ProjectionSpecification
 }

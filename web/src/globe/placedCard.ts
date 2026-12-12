@@ -55,7 +55,7 @@ export class PlacedCard {
 
   private readonly map: RendererMap
   private readonly onReleaseFocus?: () => void
-  /** MapLibre owns the marker element's classes and transform, so the card goes inside it. */
+  /** The marker owns its element's classes and transform, so the card goes inside it. */
   private readonly marker: Marker
   /** The card's drawing in its element, which changes only what differs from the last draw. */
   private readonly drawing: ScoreCardDrawing
@@ -110,13 +110,13 @@ export class PlacedCard {
     })
     element.addEventListener('pointerleave', () => events.hover(false))
     // Above the venue, its trail down to it (see cardLayout). At the venue's exact place on screen,
-    // not rounded to a pixel as MapLibre's markers are by default: its trail and venue dot are drawn
+    // not rounded to a pixel as markers are by default: its trail and venue dot are drawn
     // exactly, so a rounded card would shake against them as the globe moves.
     this.marker = new Marker({ element, anchor: 'bottom', subpixelPositioning: true }).setLngLat(lngLat).addTo(map)
     this.drawing = new ScoreCardDrawing(button)
   }
 
-  /** The marker's element, which MapLibre moves with the camera, holding the card. */
+  /** The marker's element, which the map moves with the camera, holding the card. */
   get markerElement(): HTMLElement {
     return this.marker.getElement()
   }
@@ -164,7 +164,7 @@ export class PlacedCard {
     return this.hidden
   }
 
-  /** Moves the card to its venue, if it has moved. MapLibre moves it with the camera itself: setting it again only moves it again. */
+  /** Moves the card to its venue, if it has moved. The map moves it with the camera itself: setting it again only moves it again. */
   moveTo([longitude, latitude]: [number, number]): void {
     const at = this.marker.getLngLat()
     if (at.lng !== longitude || at.lat !== latitude) this.marker.setLngLat([longitude, latitude])

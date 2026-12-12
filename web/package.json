@@ -14,7 +14,7 @@
     "page": "node scripts/page/page.ts",
     "preview": "vite preview",
     "test": "vitest run --project unit",
-    "test:browser": "vitest run --project browser && vitest run --project browser-our-renderer",
+    "test:browser": "vitest run --project browser",
     "test:watch": "vitest --project unit"
   },
   "dependencies": {
@@ -22,12 +22,10 @@
     "@microsoft/applicationinsights-web": "^3.4.6",
     "@microsoft/signalr": "^11.0.0",
     "hls.js": "^1.7.5",
-    "maplibre-gl": "^6.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

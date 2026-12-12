@@ -25,7 +25,7 @@ export type Sport = (typeof sports)[number]
 /** A game status's lowercase key in the theme and CSS status classes ("live" for Live). */
 export const statusKey = (status: GameStatus): Lowercase<GameStatus> => status.toLowerCase() as Lowercase<GameStatus>
 
-/** A size by zoom as [zoom, size] stops, furthest out first, as a MapLibre style takes them. */
+/** A size by zoom as [zoom, size] stops, furthest out first, as the globe's style takes them. */
 export function zoomStops(sizes: Readonly<Record<string, number>>): [number, number][] {
   return Object.entries(sizes)
     .map(([zoom, size]): [number, number] => [Number(zoom), size])
@@ -77,7 +77,7 @@ export interface HotIndicatorSpectrum {
 }
 
 /**
- * Static design tokens read in TypeScript by MapLibre, Canvas, and layout code. Values shared with
+ * Static design tokens read in TypeScript by the globe renderer, Canvas, and layout code. Values shared with
  * DOM CSS are read from tokens.css so each token has one source of truth.
  */
 export interface Theme {

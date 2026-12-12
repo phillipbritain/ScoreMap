@@ -207,8 +207,8 @@ _Avoid_: Pause time, session timeout
 ### Look
 
 **Theme**:
-The whole of how ScoreMap looks, the globe included, held as static design tokens (ADR-0038): CSS custom properties (`web/src/theme/tokens.css`) for the page and DOM surfaces, and a typed TypeScript config (`web/src/theme/tokens.ts`) for MapLibre, Canvas and layout values, reading any shared tokens from `tokens.css`. ScoreMap has one dark look, built in.
-_Avoid_: Skin, style (the globe's map style is MapLibre's), card style
+The whole of how ScoreMap looks, the globe included, held as static design tokens (ADR-0038): CSS custom properties (`web/src/theme/tokens.css`) for the page and DOM surfaces, and a typed TypeScript config (`web/src/theme/tokens.ts`) for the globe renderer, Canvas and layout values, reading any shared tokens from `tokens.css`. ScoreMap has one dark look, built in.
+_Avoid_: Skin, style (the globe's map style is the renderer's), card style
 
 **Palette**:
 The theme's main colors by role: primary, secondary, error, warning, each event status (`live`, `upcoming`, `final`), each sport (`palette.sports`), the background, text, the divider and hover. The rest of how a status looks is each part's own: a pin's, a cluster's, a score card's.

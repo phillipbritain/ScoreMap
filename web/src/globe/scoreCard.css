@@ -576,7 +576,7 @@
 
 /* A score card coming in as its game arrives on the board (or is shown again), or going out as it
    leaves (see globe/cardComings.ts): it drops in from a little above as it fades in, landing on its
-   trail, which fades in with it, and lifts up and away as it fades out. On the marker MapLibre moves, by
+   trail, which fades in with it, and lifts up and away as it fades out. On the marker the map moves, by
    its own translate and opacity, so neither clashes with the marker's transform nor the card's own
    animations; the duration and delay are set from cardComingDuration. */
 .score-card-coming {

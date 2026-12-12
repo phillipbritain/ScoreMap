@@ -1,5 +1,5 @@
 import { Marker } from './renderer/marker'
-import { testedMap } from './testedRenderer'
+import { GlobeRenderer } from './renderer/globeRenderer'
 import type { RendererMap } from './renderer/rendererMap'
 import type { StyleSpecification } from './renderer/styleSpec'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,7 +22,7 @@ beforeEach(() => {
   container = document.createElement('div')
   container.style.cssText = 'position: relative; width: 400px; height: 300px'
   document.body.append(container)
-  map = testedMap({ container, style: plainStyle, center: [0, 0], zoom: 3 })
+  map = new GlobeRenderer({ container, center: [0, 0], zoom: 3 }).setStyle(plainStyle)
 })
 
 afterEach(() => {
@@ -280,7 +280,7 @@ describe('a placed card', () => {
     expect(old.markerElement.isConnected).toBe(false)
     expect(back.markerElement.isConnected).toBe(true)
     expect(back.markerElement.classList.contains('score-card-coming')).toBe(true)
-    expect(container.querySelectorAll('.maplibregl-marker')).toHaveLength(1)
+    expect(container.querySelectorAll('.globe-renderer-marker')).toHaveLength(1)
   })
 
   it('is disposed with its coming in still pending, its owner still told when it would have been over', async () => {

@@ -12,6 +12,11 @@ const operators = new Set(['get', 'has', 'feature-state', 'zoom', 'literal', '!'
 
 const noProperties: Record<string, unknown> = {}
 
+/** Whether a feature passes a layer's filter: every feature, with none. */
+export function passes(filter: unknown, context: ExpressionContext): boolean {
+  return filter === undefined || !!evaluate(filter, context)
+}
+
 /** Evaluates a style value: a constant, or an expression for this zoom and feature. */
 export function evaluate(value: unknown, context: ExpressionContext): unknown {
   if (!Array.isArray(value)) return value

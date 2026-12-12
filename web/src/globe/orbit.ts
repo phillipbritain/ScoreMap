@@ -66,7 +66,7 @@ export class Orbit {
     this.map.off('moveend', this.arrived)
   }
 
-  // A keyboard move has already taken over from Orbit by the time MapLibre reports it.
+  // A keyboard move has already taken over from Orbit by the time the map reports it.
   private readonly steered = (event: MapMovementEvent) => {
     if (this.active && event.originalEvent) this.end()
   }

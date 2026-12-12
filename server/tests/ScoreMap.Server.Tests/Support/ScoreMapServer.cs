@@ -416,6 +416,16 @@ public sealed class TestClient(bool demo, HubConnection connection) : IAsyncDisp
     public async Task<GameChange> NextChangeAsync() =>
         await _changes.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
 
+    /// <summary>Consumes changes in arrival order through the first match, within one timeout.</summary>
+    public async Task<GameChange> ChangeMatchingAsync(Func<GameChange, bool> matches)
+    {
+        using var waiting = new CancellationTokenSource(Timeout);
+        GameChange change;
+        do change = await _changes.Reader.ReadAsync(waiting.Token);
+        while (!matches(change));
+        return change;
+    }
+
     /// <summary>Waits until a change event not yet read has arrived, or <paramref name="within"/> has passed; true if one has.</summary>
     public async Task<bool> ChangeArrivedAsync(TimeSpan within)
     {
